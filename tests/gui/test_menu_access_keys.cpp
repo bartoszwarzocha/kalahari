@@ -498,7 +498,7 @@ QString sentence() {
 
 /// The place of a character of the editor's paragraph, for a click
 QPoint placeOf(editor::BookEditor& editor, int offset) {
-    editor.setCursorPosition({0, offset});
+    editor.setCursorPosition({.paragraph = 0, .offset = offset});
     return editor.inputMethodQuery(Qt::ImCursorRectangle).toRect().center();
 }
 
@@ -585,11 +585,15 @@ void checkCardMenus(editor::BookEditor& booked, bool shown, QStringList& problem
     open->setEnabled(true);
     booked.setContextMenuCardActions(
         {.link = registry.getAction(QStringLiteral("book.linkParagraphCard")), .open = open});
-    booked.setParagraphMarks(
-        {editor::ParagraphMark{0, {QStringLiteral("m1")}, {QStringLiteral("Map")}},
-         editor::ParagraphMark{
-             0, {QStringLiteral("c1")}, {QStringLiteral("Anna")}, QStringLiteral("character")}},
-        QIcon(), editor::ParagraphMarkKind::Materials, {{QStringLiteral("character"), QIcon()}});
+    booked.setParagraphMarks({editor::ParagraphMark{.paragraph = 0,
+                                                    .ids = {QStringLiteral("m1")},
+                                                    .titles = {QStringLiteral("Map")}},
+                              editor::ParagraphMark{.paragraph = 0,
+                                                    .ids = {QStringLiteral("c1")},
+                                                    .titles = {QStringLiteral("Anna")},
+                                                    .icon = QStringLiteral("character")}},
+                             QIcon(), editor::ParagraphMarkKind::Materials,
+                             {{QStringLiteral("character"), QIcon()}});
     const QList<test::MenuItem> items =
         contextMenu(&booked, &booked, QPoint(5, 5), QContextMenuEvent::Keyboard);
     // The titles of a material and of a card are names the menu shows as they are: as Windows
@@ -732,15 +736,16 @@ void checkTextMenus(bool shown, QStringList& problems) {
             return list;
         };
         pictured.setContextMenuImageActions(
-            {actions({"image.properties", "image.addCaption", "image.altText"}),
-             actions({"image.rotateRight", "image.rotateLeft", "image.flipHorizontal",
-                      "image.flipVertical", nullptr, "image.rotateOptions"}),
-             actions({"image.filterNone", "image.filterGrayscale", "image.filterSepia",
-                      "image.filterBlackWhite", "image.filterWash", nullptr, "image.filterAll",
-                      "image.colorOptions"}),
-             actions({"image.crop", "image.originalSize", nullptr, "image.change", "image.saveAs"}),
-             actions({"image.wrapInline", nullptr, "image.wrapSquareLeft",
-                      "image.wrapSquareRight", "image.wrapTopBottom"})});
+            {.top = actions({"image.properties", "image.addCaption", "image.altText"}),
+             .rotate = actions({"image.rotateRight", "image.rotateLeft", "image.flipHorizontal",
+                                "image.flipVertical", nullptr, "image.rotateOptions"}),
+             .filter = actions({"image.filterNone", "image.filterGrayscale", "image.filterSepia",
+                                "image.filterBlackWhite", "image.filterWash", nullptr,
+                                "image.filterAll", "image.colorOptions"}),
+             .bottom = actions(
+                 {"image.crop", "image.originalSize", nullptr, "image.change", "image.saveAs"}),
+             .wrap = actions({"image.wrapInline", nullptr, "image.wrapSquareLeft",
+                              "image.wrapSquareRight", "image.wrapTopBottom"})});
         QList<test::MenuItem> commandsMenu =
             contextMenu(&pictured, &pictured, image->center().toPoint());
         collectProblems(commandsMenu, QStringLiteral("Image with commands"), {}, problems);
@@ -774,7 +779,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
     editor.setContextMenuTableActions(tableActions);
     editor.fromKml(QStringLiteral("<kml><table><tr><td><p>") + sentence() +
                    QStringLiteral("</p></td><td><p>Two</p></td></tr></table></kml>"));
-    editor.setCursorPosition({1, 1});
+    editor.setCursorPosition({.paragraph = 1, .offset = 1});
     REQUIRE(editor.isInTable());
     QList<test::MenuItem> cellMenu = contextMenu(
         &editor, &editor, editor.inputMethodQuery(Qt::ImCursorRectangle).toRect().center());
@@ -826,8 +831,9 @@ void checkTextMenus(bool shown, QStringList& problems) {
         annotated.fromKml(QStringLiteral(
             "<kml><annotations><annotation id=\"c1\" kind=\"comment\">Check it</annotation>"
             "</annotations><p>One <anchor ref=\"c1\">two</anchor> three</p></kml>"));
-        annotated.setParagraphMarks({editor::ParagraphMark{0, {QStringLiteral("m1")},
-                                                           {QStringLiteral("Map")}}},
+        annotated.setParagraphMarks({editor::ParagraphMark{.paragraph = 0,
+                                                           .ids = {QStringLiteral("m1")},
+                                                           .titles = {QStringLiteral("Map")}}},
                                     QIcon());
         annotated.setParagraphMarks(
             {editor::ParagraphMark{.paragraph = 0,
@@ -919,8 +925,9 @@ void checkTextMenus(bool shown, QStringList& problems) {
         CHECK(itemCount(items) == 1 + words.size() + 4 + 1 + 3 + 6 + PASTE_SPECIAL);
 
         // A selection of right words: Create Card on top of the usual menu
-        booked.setCursorPosition({0, 17});
-        booked.setSelection({{0, 12}, {0, 17}});  // "of an"
+        booked.setCursorPosition({.paragraph = 0, .offset = 17});
+        booked.setSelection({.start = {.paragraph = 0, .offset = 12},
+                             .end = {.paragraph = 0, .offset = 17}});  // "of an"
         items = contextMenu(&booked, &booked, QPoint(5, 5), QContextMenuEvent::Keyboard);
         collectProblems(items, QStringLiteral("Selection, with the kinds of cards"), {},
                         problems);
@@ -995,8 +1002,8 @@ void checkTextMenus(bool shown, QStringList& problems) {
         all.setContextMenuActions({registry.getAction(QStringLiteral("insert.comment")),
                                    registry.getAction(QStringLiteral("insert.todo")),
                                    registry.getAction(QStringLiteral("insert.note"))});
-        all.setParagraphMarks({editor::ParagraphMark{0, {QStringLiteral("m1")},
-                                                     {QStringLiteral("Map")}}},
+        all.setParagraphMarks({editor::ParagraphMark{.paragraph = 0, .ids = {QStringLiteral("m1")},
+                                                     .titles = {QStringLiteral("Map")}}},
                               QIcon());
         all.setSpellCheckService(&spelling);
         all.show();

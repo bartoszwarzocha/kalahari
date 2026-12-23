@@ -62,7 +62,7 @@ using namespace kalahari::timeline;
 
 namespace {
 
-const qint64 APRIL_14 = CalendarDay{1931, 4, 14}.julianDay().value_or(0);
+const qint64 APRIL_14 = CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
 
 /// A key press sent to a widget
 void press(QWidget* widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier,
@@ -820,8 +820,11 @@ TEST_CASE("Timeline module: the program finds its editor, its new files and its 
     Timeline added;
     REQUIRE(added.load(book.filePathOf(*element)));
 
-    const kalahari::core::WindowEditorContext context{book, kalahari::test::commands(), id, {},
-                                                      {}};
+    const kalahari::core::WindowEditorContext context{.book = book,
+                                                      .commands = kalahari::test::commands(),
+                                                      .elementId = id,
+                                                      .openSettings = {},
+                                                      .openElement = {}};
     const std::unique_ptr<QWidget> tab(provider->createEditor(context, nullptr));
     auto* editor = qobject_cast<TimelineEditor*>(tab.get());
     REQUIRE(editor != nullptr);

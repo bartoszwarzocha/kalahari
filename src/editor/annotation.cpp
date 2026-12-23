@@ -101,14 +101,14 @@ std::vector<FormatPiece> annotatedPieces(const QTextDocument& document, int from
         const bool startsInside =
             block.position() > from || (paragraphAtFrom && block.position() == from);
         if (startsInside && !annotationsOf(block.charFormat()).isEmpty()) {
-            pieces.push_back({block.position(), -1, block.charFormat()});
+            pieces.push_back({.start = block.position(), .end = -1, .format = block.charFormat()});
         }
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
             const int start = std::max(fragment.position(), from);
             const int end = std::min(fragment.position() + fragment.length(), to);
             if (start < end && !annotationsOf(fragment.charFormat()).isEmpty()) {
-                pieces.push_back({start, end, fragment.charFormat()});
+                pieces.push_back({.start = start, .end = end, .format = fragment.charFormat()});
             }
         }
     }
@@ -210,14 +210,15 @@ std::vector<FormatPiece> reformattedPieces(const QTextDocument& document, Change
     for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
         if (const QTextCharFormat paragraph = change(block.charFormat(), true);
             paragraph != block.charFormat()) {
-            pieces.push_back({block.position(), -1, paragraph});
+            pieces.push_back({.start = block.position(), .end = -1, .format = paragraph});
         }
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
             if (const QTextCharFormat format = change(fragment.charFormat(), false);
                 format != fragment.charFormat()) {
-                pieces.push_back(
-                    {fragment.position(), fragment.position() + fragment.length(), format});
+                pieces.push_back({.start = fragment.position(),
+                                  .end = fragment.position() + fragment.length(),
+                                  .format = format});
             }
         }
     }
@@ -408,8 +409,12 @@ std::vector<AnnotationMark> annotationMarksIn(const QTextBlock& block) {
         const auto it = markOf.constFind(annotation.id);
         if (it == markOf.cend()) {
             markOf.insert(annotation.id, marks.size());
-            marks.push_back({offset, annotation.kind, annotation.id, annotation.text,
-                             annotation.author, annotation.created});
+            marks.push_back({.offset = offset,
+                             .kind = annotation.kind,
+                             .id = annotation.id,
+                             .text = annotation.text,
+                             .author = annotation.author,
+                             .created = annotation.created});
         } else {
             marks[*it].offset = std::max(marks[*it].offset, offset);
         }
@@ -471,7 +476,7 @@ Annotation addAnnotation(const QTextCursor& cursor, Annotation annotation) {
                 if (start < end) {
                     QTextCharFormat format = fragment.charFormat();
                     setAnnotations(format, withAnnotation(annotationsOf(format), annotation));
-                    pieces.push_back({start, end, format});
+                    pieces.push_back({.start = start, .end = end, .format = format});
                 }
             }
         }

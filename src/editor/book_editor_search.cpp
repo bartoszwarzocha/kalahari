@@ -77,13 +77,14 @@ void BookEditor::recordReplacementCursors(SearchEngine& engine)
     // undone last and the last redone last.
     connect(&engine, &SearchEngine::replacementStepBegun, this, [this, &engine]() {
         engine.document()->appendUndoItem(new CallbackUndoItem(
-            [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+            [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+                m_stepCursor = state;
+            }));
     });
     connect(&engine, &SearchEngine::replacementStepEnding, this, [this, &engine]() {
         engine.document()->appendUndoItem(new CallbackUndoItem(
-            [this, state = StepCursor{replacedTextEnd(engine.replacementEnd()), {}}] {
-                m_stepCursor = state;
-            }));
+            [this, state = StepCursor{.cursor = replacedTextEnd(engine.replacementEnd()),
+                                      .selection = {}}] { m_stepCursor = state; }));
     });
 }
 
@@ -106,7 +107,8 @@ void BookEditor::syncSearchOrigin()
     // Find Next goes on from the selection, or from the cursor without one; a selected
     // match is the current one
     const SelectionRange range = hasSelection() ? m_selection.normalized()
-                                                : SelectionRange{m_cursorPosition, m_cursorPosition};
+                                                : SelectionRange{.start = m_cursorPosition,
+                                                                 .end = m_cursorPosition};
     m_searchEngine->setOrigin(
         static_cast<size_t>(editor::calculateAbsolutePosition(m_textBuffer.get(), range.start)),
         static_cast<size_t>(editor::calculateAbsolutePosition(m_textBuffer.get(), range.end)),
@@ -254,17 +256,20 @@ void BookEditor::onNavigateToMatch(const SearchMatch& match)
 {
     // In a note's text: the note's number selected, the match in its text
     if (match.inNote()) {
-        selectNoteRange({match.noteId, match.noteOffset, static_cast<int>(match.length)});
+        selectNoteRange({.id = match.noteId,
+                         .start = match.noteOffset,
+                         .length = static_cast<int>(match.length)});
         return;
     }
 
     // Move cursor to match position
-    CursorPosition newPos{match.paragraph, match.paragraphOffset};
+    CursorPosition newPos{.paragraph = match.paragraph, .offset = match.paragraphOffset};
     setCursorPosition(newPos);
 
     // Select the match
-    CursorPosition endPos{match.paragraph, match.paragraphOffset + static_cast<int>(match.length)};
-    SelectionRange newSelection{newPos, endPos};
+    CursorPosition endPos{.paragraph = match.paragraph,
+                          .offset = match.paragraphOffset + static_cast<int>(match.length)};
+    SelectionRange newSelection{.start = newPos, .end = endPos};
     setSelection(newSelection);
 
     ensureCursorVisible();
@@ -322,8 +327,9 @@ CursorPosition BookEditor::replacedTextEnd(int end) const
 {
     const QTextBlock block =
         end >= 0 && m_textBuffer ? m_textBuffer->findBlock(end) : QTextBlock();
-    return block.isValid() ? CursorPosition{block.blockNumber(), end - block.position()}
-                           : m_cursorPosition;
+    return block.isValid()
+               ? CursorPosition{.paragraph = block.blockNumber(), .offset = end - block.position()}
+               : m_cursorPosition;
 }
 
 void BookEditor::onTextReplaced()

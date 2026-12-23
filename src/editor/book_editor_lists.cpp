@@ -283,7 +283,9 @@ void BookEditor::setBlockFormats(
     QTextCursor cursor(m_textBuffer.get());
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
     for (const auto& [block, format] : changed) {
         cursor.setPosition(block.position());
         cursor.setBlockFormat(format);
@@ -639,18 +641,18 @@ bool BookEditor::autoCorrectList(const QTextBlock& block)
     // An undo step of its own, as every autocorrection: undone right after, it brings back
     // what was typed with the cursor after it (its first undo item, undone last)
     const CursorPosition typedAt = m_cursorPosition;
-    const CursorPosition changed{typedAt.paragraph, 0};
+    const CursorPosition changed{.paragraph = typedAt.paragraph, .offset = 0};
     QTextCursor cursor(block);
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{typedAt, {}}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = typedAt, .selection = {}}] { m_stepCursor = state; }));
     cursor.setPosition(block.position() + static_cast<int>(typed.size()), QTextCursor::KeepAnchor);
     removeKeepingAnnotations(cursor);
     QTextBlockFormat format = block.blockFormat();
     setListItem(format, item);
     cursor.setBlockFormat(format);
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{changed, {}}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = changed, .selection = {}}] { m_stepCursor = state; }));
     cursor.endEditBlock();
     m_learnableChange.reset();
 

@@ -104,8 +104,9 @@ void addObjectMarks(const QTextBlock& block, const QTextLayout& layout, TextObje
     } else if (look == SceneBreakLook::Line) {
         shown = std::round(width * SCENE_BREAK_LINE_SHARE);
     }
-    marks.push_back({QChar(PARAGRAPH_MARK),
-                     QPointF(left + (width + shown) / 2.0, line.y() + line.ascent()), font});
+    marks.push_back({.glyph = QChar(PARAGRAPH_MARK),
+                     .position = QPointF(left + (width + shown) / 2.0, line.y() + line.ascent()),
+                     .font = font});
 }
 
 /// Where the letters of a line stand

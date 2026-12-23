@@ -97,7 +97,9 @@ TEST_CASE("Editor panel: every document opens at 100%, or at the page's width wh
         double editorPerPage;  ///< The editor's width for the page's width at 100%
         bool pageWiderThanEditor;
     };
-    for (const Opened& document : {Opened{0.6, true}, Opened{0.6, true}, Opened{1.5, false}}) {
+    for (const Opened& document : {Opened{.editorPerPage = 0.6, .pageWiderThanEditor = true},
+                                   Opened{.editorPerPage = 0.6, .pageWiderThanEditor = true},
+                                   Opened{.editorPerPage = 1.5, .pageWiderThanEditor = false}}) {
         const int editorWidth = static_cast<int>(document.editorPerPage * pageAt100);
         CAPTURE(editorWidth);
         const auto panel = open(editorWidth);
@@ -219,7 +221,7 @@ TEST_CASE("Editor panel: says whether its text differs from the saved text", "[g
     CHECK_FALSE(panel.isModified());
 
     editor::BookEditor* bookEditor = panel.getBookEditor();
-    bookEditor->setCursorPosition({0, 3});
+    bookEditor->setCursorPosition({.paragraph = 0, .offset = 3});
     bookEditor->insertText(QStringLiteral(","));
     CHECK(panel.isModified());
     CHECK(said == std::vector<bool>{true});
@@ -230,7 +232,7 @@ TEST_CASE("Editor panel: says whether its text differs from the saved text", "[g
 
     // The text of a plain text file, typed in and brought back
     panel.setText(QStringLiteral("Line one\nLine two"));
-    bookEditor->setCursorPosition({1, 0});
+    bookEditor->setCursorPosition({.paragraph = 1, .offset = 0});
     bookEditor->insertText(QStringLiteral("x"));
     CHECK(panel.isModified());
     bookEditor->deleteBackward();

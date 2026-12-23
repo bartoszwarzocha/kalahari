@@ -48,7 +48,7 @@ const QString HORIZONTAL_RULE_SHORTCUT = QStringLiteral("---");
 /// @brief One character in the place of the last one of @p before
 AutoCorrection lastCharacterTo(const QString& before, QChar replacement) {
     const int end = static_cast<int>(before.size());
-    return {end - 1, end, QString(replacement)};
+    return {.start = end - 1, .end = end, .text = QString(replacement)};
 }
 
 /// @brief A straight double quotation mark typed: the opening or the closing one of the language

@@ -70,18 +70,44 @@ struct PaperColorKeys {
 };
 
 /// @brief The names of the light paper's colors
-inline constexpr PaperColorKeys LIGHT_PAPER_COLOR_KEYS{
-    "paperLight", "textLight", "focusDimmedLight", "formattingMarksLight", "linkLight",
-    "deskLight", "tableLinesLight", "tableHeaderLight", "tableGridlinesLight",
-    "imageCropMarksLight", "imageMissingLight", "fieldLight", "brokenFieldLight",
-    "noteLineLight", "noteFrameLight", "tabGuideLight", "spreadFoldLight", "spreadGuideLight"};
+inline constexpr PaperColorKeys LIGHT_PAPER_COLOR_KEYS{.paper = "paperLight",
+                                                       .text = "textLight",
+                                                       .focusDimmed = "focusDimmedLight",
+                                                       .formattingMarks = "formattingMarksLight",
+                                                       .link = "linkLight",
+                                                       .desk = "deskLight",
+                                                       .tableLines = "tableLinesLight",
+                                                       .tableHeader = "tableHeaderLight",
+                                                       .tableGridlines = "tableGridlinesLight",
+                                                       .imageCropMarks = "imageCropMarksLight",
+                                                       .imageMissing = "imageMissingLight",
+                                                       .field = "fieldLight",
+                                                       .brokenField = "brokenFieldLight",
+                                                       .noteLine = "noteLineLight",
+                                                       .noteFrame = "noteFrameLight",
+                                                       .tabGuide = "tabGuideLight",
+                                                       .spreadFold = "spreadFoldLight",
+                                                       .spreadGuide = "spreadGuideLight"};
 
 /// @brief The names of the dark paper's colors
-inline constexpr PaperColorKeys DARK_PAPER_COLOR_KEYS{
-    "paperDark", "textDark", "focusDimmedDark", "formattingMarksDark", "linkDark", "deskDark",
-    "tableLinesDark", "tableHeaderDark", "tableGridlinesDark", "imageCropMarksDark",
-    "imageMissingDark", "fieldDark", "brokenFieldDark", "noteLineDark", "noteFrameDark",
-    "tabGuideDark", "spreadFoldDark", "spreadGuideDark"};
+inline constexpr PaperColorKeys DARK_PAPER_COLOR_KEYS{.paper = "paperDark",
+                                                      .text = "textDark",
+                                                      .focusDimmed = "focusDimmedDark",
+                                                      .formattingMarks = "formattingMarksDark",
+                                                      .link = "linkDark",
+                                                      .desk = "deskDark",
+                                                      .tableLines = "tableLinesDark",
+                                                      .tableHeader = "tableHeaderDark",
+                                                      .tableGridlines = "tableGridlinesDark",
+                                                      .imageCropMarks = "imageCropMarksDark",
+                                                      .imageMissing = "imageMissingDark",
+                                                      .field = "fieldDark",
+                                                      .brokenField = "brokenFieldDark",
+                                                      .noteLine = "noteLineDark",
+                                                      .noteFrame = "noteFrameDark",
+                                                      .tabGuide = "tabGuideDark",
+                                                      .spreadFold = "spreadFoldDark",
+                                                      .spreadGuide = "spreadGuideDark"};
 
 /// @brief The names of the colors drawn under the text on both papers
 inline constexpr const char* SELECTION_COLOR_KEY = "selection";

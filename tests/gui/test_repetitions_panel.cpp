@@ -345,14 +345,17 @@ TEST_CASE("Repetitions panel: the cards and the most frequent words, and what it
     CHECK(shownTexts(panel).contains(QStringLiteral("No word comes back too close.")));
 
     const QList<RepetitionCard> cards = {
-        {QStringLiteral("rain"), QStringLiteral("3 times in 16 words"),
-         QStringLiteral("Rain fell, the rain came, the rain stopped."),
-         {{0, 4}, {14, 4}, {33, 4}}},
-        {QStringLiteral("night"), QStringLiteral("2 times in 9 words"),
-         QStringLiteral("… at night. … at night."), {{5, 5}, {17, 5}}}};
+        {.word = QStringLiteral("rain"), .detail = QStringLiteral("3 times in 16 words"),
+         .context = QStringLiteral("Rain fell, the rain came, the rain stopped."),
+         .marks = {{0, 4}, {14, 4}, {33, 4}}},
+        {.word = QStringLiteral("night"), .detail = QStringLiteral("2 times in 9 words"),
+         .context = QStringLiteral("… at night. … at night."), .marks = {{5, 5}, {17, 5}}}};
     const QList<FrequentWord> words = {
-        {QStringLiteral("rain"), 3, 157.9, QString()},
-        {QStringLiteral("say"), 2, 105.3, QStringLiteral("said 1, says 1")}};
+        {.word = QStringLiteral("rain"), .count = 3, .perThousand = 157.9, .forms = QString()},
+        {.word = QStringLiteral("say"),
+         .count = 2,
+         .perThousand = 105.3,
+         .forms = QStringLiteral("said 1, says 1")}};
     panel.setResults(cards, words, QStringLiteral("Document: 19 words · 2 close"),
                      QStringLiteral("Document: 19 words, 8 different"));
     CHECK(panel.cards() == cards);
@@ -436,11 +439,17 @@ TEST_CASE("Repetitions panel: its keys go to the words, skip a word and go back 
           "[gui][repetitions]") {
     RepetitionsPanel panel;
     panel.show();
-    const QList<RepetitionCard> cards = {
-        {QStringLiteral("rain"), QStringLiteral("3 times"), QStringLiteral("rain rain rain"), {}},
-        {QStringLiteral("night"), QStringLiteral("2 times"), QStringLiteral("night night"), {}}};
-    const QList<FrequentWord> words = {{QStringLiteral("rain"), 3, 150.0, QString()},
-                                       {QStringLiteral("night"), 2, 100.0, QString()}};
+    const QList<RepetitionCard> cards = {{.word = QStringLiteral("rain"),
+                                          .detail = QStringLiteral("3 times"),
+                                          .context = QStringLiteral("rain rain rain"),
+                                          .marks = {}},
+                                         {.word = QStringLiteral("night"),
+                                          .detail = QStringLiteral("2 times"),
+                                          .context = QStringLiteral("night night"),
+                                          .marks = {}}};
+    const QList<FrequentWord> words = {
+        {.word = QStringLiteral("rain"), .count = 3, .perThousand = 150.0, .forms = QString()},
+        {.word = QStringLiteral("night"), .count = 2, .perThousand = 100.0, .forms = QString()}};
     panel.setResults(cards, words, QString(), QString());
     QApplication::processEvents();
 
@@ -576,7 +585,7 @@ TEST_CASE("Repetitions: the words of the text in front, marked in it, framed whi
     CHECK(marked(*editor).contains(QStringLiteral("night 0:45*")));
 
     // Writing: counted again a moment after it stops
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     editor->insertText(QStringLiteral("Morning "));
     CHECK(desk.lists({QStringLiteral("rain"), QStringLiteral("night"), QStringLiteral("morning")}));
 
@@ -646,11 +655,11 @@ TEST_CASE("Repetitions: Go To and Skip This Word on a card", "[gui][repetitions]
 
     // A card whose words are not where they were counted: counted again, nothing selected
     editor->clearSelection();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->insertText(QStringLiteral("X"));
     desk.coordinator->refresh();
     REQUIRE(desk.lists({QStringLiteral("rain"), QStringLiteral("night")}));
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->insertText(QStringLiteral("Y"));  // the words move after the count
     QApplication::processEvents();
     press(desk.panel->cardList(), Qt::Key_Return);
@@ -692,7 +701,7 @@ TEST_CASE("Repetitions: Next Repetition selects the next word that comes back to
     editor::BookEditor* editor = desk.open(RAIN);
     QApplication::processEvents();
     CHECK(next->isEnabled());
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
     Desk::nextRepetition();
     CHECK(editor->selectedText() == QStringLiteral("Rain"));
@@ -710,9 +719,9 @@ TEST_CASE("Repetitions: Next Repetition selects the next word that comes back to
 
     // The text as it is now, also when the panel counted it before
     editor->clearSelection();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->insertText(QStringLiteral("Night "));
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     Desk::nextRepetition();
     CHECK(editor->selectedText() == QStringLiteral("Rain"));
     CHECK(editor->selection().normalized().start.offset == 6);
@@ -737,7 +746,7 @@ TEST_CASE("Repetitions: the whole book, its chapters open or not",
     REQUIRE(desk.lists({QStringLiteral("storm")}));
 
     // The whole book: the chapters in reading order, the one open as it is in its editor
-    morning->setCursorPosition({0, 0});
+    morning->setCursorPosition({.paragraph = 0, .offset = 0});
     morning->insertText(QStringLiteral("Thunder. Thunder. "));
     auto* book = desk.panel->findChild<QToolButton*>(QStringLiteral("repetitionsBookScope"));
     REQUIRE(book != nullptr);
@@ -759,7 +768,7 @@ TEST_CASE("Repetitions: the whole book, its chapters open or not",
     CHECK(evening->getBookEditor()->selectedText() == QStringLiteral("quiet"));
 
     // A chapter written after the count: the panel says so; Recount counts it again
-    morning->setCursorPosition({0, 0});
+    morning->setCursorPosition({.paragraph = 0, .offset = 0});
     morning->insertText(QStringLiteral("Rain. "));
     QApplication::processEvents();
     CHECK(shownTexts(*desk.panel)

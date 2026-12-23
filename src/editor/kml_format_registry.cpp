@@ -65,14 +65,14 @@ const QVector<MetadataTagDef>& metadataDefinitions()
 {
     static const QVector<MetadataTagDef> defs = {
         {
-            QStringLiteral("charref"),
-            KmlPropCharRef,
-            {QStringLiteral("id"), QStringLiteral("target")}
+            .tagName = QStringLiteral("charref"),
+            .propertyId = KmlPropCharRef,
+            .knownAttributes = {QStringLiteral("id"), QStringLiteral("target")}
         },
         {
-            QStringLiteral("locref"),
-            KmlPropLocRef,
-            {QStringLiteral("id"), QStringLiteral("target")}
+            .tagName = QStringLiteral("locref"),
+            .propertyId = KmlPropLocRef,
+            .knownAttributes = {QStringLiteral("id"), QStringLiteral("target")}
         },
         {
             .tagName=QStringLiteral("points"),

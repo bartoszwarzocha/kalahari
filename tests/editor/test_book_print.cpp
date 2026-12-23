@@ -200,8 +200,9 @@ TEST_CASE("Print: where the pages go on a sheet", "[print]") {
         REQUIRE(fit.size() == 1);
         const double scale = 842.0 / 595.0;
         CHECK(sameRect(fit[0], QRectF((595.0 - 420.0 * scale) / 2.0, 0, 420.0 * scale, 842.0)));
-        const std::vector<QRectF> actual =
-            pageRects(A5, 1, A4, wholeA4, SheetOptions{SheetLayout::OnePage, false, true});
+        const std::vector<QRectF> actual = pageRects(
+            A5, 1, A4, wholeA4,
+            SheetOptions{.layout = SheetLayout::OnePage, .fit = false, .cropMarks = true});
         REQUIRE(actual.size() == 1);
         CHECK(sameRect(actual[0], QRectF(87.5, 123.5, 420.0, 595.0)));
         // The printable area makes a fit page smaller, in its middle
@@ -213,14 +214,14 @@ TEST_CASE("Print: where the pages go on a sheet", "[print]") {
     }
 
     SECTION("Two pages: their spine in the middle of the sheet, where a booklet folds") {
-        const SheetOptions two{SheetLayout::TwoPages, true, false};
+        const SheetOptions two{.layout = SheetLayout::TwoPages, .fit = true, .cropMarks = false};
         const std::vector<QRectF> whole =
             pageRects(A5, 2, A4_SIDEWAYS, QRectF(QPointF(0, 0), A4_SIDEWAYS), two);
         REQUIRE(whole.size() == 2);
         CHECK(sameRect(whole[0], QRectF(1.0, 0, 420.0, 595.0)));
         CHECK(sameRect(whole[1], QRectF(421.0, 0, 420.0, 595.0)));
         // Margins of the printer that are not the same on both sides: the spine stays
-        const SheetOptions booklet{SheetLayout::Booklet, true, false};
+        const SheetOptions booklet{.layout = SheetLayout::Booklet, .fit = true, .cropMarks = false};
         const std::vector<QRectF> margins =
             pageRects(A5, 2, A4_SIDEWAYS, QRectF(30, 10, 802, 575), booklet);
         REQUIRE(margins.size() == 2);
@@ -250,9 +251,9 @@ TEST_CASE("Print: the sides drawn on a picture and printed on a PDF writer", "[p
         image.fill(Qt::white);
         {
             QPainter painter(&image);
-            paintSheetSide(&painter, pages, {-1, 0}, A4_SIDEWAYS,
-                           QRectF(QPointF(0, 0), A4_SIDEWAYS),
-                           SheetOptions{SheetLayout::Booklet, true, false});
+            paintSheetSide(
+                &painter, pages, {-1, 0}, A4_SIDEWAYS, QRectF(QPointF(0, 0), A4_SIDEWAYS),
+                SheetOptions{.layout = SheetLayout::Booklet, .fit = true, .cropMarks = false});
         }
         CHECK_FALSE(drawnIn(image, QRect(0, 0, 420, 595)));
         CHECK(drawnIn(image, QRect(422, 0, 420, 595)));
@@ -263,8 +264,9 @@ TEST_CASE("Print: the sides drawn on a picture and printed on a PDF writer", "[p
         image.fill(Qt::white);
         {
             QPainter painter(&image);
-            paintSheetSide(&painter, pages, {0}, QSizeF(842, 1191), QRectF(0, 0, 842, 1191),
-                           SheetOptions{SheetLayout::OnePage, false, true});
+            paintSheetSide(
+                &painter, pages, {0}, QSizeF(842, 1191), QRectF(0, 0, 842, 1191),
+                SheetOptions{.layout = SheetLayout::OnePage, .fit = false, .cropMarks = true});
         }
         // The page from (123.5, 174.5); the marks beside its top left corner, apart from it
         CHECK(drawnIn(image, QRect(100, 174, 10, 1)));
@@ -274,8 +276,9 @@ TEST_CASE("Print: the sides drawn on a picture and printed on a PDF writer", "[p
         image.fill(Qt::white);
         {
             QPainter painter(&image);
-            paintSheetSide(&painter, pages, {0}, QSizeF(842, 1191), QRectF(0, 0, 842, 1191),
-                           SheetOptions{SheetLayout::OnePage, false, false});
+            paintSheetSide(
+                &painter, pages, {0}, QSizeF(842, 1191), QRectF(0, 0, 842, 1191),
+                SheetOptions{.layout = SheetLayout::OnePage, .fit = false, .cropMarks = false});
         }
         CHECK_FALSE(drawnIn(image, QRect(100, 150, 20, 30)));
     }

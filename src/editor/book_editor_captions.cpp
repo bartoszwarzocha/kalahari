@@ -235,7 +235,10 @@ std::vector<CaptionEntry> BookEditor::captionEntries() const
 {
     std::vector<CaptionEntry> entries;
     for (const BookCaption& caption : captionNumbers().own()) {
-        entries.push_back({caption.id, caption.label, caption.pieces, caption.position});
+        entries.push_back({.id = caption.id,
+                           .label = caption.label,
+                           .pieces = caption.pieces,
+                           .position = caption.position});
     }
     return entries;
 }
@@ -507,7 +510,7 @@ void BookEditor::replaceCaption(int position, bool table, const QTextBlock& bloc
 {
     QTextDocument* document = m_textBuffer.get();
     // One undo step: undone, it brings back the cursor and the selection it was made with
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
@@ -524,8 +527,8 @@ void BookEditor::replaceCaption(int position, bool table, const QTextBlock& bloc
     }
 
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
-    document->appendUndoItem(
-        new CallbackUndoItem([this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+    document->appendUndoItem(new CallbackUndoItem(
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     cursor.endEditBlock();
     m_learnableChange.reset();
 
@@ -659,7 +662,7 @@ bool BookEditor::removeImageWithCaption(int position)
     }
 
     // One undo step: the image and its caption; the cursor where the image was
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
@@ -670,8 +673,8 @@ bool BookEditor::removeImageWithCaption(int position)
     cursor.setPosition(image.position() + 1, QTextCursor::KeepAnchor);
     removeKeepingAnnotations(cursor);
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
-    document->appendUndoItem(
-        new CallbackUndoItem([this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+    document->appendUndoItem(new CallbackUndoItem(
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     cursor.endEditBlock();
     m_learnableChange.reset();
 
@@ -697,7 +700,7 @@ bool BookEditor::insertCrossReference(const CrossReference& reference)
     QTextDocument* document = m_textBuffer.get();
 
     // One undo step with the selection it replaces
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor step(document);
     step.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
@@ -721,8 +724,8 @@ bool BookEditor::insertCrossReference(const CrossReference& reference)
     setCrossReference(format, reference);
     cursor.insertText(QString(QChar::ObjectReplacementCharacter), format);
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
-    document->appendUndoItem(
-        new CallbackUndoItem([this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+    document->appendUndoItem(new CallbackUndoItem(
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     step.endEditBlock();
     m_learnableChange.reset();
 
@@ -803,7 +806,7 @@ std::optional<BookEditor::CaptionLink> BookEditor::captionLinkAt(const QPointF& 
         if (const std::optional<CrossReference> reference = crossReferenceOf(format);
             reference && reference->link) {
             if (const BookCaption* caption = numbers.find(reference->target)) {
-                return CaptionLink{caption->id, caption->elementId};
+                return CaptionLink{.captionId = caption->id, .elementId = caption->elementId};
             }
             return std::nullopt;  // a caption the book does not have
         }
@@ -817,7 +820,7 @@ std::optional<BookEditor::CaptionLink> BookEditor::captionLinkAt(const QPointF& 
     }
     const QPointF inBlock(docPoint.x(), docPoint.y() - layout->blockY(number));
     if (const std::optional<FigureListRow> row = layout->figureListRowAt(block.position(), inBlock)) {
-        return CaptionLink{row->id, row->elementId};
+        return CaptionLink{.captionId = row->id, .elementId = row->elementId};
     }
     return std::nullopt;
 }

@@ -45,7 +45,7 @@ void type(BookEditor& editor, const QString& text) {
 TEST_CASE("Inserted characters: at the cursor, an undo step of their own",
           "[editor][characters]") {
     auto editor = editorWith({QStringLiteral("Ala")});
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     type(*editor, QStringLiteral(" ma"));
 
     editor->insertCharacters(QStringLiteral("\u00A0"));
@@ -65,7 +65,7 @@ TEST_CASE("Inserted characters: at the cursor, an undo step of their own",
 
 TEST_CASE("Inserted characters: autocorrect does not change them", "[editor][characters]") {
     auto editor = editorWith({QStringLiteral("1939")});
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
 
     // Typed, two hyphens between numbers become an en dash; inserted, they stay
     editor->insertCharacters(QStringLiteral("--"));
@@ -80,7 +80,8 @@ TEST_CASE("Inserted characters: autocorrect does not change them", "[editor][cha
 
 TEST_CASE("Inserted characters: in place of the selection", "[editor][characters]") {
     auto editor = editorWith({QStringLiteral("Ala - kot")});
-    editor->setSelection(SelectionRange{{0, 4}, {0, 5}});
+    editor->setSelection(SelectionRange{.start = {.paragraph = 0, .offset = 4},
+                                        .end = {.paragraph = 0, .offset = 5}});
 
     editor->insertCharacters(QStringLiteral("–"));
     CHECK(editor->plainText() == QStringLiteral("Ala – kot"));
@@ -94,11 +95,11 @@ TEST_CASE("Inserted characters: in place of the selection", "[editor][characters
 TEST_CASE("Inserted characters: next to an object they get a paragraph of their own",
           "[editor][characters]") {
     auto editor = editorWith({QStringLiteral("Ala")});
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     editor->insertTextObject(TextObject::SceneBreak);
     const QTextBlock sceneBreak = editor->textDocument()->findBlockByNumber(1);
     REQUIRE(blockObject(sceneBreak) == TextObject::SceneBreak);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
 
     editor->insertCharacters(QStringLiteral("—"));
     const QTextBlock inserted =
@@ -109,7 +110,7 @@ TEST_CASE("Inserted characters: next to an object they get a paragraph of their 
 
 TEST_CASE("Inserted characters: a read-only text refuses them", "[editor][characters]") {
     auto editor = editorWith({QStringLiteral("Ala")});
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     editor->setReadOnly(true);
     int refused = 0;
     QObject::connect(editor.get(), &BookEditor::changeRefused, [&refused]() { ++refused; });

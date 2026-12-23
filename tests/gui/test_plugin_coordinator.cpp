@@ -50,15 +50,57 @@ public:
 
     std::vector<core::PluginCommandInfo> getCommands() override {
         std::vector<core::PluginCommandInfo> commands{
-            {"hello", "&Hello", "Says hello", "", "Ctrl+Shift+F8", "", false},
-            {"tools", "In Tools", "", "TOOLS", "", "", false},
-            {"lost", "Lost", "", "NOWHERE/At All", "", "", false},
-            {"book", "With a Book", "", "", "", "", true},
-            {"taken", "Taken Keys", "", "", "Ctrl+S", "", false},
-            {"fail", "Fail", "", "", "", "", false},
+            {.id = "hello",
+             .label = "&Hello",
+             .tooltip = "Says hello",
+             .menu = "",
+             .shortcut = "Ctrl+Shift+F8",
+             .icon = "",
+             .needsBook = false},
+            {.id = "tools",
+             .label = "In Tools",
+             .tooltip = "",
+             .menu = "TOOLS",
+             .shortcut = "",
+             .icon = "",
+             .needsBook = false},
+            {.id = "lost",
+             .label = "Lost",
+             .tooltip = "",
+             .menu = "NOWHERE/At All",
+             .shortcut = "",
+             .icon = "",
+             .needsBook = false},
+            {.id = "book",
+             .label = "With a Book",
+             .tooltip = "",
+             .menu = "",
+             .shortcut = "",
+             .icon = "",
+             .needsBook = true},
+            {.id = "taken",
+             .label = "Taken Keys",
+             .tooltip = "",
+             .menu = "",
+             .shortcut = "Ctrl+S",
+             .icon = "",
+             .needsBook = false},
+            {.id = "fail",
+             .label = "Fail",
+             .tooltip = "",
+             .menu = "",
+             .shortcut = "",
+             .icon = "",
+             .needsBook = false},
         };
         if (newer) {
-            commands.push_back({"added", "Added", "", "", "", "", false});
+            commands.push_back({.id = "added",
+                                .label = "Added",
+                                .tooltip = "",
+                                .menu = "",
+                                .shortcut = "",
+                                .icon = "",
+                                .needsBook = false});
         }
         return commands;
     }
@@ -71,7 +113,8 @@ public:
     }
 
     std::vector<core::PluginPanelInfo> getPanels() override {
-        return {{"page", "Fake Page", ""}, {"own", "Own Widget", ""}};
+        return {{.id = "page", .title = "Fake Page", .icon = ""},
+                {.id = "own", .title = "Own Widget", .icon = ""}};
     }
 
     QWidget* createPanel(const std::string& panelId, QWidget* parent) override {

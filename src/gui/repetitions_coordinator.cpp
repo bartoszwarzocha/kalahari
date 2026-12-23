@@ -595,7 +595,10 @@ std::vector<editor::RepetitionMark> RepetitionsCoordinator::marksOf(int text) co
     const auto add = [this, text, &marks](int i, bool current) {
         const editor::TextWord& word = m_analysis.words.at(i);
         if (word.text == text) {
-            marks.push_back({word.paragraph, word.start, word.length, current});
+            marks.push_back({.paragraph = word.paragraph,
+                             .start = word.start,
+                             .length = word.length,
+                             .current = current});
         }
     };
     if (core::SettingsManager::getInstance().get<bool>(HIGHLIGHT_KEY)) {
@@ -681,7 +684,8 @@ void RepetitionsCoordinator::bringToFront(const editor::BookEditor* editor) {
 }
 
 void RepetitionsCoordinator::selectWord(editor::BookEditor& editor, const editor::TextWord& word) {
-    editor.setSelection({{word.paragraph, word.start}, {word.paragraph, word.start + word.length}});
+    editor.setSelection({.start = {.paragraph = word.paragraph, .offset = word.start},
+                         .end = {.paragraph = word.paragraph, .offset = word.start + word.length}});
     editor.ensureCursorVisible();
 }
 

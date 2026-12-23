@@ -123,8 +123,12 @@ Card cardOf(const gui::DashboardPanel& panel, const QString& path) {
                              : description->text();
     const bool greyed = description->property("typeMissing").toBool();
     REQUIRE(icon->property("typeMissing").toBool() == greyed);
-    return {title->text(), text, icon->property("iconId").toString(), greyed,
-            description->text(), !icon->pixmap().isNull()};
+    return {.title = title->text(),
+            .description = text,
+            .iconId = icon->property("iconId").toString(),
+            .typeGreyed = greyed,
+            .descriptionMarkup = description->text(),
+            .hasIcon = !icon->pixmap().isNull()};
 }
 
 /// Whether @p panel has a label with @p text

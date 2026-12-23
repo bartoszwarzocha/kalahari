@@ -82,7 +82,7 @@ KindRef kind(const QString& packageId, const QString& kindId) {
 void takeKind(const QString& packageId, const QString& kindId) {
     auto& pm = kalahari::test::book();
     const QString manifest = pm.getManifestPath();
-    pm.project()->kinds.append(KindReference{packageId, kindId});
+    pm.project()->kinds.append(KindReference{.packageId = packageId, .kindId = kindId});
     REQUIRE(pm.saveManifest());
     REQUIRE(pm.closeProject(false));
     REQUIRE(pm.openProject(manifest));
@@ -643,8 +643,8 @@ TEST_CASE("ProjectManager shows, hides and names the sections of the open book",
     CHECK(titles(pm.book()->frontElements) + " | " + titles(pm.book()->mainElements) ==
           elements);
 
-    const BookSections own{true, custom,
-                           {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
+    const BookSections own{.shown = true, .set = custom,
+                           .names = {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
                             QStringLiteral("Dodatki")}};
     REQUIRE(pm.setSections(own));
     CHECK(pm.book()->sectionName(BookPlace::Main) == "Opowieść");
@@ -851,27 +851,31 @@ TEST_CASE("A user project has the kinds and the elements chosen in the palette",
                      kind("kalahari.novel", "prologue"),  kind("kalahari.novel", "epilogue"),
                      kind("kalahari.poetry", "poem"),     kind("kalahari.poetry", "cycle")};
     // In the order of the palette: the parts of the book, then the Workshop
-    palette.elements = {{kind("kalahari.base", "title_page"), BookPlace::Front},
-                        {kind("kalahari.base", "chapter"), BookPlace::Main},
-                        {kind("kalahari.base", "part"), BookPlace::Main},
-                        {kind("kalahari.novel", "prologue"), BookPlace::Main},
-                        {kind("kalahari.novel", "epilogue"), BookPlace::Main},
-                        {kind("kalahari.poetry", "poem"), BookPlace::Main},
-                        {kind("kalahari.poetry", "cycle"), BookPlace::Main},
-                        {kind("kalahari.base", "work_note"), BookPlace::Workshop},
-                        {kind("kalahari.base", "character"), BookPlace::Workshop}};
+    palette.elements = {{.kind = kind("kalahari.base", "title_page"), .place = BookPlace::Front},
+                        {.kind = kind("kalahari.base", "chapter"), .place = BookPlace::Main},
+                        {.kind = kind("kalahari.base", "part"), .place = BookPlace::Main},
+                        {.kind = kind("kalahari.novel", "prologue"), .place = BookPlace::Main},
+                        {.kind = kind("kalahari.novel", "epilogue"), .place = BookPlace::Main},
+                        {.kind = kind("kalahari.poetry", "poem"), .place = BookPlace::Main},
+                        {.kind = kind("kalahari.poetry", "cycle"), .place = BookPlace::Main},
+                        {.kind = kind("kalahari.base", "work_note"), .place = BookPlace::Workshop},
+                        {.kind = kind("kalahari.base", "character"), .place = BookPlace::Workshop}};
     request.palette = palette;
     REQUIRE(pm.createProject(request));
 
     const BookProject* project = pm.project();
     REQUIRE(project != nullptr);
     CHECK(project->isUserProject());
-    const QList<KindReference> kinds{
-        {"kalahari.base", "title_page"}, {"kalahari.base", "chapter"},
-        {"kalahari.base", "part"},       {"kalahari.base", "work_note"},
-        {"kalahari.base", "character"},  {"kalahari.base", "afterword"},
-        {"kalahari.novel", "prologue"},  {"kalahari.novel", "epilogue"},
-        {"kalahari.poetry", "poem"},     {"kalahari.poetry", "cycle"}};
+    const QList<KindReference> kinds{{.packageId = "kalahari.base", .kindId = "title_page"},
+                                     {.packageId = "kalahari.base", .kindId = "chapter"},
+                                     {.packageId = "kalahari.base", .kindId = "part"},
+                                     {.packageId = "kalahari.base", .kindId = "work_note"},
+                                     {.packageId = "kalahari.base", .kindId = "character"},
+                                     {.packageId = "kalahari.base", .kindId = "afterword"},
+                                     {.packageId = "kalahari.novel", .kindId = "prologue"},
+                                     {.packageId = "kalahari.novel", .kindId = "epilogue"},
+                                     {.packageId = "kalahari.poetry", .kindId = "poem"},
+                                     {.packageId = "kalahari.poetry", .kindId = "cycle"}};
     CHECK(project->kinds == kinds);
     CHECK(pm.kindsFor(BookPlace::Back).size() == 1);  // the afterword, without an element
 
@@ -1025,12 +1029,12 @@ TEST_CASE("ProjectManager does not create a user project from a wrong palette",
         expected = {"the project has no kinds"};
     }
     SECTION("An element of a kind the project does not have") {
-        palette.elements = {{kind("kalahari.base", "part"), BookPlace::Main}};
+        palette.elements = {{.kind = kind("kalahari.base", "part"), .place = BookPlace::Main}};
         expected = {"kalahari.base:part is not a kind of the project"};
     }
     SECTION("An element in a place its kind does not allow") {
         palette.kinds = {kind("kalahari.base", "part")};
-        palette.elements = {{kind("kalahari.base", "part"), BookPlace::Front}};
+        palette.elements = {{.kind = kind("kalahari.base", "part"), .place = BookPlace::Front}};
         expected = {"kalahari.base:part cannot be in front"};
     }
     SECTION("A kind that is not installed") {
@@ -2385,8 +2389,12 @@ TEST_CASE("ProjectManager keeps how a material is linked, and a link follows its
 
     // The links with their details, without the element itself and what the project does not
     // have, each once: the first
-    const ElementLink inText{chapter, LinkRoles::INSPIRATION, 3, LinkRoles::excerptOf(text.at(2)),
-                             "His fear", {}};
+    const ElementLink inText{.to = chapter,
+                             .role = LinkRoles::INSPIRATION,
+                             .paragraph = 3,
+                             .excerpt = LinkRoles::excerptOf(text.at(2)),
+                             .note = "His fear",
+                             .extra = {}};
     REQUIRE(pm.setLinks(map, QList<ElementLink>{inText,
                                                 {map, {}, 0, {}, {}, {}},
                                                 {chapter, LinkRoles::SOURCE, 0, {}, {}, {}},
@@ -2548,7 +2556,7 @@ TEST_CASE("ProjectManager gives the materials of earlier versions the kinds of t
 
     // A book saved before the kinds of materials: all its materials of one kind, and the list
     // of its kinds with that kind in place of the new ones
-    const KindReference old{"kalahari.base", "material"};
+    const KindReference old{.packageId = "kalahari.base", .kindId = "material"};
     const auto material = [&old](const QString& id, const QString& title, const QString& file,
                                  const QString& url, const QString& description = QString()) {
         ProjectElement element;
@@ -2684,7 +2692,7 @@ TEST_CASE("ProjectManager moves an element to another part of the book or group,
     REQUIRE(titles(pm.book()->mainElements) == "Chapter 1, Part One, Epilogue");
     const QString chapter = pm.book()->mainElements.first().id;
     const auto inBody = [](const QString& groupId, qsizetype index) {
-        return ElementPlace{BookPlace::Main, groupId, index};
+        return ElementPlace{.place = BookPlace::Main, .groupId = groupId, .index = index};
     };
 
     // The epilogue goes into the part, also in the .klh file; its file stays where it is

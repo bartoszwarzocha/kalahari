@@ -82,13 +82,13 @@ void CardNameIndex::add(const QString& form, const QString& card, bool automatic
     m_words = std::max(m_words, wordsOf(key).size());
     const auto found = m_forms.find(key);
     if (found == m_forms.end()) {
-        m_forms.insert(key, Entry{card, automatic});
+        m_forms.insert(key, Entry{.card = card, .automatic = automatic});
     } else if (found->card == card) {
         found->automatic = found->automatic && automatic;
     } else if (found->automatic == automatic) {
         found->card.clear();  // Two cards alike: none
     } else if (found->automatic) {
-        *found = Entry{card, automatic};
+        *found = Entry{.card = card, .automatic = automatic};
     }
 }
 
@@ -113,8 +113,9 @@ CardNameMatch CardNameIndex::cardAt(const QString& text, qsizetype position) con
             const qsizetype length = words.at(first + count - 1).second - start;
             const auto found = m_forms.constFind(text.mid(start, length).simplified());
             if (found != m_forms.cend()) {
-                return found->card.isEmpty() ? CardNameMatch{}
-                                             : CardNameMatch{found->card, start, length};
+                return found->card.isEmpty()
+                           ? CardNameMatch{}
+                           : CardNameMatch{.card = found->card, .start = start, .length = length};
             }
         }
     }

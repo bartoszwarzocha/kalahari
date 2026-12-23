@@ -23,7 +23,7 @@ using Catch::Matchers::WithinAbs;
 
 namespace {
 
-const qint64 DAY_ONE = CalendarDay{1931, 4, 14}.julianDay().value_or(0);
+const qint64 DAY_ONE = CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
 
 /// A timeline of three events: two with a time in the wrong order of the story, one without
 Timeline expedition() {
@@ -191,7 +191,9 @@ TEST_CASE("A time axis draws long gaps short", "[timeline]") {
     options.shortFrom = 90.0;
     options.gapWidth = 44.0;
     // Two events a day apart, and one 100 days later
-    const QList<TimeAxis::Span> spans{{100.5, 100.5}, {101.5, 101.5}, {201.5, 201.5}};
+    const QList<TimeAxis::Span> spans{{.start = 100.5, .end = 100.5},
+                                      {.start = 101.5, .end = 101.5},
+                                      {.start = 201.5, .end = 201.5}};
 
     const TimeAxis axis(spans, options, 0.0);
     REQUIRE(axis.segments().size() == 2);

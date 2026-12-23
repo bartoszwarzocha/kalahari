@@ -129,7 +129,7 @@ namespace {
 struct BenchRow {
     QString operation;
     double ms;
-    QString note;
+    QString note = {};  ///< Empty: nothing to add to the time
 };
 
 double timeMs(const std::function<void()>& fn) {
@@ -168,6 +168,19 @@ void showFormattingMarks(BookEditor& editor, bool show) {
 void paint(QWidget& widget) {
     QPixmap target(widget.size());
     widget.render(&target);
+}
+
+/// How many paints the mean time of a paint is taken from
+constexpr int PAINT_REPEATS = 10;
+
+/// The mean time of one paint of the widget, in milliseconds
+double meanPaintMs(QWidget& widget) {
+    const double totalMs = timeMs([&] {
+        for (int i = 0; i < PAINT_REPEATS; ++i) {
+            paint(widget);
+        }
+    });
+    return totalMs / PAINT_REPEATS;
 }
 
 KalahariTextDocumentLayout* layoutOf(const BookEditor& editor) {
@@ -411,7 +424,7 @@ int paragraphOutsideTables(const BookEditor& editor, int from) {
 /// The place of the start of a cell, for the cursor
 CursorPosition cellPlace(const QTextTable& table, int row, int column) {
     const QTextBlock block = table.document()->findBlock(table.cellAt(row, column).firstPosition());
-    return {block.blockNumber(), 0};
+    return {.paragraph = block.blockNumber(), .offset = 0};
 }
 
 }  // anonymous namespace
@@ -444,20 +457,23 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
             memoryLoaded = residentMemoryMb();
         }
 
-        rows.push_back({QStringLiteral("fromKml – %1k słów").arg(words / 1000), loadMs,
-                        QStringLiteral("%1 akapitów; w tym parsowanie KmlDocumentModel %2 ms; "
-                                       "pierwszy paintEvent %3 ms; łamanie reszty w tle %4 ms")
-                            .arg(editor.paragraphCount())
-                            .arg(parseMs, 0, 'f', 1)
-                            .arg(firstPaintMs, 0, 'f', 1)
-                            .arg(restMs, 0, 'f', 1)});
+        rows.push_back(
+            {.operation = QStringLiteral("fromKml – %1k słów").arg(words / 1000),
+             .ms = loadMs,
+             .note = QStringLiteral("%1 akapitów; w tym parsowanie KmlDocumentModel %2 ms; "
+                                    "pierwszy paintEvent %3 ms; łamanie reszty w tle %4 ms")
+                         .arg(editor.paragraphCount())
+                         .arg(parseMs, 0, 'f', 1)
+                         .arg(firstPaintMs, 0, 'f', 1)
+                         .arg(restMs, 0, 'f', 1)});
     }
-    rows.push_back({QStringLiteral("Pamięć zajęta przez rozdział 150k słów (wczytany i złamany "
-                                   "w całości)"),
-                    memoryLoaded - memoryBefore,
-                    QStringLiteral("MB, a nie ms; proces przed wczytaniem %1 MB, potem %2 MB")
-                        .arg(memoryBefore, 0, 'f', 0)
-                        .arg(memoryLoaded, 0, 'f', 0)});
+    rows.push_back(
+        {.operation = QStringLiteral("Pamięć zajęta przez rozdział 150k słów (wczytany i złamany "
+                                     "w całości)"),
+         .ms = memoryLoaded - memoryBefore,
+         .note = QStringLiteral("MB, a nie ms; proces przed wczytaniem %1 MB, potem %2 MB")
+                     .arg(memoryBefore, 0, 'f', 0)
+                     .arg(memoryLoaded, 0, 'f', 0)});
 
     // -------------------------------------------------------------------------
     // 2. Operations on the full 150k document
@@ -477,31 +493,33 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
                   .arg(kml.count(QStringLiteral("style=\"dialogue\"")))
                   .arg(kml.count(QStringLiteral("<scene-break/>")));
 
-    rows.push_back({QStringLiteral("Ctrl+End zaraz po wczytaniu (+ paintEvent)"),
-                    timeMs([&] {
+    rows.push_back({.operation = QStringLiteral("Ctrl+End zaraz po wczytaniu (+ paintEvent)"),
+                    .ms = timeMs([&] {
                         editor.moveCursorToDocEnd();
                         paint(editor);
                     }),
-                    QStringLiteral("akapitów czekających na złamanie: %1")
+                    .note = QStringLiteral("akapitów czekających na złamanie: %1")
                         .arg(layout->pendingBlockCount())});
     editor.moveCursorToDocStart();
     layout->layoutPendingBlocks();  // what the background pass does after a load
     paint(editor);  // warm-up
-    rows.push_back({QStringLiteral("paintEvent – Continuous (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0, QString()});
+    rows.push_back({.operation = QStringLiteral("paintEvent – Continuous (średnio z 10)"),
+                    .ms = meanPaintMs(editor)});
 
     // View > Show Formatting Marks: drawn over the text, the lines stay as they are
     {
         LaidOutBlockCounter laidOut(editor);
-        rows.push_back({QStringLiteral("Pokazanie znaków formatowania (Ctrl+Shift+8) + paintEvent"),
-                        timeMs([&] {
+        rows.push_back({.operation = QStringLiteral(
+                            "Pokazanie znaków formatowania (Ctrl+Shift+8) + paintEvent"),
+                        .ms = timeMs([&] {
                             showFormattingMarks(editor, true);
                             paint(editor);
                         }),
-                        QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
-        rows.push_back({QStringLiteral("paintEvent ze znakami formatowania – Continuous (średnio z 10)"),
-                        timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0,
-                        QStringLiteral("porównaj z Continuous bez znaków")});
+                        .note = QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
+        rows.push_back({.operation = QStringLiteral(
+                            "paintEvent ze znakami formatowania – Continuous (średnio z 10)"),
+                        .ms = meanPaintMs(editor),
+                        .note = QStringLiteral("porównaj z Continuous bez znaków")});
         showFormattingMarks(editor, false);
         paint(editor);
     }
@@ -509,26 +527,29 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
     // Format > Text Style: one paragraph (Alt+1), and the whole text at once
     {
         const int middleParagraph = static_cast<int>(editor.paragraphCount() / 2);
-        editor.setCursorPosition({middleParagraph, 0});
-        rows.push_back({QStringLiteral("Nagłówek 1 dla akapitu w środku (Alt+1) + paintEvent"),
-                        timeMs([&] {
-                            editor.applyParagraphStyle(QStringLiteral("heading_1"));
-                            paint(editor);
-                        }),
-                        QString()});
+        editor.setCursorPosition({.paragraph = middleParagraph, .offset = 0});
+        rows.push_back(
+            {.operation = QStringLiteral("Nagłówek 1 dla akapitu w środku (Alt+1) + paintEvent"),
+             .ms = timeMs([&] {
+                 editor.applyParagraphStyle(QStringLiteral("heading_1"));
+                 paint(editor);
+             })});
         CHECK(editor.currentParagraphStyle() == QStringLiteral("heading_1"));
         editor.undo();
         editor.selectAll();
-        rows.push_back({QStringLiteral("Styl Cytat dla całego tekstu (Ctrl+A, Format > Styl tekstu)"),
-                        timeMs([&] { editor.applyParagraphStyle(QStringLiteral("quote")); }),
-                        QStringLiteral("jeden krok cofania")});
+        rows.push_back({.operation = QStringLiteral(
+                            "Styl Cytat dla całego tekstu (Ctrl+A, Format > Styl tekstu)"),
+                        .ms = timeMs([&] { editor.applyParagraphStyle(QStringLiteral("quote")); }),
+                        .note = QStringLiteral("jeden krok cofania")});
         CHECK(editor.currentParagraphStyle() == QStringLiteral("quote"));
-        rows.push_back({QStringLiteral("paintEvent po zmianie stylu całego tekstu"),
-                        timeMs([&] { paint(editor); }), QString()});
-        rows.push_back({QStringLiteral("Łamanie pozostałych akapitów po zmianie stylu"),
-                        timeMs([&] { layout->layoutPendingBlocks(); }), QString()});
-        rows.push_back({QStringLiteral("Cofnięcie zmiany stylu całego tekstu (Ctrl+Z)"),
-                        timeMs([&] { editor.undo(); }), QString()});
+        rows.push_back({.operation = QStringLiteral("paintEvent po zmianie stylu całego tekstu"),
+                        .ms = timeMs([&] { paint(editor); })});
+        rows.push_back(
+            {.operation = QStringLiteral("Łamanie pozostałych akapitów po zmianie stylu"),
+             .ms = timeMs([&] { layout->layoutPendingBlocks(); })});
+        rows.push_back(
+            {.operation = QStringLiteral("Cofnięcie zmiany stylu całego tekstu (Ctrl+Z)"),
+             .ms = timeMs([&] { editor.undo(); })});
         editor.clearSelection();
         editor.moveCursorToDocStart();
         paint(editor);
@@ -539,27 +560,32 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
     {
         LaidOutBlockCounter laidOut(editor);
         const double ms = timeMs([&] { resizeWidget(editor, QSize(1200, 800)); });
-        rows.push_back({QStringLiteral("Zmiana szerokości 1000→1200 px"), ms,
-                        QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
-        rows.push_back({QStringLiteral("paintEvent po zmianie szerokości"),
-                        timeMs([&] { paint(editor); }),
-                        QStringLiteral("złamanych akapitów łącznie: %1").arg(laidOut.count())});
-        rows.push_back({QStringLiteral("Łamanie pozostałych akapitów (cała praca tła)"),
-                        timeMs([&] { layout->layoutPendingBlocks(); }),
-                        QStringLiteral("tło dzieli ją na kroki po 4 ms")});
+        rows.push_back({.operation = QStringLiteral("Zmiana szerokości 1000→1200 px"), .ms = ms,
+                        .note = QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
+        rows.push_back(
+            {.operation = QStringLiteral("paintEvent po zmianie szerokości"),
+             .ms = timeMs([&] { paint(editor); }),
+             .note = QStringLiteral("złamanych akapitów łącznie: %1").arg(laidOut.count())});
+        rows.push_back(
+            {.operation = QStringLiteral("Łamanie pozostałych akapitów (cała praca tła)"),
+             .ms = timeMs([&] { layout->layoutPendingBlocks(); }),
+             .note = QStringLiteral("tło dzieli ją na kroki po 4 ms")});
     }
 
     // Zoom in Continuous mode
     {
         LaidOutBlockCounter laidOut(editor);
         const double ms = timeMs([&] { editor.setZoomFactor(1.25); });
-        rows.push_back({QStringLiteral("Zmiana powiększenia 100→125% (Continuous)"), ms,
-                        QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
-        rows.push_back({QStringLiteral("paintEvent po zmianie powiększenia"),
-                        timeMs([&] { paint(editor); }),
-                        QStringLiteral("złamanych akapitów łącznie: %1").arg(laidOut.count())});
-        rows.push_back({QStringLiteral("Łamanie pozostałych akapitów (cała praca tła)"),
-                        timeMs([&] { layout->layoutPendingBlocks(); }), QString()});
+        rows.push_back({.operation = QStringLiteral("Zmiana powiększenia 100→125% (Continuous)"),
+                        .ms = ms,
+                        .note = QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
+        rows.push_back(
+            {.operation = QStringLiteral("paintEvent po zmianie powiększenia"),
+             .ms = timeMs([&] { paint(editor); }),
+             .note = QStringLiteral("złamanych akapitów łącznie: %1").arg(laidOut.count())});
+        rows.push_back(
+            {.operation = QStringLiteral("Łamanie pozostałych akapitów (cała praca tła)"),
+             .ms = timeMs([&] { layout->layoutPendingBlocks(); })});
         editor.setZoomFactor(1.0);
         paint(editor);
         layout->layoutPendingBlocks();
@@ -576,8 +602,10 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
                 paint(editor);
             }
         });
-        rows.push_back({QStringLiteral("Ctrl+kółko – 5 ząbków, paintEvent po każdym (Continuous)"),
-                        wheelMs, QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
+        rows.push_back({.operation = QStringLiteral(
+                            "Ctrl+kółko – 5 ząbków, paintEvent po każdym (Continuous)"),
+                        .ms = wheelMs,
+                        .note = QStringLiteral("złamanych akapitów: %1").arg(laidOut.count())});
         editor.setZoomFactor(1.0);
         paint(editor);
         layout->layoutPendingBlocks();
@@ -595,63 +623,68 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
     };
     const int middle = static_cast<int>(editor.paragraphCount() / 2);
 
-    editor.setCursorPosition({middle, 0});
-    rows.push_back({QStringLiteral("Wpisanie 100 znaków – Continuous (bez malowania)"),
-                    typeHundred(false), QString()});
-    editor.setCursorPosition({middle, 0});
+    editor.setCursorPosition({.paragraph = middle, .offset = 0});
+    rows.push_back({.operation = QStringLiteral("Wpisanie 100 znaków – Continuous (bez malowania)"),
+                    .ms = typeHundred(false)});
+    editor.setCursorPosition({.paragraph = middle, .offset = 0});
     {
         const double ms = typeHundred(true);
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków – Continuous (z paintEvent po każdym)"), ms,
-                        QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back({.operation = QStringLiteral(
+                            "Wpisanie 100 znaków – Continuous (z paintEvent po każdym)"),
+                        .ms = ms,
+                        .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
     }
 
     editor.setViewMode(ViewMode::Page);
-    rows.push_back({QStringLiteral("Przełączenie na Page + pierwszy paintEvent (paginacja)"),
-                    timeMs([&] { paint(editor); }),
-                    QStringLiteral("nagłówki nie zostają same u dołu strony")});
-    editor.setCursorPosition({middle, 0});
+    rows.push_back(
+        {.operation = QStringLiteral("Przełączenie na Page + pierwszy paintEvent (paginacja)"),
+         .ms = timeMs([&] { paint(editor); }),
+         .note = QStringLiteral("nagłówki nie zostają same u dołu strony")});
+    editor.setCursorPosition({.paragraph = middle, .offset = 0});
     const size_t paragraphsBefore = editor.paragraphCount();
-    rows.push_back({QStringLiteral("Podział strony w środku (Ctrl+Enter) + paintEvent – Page"),
-                    timeMs([&] {
-                        editor.insertTextObject(TextObject::PageBreak);
-                        paint(editor);
-                    }),
-                    QStringLiteral("strony za nim przesuwają się")});
+    rows.push_back(
+        {.operation = QStringLiteral("Podział strony w środku (Ctrl+Enter) + paintEvent – Page"),
+         .ms = timeMs([&] {
+             editor.insertTextObject(TextObject::PageBreak);
+             paint(editor);
+         }),
+         .note = QStringLiteral("strony za nim przesuwają się")});
     CHECK(editor.paragraphCount() == paragraphsBefore + 1);
     editor.undo();
     CHECK(editor.paragraphCount() == paragraphsBefore);
     paint(editor);
     showFormattingMarks(editor, true);
     paint(editor);
-    rows.push_back({QStringLiteral("paintEvent ze znakami formatowania – Page (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0, QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("paintEvent ze znakami formatowania – Page (średnio z 10)"),
+         .ms = meanPaintMs(editor)});
     showFormattingMarks(editor, false);
-    editor.setCursorPosition({middle, 0});
-    rows.push_back({QStringLiteral("Wpisanie 100 znaków – Page (bez malowania)"),
-                    typeHundred(false), QString()});
-    editor.setCursorPosition({middle, 0});
+    editor.setCursorPosition({.paragraph = middle, .offset = 0});
+    rows.push_back({.operation = QStringLiteral("Wpisanie 100 znaków – Page (bez malowania)"),
+                    .ms = typeHundred(false)});
+    editor.setCursorPosition({.paragraph = middle, .offset = 0});
     {
         const double ms = typeHundred(true);
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków – Page (z paintEvent po każdym)"), ms,
-                        QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back(
+            {.operation = QStringLiteral("Wpisanie 100 znaków – Page (z paintEvent po każdym)"),
+             .ms = ms,
+             .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
     }
     editor.setViewMode(ViewMode::Continuous);
     paint(editor);
 
     // Scroll to the end
-    rows.push_back({QStringLiteral("Przewinięcie na koniec (scrollTo + paintEvent)"),
-                    timeMs([&] {
+    rows.push_back({.operation = QStringLiteral("Przewinięcie na koniec (scrollTo + paintEvent)"),
+                    .ms = timeMs([&] {
                         editor.scrollTo(1.0e12);
                         paint(editor);
-                    }),
-                    QString()});
-    rows.push_back({QStringLiteral("Ctrl+End (kursor na koniec + paintEvent)"),
-                    timeMs([&] {
+                    })});
+    rows.push_back({.operation = QStringLiteral("Ctrl+End (kursor na koniec + paintEvent)"),
+                    .ms = timeMs([&] {
                         editor.scrollTo(0.0);
                         editor.moveCursorToDocEnd();
                         paint(editor);
-                    }),
-                    QString()});
+                    })});
 
     // ViewportManager linear scans (same document, standalone manager)
     {
@@ -664,12 +697,15 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
         const double total = vm.totalDocumentHeight();
         const double atMs = timeMs([&] { for (int i = 0; i < 100; ++i) sink += static_cast<double>(vm.paragraphAtY(total - 1.0)); });
         const double scrollMs = timeMs([&] { vm.setScrollPosition(total); });
-        rows.push_back({QStringLiteral("ViewportManager::paragraphY(ostatni) ×100"), yMs,
-                        QStringLiteral("%1 ms/wywołanie").arg(yMs / 100.0, 0, 'f', 3)});
-        rows.push_back({QStringLiteral("ViewportManager::paragraphAtY(koniec) ×100"), atMs,
-                        QStringLiteral("%1 ms/wywołanie").arg(atMs / 100.0, 0, 'f', 3)});
-        rows.push_back({QStringLiteral("ViewportManager::setScrollPosition(koniec)"), scrollMs,
-                        QStringLiteral("updateVisibleRange skanuje od początku")});
+        rows.push_back({.operation = QStringLiteral("ViewportManager::paragraphY(ostatni) ×100"),
+                        .ms = yMs,
+                        .note = QStringLiteral("%1 ms/wywołanie").arg(yMs / 100.0, 0, 'f', 3)});
+        rows.push_back({.operation = QStringLiteral("ViewportManager::paragraphAtY(koniec) ×100"),
+                        .ms = atMs,
+                        .note = QStringLiteral("%1 ms/wywołanie").arg(atMs / 100.0, 0, 'f', 3)});
+        rows.push_back({.operation = QStringLiteral("ViewportManager::setScrollPosition(koniec)"),
+                        .ms = scrollMs,
+                        .note = QStringLiteral("updateVisibleRange skanuje od początku")});
         CHECK(sink > 0.0);
     }
 
@@ -677,9 +713,9 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
     editor.scrollTo(0.0);
     editor.setDistractionFree(true);
     paint(editor);
-    rows.push_back({QStringLiteral("paintEvent – DistractionFree (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0,
-                    QStringLiteral("porównaj z Continuous")});
+    rows.push_back({.operation = QStringLiteral("paintEvent – DistractionFree (średnio z 10)"),
+                    .ms = meanPaintMs(editor),
+                    .note = QStringLiteral("porównaj z Continuous")});
     editor.setDistractionFree(false);
 
     // Search highlights: a very common letter gives many thousands of matches
@@ -689,35 +725,39 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
         search->setSearchText(QStringLiteral("a"));
         int matchCount = 0;
         const double searchMs = timeMs([&] { matchCount = search->totalMatchCount(); });
-        rows.push_back({QStringLiteral("Wyszukanie „a” (lista wszystkich trafień)"), searchMs,
-                        QStringLiteral("%1 trafień").arg(matchCount)});
+        rows.push_back({.operation = QStringLiteral("Wyszukanie „a” (lista wszystkich trafień)"),
+                        .ms = searchMs,
+                        .note = QStringLiteral("%1 trafień").arg(matchCount)});
         paint(editor);
-        rows.push_back({QStringLiteral("paintEvent z wyróżnieniem wyników wyszukiwania"),
-                        timeMs([&] { paint(editor); }), QString()});
+        rows.push_back(
+            {.operation = QStringLiteral("paintEvent z wyróżnieniem wyników wyszukiwania"),
+             .ms = timeMs([&] { paint(editor); })});
         editor.hideFindReplace();
         paint(editor);
     }
 
     // Select All + copy: the clipboard data (KML, HTML, text) is the work, putting it on
     // the system clipboard would overwrite what the user has there
-    rows.push_back({QStringLiteral("Select All"), timeMs([&] { editor.selectAll(); }), QString()});
-    rows.push_back({QStringLiteral("Copy (cały dokument)"),
-                    timeMs([&] { static_cast<void>(editor.createMimeDataFromSelection()); }),
-                    QStringLiteral("dane dla schowka (KML, HTML, tekst), bez zapisu do schowka")});
-    rows.push_back({QStringLiteral("paintEvent z zaznaczonym całym dokumentem"),
-                    timeMs([&] { paint(editor); }), QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("Select All"), .ms = timeMs([&] { editor.selectAll(); })});
+    rows.push_back(
+        {.operation = QStringLiteral("Copy (cały dokument)"),
+         .ms = timeMs([&] { static_cast<void>(editor.createMimeDataFromSelection()); }),
+         .note = QStringLiteral("dane dla schowka (KML, HTML, tekst), bez zapisu do schowka")});
+    rows.push_back({.operation = QStringLiteral("paintEvent z zaznaczonym całym dokumentem"),
+                    .ms = timeMs([&] { paint(editor); })});
 
     // Replacing the whole text as one edit (restoring a snapshot), and undoing it
     editor.clearSelection();
-    rows.push_back({QStringLiteral("Podmiana całej treści (replaceWithKml)"),
-                    timeMs([&] { editor.replaceWithKml(kml); }),
-                    QStringLiteral("jeden krok cofania")});
-    rows.push_back({QStringLiteral("paintEvent po podmianie"), timeMs([&] { paint(editor); }),
-                    QString()});
-    rows.push_back({QStringLiteral("Cofnięcie podmiany (Ctrl+Z)"),
-                    timeMs([&] { editor.undo(); }), QString()});
-    rows.push_back({QStringLiteral("Ponowienie podmiany (Ctrl+Y)"),
-                    timeMs([&] { editor.redo(); }), QString()});
+    rows.push_back({.operation = QStringLiteral("Podmiana całej treści (replaceWithKml)"),
+                    .ms = timeMs([&] { editor.replaceWithKml(kml); }),
+                    .note = QStringLiteral("jeden krok cofania")});
+    rows.push_back({.operation = QStringLiteral("paintEvent po podmianie"),
+                    .ms = timeMs([&] { paint(editor); })});
+    rows.push_back({.operation = QStringLiteral("Cofnięcie podmiany (Ctrl+Z)"),
+                    .ms = timeMs([&] { editor.undo(); })});
+    rows.push_back({.operation = QStringLiteral("Ponowienie podmiany (Ctrl+Y)"),
+                    .ms = timeMs([&] { editor.redo(); })});
 
     report(rows, header);
     CHECK(editor.paragraphCount() > 0);
@@ -748,8 +788,8 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
                   .arg(editor.paragraphCount())
                   .arg(tables)
                   .arg(LONG_ROWS);
-    rows.push_back({QStringLiteral("fromKml – 150k słów z tabelami"), loadMs,
-                    QStringLiteral("pierwszy paintEvent %1 ms; łamanie reszty w tle %2 ms")
+    rows.push_back({.operation = QStringLiteral("fromKml – 150k słów z tabelami"), .ms = loadMs,
+                    .note = QStringLiteral("pierwszy paintEvent %1 ms; łamanie reszty w tle %2 ms")
                         .arg(firstPaintMs, 0, 'f', 1)
                         .arg(restMs, 0, 'f', 1)});
 
@@ -778,31 +818,38 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
     {
         const int outside = paragraphOutsideTables(editor, static_cast<int>(editor.paragraphCount() / 4));
         REQUIRE(tableOf(editor.textDocument()->findBlockByNumber(outside)) == nullptr);
-        editor.setCursorPosition({outside, 0});
+        editor.setCursorPosition({.paragraph = outside, .offset = 0});
         paint(editor);
         const double ms = typeHundred();
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków w akapicie poza tabelą – Continuous (z "
-                                       "paintEvent po każdym)"),
-                        ms, QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back({.operation = QStringLiteral(
+                            "Wpisanie 100 znaków w akapicie poza tabelą – Continuous (z "
+                            "paintEvent po każdym)"),
+                        .ms = ms,
+                        .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
         // ("small" is a macro of the Windows headers)
         QTextTable* shortTable = tableWithRows(editor, 12);
         REQUIRE(shortTable != nullptr);
         editor.setCursorPosition(cellPlace(*shortTable, 5, 1));
         paint(editor);
         const double cellMs = typeHundred();
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków w komórce tabeli z 12 wierszami – "
-                                       "Continuous (z paintEvent po każdym)"),
-                        cellMs, QStringLiteral("%1 ms/znak").arg(cellMs / 100.0, 0, 'f', 2)});
+        rows.push_back(
+            {.operation = QStringLiteral("Wpisanie 100 znaków w komórce tabeli z 12 wierszami – "
+                                         "Continuous (z paintEvent po każdym)"),
+             .ms = cellMs,
+             .note = QStringLiteral("%1 ms/znak").arg(cellMs / 100.0, 0, 'f', 2)});
     }
     toCell(100, 1);
-    rows.push_back({QStringLiteral("paintEvent – Continuous, tabela w widoku (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0, QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("paintEvent – Continuous, tabela w widoku (średnio z 10)"),
+         .ms = meanPaintMs(editor)});
     {
         const double ms = typeHundred();
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków w komórce tabeli z %1 wierszami – "
-                                       "Continuous (z paintEvent po każdym)")
-                            .arg(bigRows),
-                        ms, QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back(
+            {.operation = QStringLiteral("Wpisanie 100 znaków w komórce tabeli z %1 wierszami – "
+                                         "Continuous (z paintEvent po każdym)")
+                              .arg(bigRows),
+             .ms = ms,
+             .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
     }
 
     // -------------------------------------------------------------------------
@@ -815,21 +862,26 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
         for (const auto& row : layout->tableRows(*big)) {
             splitRows += row.parts.size() > 1 ? 1 : 0;
         }
-        rows.push_back({QStringLiteral("Przełączenie na Page + pierwszy paintEvent (paginacja)"), ms,
-                        QStringLiteral("nagłówek długiej tabeli powtórzony %1 razy; wierszy "
-                                       "podzielonych między strony: %2")
-                            .arg(layout->headerRepeats(*big).size())
-                            .arg(splitRows)});
+        rows.push_back(
+            {.operation = QStringLiteral("Przełączenie na Page + pierwszy paintEvent (paginacja)"),
+             .ms = ms,
+             .note = QStringLiteral("nagłówek długiej tabeli powtórzony %1 razy; wierszy "
+                                    "podzielonych między strony: %2")
+                         .arg(layout->headerRepeats(*big).size())
+                         .arg(splitRows)});
         CHECK(!layout->headerRepeats(*big).empty());
         CHECK(splitRows >= 1);
     }
     toCell(300, 1);
-    rows.push_back({QStringLiteral("paintEvent – Page, tabela z powtórzonym nagłówkiem (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0, QString()});
+    rows.push_back({.operation = QStringLiteral(
+                        "paintEvent – Page, tabela z powtórzonym nagłówkiem (średnio z 10)"),
+                    .ms = meanPaintMs(editor)});
     {
         const double ms = typeHundred();
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków w komórce – Page (z paintEvent po każdym)"),
-                        ms, QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back({.operation = QStringLiteral(
+                            "Wpisanie 100 znaków w komórce – Page (z paintEvent po każdym)"),
+                        .ms = ms,
+                        .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
     }
 
     // -------------------------------------------------------------------------
@@ -837,16 +889,16 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
     // -------------------------------------------------------------------------
     const auto step = [&](const QString& name, const std::function<void()>& command,
                           const QString& note = QString()) {
-        rows.push_back({name + QStringLiteral(" + paintEvent"), timeMs([&] {
+        rows.push_back({.operation = name + QStringLiteral(" + paintEvent"), .ms = timeMs([&] {
                             command();
                             paint(editor);
                         }),
-                        note});
-        rows.push_back({QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), timeMs([&] {
-                            editor.undo();
-                            paint(editor);
-                        }),
-                        QString()});
+                        .note = note});
+        rows.push_back(
+            {.operation = QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), .ms = timeMs([&] {
+                                                                                     editor.undo();
+                                                                                     paint(editor);
+                                                                                 })});
         big = tableWithRows(editor, LONG_ROWS);
         REQUIRE(big != nullptr);
         CHECK(big->rows() == bigRows);
@@ -863,23 +915,24 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
 
     // A rectangle of 100 rows: Shift+Down, copy, Delete
     toCell(10, 0);
-    rows.push_back({QStringLiteral("Zaznaczenie prostokąta komórek: Shift+↓ ×100 (paintEvent po każdym)"),
-                    timeMs([&] {
+    rows.push_back({.operation = QStringLiteral(
+                        "Zaznaczenie prostokąta komórek: Shift+↓ ×100 (paintEvent po każdym)"),
+                    .ms = timeMs([&] {
                         for (int i = 0; i < 100; ++i) {
                             QKeyEvent down(QEvent::KeyPress, Qt::Key_Down, Qt::ShiftModifier);
                             QCoreApplication::sendEvent(&editor, &down);
                             paint(editor);
                         }
-                    }),
-                    QString()});
+                    })});
     {
         const std::optional<TableCellRange> cells = editor.selectedCellRange();
         REQUIRE(cells.has_value());
         CHECK(cells->rows() > 50);
-        rows.push_back({QStringLiteral("Kopiowanie zaznaczonych komórek"),
-                        timeMs([&] { static_cast<void>(editor.createMimeDataFromSelection()); }),
-                        QStringLiteral("%1 wierszy; dane dla schowka (KML, HTML, tekst)")
-                            .arg(cells->rows())});
+        rows.push_back(
+            {.operation = QStringLiteral("Kopiowanie zaznaczonych komórek"),
+             .ms = timeMs([&] { static_cast<void>(editor.createMimeDataFromSelection()); }),
+             .note = QStringLiteral("%1 wierszy; dane dla schowka (KML, HTML, tekst)")
+                         .arg(cells->rows())});
     }
     step(QStringLiteral("Delete – wyczyszczenie zaznaczonych komórek"), [&] {
         QKeyEvent key(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
@@ -889,25 +942,26 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
     toCell(50, 1);
     step(QStringLiteral("Sortuj… – według kolumny Liczba, malejąco"), [&] {
         SortOptions options;
-        options.keys.push_back({3, SortType::Numbers, true});
+        options.keys.push_back({.column = 3, .type = SortType::Numbers, .descending = true});
         editor.sortSelection(options);
     }, QStringLiteral("%1 wierszy pod nagłówkiem").arg(bigRows - 1));
     toCell(50, 1);
     step(QStringLiteral("Sortuj… – według kolumny Postać (tekst), potem Data"), [&] {
         SortOptions options;
-        options.keys.push_back({0, SortType::Text, false});
-        options.keys.push_back({2, SortType::Dates, false});
+        options.keys.push_back({.column = 0, .type = SortType::Text, .descending = false});
+        options.keys.push_back({.column = 2, .type = SortType::Dates, .descending = false});
         editor.sortSelection(options);
     });
 
     toCell(50, 1);
-    rows.push_back({QStringLiteral("Alt+Shift+↓ ×10 (paintEvent po każdym)"), timeMs([&] {
+    rows.push_back({.operation = QStringLiteral("Alt+Shift+↓ ×10 (paintEvent po każdym)"),
+                    .ms = timeMs([&] {
                         for (int i = 0; i < 10; ++i) {
                             editor.moveParagraphsOrRows(true);
                             paint(editor);
                         }
                     }),
-                    QStringLiteral("każde przesunięcie to krok cofania")});
+                    .note = QStringLiteral("każde przesunięcie to krok cofania")});
     for (int i = 0; i < 10; ++i) {
         editor.undo();
     }
@@ -933,38 +987,40 @@ TEST_CASE("Tables benchmark: the Table menu on a 150k-word chapter with tables",
     // Table to text and back
     toCell(50, 1);
     int firstParagraph = 0;
-    rows.push_back({QStringLiteral("Tabelę na tekst… (tabulatory) + paintEvent"), timeMs([&] {
+    rows.push_back({.operation = QStringLiteral("Tabelę na tekst… (tabulatory) + paintEvent"),
+                    .ms = timeMs([&] {
                         editor.convertTableToText(QLatin1Char('\t'));
                         paint(editor);
                     }),
-                    QStringLiteral("%1 akapitów").arg(bigRows)});
+                    .note = QStringLiteral("%1 akapitów").arg(bigRows)});
     firstParagraph = editor.cursorPosition().paragraph;
     CHECK(tableWithRows(editor, LONG_ROWS) == nullptr);
     {
         const int last = firstParagraph + bigRows - 1;
         const QTextBlock lastBlock = editor.textDocument()->findBlockByNumber(last);
-        editor.setCursorPosition({last, lastBlock.length() - 1});
-        editor.setSelection({{firstParagraph, 0}, {last, lastBlock.length() - 1}});
+        editor.setCursorPosition({.paragraph = last, .offset = lastBlock.length() - 1});
+        editor.setSelection({.start = {.paragraph = firstParagraph, .offset = 0},
+                             .end = {.paragraph = last, .offset = lastBlock.length() - 1}});
     }
-    rows.push_back({QStringLiteral("Tekst na tabelę… (tabulatory) + paintEvent"), timeMs([&] {
+    rows.push_back({.operation = QStringLiteral("Tekst na tabelę… (tabulatory) + paintEvent"),
+                    .ms = timeMs([&] {
                         editor.convertTextToTable(QLatin1Char('\t'), 0, true);
                         paint(editor);
-                    }),
-                    QString()});
+                    })});
     CHECK(tableWithRows(editor, LONG_ROWS) != nullptr);
-    rows.push_back({QStringLiteral("Cofnięcie obu zamian (Ctrl+Z ×2) + paintEvent"), timeMs([&] {
+    rows.push_back({.operation = QStringLiteral("Cofnięcie obu zamian (Ctrl+Z ×2) + paintEvent"),
+                    .ms = timeMs([&] {
                         editor.undo();
                         editor.undo();
                         paint(editor);
-                    }),
-                    QString()});
+                    })});
     big = tableWithRows(editor, LONG_ROWS);
     REQUIRE(big != nullptr);
     CHECK(big->rows() == bigRows);
 
     // Saving: the whole chapter with its tables as KML
-    rows.push_back({QStringLiteral("toKml – cały rozdział z tabelami"),
-                    timeMs([&] { CHECK(!editor.toKml().isEmpty()); }), QString()});
+    rows.push_back({.operation = QStringLiteral("toKml – cały rozdział z tabelami"),
+                    .ms = timeMs([&] { CHECK(!editor.toKml().isEmpty()); })});
 
     report(rows, header, QStringLiteral("tables_benchmark_results.md"));
 }
@@ -992,8 +1048,8 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
                   .arg(editor.paragraphCount())
                   .arg(notes);
     CHECK(notesIn(*editor.textDocument()).size() == static_cast<size_t>(notes));
-    rows.push_back({QStringLiteral("fromKml – 150k słów z przypisami"), loadMs,
-                    QStringLiteral("pierwszy paintEvent %1 ms; łamanie reszty w tle %2 ms")
+    rows.push_back({.operation = QStringLiteral("fromKml – 150k słów z przypisami"), .ms = loadMs,
+                    .note = QStringLiteral("pierwszy paintEvent %1 ms; łamanie reszty w tle %2 ms")
                         .arg(firstPaintMs, 0, 'f', 1)
                         .arg(restMs, 0, 'f', 1)});
 
@@ -1009,7 +1065,7 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
     const auto beforeNote = [&](int paragraph) {
         const int block = paragraphWithNote(editor, paragraph);
         editor.clearSelection();
-        editor.setCursorPosition({block, 10});
+        editor.setCursorPosition({.paragraph = block, .offset = 10});
         paint(editor);
     };
 
@@ -1017,52 +1073,59 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
     // 2. Continuous: the footnotes under their paragraphs
     // -------------------------------------------------------------------------
     beforeNote(static_cast<int>(editor.paragraphCount() / 2));
-    rows.push_back({QStringLiteral("paintEvent – Continuous, przypisy pod akapitami (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0, QString()});
+    rows.push_back({.operation = QStringLiteral(
+                        "paintEvent – Continuous, przypisy pod akapitami (średnio z 10)"),
+                    .ms = meanPaintMs(editor)});
     {
         const double ms = typeHundred();
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków w akapicie z przypisem – Continuous "
-                                       "(z paintEvent po każdym)"),
-                        ms, QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back(
+            {.operation = QStringLiteral("Wpisanie 100 znaków w akapicie z przypisem – Continuous "
+                                         "(z paintEvent po każdym)"),
+             .ms = ms,
+             .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
     }
 
     // A new note at the start: the numbers of all the others change
     editor.clearSelection();
-    editor.setCursorPosition({0, 3});
+    editor.setCursorPosition({.paragraph = 0, .offset = 3});
     paint(editor);
     QString added;
-    rows.push_back({QStringLiteral("Wstaw > Przypis dolny na początku + tekst + paintEvent"),
-                    timeMs([&] {
-                        added = editor.insertNote(NoteKind::Footnote);
-                        editor.setNoteContent(added, QStringLiteral("Nowy przypis."), true);
-                        paint(editor);
-                    }),
-                    QStringLiteral("numery %1 przypisów za nim się zmieniają").arg(notes)});
+    rows.push_back(
+        {.operation = QStringLiteral("Wstaw > Przypis dolny na początku + tekst + paintEvent"),
+         .ms = timeMs([&] {
+             added = editor.insertNote(NoteKind::Footnote);
+             editor.setNoteContent(added, QStringLiteral("Nowy przypis."), true);
+             paint(editor);
+         }),
+         .note = QStringLiteral("numery %1 przypisów za nim się zmieniają").arg(notes)});
     CHECK(editor.noteNumber(added) == QStringLiteral("1"));
-    rows.push_back({QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), timeMs([&] {
-                        editor.undo();
-                        paint(editor);
-                    }),
-                    QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), .ms = timeMs([&] {
+                                                                                 editor.undo();
+                                                                                 paint(editor);
+                                                                             })});
     CHECK(notesIn(*editor.textDocument()).size() == static_cast<size_t>(notes));
 
     // -------------------------------------------------------------------------
     // 3. Page view: the footnotes at the bottom of the pages
     // -------------------------------------------------------------------------
-    rows.push_back({QStringLiteral("Przełączenie na Page + pierwszy paintEvent (paginacja)"),
-                    timeMs([&] {
-                        editor.setViewMode(ViewMode::Page);
-                        paint(editor);
-                    }),
-                    QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("Przełączenie na Page + pierwszy paintEvent (paginacja)"),
+         .ms = timeMs([&] {
+             editor.setViewMode(ViewMode::Page);
+             paint(editor);
+         })});
     beforeNote(static_cast<int>(editor.paragraphCount() / 2));
-    rows.push_back({QStringLiteral("paintEvent – Page, przypisy u dołu stron (średnio z 10)"),
-                    timeMs([&] { for (int i = 0; i < 10; ++i) paint(editor); }) / 10.0, QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("paintEvent – Page, przypisy u dołu stron (średnio z 10)"),
+         .ms = meanPaintMs(editor)});
     {
         const double ms = typeHundred();
-        rows.push_back({QStringLiteral("Wpisanie 100 znaków w akapicie z przypisem – Page (z "
-                                       "paintEvent po każdym)"),
-                        ms, QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
+        rows.push_back(
+            {.operation = QStringLiteral("Wpisanie 100 znaków w akapicie z przypisem – Page (z "
+                                         "paintEvent po każdym)"),
+             .ms = ms,
+             .note = QStringLiteral("%1 ms/znak").arg(ms / 100.0, 0, 'f', 2)});
     }
 
     // -------------------------------------------------------------------------
@@ -1083,11 +1146,13 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
             with = editor.wordCount();
         });
         CHECK(with > without);
-        rows.push_back({QStringLiteral("Liczba słów po włączeniu „Licz słowa w przypisach”"), onMs,
-                        QStringLiteral("%1 słów, bez przypisów %2 (wyłączenie %3 ms)")
-                            .arg(with)
-                            .arg(without)
-                            .arg(offMs, 0, 'f', 1)});
+        rows.push_back(
+            {.operation = QStringLiteral("Liczba słów po włączeniu „Licz słowa w przypisach”"),
+             .ms = onMs,
+             .note = QStringLiteral("%1 słów, bez przypisów %2 (wyłączenie %3 ms)")
+                         .arg(with)
+                         .arg(without)
+                         .arg(offMs, 0, 'f', 1)});
     }
     {
         // A word only the footnotes have: every match is in the text of a note
@@ -1096,14 +1161,16 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
         SearchEngine* search = editor.searchEngine();
         search->setSearchText(word);
         int matchCount = 0;
-        rows.push_back({QStringLiteral("Wyszukanie słowa z treści przypisów (lista trafień)"),
-                        timeMs([&] { matchCount = search->totalMatchCount(); }),
-                        QStringLiteral("%1 trafień w przypisach").arg(matchCount)});
+        rows.push_back(
+            {.operation = QStringLiteral("Wyszukanie słowa z treści przypisów (lista trafień)"),
+             .ms = timeMs([&] { matchCount = search->totalMatchCount(); }),
+             .note = QStringLiteral("%1 trafień w przypisach").arg(matchCount)});
         CHECK(matchCount == static_cast<int>(kml.count(word)));
-        rows.push_back({QStringLiteral("paintEvent z wyróżnieniem trafień w przypisach (Page)"),
-                        timeMs([&] { paint(editor); }), QString()});
+        rows.push_back(
+            {.operation = QStringLiteral("paintEvent z wyróżnieniem trafień w przypisach (Page)"),
+             .ms = timeMs([&] { paint(editor); })});
         editor.clearSelection();
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         const double nextMs = timeMs([&] {
             for (int i = 0; i < 10; ++i) {
                 editor.findNext();
@@ -1111,8 +1178,10 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
             }
         });
         CHECK(editor.noteSelection().has_value());
-        rows.push_back({QStringLiteral("Znajdź następny – 10 × w treści przypisów (z paintEvent)"),
-                        nextMs, QStringLiteral("%1 ms/krok").arg(nextMs / 10.0, 0, 'f', 2)});
+        rows.push_back({.operation = QStringLiteral(
+                            "Znajdź następny – 10 × w treści przypisów (z paintEvent)"),
+                        .ms = nextMs,
+                        .note = QStringLiteral("%1 ms/krok").arg(nextMs / 10.0, 0, 'f', 2)});
         editor.hideFindReplace();
         paint(editor);
     }
@@ -1123,20 +1192,22 @@ TEST_CASE("Notes benchmark: a 150k-word chapter with footnotes and endnotes",
     editor.clearSelection();
     editor.selectAll();
     std::unique_ptr<QMimeData> copied;
-    rows.push_back({QStringLiteral("Kopiowanie całości (Ctrl+A, Ctrl+C)"),
-                    timeMs([&] { copied = editor.createMimeDataFromSelection(); }),
-                    QStringLiteral("dane dla schowka (KML, HTML z przypisami jak LibreOffice, tekst "
-                                   "z przypisami na końcu)")});
+    rows.push_back(
+        {.operation = QStringLiteral("Kopiowanie całości (Ctrl+A, Ctrl+C)"),
+         .ms = timeMs([&] { copied = editor.createMimeDataFromSelection(); }),
+         .note = QStringLiteral("dane dla schowka (KML, HTML z przypisami jak LibreOffice, tekst "
+                                "z przypisami na końcu)")});
     REQUIRE(copied);
     QString pasted;
-    rows.push_back({QStringLiteral("Odczyt HTML całości z przypisami (wklejenie z innego programu)"),
-                    timeMs([&] { pasted = ClipboardHandler::htmlToKml(copied->html()); }),
-                    QStringLiteral("bez wstawienia do tekstu")});
+    rows.push_back({.operation = QStringLiteral(
+                        "Odczyt HTML całości z przypisami (wklejenie z innego programu)"),
+                    .ms = timeMs([&] { pasted = ClipboardHandler::htmlToKml(copied->html()); }),
+                    .note = QStringLiteral("bez wstawienia do tekstu")});
     CHECK(pasted.count(QStringLiteral("<footnote ")) + pasted.count(QStringLiteral("<endnote ")) ==
           notes);
     editor.clearSelection();
-    rows.push_back({QStringLiteral("toKml – cały rozdział z przypisami"),
-                    timeMs([&] { CHECK(!editor.toKml().isEmpty()); }), QString()});
+    rows.push_back({.operation = QStringLiteral("toKml – cały rozdział z przypisami"),
+                    .ms = timeMs([&] { CHECK(!editor.toKml().isEmpty()); })});
 
     report(rows, header, QStringLiteral("footnotes_benchmark_results.md"));
 }
@@ -1152,8 +1223,10 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
     // -------------------------------------------------------------------------
     std::vector<SearchableParagraph> closed;
     const double closedMs = timeMs([&] { closed = searchableParagraphsOfKml(kml); });
-    rows.push_back({QStringLiteral("Odczyt zamkniętego rozdziału (KML → akapity do szukania)"),
-                    closedMs, QStringLiteral("%1 akapitów").arg(closed.size())});
+    rows.push_back(
+        {.operation = QStringLiteral("Odczyt zamkniętego rozdziału (KML → akapity do szukania)"),
+         .ms = closedMs,
+         .note = QStringLiteral("%1 akapitów").arg(closed.size())});
 
     BookEditor editor;
     resizeWidget(editor, QSize(1000, 800));
@@ -1168,8 +1241,10 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
                   .arg(notes);
     std::vector<SearchableParagraph> open;
     const double openMs = timeMs([&] { open = searchableParagraphs(*editor.textDocument()); });
-    rows.push_back({QStringLiteral("Odczyt otwartego rozdziału (dokument edytora → akapity)"),
-                    openMs, QStringLiteral("po każdej zmianie tekstu, gdy panel ma wyniki")});
+    rows.push_back(
+        {.operation = QStringLiteral("Odczyt otwartego rozdziału (dokument edytora → akapity)"),
+         .ms = openMs,
+         .note = QStringLiteral("po każdej zmianie tekstu, gdy panel ma wyniki")});
     CHECK(open == closed);
 
     // -------------------------------------------------------------------------
@@ -1182,7 +1257,9 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
         engine.setOptions(options);
         std::vector<SearchMatch> matches;
         const double ms = timeMs([&] { matches = engine.findIn(closed); });
-        rows.push_back({operation, ms, QStringLiteral("%1 trafień").arg(matches.size())});
+        rows.push_back({.operation = operation,
+                        .ms = ms,
+                        .note = QStringLiteral("%1 trafień").arg(matches.size())});
         return matches;
     };
     const std::vector<SearchMatch> shadows =
@@ -1205,17 +1282,17 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
 
     // The panel's list: the line around each of the first matches
     QList<SearchPanelHit> hits;
-    rows.push_back({QStringLiteral("Fragmenty tekstu dla listy panelu (pierwsze %1 trafień)")
-                        .arg(BookSearchCoordinator::MAX_LISTED_MATCHES),
-                    timeMs([&] {
+    rows.push_back({.operation = QStringLiteral(
+                                     "Fragmenty tekstu dla listy panelu (pierwsze %1 trafień)")
+                                     .arg(BookSearchCoordinator::MAX_LISTED_MATCHES),
+                    .ms = timeMs([&] {
                         for (int i = 0; i < BookSearchCoordinator::MAX_LISTED_MATCHES; ++i) {
                             const SearchMatch& match = common[static_cast<size_t>(i)];
                             hits.append(shownSearchHit(
                                 closed[static_cast<size_t>(match.paragraph)].text,
                                 match.paragraphOffset, static_cast<int>(match.length)));
                         }
-                    }),
-                    QString()});
+                    })});
     CHECK(hits.size() == BookSearchCoordinator::MAX_LISTED_MATCHES);
 
     // -------------------------------------------------------------------------
@@ -1224,26 +1301,28 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
     const QString kept = editor.toKml();
     int replaced = 0;
     QString changed;
-    rows.push_back({QStringLiteral("Zamiana „shadow” → „cień” w zamkniętym rozdziale (KML)"),
-                    timeMs([&] {
+    rows.push_back({.operation = QStringLiteral(
+                        "Zamiana „shadow” → „cień” w zamkniętym rozdziale (KML)"),
+                    .ms = timeMs([&] {
                         changed = replacedInKml(kml, QStringLiteral("shadow"),
                                                 QStringLiteral("cień"), {}, &replaced);
                     }),
-                    QStringLiteral("odczyt, zamiana i zapis KML")});
+                    .note = QStringLiteral("odczyt, zamiana i zapis KML")});
     CHECK(replaced == static_cast<int>(shadows.size()));
-    rows.push_back({QStringLiteral("Zamiana „shadow” → „cień” w otwartym rozdziale + paintEvent"),
-                    timeMs([&] {
+    rows.push_back({.operation = QStringLiteral(
+                        "Zamiana „shadow” → „cień” w otwartym rozdziale + paintEvent"),
+                    .ms = timeMs([&] {
                         replaced = editor.replaceAllInText(QStringLiteral("shadow"),
                                                            QStringLiteral("cień"), {});
                         paint(editor);
                     }),
-                    QStringLiteral("jeden krok cofania")});
+                    .note = QStringLiteral("jeden krok cofania")});
     CHECK(replaced == static_cast<int>(shadows.size()));
-    rows.push_back({QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), timeMs([&] {
-                        editor.undo();
-                        paint(editor);
-                    }),
-                    QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), .ms = timeMs([&] {
+                                                                                 editor.undo();
+                                                                                 paint(editor);
+                                                                             })});
     CHECK(editor.toKml() == kept);
 
     report(rows, header, QStringLiteral("find_in_book_benchmark_results.md"));
@@ -1270,33 +1349,36 @@ TEST_CASE("Chapter Break benchmark: a 150k-word chapter with notes split in the 
                   .arg(editor.wordCount())
                   .arg(editor.paragraphCount())
                   .arg(notes);
-    const CursorPosition middle{static_cast<int>(editor.paragraphCount() / 2), 0};
+    const CursorPosition middle{.paragraph = static_cast<int>(editor.paragraphCount() / 2),
+                                .offset = 0};
     editor.setCursorPosition(middle);
     paint(editor);
     const int from = editor.textDocument()->findBlockByNumber(middle.paragraph).position();
     QString title;
-    rows.push_back({QStringLiteral("Tytuł nowego tekstu (nagłówek od kursora)"),
-                    timeMs([&] { title = chapterBreakTitle(*editor.textDocument(), from); }),
-                    title.isEmpty() ? QStringLiteral("bez nagłówka")
+    rows.push_back({.operation = QStringLiteral("Tytuł nowego tekstu (nagłówek od kursora)"),
+                    .ms = timeMs([&] { title = chapterBreakTitle(*editor.textDocument(), from); }),
+                    .note = title.isEmpty() ? QStringLiteral("bez nagłówka")
                                     : QStringLiteral("„%1”").arg(title)});
     const QString kept = editor.toKml();
     QString moved;
-    rows.push_back({QStringLiteral("KML tekstu od kursora do końca (kmlFrom)"),
-                    timeMs([&] { moved = editor.kmlFrom(middle); }),
-                    QStringLiteral("%1 przypisów").arg(moved.count(QStringLiteral("<footnote ")) +
-                                                       moved.count(QStringLiteral("<endnote ")))});
+    rows.push_back({.operation = QStringLiteral("KML tekstu od kursora do końca (kmlFrom)"),
+                    .ms = timeMs([&] { moved = editor.kmlFrom(middle); }),
+                    .note = QStringLiteral("%1 przypisów")
+                                .arg(moved.count(QStringLiteral("<footnote ")) +
+                                     moved.count(QStringLiteral("<endnote ")))});
     CHECK_FALSE(moved.isEmpty());
-    rows.push_back({QStringLiteral("Usunięcie tekstu od kursora (removeTextFrom) + paintEvent"),
-                    timeMs([&] {
-                        REQUIRE(editor.removeTextFrom(middle));
-                        paint(editor);
-                    }),
-                    QStringLiteral("jeden krok cofania")});
-    rows.push_back({QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), timeMs([&] {
-                        editor.undo();
-                        paint(editor);
-                    }),
-                    QString()});
+    rows.push_back(
+        {.operation = QStringLiteral("Usunięcie tekstu od kursora (removeTextFrom) + paintEvent"),
+         .ms = timeMs([&] {
+             REQUIRE(editor.removeTextFrom(middle));
+             paint(editor);
+         }),
+         .note = QStringLiteral("jeden krok cofania")});
+    rows.push_back(
+        {.operation = QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), .ms = timeMs([&] {
+                                                                                 editor.undo();
+                                                                                 paint(editor);
+                                                                             })});
     CHECK(editor.toKml() == kept);
 
     // -------------------------------------------------------------------------
@@ -1315,13 +1397,14 @@ TEST_CASE("Chapter Break benchmark: a 150k-word chapter with notes split in the 
                                          .window = &window.window},
                                         &window.navigator, {}, {});
     QString added;
-    rows.push_back({QStringLiteral("Książka > Podział rozdziału – całość"),
-                    timeMs([&] { added = coordinator.breakText(text); }),
-                    QStringLiteral("zapis obu tekstów, nowy element, otwarcie jego karty")});
+    rows.push_back(
+        {.operation = QStringLiteral("Książka > Podział rozdziału – całość"),
+         .ms = timeMs([&] { added = coordinator.breakText(text); }),
+         .note = QStringLiteral("zapis obu tekstów, nowy element, otwarcie jego karty")});
     REQUIRE_FALSE(added.isEmpty());
-    rows.push_back({QStringLiteral("    „Cofnij” w komunikacie"),
-                    timeMs([&] { CHECK(coordinator.undo()); }),
-                    QStringLiteral("usunięcie nowego tekstu z plikiem, cofnięcie, zapis")});
+    rows.push_back({.operation = QStringLiteral("    „Cofnij” w komunikacie"),
+                    .ms = timeMs([&] { CHECK(coordinator.undo()); }),
+                    .note = QStringLiteral("usunięcie nowego tekstu z plikiem, cofnięcie, zapis")});
     CHECK(book.pm.findElement(added) == nullptr);
 
     report(rows, header, QStringLiteral("chapter_break_benchmark_results.md"));
@@ -1426,16 +1509,14 @@ TEST_CASE("Fields benchmark: a 150k-word chapter with notes and fields",
                     .ms = timeMs([&] {
                         editor.setViewMode(ViewMode::Page);
                         paint(editor);
-                    }),
-                    .note = QString()});
-    rows.push_back({.operation =
-                        QStringLiteral("    łamanie reszty stron w tle + numery stron w polach"),
-                    .ms = timeMs([&] {
-                        layout->layoutPendingBlocks();
-                        QCoreApplication::processEvents();  // the page count, queued
-                        paint(editor);
-                    }),
-                    .note = QString()});
+                    })});
+    rows.push_back(
+        {.operation = QStringLiteral("    łamanie reszty stron w tle + numery stron w polach"),
+         .ms = timeMs([&] {
+             layout->layoutPendingBlocks();
+             QCoreApplication::processEvents();  // the page count, queued
+             paint(editor);
+         })});
     CHECK(editor.fieldTextAt(firstField(editor, FieldType::Pages)) ==
           QString::number(editor.totalPages()));
     beforeField(static_cast<int>(editor.paragraphCount() / 2));
@@ -1481,7 +1562,7 @@ TEST_CASE("Fields benchmark: a 150k-word chapter with notes and fields",
     editor.clearSelection();
     QString saved;
     rows.push_back({.operation = QStringLiteral("toKml – cały rozdział z polami"),
-                    .ms = timeMs([&] { saved = editor.toKml(); }), .note = QString()});
+                    .ms = timeMs([&] { saved = editor.toKml(); })});
     CHECK(saved.count(QStringLiteral("<field ")) == fields);
 
     report(rows, header, QStringLiteral("fields_benchmark_results.md"));
@@ -1511,8 +1592,7 @@ TEST_CASE("Paste Special and Go To benchmark: a 150k-word chapter with headings 
                   .arg(headings)
                   .arg(notes);
     rows.push_back({.operation = QStringLiteral("fromKml – 150k słów z nagłówkami i przypisami"),
-                    .ms = loadMs,
-                    .note = QString()});
+                    .ms = loadMs});
     REQUIRE(headings > 20);
 
     // -------------------------------------------------------------------------
@@ -1541,7 +1621,7 @@ TEST_CASE("Paste Special and Go To benchmark: a 150k-word chapter with headings 
             paint(editor);
         });
         CHECK(outcome.result == GoToResult::Done);
-        rows.push_back({.operation = name, .ms = ms, .note = QString()});
+        rows.push_back({.operation = name, .ms = ms});
     };
     byNumber(QStringLiteral("Przejdź do – nagłówek w połowie tekstu (po numerze)"),
              PlaceKind::Heading, QString::number(headings / 2));

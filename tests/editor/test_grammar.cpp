@@ -194,7 +194,7 @@ TEST_CASE("Grammar: nothing is sent while the writer types", "[editor][grammar]"
     auto editor = shownEditor({QStringLiteral("The end.")}, grammar.get());
     REQUIRE(checked(*editor));
     REQUIRE(server.requests() == 1);
-    editor->setCursorPosition({0, 8});
+    editor->setCursorPosition({.paragraph = 0, .offset = 8});
 
     // A key now and then: the paragraph waits until the typing stops
     for (const QChar c : QStringLiteral(" A kat.")) {
@@ -257,7 +257,7 @@ TEST_CASE("Grammar: the waves of the issues an edit does not touch stay",
 
     // Each time at once, and after the paragraph is checked again
     SECTION("text put in before them") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->insertText(QStringLiteral("Now "));
         CHECK(grammarWaves(*editor, 0) == QStringList({"kat", "dogz"}));
         CHECK(grammarWaveStarts(*editor, 0) == QList<int>({8, 20}));
@@ -266,7 +266,7 @@ TEST_CASE("Grammar: the waves of the issues an edit does not touch stay",
     }
 
     SECTION("a new paragraph between them") {
-        editor->setCursorPosition({0, 12});
+        editor->setCursorPosition({.paragraph = 0, .offset = 12});
         pressKey(*editor, Qt::Key_Return);
         CHECK(grammarWaves(*editor, 0) == QStringList{"kat"});
         CHECK(grammarWaves(*editor, 1) == QStringList{"dogz"});
@@ -276,7 +276,7 @@ TEST_CASE("Grammar: the waves of the issues an edit does not touch stay",
     }
 
     SECTION("an edit in an issue takes its wave off") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->insertText(QStringLiteral("x"));
         CHECK(grammarWaves(*editor, 0) == QStringList{"dogz"});
         REQUIRE(checked(*editor));
@@ -293,7 +293,7 @@ TEST_CASE("Grammar: an answer for a paragraph edited since it was sent does not 
     auto editor = shownEditor({QStringLiteral("The kat sat.")}, grammar.get());
     REQUIRE(waitUntil([&server]() { return server.heldAnswers() == 1; }, 5000));
 
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->insertText(QStringLiteral("Now "));
     server.release();
     REQUIRE(checked(*editor));
@@ -314,7 +314,7 @@ TEST_CASE("Grammar: an issue of a sentence not finished waits for its end",
     CHECK(grammarWaves(*editor, 0).isEmpty());
     CHECK(grammarWaves(*editor, 1) == QStringList{"kat"});
 
-    editor->setCursorPosition({0, 11});
+    editor->setCursorPosition({.paragraph = 0, .offset = 11});
     editor->insertText(QStringLiteral("!"));
     REQUIRE(checked(*editor));
     CHECK(grammarWaves(*editor, 0) == QStringList{"kat"});
@@ -336,7 +336,7 @@ TEST_CASE("Grammar: an ignored rule loses its waves in every editor", "[editor][
     CHECK(grammarWaves(*second, 0) == QStringList{"dogz"});
 
     // Not reported again
-    first->setCursorPosition({0, 0});
+    first->setCursorPosition({.paragraph = 0, .offset = 0});
     first->insertText(QStringLiteral("Yet "));
     REQUIRE(checked(*first));
     CHECK(grammarWaves(*first, 0).isEmpty());
@@ -383,7 +383,7 @@ TEST_CASE("Grammar: turned off, the waves go at once", "[editor][grammar]") {
         grammar.reset();
         CHECK(grammarWaves(*editor, 0).isEmpty());
         CHECK(editor->grammarCheckService() == nullptr);
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->insertText(QStringLiteral("Still "));
         runEventLoop(50);
         CHECK(grammarWaves(*editor, 0).isEmpty());
@@ -423,7 +423,7 @@ TEST_CASE("Grammar: the context menu of an issue", "[editor][grammar]") {
     REQUIRE(grammarWaves(*editor, 0) == QStringList({"kat", "dogz"}));
 
     SECTION("what is wrong, the replacements in bold and Ignore This Rule on top") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         const MenuSeen menu = contextMenuAtCursor(*editor);
         REQUIRE(menu.texts.size() > 5);
         CHECK(menu.texts.mid(0, 5) ==
@@ -433,14 +433,14 @@ TEST_CASE("Grammar: the context menu of an issue", "[editor][grammar]") {
     }
 
     SECTION("a replacement chosen") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         contextMenuAtCursor(*editor, QStringLiteral("hat"));
         CHECK(editor->textDocument()->begin().text() == QStringLiteral("The hat and the dogz."));
         CHECK(grammarWaves(*editor, 0) == QStringList{"dogz"});
     }
 
     SECTION("Ignore This Rule chosen") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         contextMenuAtCursor(*editor, QStringLiteral("Ignore This Rule"));
         CHECK(grammar->isRuleIgnored(QStringLiteral("RULE_A")));
         CHECK(grammarWaves(*editor, 0) == QStringList{"dogz"});
@@ -450,7 +450,7 @@ TEST_CASE("Grammar: the context menu of an issue", "[editor][grammar]") {
         const QString reason = QStringLiteral("The book is open read-only");
         editor->setReadOnlyReason(reason);
         editor->setReadOnly(true);
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         const MenuSeen menu = contextMenuAtCursor(*editor);
         REQUIRE(menu.texts.size() > 5);
         CHECK(menu.texts.mid(1, 2) == QStringList({"cat", "hat"}));
@@ -476,7 +476,7 @@ TEST_CASE("Grammar: the context menu of an issue", "[editor][grammar]") {
         const QString reason = QStringLiteral("The book is open read-only");
         editor->setReadOnlyReason(reason);
         editor->setReadOnly(true);
-        editor->setCursorPosition({0, 17});
+        editor->setCursorPosition({.paragraph = 0, .offset = 17});
         const MenuSeen menu = contextMenuAtCursor(*editor);
         for (const QString& item :
              {QStringLiteral("Ignore All"), QStringLiteral("Add to Your Words (All Books)")}) {
@@ -492,7 +492,7 @@ TEST_CASE("Grammar: the context menu of an issue", "[editor][grammar]") {
     }
 
     SECTION("a long message whole, in lines (a keyboard has no tool tip)") {
-        editor->setCursorPosition({0, 17});
+        editor->setCursorPosition({.paragraph = 0, .offset = 17});
         const MenuSeen menu = contextMenuAtCursor(*editor);
         const QStringList lines = menu.texts.mid(0, menu.texts.indexOf(QStringLiteral("-")));
         CHECK(lines.size() > 1);
@@ -504,7 +504,7 @@ TEST_CASE("Grammar: the context menu of an issue", "[editor][grammar]") {
         REQUIRE(spelling.loadDictionary(QStringLiteral("en_US")));
         editor->setSpellCheckService(&spelling);
         REQUIRE(waitUntil([&editor]() { return !editor->isSpellCheckPending(); }, 20000));
-        editor->setCursorPosition({0, 17});
+        editor->setCursorPosition({.paragraph = 0, .offset = 17});
         const MenuSeen menu = contextMenuAtCursor(*editor);
         CHECK(menu.texts.contains(QStringLiteral("Add to Your Words (All Books)")));
         CHECK_FALSE(menu.texts.contains(QStringLiteral("Ignore This Rule")));
@@ -527,7 +527,7 @@ TEST_CASE("Grammar: Next Spelling or Grammar Issue goes to the grammar issues to
     REQUIRE(grammarWaves(*editor, 2) == QStringList{"kat"});
 
     SECTION("in turn, round the text") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("kat"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 7});
@@ -540,7 +540,7 @@ TEST_CASE("Grammar: Next Spelling or Grammar Issue goes to the grammar issues to
     }
 
     SECTION("its menu: what is wrong and what to do") {
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("dogz"));
         const MenuSeen menu = contextMenuAtCursor(*editor);
@@ -551,7 +551,7 @@ TEST_CASE("Grammar: Next Spelling or Grammar Issue goes to the grammar issues to
         SpellCheckService spelling;
         REQUIRE(spelling.loadDictionary(QStringLiteral("en_US")));
         editor->setSpellCheckService(&spelling);
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("kat"));  // a word of the dictionary
         CHECK(contextMenuAtCursor(*editor).texts.value(0) == QStringLiteral("Did you mean a cat?"));
@@ -602,7 +602,7 @@ TEST_CASE("Grammar: Next Spelling or Grammar Issue checks the paragraphs further
     const auto ended = [&ends]() {
         return waitUntil([&ends]() { return !ends.isEmpty(); }, 20000);
     };
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
     SECTION("found far on") {
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Searching);
@@ -615,7 +615,7 @@ TEST_CASE("Grammar: Next Spelling or Grammar Issue checks the paragraphs further
     }
 
     SECTION("found round the text, from after it") {
-        editor->setCursorPosition({last, 25});
+        editor->setCursorPosition({.paragraph = last, .offset = 25});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Searching);
         REQUIRE(ended());
         CHECK(ends == QList<BookEditor::IssueSearch>{BookEditor::IssueSearch::Found});
@@ -643,7 +643,7 @@ TEST_CASE("Grammar: Next Spelling or Grammar Issue checks the paragraphs further
     SECTION("broken off when the cursor moved") {
         server.hold();
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Searching);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         server.release();
         REQUIRE(ended());
         CHECK(ends == QList<BookEditor::IssueSearch>{BookEditor::IssueSearch::Cancelled});
@@ -675,7 +675,7 @@ TEST_CASE("Grammar: an issue in a longer one is gone to as well, with its own me
     REQUIRE(checked(*editor));
     REQUIRE(grammarWaves(*editor, 0) == QStringList({"kat and the dogz", "dogz"}));
 
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
     CHECK(editor->selectedText() == QStringLiteral("kat and the dogz"));
     CHECK(contextMenuAtCursor(*editor).texts.value(0) == QStringLiteral("A long one."));
@@ -704,7 +704,7 @@ TEST_CASE("Grammar: the paragraphs around the view are checked", "[editor][gramm
     CHECK(grammarWaves(*editor, 300).isEmpty());
 
     // The view moved: the paragraphs in it now
-    editor->setCursorPosition({300, 0});
+    editor->setCursorPosition({.paragraph = 300, .offset = 0});
     editor->ensureCursorVisible();
     REQUIRE(waitUntil([&editor]() { return grammarWaves(*editor, 300) == QStringList{"kat"}; },
                       10000));

@@ -360,7 +360,7 @@ bool FootnoteCoordinator::insertNote(editor::NoteKind kind) {
     if (id.isEmpty()) {
         return false;
     }
-    openFrame(Writing{editor, id, true});
+    openFrame(Writing{.editor = editor, .id = id, .isNew = true});
     return true;
 }
 
@@ -373,7 +373,7 @@ bool FootnoteCoordinator::editNote(editor::BookEditor& editor, const QString& id
         return true;
     }
     finishWriting();  // the text of the open frame is kept
-    openFrame(Writing{&editor, id, false});
+    openFrame(Writing{.editor = &editor, .id = id, .isNew = false});
     return true;
 }
 

@@ -354,7 +354,12 @@ void PluginCoordinator::addPanel(core::IPanelProvider& provider, const std::stri
         }
     }
 
-    parts.panels.push_back(Panel{pluginId, info.id, commandId, dock, page, true});
+    parts.panels.push_back(Panel{.pluginId = pluginId,
+                                 .panelId = info.id,
+                                 .commandId = commandId,
+                                 .dock = dock,
+                                 .page = page,
+                                 .stale = true});
     const std::string panelId = info.id;
     if (page != nullptr) {
         connect(page, &QTextBrowser::anchorClicked, this,

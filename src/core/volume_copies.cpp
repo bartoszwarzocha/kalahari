@@ -106,7 +106,7 @@ QList<ProjectCopy> moveBookFiles(ProjectBook& book, const QString& folder,
         const QString rest =
             own ? element->file.mid(prefix.size()) : QFileInfo(element->file).fileName();
         const QString to = freePath(target + rest, taken);
-        copies.append({element->file, to});
+        copies.append({.from = element->file, .to = to});
         element->file = to;
     }
     return copies;
@@ -419,7 +419,8 @@ std::optional<TakenOutVolume> VolumeCopies::takeOut(const BookProject& series,
     }
     // The images of its texts (editor::IMAGES_FOLDER, in the folder of the book)
     const QString images = QStringLiteral("/images");
-    taken.folders.append({folder + images, QString::fromLatin1(BookProject::BOOK_FOLDER) + images});
+    taken.folders.append(
+        {.from = folder + images, .to = QString::fromLatin1(BookProject::BOOK_FOLDER) + images});
     return taken;
 }
 
@@ -480,7 +481,7 @@ QList<CardPair> VolumeCopies::sameCards(const BookProject& series, const BookPro
                    own->title.trimmed().compare(title, Qt::CaseInsensitive) == 0;
         });
         if (same != free.end()) {
-            pairs.append({card->id, (*same)->id});
+            pairs.append({.card = card->id, .seriesCard = (*same)->id});
             free.erase(same);
         }
     }
@@ -530,7 +531,8 @@ std::optional<JoinedVolume> VolumeCopies::join(const BookProject& series, const 
     joined.files << moveWorkshopFiles(project, added, taken, request.onDisk);
     const QString images = QStringLiteral("/images");
     const QString types = QString::fromLatin1(BookProject::TYPES_FOLDER);
-    joined.folders = {{folder + images, request.folder + images}, {types, types}};
+    joined.folders = {{.from = folder + images, .to = request.folder + images},
+                      {.from = types, .to = types}};
 
     const qsizetype at = request.index < 0 ? project.books.size()
                                            : std::min(request.index, project.books.size());

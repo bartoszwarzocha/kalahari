@@ -60,7 +60,7 @@ QList<PublishingSetVersion> versionsOf(const core::ProjectManager& book, const Q
     if (const core::BookProject* project = book.project()) {
         for (const core::ProjectElement* version :
              PublishingTexts::versionsOf(*project, part, book.book())) {
-            versions << PublishingSetVersion{version->id, versionTitleOf(*version)};
+            versions << PublishingSetVersion{.id = version->id, .title = versionTitleOf(*version)};
         }
     }
     const bool listed = std::any_of(versions.cbegin(), versions.cend(),
@@ -69,7 +69,7 @@ QList<PublishingSetVersion> versionsOf(const core::ProjectManager& book, const Q
                                     });
     if (!listed) {
         if (const core::ProjectElement* element = book.findElement(elementId)) {
-            versions << PublishingSetVersion{element->id, element->title};
+            versions << PublishingSetVersion{.id = element->id, .title = element->title};
         }
     }
     return versions;
@@ -127,7 +127,8 @@ QList<core::PublishingSetText> PublishingSetContents::textsOf(const core::Projec
         }
         const QString text = book.publishingTextOf(part.elementId).trimmed();
         if (!text.isEmpty()) {
-            texts << core::PublishingSetText{PublishingNames::partName(part.part), text};
+            texts << core::PublishingSetText{.heading = PublishingNames::partName(part.part),
+                                             .text = text};
         }
     }
     return texts;

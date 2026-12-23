@@ -105,9 +105,13 @@ void PythonPlugin::readCommands() {
                 continue;
             }
             m_commands.push_back(py::reinterpret_borrow<py::object>(item));
-            m_commandInfos.push_back({command.id, command.label, command.tooltip, command.menu,
-                                      command.shortcut, iconPath(command.icon),
-                                      command.needsBook});
+            m_commandInfos.push_back({.id = command.id,
+                                      .label = command.label,
+                                      .tooltip = command.tooltip,
+                                      .menu = command.menu,
+                                      .shortcut = command.shortcut,
+                                      .icon = iconPath(command.icon),
+                                      .needsBook = command.needsBook});
         }
     } catch (const py::error_already_set& error) {
         logger.error("Plugin '{}': get_commands() failed: {}", m_id, error.what());
@@ -131,7 +135,8 @@ void PythonPlugin::readPanels() {
             }
             panel.owner = m_id;
             m_panels.push_back(py::reinterpret_borrow<py::object>(item));
-            m_panelInfos.push_back({panel.id, panel.title, iconPath(panel.icon)});
+            m_panelInfos.push_back(
+                {.id = panel.id, .title = panel.title, .icon = iconPath(panel.icon)});
         }
     } catch (const py::error_already_set& error) {
         logger.error("Plugin '{}': get_panels() failed: {}", m_id, error.what());
@@ -158,7 +163,8 @@ void PythonPlugin::readFormats() {
                             format.id);
                 continue;
             }
-            m_formats.push_back({format.id, format.name, format.extension});
+            m_formats.push_back(
+                {.id = format.id, .name = format.name, .extension = format.extension});
         }
     } catch (const py::error_already_set& error) {
         logger.error("Plugin '{}': get_export_formats() failed: {}", m_id, error.what());
@@ -319,7 +325,11 @@ void PythonPlugin::settingsChanged() {
 }
 
 PluginContributions PythonPlugin::contributions() const {
-    return {m_commandInfos, m_panelInfos, m_formats, m_settings, m_hears};
+    return {.commands = m_commandInfos,
+            .panels = m_panelInfos,
+            .exportFormats = m_formats,
+            .settings = m_settings,
+            .assistant = m_hears};
 }
 
 }  // namespace kalahari::core

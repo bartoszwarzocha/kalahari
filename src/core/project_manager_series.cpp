@@ -376,8 +376,8 @@ QString ProjectManager::writeTakenOut(const QString& bookId, const QString& proj
     }
     // The copies of the packages of the type, and the book dictionary
     const QString types = QString::fromLatin1(BookProject::TYPES_FOLDER);
-    taken->folders.append({types, types});
-    taken->files.append({BookDictionary::fileName(), BookDictionary::fileName()});
+    taken->folders.append({.from = types, .to = types});
+    taken->files.append({.from = BookDictionary::fileName(), .to = BookDictionary::fileName()});
     if (!VolumeCopies::copy(getProjectPath(), projectDir, taken->files, taken->folders,
                             problems)) {
         return {};
@@ -550,8 +550,8 @@ QString ProjectManager::joinBook(const QString& manifestPath, qsizetype index,
     } else if (const std::optional<BookProject> book = BookProject::load(manifestPath, found)) {
         const QDir projectDir(getProjectPath());
         const JoinRequest request{
-            index, freeBookFolder(), sameCards,
-            [&projectDir](const QString& path) { return projectDir.exists(path); }};
+            .index = index, .folder = freeBookFolder(), .sameCards = sameCards,
+            .onDisk = [&projectDir](const QString& path) { return projectDir.exists(path); }};
         bookId = writeJoined(*book, QFileInfo(manifestPath).absolutePath(), request, found);
     }
     for (const QString& problem : found) {

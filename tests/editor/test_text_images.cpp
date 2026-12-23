@@ -598,7 +598,7 @@ TEST_CASE("Images: Insert > Image copies the file and inserts it, as one undo st
     REQUIRE(editor->canInsertImage());
 
     // Into the empty paragraph: centered, the image selected
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     REQUIRE(editor->insertImageFile(file));
     CHECK(QFile::exists(book.path() + QStringLiteral("/images/photo.png")));
     const QTextDocument& document = *editor->textDocument();
@@ -612,7 +612,7 @@ TEST_CASE("Images: Insert > Image copies the file and inserts it, as one undo st
 
     // Typed after it, text is no image
     editor->clearSelection();
-    editor->setCursorPosition({1, 1});
+    editor->setCursorPosition({.paragraph = 1, .offset = 1});
     editor->insertText(QStringLiteral("ab"));
     CHECK(editor->toKml() == QStringLiteral("<kml><p>First</p><p align=\"center\"><img "
                                             "src=\"images/photo.png\"/>ab</p></kml>"));
@@ -623,12 +623,12 @@ TEST_CASE("Images: Insert > Image copies the file and inserts it, as one undo st
 
     // Into a paragraph of text: in a paragraph of its own after it, or before it from its
     // start; the text is not broken
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     REQUIRE(editor->insertImageFile(file));
     CHECK(editor->toKml() == QStringLiteral("<kml><p>First</p><p align=\"center\"><img "
                                             "src=\"images/photo.png\"/></p><p></p></kml>"));
     editor->undo();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     REQUIRE(editor->insertImageFile(file));
     CHECK(editor->toKml() == QStringLiteral("<kml><p align=\"center\"><img src=\"images/photo.png\"/></p>"
                                             "<p>First</p><p></p></kml>"));
@@ -690,7 +690,7 @@ TEST_CASE("Images: the commands of an image", "[editor][images][editing]") {
     REQUIRE(editor->imageCaption(position));
     CHECK(*editor->imageCaption(position) == QStringLiteral("Fig. 1"));
     CHECK(editor->toKml().contains(QStringLiteral("<p style=\"caption\" align=\"center\">Fig. 1</p><p>After</p>")));
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     REQUIRE(editor->addImageCaption(position));
     CHECK(editor->cursorPosition() == CursorPosition{1, 6});
     CHECK(editor->textDocument()->blockCount() == 3);
@@ -964,7 +964,7 @@ TEST_CASE("Images: an image copied into another book takes its file along, one u
 
     // Pasted into another book: the file copied into its folder of images
     auto second = editorWith(QStringLiteral("<kml><p>xy</p></kml>"), to.path());
-    second->setCursorPosition({0, 1});
+    second->setCursorPosition({.paragraph = 0, .offset = 1});
     second->insertFromMimeData(copied.get());
     CHECK(QFile::exists(to.path() + QStringLiteral("/images/map.png")));
     CHECK(second->toKml() ==
@@ -984,7 +984,7 @@ TEST_CASE("Images: an image copied into another book takes its file along, one u
 
     // Pasted into its own book: the same file
     first->clearSelection();
-    first->setCursorPosition({0, 0});
+    first->setCursorPosition({.paragraph = 0, .offset = 0});
     first->insertFromMimeData(copied.get());
     CHECK(first->toKml() == QStringLiteral("<kml><p><img src=\"images/map.png\" alt=\"Map\"/>a<img "
                                            "src=\"images/map.png\" alt=\"Map\"/>b</p></kml>"));
@@ -999,7 +999,7 @@ TEST_CASE("Images: a picture from the clipboard becomes an image of the book",
 
     // A screenshot: a picture without text
     auto editor = editorWith(QStringLiteral("<kml><p>ab</p></kml>"), book.path());
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     QMimeData screenshot;
     screenshot.setImageData(picture);
     editor->insertFromMimeData(&screenshot);
@@ -1013,7 +1013,7 @@ TEST_CASE("Images: a picture from the clipboard becomes an image of the book",
     QMimeData withText;
     withText.setImageData(picture);
     withText.setText(QStringLiteral("cd"));
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     editor->insertFromMimeData(&withText);
     CHECK(editor->toKml() == QStringLiteral("<kml><p>acdb</p></kml>"));
 
@@ -1039,7 +1039,7 @@ TEST_CASE("Images: files of pictures pasted or dropped become images, one after 
 
     // Pasted: both pictures in their order, the other file left out
     auto editor = editorWith(QStringLiteral("<kml><p>ab</p></kml>"), book.path());
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     editor->insertFromMimeData(&files);
     CHECK(editor->toKml() == QStringLiteral("<kml><p>ab</p><p align=\"center\"><img src=\"images/red.png\"/>"
                                             "</p><p align=\"center\"><img src=\"images/blue.png\"/></p></kml>"));

@@ -17,10 +17,10 @@ using namespace kalahari::editor;
 
 TEST_CASE("CursorPosition comparison operators", "[editor][cursor]") {
     SECTION("Equality") {
-        CursorPosition a{0, 0};
-        CursorPosition b{0, 0};
-        CursorPosition c{1, 0};
-        CursorPosition d{0, 1};
+        CursorPosition a{.paragraph = 0, .offset = 0};
+        CursorPosition b{.paragraph = 0, .offset = 0};
+        CursorPosition c{.paragraph = 1, .offset = 0};
+        CursorPosition d{.paragraph = 0, .offset = 1};
 
         REQUIRE(a == b);
         REQUIRE_FALSE(a == c);
@@ -30,8 +30,8 @@ TEST_CASE("CursorPosition comparison operators", "[editor][cursor]") {
     }
 
     SECTION("Less than - same paragraph") {
-        CursorPosition a{0, 5};
-        CursorPosition b{0, 10};
+        CursorPosition a{.paragraph = 0, .offset = 5};
+        CursorPosition b{.paragraph = 0, .offset = 10};
 
         REQUIRE(a < b);
         REQUIRE_FALSE(b < a);
@@ -39,17 +39,17 @@ TEST_CASE("CursorPosition comparison operators", "[editor][cursor]") {
     }
 
     SECTION("Less than - different paragraphs") {
-        CursorPosition a{0, 100};  // End of paragraph 0
-        CursorPosition b{1, 0};    // Start of paragraph 1
+        CursorPosition a{.paragraph = 0, .offset = 100};  // End of paragraph 0
+        CursorPosition b{.paragraph = 1, .offset = 0};    // Start of paragraph 1
 
         REQUIRE(a < b);
         REQUIRE_FALSE(b < a);
     }
 
     SECTION("Less than or equal") {
-        CursorPosition a{0, 5};
-        CursorPosition b{0, 5};
-        CursorPosition c{0, 10};
+        CursorPosition a{.paragraph = 0, .offset = 5};
+        CursorPosition b{.paragraph = 0, .offset = 5};
+        CursorPosition c{.paragraph = 0, .offset = 10};
 
         REQUIRE(a <= b);
         REQUIRE(a <= c);
@@ -57,17 +57,17 @@ TEST_CASE("CursorPosition comparison operators", "[editor][cursor]") {
     }
 
     SECTION("Greater than") {
-        CursorPosition a{1, 5};
-        CursorPosition b{0, 100};
+        CursorPosition a{.paragraph = 1, .offset = 5};
+        CursorPosition b{.paragraph = 0, .offset = 100};
 
         REQUIRE(a > b);
         REQUIRE_FALSE(b > a);
     }
 
     SECTION("Greater than or equal") {
-        CursorPosition a{1, 5};
-        CursorPosition b{1, 5};
-        CursorPosition c{0, 100};
+        CursorPosition a{.paragraph = 1, .offset = 5};
+        CursorPosition b{.paragraph = 1, .offset = 5};
+        CursorPosition c{.paragraph = 0, .offset = 100};
 
         REQUIRE(a >= b);
         REQUIRE(a >= c);
@@ -81,27 +81,32 @@ TEST_CASE("CursorPosition comparison operators", "[editor][cursor]") {
 
 TEST_CASE("SelectionRange operations", "[editor][selection]") {
     SECTION("isEmpty - empty selection") {
-        SelectionRange range{{0, 5}, {0, 5}};
+        SelectionRange range{.start = {.paragraph = 0, .offset = 5},
+                             .end = {.paragraph = 0, .offset = 5}};
         REQUIRE(range.isEmpty());
     }
 
     SECTION("isEmpty - non-empty selection") {
-        SelectionRange range{{0, 5}, {0, 10}};
+        SelectionRange range{.start = {.paragraph = 0, .offset = 5},
+                             .end = {.paragraph = 0, .offset = 10}};
         REQUIRE_FALSE(range.isEmpty());
     }
 
     SECTION("isMultiParagraph - single paragraph") {
-        SelectionRange range{{0, 0}, {0, 100}};
+        SelectionRange range{.start = {.paragraph = 0, .offset = 0},
+                             .end = {.paragraph = 0, .offset = 100}};
         REQUIRE_FALSE(range.isMultiParagraph());
     }
 
     SECTION("isMultiParagraph - multiple paragraphs") {
-        SelectionRange range{{0, 50}, {2, 10}};
+        SelectionRange range{.start = {.paragraph = 0, .offset = 50},
+                             .end = {.paragraph = 2, .offset = 10}};
         REQUIRE(range.isMultiParagraph());
     }
 
     SECTION("normalized - already normalized") {
-        SelectionRange range{{0, 5}, {0, 10}};
+        SelectionRange range{.start = {.paragraph = 0, .offset = 5},
+                             .end = {.paragraph = 0, .offset = 10}};
         SelectionRange norm = range.normalized();
 
         REQUIRE(norm.start.offset == 5);
@@ -109,7 +114,8 @@ TEST_CASE("SelectionRange operations", "[editor][selection]") {
     }
 
     SECTION("normalized - reversed selection") {
-        SelectionRange range{{0, 10}, {0, 5}};
+        SelectionRange range{.start = {.paragraph = 0, .offset = 10},
+                             .end = {.paragraph = 0, .offset = 5}};
         SelectionRange norm = range.normalized();
 
         REQUIRE(norm.start.offset == 5);
@@ -117,7 +123,8 @@ TEST_CASE("SelectionRange operations", "[editor][selection]") {
     }
 
     SECTION("normalized - reversed multi-paragraph") {
-        SelectionRange range{{2, 10}, {0, 50}};
+        SelectionRange range{.start = {.paragraph = 2, .offset = 10},
+                             .end = {.paragraph = 0, .offset = 50}};
         SelectionRange norm = range.normalized();
 
         REQUIRE(norm.start.paragraph == 0);

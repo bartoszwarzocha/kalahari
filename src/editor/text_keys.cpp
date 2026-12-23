@@ -27,7 +27,8 @@ class Table {
 public:
     /// A key that does something
     Table& key(Qt::Key key, Qt::KeyboardModifiers modifiers, Action action, bool select = false) {
-        m_keys.push_back({QKeyCombination(modifiers, key), action, select});
+        m_keys.push_back(
+            {.keys = QKeyCombination(modifiers, key), .action = action, .extendSelection = select});
         return *this;
     }
 

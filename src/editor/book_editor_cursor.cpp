@@ -279,7 +279,7 @@ void BookEditor::moveCursorToDocStart()
     // Invalidate preferred X position
     m_preferredCursorXValid = false;
 
-    setCursorPosition({0, 0});
+    setCursorPosition({.paragraph = 0, .offset = 0});
 
     // Scroll to top (typewriter scrolling has put the first line at its height instead)
     if (!m_appearance.typewriter.enabled) {
@@ -301,7 +301,7 @@ void BookEditor::moveCursorToDocEnd()
     int lastOffset = lastBlock.isValid() ? lastBlock.length() - 1 : 0;
     if (lastOffset < 0) lastOffset = 0;
 
-    setCursorPosition({lastPara, lastOffset});
+    setCursorPosition({.paragraph = lastPara, .offset = lastOffset});
 
     // Scroll to the end of the text, not into the blank paper below it (typewriter
     // scrolling has put the last line at its height instead)
@@ -417,10 +417,10 @@ void BookEditor::selectAll()
 
     // O(1) operation - just set start and end positions
     SelectionRange range;
-    range.start = {0, 0};
+    range.start = {.paragraph = 0, .offset = 0};
 
     int lastPara = m_textBuffer->blockCount() - 1;
-    range.end = {lastPara, paragraphLength(m_textBuffer.get(), lastPara)};
+    range.end = {.paragraph = lastPara, .offset = paragraphLength(m_textBuffer.get(), lastPara)};
 
     m_selectionAnchor = range.start;
     m_cursorPosition = range.end;
@@ -460,7 +460,7 @@ CursorPosition BookEditor::validateCursorPosition(const CursorPosition& position
         return result;
     }
 
-    return {0, 0};
+    return {.paragraph = 0, .offset = 0};
 }
 
 // =============================================================================
@@ -478,12 +478,12 @@ CursorPosition BookEditor::positionFromPoint(const QPointF& widgetPos) const
 {
     // Phase 11.6: Position calculation using QTextDocument layout
     if (!m_textBuffer || m_textBuffer->blockCount() == 0) {
-        return {0, 0};
+        return {.paragraph = 0, .offset = 0};
     }
 
     QTextDocument* doc = m_textBuffer.get();
     if (!doc) {
-        return {0, 0};
+        return {.paragraph = 0, .offset = 0};
     }
 
     const QPointF docPoint = documentPointAt(widgetPos);
@@ -495,9 +495,9 @@ CursorPosition BookEditor::positionFromPoint(const QPointF& widgetPos) const
     const int position = doc->documentLayout()->hitTest(QPointF(localX, docY), Qt::FuzzyHit);
     const QTextBlock block = doc->findBlock(std::max(0, position));
     if (!block.isValid()) {
-        return {0, 0};
+        return {.paragraph = 0, .offset = 0};
     }
-    return {block.blockNumber(), std::max(0, position - block.position())};
+    return {.paragraph = block.blockNumber(), .offset = std::max(0, position - block.position())};
 }
 
 void BookEditor::selectWordAtCursor()
@@ -509,8 +509,8 @@ void BookEditor::selectWordAtCursor()
     auto [wordStart, wordEnd] = findWordBoundaries(m_cursorPosition.paragraph, m_cursorPosition.offset);
 
     SelectionRange range;
-    range.start = {m_cursorPosition.paragraph, wordStart};
-    range.end = {m_cursorPosition.paragraph, wordEnd};
+    range.start = {.paragraph = m_cursorPosition.paragraph, .offset = wordStart};
+    range.end = {.paragraph = m_cursorPosition.paragraph, .offset = wordEnd};
 
     m_selectionAnchor = range.start;
     m_cursorPosition = range.end;
@@ -531,10 +531,10 @@ void BookEditor::selectParagraphAtCursor()
     }
 
     SelectionRange range;
-    range.start = {m_cursorPosition.paragraph, 0};
+    range.start = {.paragraph = m_cursorPosition.paragraph, .offset = 0};
     int charCount = block.length() - 1;
     if (charCount < 0) charCount = 0;
-    range.end = {m_cursorPosition.paragraph, charCount};
+    range.end = {.paragraph = m_cursorPosition.paragraph, .offset = charCount};
 
     m_selectionAnchor = range.start;
     m_cursorPosition = range.end;

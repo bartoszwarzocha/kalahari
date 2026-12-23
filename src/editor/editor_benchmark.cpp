@@ -216,7 +216,8 @@ BenchmarkResult EditorBenchmark::benchCursorWordNavigation()
                 text += QStringLiteral("word1 word2 word3 word4 word5 word6 word7 word8 word9 word10 ");
             }
             prepareEditor(text);
-            m_editor->setCursorPosition({0, static_cast<int>(text.length() / 2)});
+            m_editor->setCursorPosition(
+                {.paragraph = 0, .offset = static_cast<int>(text.length() / 2)});
         },
         [this]() {
             // Alternate word left and word right
@@ -240,7 +241,7 @@ BenchmarkResult EditorBenchmark::benchCharacterInsertion()
         [this]() {
             // Setup: Start with some text
             prepareEditor(QStringLiteral("Initial text for insertion benchmark. "));
-            m_editor->setCursorPosition({0, 0});
+            m_editor->setCursorPosition({.paragraph = 0, .offset = 0});
         },
         [this]() {
             // Insert single character
@@ -259,7 +260,7 @@ BenchmarkResult EditorBenchmark::benchBackspaceDeletion()
             // Setup: Create text to delete
             QString text(m_iterations + m_warmupIterations + 100, 'x');
             prepareEditor(text);
-            m_editor->setCursorPosition({0, static_cast<int>(text.length())});
+            m_editor->setCursorPosition({.paragraph = 0, .offset = static_cast<int>(text.length())});
         },
         [this]() {
             m_editor->deleteBackward();
@@ -277,7 +278,7 @@ BenchmarkResult EditorBenchmark::benchDeleteKeyDeletion()
             // Setup: Create text to delete
             QString text(m_iterations + m_warmupIterations + 100, 'x');
             prepareEditor(text);
-            m_editor->setCursorPosition({0, 0});
+            m_editor->setCursorPosition({.paragraph = 0, .offset = 0});
         },
         [this]() {
             m_editor->deleteForward();
@@ -295,7 +296,7 @@ BenchmarkResult EditorBenchmark::benchRapidTyping()
         QStringLiteral("Rapid Typing (simulated)"),
         [this]() {
             prepareEditor(QString());
-            m_editor->setCursorPosition({0, 0});
+            m_editor->setCursorPosition({.paragraph = 0, .offset = 0});
         },
         [this]() {
             // Cycle through common characters
@@ -543,7 +544,7 @@ void EditorBenchmark::prepareEditor(const QString& textContent)
     }
 
     // Move cursor to start
-    m_editor->setCursorPosition({0, 0});
+    m_editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
     // CRITICAL: Force layout calculation
     // QTextDocument layouts are created lazily during paint.
@@ -561,7 +562,7 @@ void EditorBenchmark::restoreEditor()
         m_editor->deleteBackward();  // deleteBackward removes selection if one exists
     }
     m_editor->insertText(QStringLiteral("Benchmark complete. Original content not preserved."));
-    m_editor->setCursorPosition({0, 0});
+    m_editor->setCursorPosition({.paragraph = 0, .offset = 0});
 }
 
 } // namespace kalahari::editor

@@ -33,7 +33,7 @@ bool TimelineDocument::load(QString* error) {
 }
 
 bool TimelineDocument::change(const QString& what, const std::function<bool(Timeline&)>& change) {
-    const Step before{m_timeline.toJson(), m_selected, what};
+    const Step before{.timeline = m_timeline.toJson(), .selected = m_selected, .what = what};
     if (!change(m_timeline)) {
         m_timeline.fromJson(before.timeline);
         return false;
@@ -103,7 +103,7 @@ void TimelineDocument::undo() {
         return;
     }
     const Step step = m_undo.takeLast();
-    m_redo.append(Step{m_timeline.toJson(), m_selected, step.what});
+    m_redo.append(Step{.timeline = m_timeline.toJson(), .selected = m_selected, .what = step.what});
     restore(step);
 }
 
@@ -112,7 +112,7 @@ void TimelineDocument::redo() {
         return;
     }
     const Step step = m_redo.takeLast();
-    m_undo.append(Step{m_timeline.toJson(), m_selected, step.what});
+    m_undo.append(Step{.timeline = m_timeline.toJson(), .selected = m_selected, .what = step.what});
     restore(step);
 }
 

@@ -577,7 +577,7 @@ std::vector<AnnotationCardBox> AnnotationCards::cardsOf(const QTextBlock& block,
         return cards;
     }
     const Metrics m = metricsOf(cardFont());
-    const CardContext context{m, m_settings.compact};
+    const CardContext context{.m = m, .compact = m_settings.compact};
     const CardColumn column = cardColumn(width, m_sideMargin, m);
     const qreal written = m_writing ? m_writing->height : 0.0;
 
@@ -616,7 +616,7 @@ std::optional<AnnotationCardHit> AnnotationCards::hitTest(const QTextBlock& bloc
         return std::nullopt;
     }
     const Metrics m = metricsOf(cardFont());
-    const CardContext context{m, m_settings.compact};
+    const CardContext context{.m = m, .compact = m_settings.compact};
     for (const AnnotationCardBox& card : cardsOf(block, top, width)) {
         if (card.writing || !card.rect.contains(point)) {
             continue;
@@ -635,7 +635,7 @@ QRectF AnnotationCards::writingTextRect(const QTextBlock& block, qreal top, qrea
         return {};
     }
     const Metrics m = metricsOf(cardFont());
-    const CardContext context{m, m_settings.compact};
+    const CardContext context{.m = m, .compact = m_settings.compact};
     for (const AnnotationCardBox& card : cardsOf(block, top, width)) {
         if (card.writing) {
             QRectF text = partsOf(card.rect, context, 0, false).text;
@@ -931,7 +931,7 @@ void AnnotationCards::paint(QPainter* painter, const QTextBlock& block, qreal to
         return;
     }
     const Metrics m = metricsOf(cardFont());
-    const CardContext context{m, m_settings.compact};
+    const CardContext context{.m = m, .compact = m_settings.compact};
     const CardPainter cardPainter(painter, *this, context);
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);

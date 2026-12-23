@@ -64,7 +64,7 @@ struct Window {
                           {{QStringLiteral("italic"), true}})},
             QStringLiteral("en")));
         text->fromKml(KML);
-        text->setCursorPosition({0, 1});
+        text->setCursorPosition({.paragraph = 0, .offset = 1});
         layout->addWidget(text, 1);
         panel = new gui::ParagraphPanel(kalahari::test::commands(), &window);
         layout->addWidget(panel);
@@ -117,11 +117,12 @@ TEST_CASE("Paragraph and Styles: the band names the paragraph at the cursor or t
     CHECK(window.label("paragraphTitle") == QStringLiteral("Current Paragraph"));
     CHECK(window.label("paragraphPlace") == QStringLiteral("paragraph 1 of 4"));
 
-    window.text->setCursorPosition({2, 0});
+    window.text->setCursorPosition({.paragraph = 2, .offset = 0});
     window.panel->refresh();
     CHECK(window.label("paragraphPlace") == QStringLiteral("paragraph 3 of 4"));
 
-    window.text->setSelection({{0, 1}, {2, 2}});
+    window.text->setSelection(
+        {.start = {.paragraph = 0, .offset = 1}, .end = {.paragraph = 2, .offset = 2}});
     window.panel->refresh();
     CHECK(window.label("paragraphTitle") == QStringLiteral("Selected Paragraphs"));
     CHECK(window.label("paragraphPlace") == QStringLiteral("3 of 4"));
@@ -129,7 +130,7 @@ TEST_CASE("Paragraph and Styles: the band names the paragraph at the cursor or t
     SECTION("it follows the cursor by itself, after the cursor stops, while it shows") {
         window.window.show();
         window.text->clearSelection();
-        window.text->setCursorPosition({1, 0});
+        window.text->setCursorPosition({.paragraph = 1, .offset = 0});
         test::waitUntil([&window] {
             return window.label("paragraphPlace") == QStringLiteral("paragraph 2 of 4");
         });
@@ -181,21 +182,23 @@ TEST_CASE("Paragraph and Styles: the palette shows the styles of the text, the c
     CHECK_FALSE(window.shows("paragraphKind"));
 
     // Another paragraph: its style
-    window.text->setCursorPosition({1, 0});
+    window.text->setCursorPosition({.paragraph = 1, .offset = 0});
     window.panel->refresh();
     CHECK(window.selectedStyle() == QStringLiteral("normal"));
 
     // Paragraphs of two styles: none; of one: that one
-    window.text->setSelection({{0, 1}, {1, 2}});
+    window.text->setSelection(
+        {.start = {.paragraph = 0, .offset = 1}, .end = {.paragraph = 1, .offset = 2}});
     window.panel->refresh();
     CHECK(window.selectedStyle().isEmpty());
-    window.text->setSelection({{1, 1}, {2, 2}});
+    window.text->setSelection(
+        {.start = {.paragraph = 1, .offset = 1}, .end = {.paragraph = 2, .offset = 2}});
     window.panel->refresh();
     CHECK(window.selectedStyle() == QStringLiteral("normal"));
 
     // On a line: its kind, no style, and the palette greyed out
     window.text->clearSelection();
-    window.text->setCursorPosition({3, 0});
+    window.text->setCursorPosition({.paragraph = 3, .offset = 0});
     window.panel->refresh();
     CHECK(window.shows("paragraphKind"));
     CHECK(window.label("paragraphKind") == QStringLiteral("Horizontal Line"));
@@ -210,7 +213,8 @@ TEST_CASE("Paragraph and Styles: a click on a style gives it to the paragraphs, 
     window.window.show();
     window.window.activateWindow();
     test::waitUntil([&window] { return QApplication::activeWindow() == &window.window; });
-    window.text->setSelection({{1, 1}, {2, 2}});
+    window.text->setSelection(
+        {.start = {.paragraph = 1, .offset = 1}, .end = {.paragraph = 2, .offset = 2}});
     window.panel->refresh();
     window.list()->setFocus();
 
@@ -235,7 +239,7 @@ TEST_CASE("Paragraph and Styles: the palette shows the styles by their names or 
         gui::ParagraphPanel* panel;
         bool preview;
         ~Back() { panel->setShowsPreview(preview); }
-    } back{window.panel, preview};
+    } back{.panel = window.panel, .preview = preview};
 
     auto* names = window.panel->findChild<QToolButton*>(QStringLiteral("styleNamesButton"));
     auto* look = window.panel->findChild<QToolButton*>(QStringLiteral("stylePreviewButton"));

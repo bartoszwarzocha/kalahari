@@ -299,8 +299,12 @@ TEST_CASE("Writing awards: the challenges are kept, done once and removed",
                      });
 
     // A challenge turns the challenges on; 4,800 words since Monday 9 November, of 4,000
-    const int id = tracker.addChallenge(
-        {0, ChallengeKind::Words, 4000, QDate(2026, 11, 9), QDate(2026, 11, 15), {}});
+    const int id = tracker.addChallenge({.id = 0,
+                                         .kind = ChallengeKind::Words,
+                                         .target = 4000,
+                                         .start = QDate(2026, 11, 9),
+                                         .end = QDate(2026, 11, 15),
+                                         .done = {}});
     REQUIRE(id > 0);
     CHECK(core::SettingsManager::getInstance().get<bool>("stats.challenges", false));
     REQUIRE(done.size() == 1);
@@ -314,8 +318,12 @@ TEST_CASE("Writing awards: the challenges are kept, done once and removed",
     CHECK(done.size() == 1);
 
     // One not done yet: how far it is
-    const int month = tracker.addChallenge(
-        {0, ChallengeKind::Words, 50000, QDate(2026, 11, 1), QDate(2026, 11, 30), {}});
+    const int month = tracker.addChallenge({.id = 0,
+                                            .kind = ChallengeKind::Words,
+                                            .target = 50000,
+                                            .start = QDate(2026, 11, 1),
+                                            .end = QDate(2026, 11, 30),
+                                            .done = {}});
     REQUIRE(month > 0);
     CHECK(done.size() == 1);
     const core::ChallengeProgress progress = tracker.challengeProgress(tracker.challenges().last());
@@ -388,7 +396,12 @@ TEST_CASE("Writing awards: the texts of the badges", "[gui][statistics][awards]"
         look::toolTip(tracker.progressOf(BadgeKind::Streak), 0, tracker.earned(BadgeKind::Streak, 0));
     CHECK(won.startsWith(QStringLiteral("Streak – 7 days: won on ")));
 
-    const WritingChallenge challenge{1, ChallengeKind::DaysInRow, 30, TODAY, TODAY.addDays(26), {}};
+    const WritingChallenge challenge{.id = 1,
+                                     .kind = ChallengeKind::DaysInRow,
+                                     .target = 30,
+                                     .start = TODAY,
+                                     .end = TODAY.addDays(26),
+                                     .done = {}};
     CHECK(look::challengeTitle(challenge) == QStringLiteral("30 days in a row"));
     CHECK(look::challengeValue(challenge, 4) == QStringLiteral("4 of 30 days"));
     core::ChallengeProgress progress;
@@ -446,7 +459,12 @@ TEST_CASE("Writing awards: the tab shows the challenges and the badges in three 
     child<QPushButton>(tab, "addChallenge")->click();
     CHECK(asked == 1);
 
-    tracker.addChallenge({0, ChallengeKind::Words, 50000, QDate(2026, 11, 1), QDate(2026, 11, 30), {}});
+    tracker.addChallenge({.id = 0,
+                          .kind = ChallengeKind::Words,
+                          .target = 50000,
+                          .start = QDate(2026, 11, 1),
+                          .end = QDate(2026, 11, 30),
+                          .done = {}});
     REQUIRE(list->count() == 1);
     CHECK_FALSE(list->isHidden());
     CHECK(note->isHidden());
@@ -484,8 +502,8 @@ TEST_CASE("Writing awards: the badges of the book and Start Over", "[gui][statis
     REQUIRE(journal.model.setGoals(goals));
 
     WritingAwardsTracker tracker(&journal.model);
-    tracker.setBookSource({[]() { return std::pair<int, int>{2, 8}; },
-                           [](const QString&) { return 0; }});
+    tracker.setBookSource({.chapters = []() { return std::pair<int, int>{2, 8}; },
+                           .words = [](const QString&) { return 0; }});
     tracker.evaluate();
     // A third of the length: the first badge; two chapters of eight: the first and a quarter
     CHECK(tracker.earned(BadgeKind::BookGoal, 0).has_value());
@@ -730,7 +748,8 @@ TEST_CASE("Writing awards: the commands, the tab and the messages at the bottom"
     CHECK(statistics->isHidden());
 
     // A new badge, and the settings that silence the goals
-    QList<EarnedBadge> badges{{BadgeKind::Streak, 0, TODAY, QString()}};
+    QList<EarnedBadge> badges{
+        {.kind = BadgeKind::Streak, .level = 0, .date = TODAY, .scope = QString()}};
     emit coordinator.tracker()->badgesWon(badges);
     QCoreApplication::processEvents();
     CHECK(bar->message() == QStringLiteral("New badge: Streak: 7 days in a row (bronze)."));

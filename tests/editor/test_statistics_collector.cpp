@@ -298,14 +298,15 @@ TEST_CASE("StatisticsCollector: words typed and deleted count to the session",
     collector.setBookEditor(&editor);
     collector.startSession();
 
-    editor.setCursorPosition({0, 11});
+    editor.setCursorPosition({.paragraph = 0, .offset = 11});
     editor.typeText(QStringLiteral(" and more"));
     waitForCount();
     CHECK(collector.wordCount() == 4);
     CHECK(collector.wordsWrittenThisSession() == 2);
     CHECK(collector.wordsDeletedThisSession() == 0);
 
-    editor.setSelection({{0, 0}, {0, 6}});  // "Hello "
+    editor.setSelection({.start = {.paragraph = 0, .offset = 0},
+                         .end = {.paragraph = 0, .offset = 6}});  // "Hello "
     editor.deleteSelectedText();
     waitForCount();
     CHECK(collector.wordCount() == 3);
@@ -331,7 +332,7 @@ TEST_CASE("StatisticsCollector: a text loaded into the editor is not written",
     CHECK(collector.wordsDeletedThisSession() == 0);
 
     // The words typed in it afterwards are
-    editor.setCursorPosition({1, 11});
+    editor.setCursorPosition({.paragraph = 1, .offset = 11});
     editor.typeText(QStringLiteral(" Third"));
     waitForCount();
     CHECK(collector.wordsWrittenThisSession() == 1);
@@ -352,7 +353,7 @@ TEST_CASE("StatisticsCollector: text moved to another text is not written or del
     REQUIRE(collector.wordCount() == 7);
 
     // The words typed right before it are counted, the words moved are not
-    editor.setCursorPosition({0, 14});
+    editor.setCursorPosition({.paragraph = 0, .offset = 14});
     editor.typeText(QStringLiteral(" Eight"));
     REQUIRE(editor.removeTextFrom({1, 0}));
     CHECK(collector.wordCount() == 4);
@@ -367,7 +368,7 @@ TEST_CASE("StatisticsCollector: text moved to another text is not written or del
     CHECK(collector.wordsDeletedThisSession() == 0);
 
     // The words typed after it are writing again
-    editor.setCursorPosition({1, 20});
+    editor.setCursorPosition({.paragraph = 1, .offset = 20});
     editor.typeText(QStringLiteral(" nine"));
     waitForCount();
     CHECK(collector.wordsWrittenThisSession() == 2);
@@ -462,7 +463,7 @@ TEST_CASE("StatisticsCollector: follows one editor at a time", "[editor][statist
     collector.startSession();
 
     SECTION("the words just typed in the editor left count to the session") {
-        first.setCursorPosition({0, 7});
+        first.setCursorPosition({.paragraph = 0, .offset = 7});
         first.typeText(QStringLiteral(" more words"));
         collector.setBookEditor(&second);  // before the count after the edit
         CHECK(collector.wordsWrittenThisSession() == 2);
@@ -476,7 +477,7 @@ TEST_CASE("StatisticsCollector: follows one editor at a time", "[editor][statist
 
     SECTION("the edits in the editor left are not followed") {
         collector.setBookEditor(&second);
-        first.setCursorPosition({0, 7});
+        first.setCursorPosition({.paragraph = 0, .offset = 7});
         first.typeText(QStringLiteral(" more words"));
         waitForCount();
         CHECK(collector.wordCount() == 3);
@@ -534,7 +535,7 @@ TEST_CASE("StatisticsCollector: the record of writing goes to the book and the j
     collector.setBookEditor(editor);
     collector.startSession();
 
-    editor->setCursorPosition({0, 11});
+    editor->setCursorPosition({.paragraph = 0, .offset = 11});
     editor->typeText(QStringLiteral(" and more"));
     waitForCount();
     REQUIRE(collector.pendingActivity().size() == 1);
@@ -695,7 +696,7 @@ TEST_CASE("StatisticsCollector: the words pasted are kept apart from the words w
                      [&skipped](int words) { skipped.append(words); });
 
     // Typed, and pasted at once after it: the words typed are written, those pasted pasted
-    editor.setCursorPosition({0, 5});
+    editor.setCursorPosition({.paragraph = 0, .offset = 5});
     editor.typeText(QStringLiteral(" typed "));
     QMimeData data;
     data.setText(QStringLiteral("one two three"));
@@ -730,7 +731,7 @@ TEST_CASE("StatisticsCollector: the words pasted are kept apart from the words w
     CHECK(collector.wordsWrittenThisSession() == 1);
 
     // Typing after it is writing again
-    editor.setCursorPosition({0, int(editor.plainText().length())});
+    editor.setCursorPosition({.paragraph = 0, .offset = int(editor.plainText().length())});
     editor.typeText(QStringLiteral(" more"));
     waitForCount();
     CHECK(collector.wordsWrittenThisSession() == 2);
@@ -749,7 +750,7 @@ TEST_CASE("StatisticsCollector: the words pasted are kept apart from the words w
     CHECK(collector.wordsPastedThisSession() == 3);
 
     // Undoing what was typed in a level of its own is not undoing a paste
-    editor.setCursorPosition({0, 0});
+    editor.setCursorPosition({.paragraph = 0, .offset = 0});
     editor.typeText(QStringLiteral("New "));
     waitForCount();
     editor.undo();
@@ -772,7 +773,7 @@ TEST_CASE("StatisticsCollector: a paste keeps its words while another text is fo
     collector.startSession();
 
     // Pasted, and typed right after it, in its level of undo
-    chapterA.setCursorPosition({0, 5});
+    chapterA.setCursorPosition({.paragraph = 0, .offset = 5});
     QMimeData data;
     data.setText(QStringLiteral(" one two three"));
     chapterA.insertFromMimeData(&data);
@@ -796,7 +797,7 @@ TEST_CASE("StatisticsCollector: a paste keeps its words while another text is fo
         BookEditor closed;
         closed.fromKml(createKml("Closed"));
         collector.setBookEditor(&closed);
-        closed.setCursorPosition({0, 6});
+        closed.setCursorPosition({.paragraph = 0, .offset = 6});
         closed.insertFromMimeData(&data);
         collector.setBookEditor(&chapterB);
     }

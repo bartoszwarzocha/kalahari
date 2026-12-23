@@ -93,37 +93,43 @@ void MaterialsPage::addOpening() {
     QFormLayout* opening = addGroup(tr("Opening"));
 
     //: In Polish: Obrazy:
-    addChoices(opening, tr("Pictures:"), NavigatorPanel::OPEN_MATERIALS_SETTING,
-               //: In Polish: Na karcie w programie
-               {{tr("On a tab of the program"), QString::fromLatin1(CARD),
-                 //: In Polish: Obraz, także kopia obrazu z sieci, otwiera się na karcie
-                 //: podglądu, jak rozdział. Plik, którego program nie pokazuje, otwiera się
-                 //: w programie systemowym, a materiał bez pliku i adresu – na swojej karcie.
-                 tr("A picture, also the copy of one from the web, opens on a preview tab, as a "
-                    "chapter does. A file the program does not show opens in the system "
-                    "program, and a material without a file and an address on its card.")},
-                //: In Polish: W programie systemowym
-                {tr("In the system program"), QString::fromLatin1(SYSTEM),
-                 //: In Polish: Kartę podglądu otwiera wtedy przycisk „Podgląd” we
-                 //: Właściwościach.
-                 tr("The Preview button in the Properties panel then opens the preview tab.")}})
+    addChoices(
+        opening, tr("Pictures:"), NavigatorPanel::OPEN_MATERIALS_SETTING,
+        //: In Polish: Na karcie w programie
+        {{.text = tr("On a tab of the program"),
+          .value = QString::fromLatin1(CARD),
+          //: In Polish: Obraz, także kopia obrazu z sieci, otwiera się na karcie
+          //: podglądu, jak rozdział. Plik, którego program nie pokazuje, otwiera się
+          //: w programie systemowym, a materiał bez pliku i adresu – na swojej karcie.
+          .note = tr("A picture, also the copy of one from the web, opens on a preview tab, as a "
+                     "chapter does. A file the program does not show opens in the system "
+                     "program, and a material without a file and an address on its card.")},
+         //: In Polish: W programie systemowym
+         {.text = tr("In the system program"),
+          .value = QString::fromLatin1(SYSTEM),
+          //: In Polish: Kartę podglądu otwiera wtedy przycisk „Podgląd” we
+          //: Właściwościach.
+          .note = tr("The Preview button in the Properties panel then opens the preview tab.")}})
         ->setObjectName(QStringLiteral("materialsOpenPictures"));
 
     //: In Polish: Strony i obrazy z sieci:
-    addChoices(opening, tr("Pages and pictures on the web:"), NavigatorPanel::OPEN_PAGES_SETTING,
-               //: In Polish: W przeglądarce
-               {{tr("In the browser"), QString::fromLatin1(BROWSER),
-                 //: In Polish: Dwuklik i Enter otwierają adres w przeglądarce systemowej. Kartę
-                 //: materiału na środku okna otwiera polecenie „Otwórz kartę” w menu węzła.
-                 tr("Double-click and Enter open the address in the system's browser. Open Card "
-                    "in the menu of the node opens the card of the material in the middle of the "
-                    "window.")},
-                //: In Polish: Na karcie materiału
-                {tr("On the card of the material"), QString::fromLatin1(CARD),
-                 //: In Polish: Dwuklik i Enter otwierają kartę materiału na środku okna, a adres
-                 //: – przycisk „Otwórz w przeglądarce” na tej karcie.
-                 tr("Double-click and Enter open the card of the material in the middle of the "
-                    "window; its Open in Browser button opens the address.")}})
+    addChoices(
+        opening, tr("Pages and pictures on the web:"), NavigatorPanel::OPEN_PAGES_SETTING,
+        //: In Polish: W przeglądarce
+        {{.text = tr("In the browser"),
+          .value = QString::fromLatin1(BROWSER),
+          //: In Polish: Dwuklik i Enter otwierają adres w przeglądarce systemowej. Kartę
+          //: materiału na środku okna otwiera polecenie „Otwórz kartę” w menu węzła.
+          .note = tr("Double-click and Enter open the address in the system's browser. Open Card "
+                     "in the menu of the node opens the card of the material in the middle of the "
+                     "window.")},
+         //: In Polish: Na karcie materiału
+         {.text = tr("On the card of the material"),
+          .value = QString::fromLatin1(CARD),
+          //: In Polish: Dwuklik i Enter otwierają kartę materiału na środku okna, a adres
+          //: – przycisk „Otwórz w przeglądarce” na tej karcie.
+          .note = tr("Double-click and Enter open the card of the material in the middle of the "
+                     "window; its Open in Browser button opens the address.")}})
         ->setObjectName(QStringLiteral("materialsOpenPages"));
 
     const bool preview = PdfFiles::previewAvailable();
@@ -145,10 +151,12 @@ void MaterialsPage::addOpening() {
     //: In Polish: Pliki PDF:
     m_openPdf = addChoices(opening, tr("PDF files:"), PdfFiles::OPEN_SETTING,
                            //: In Polish: Na karcie podglądu w programie
-                           {{tr("On a preview tab of the program"),
-                             QString::fromLatin1(PdfFiles::PREVIEW), previewNote},
-                            {tr("In the system program"), QString::fromLatin1(PdfFiles::SYSTEM),
-                             systemNote}});
+                           {{.text = tr("On a preview tab of the program"),
+                             .value = QString::fromLatin1(PdfFiles::PREVIEW),
+                             .note = previewNote},
+                            {.text = tr("In the system program"),
+                             .value = QString::fromLatin1(PdfFiles::SYSTEM),
+                             .note = systemNote}});
     m_openPdf->setObjectName(QStringLiteral("materialsOpenPdf"));
     // Without the preview of PDF files they open in the system program, whatever is chosen
     if (auto* items = qobject_cast<QStandardItemModel*>(m_openPdf->model()); !preview && items) {
@@ -165,28 +173,31 @@ void MaterialsPage::addPdfPreview() {
     //: In Polish: Układ stron:
     addChoices(pdf, tr("Page layout:"), PdfFiles::LAYOUT_SETTING,
                //: In Polish: Jedna pod drugą
-               {{tr("One under another"), QString::fromLatin1(PdfFiles::CONTINUOUS), {}},
+               {{.text = tr("One under another"),
+                 .value = QString::fromLatin1(PdfFiles::CONTINUOUS)},
                 //: In Polish: Po jednej stronie
-                {tr("One page at a time"), QString::fromLatin1(PdfFiles::SINGLE), {}},
+                {.text = tr("One page at a time"), .value = QString::fromLatin1(PdfFiles::SINGLE)},
                 //: In Polish: Dwie obok siebie
-                {tr("Two side by side"), QString::fromLatin1(PdfFiles::TWO), {}}})
+                {.text = tr("Two side by side"), .value = QString::fromLatin1(PdfFiles::TWO)}})
         ->setObjectName(QStringLiteral("materialsPdfLayout"));
     //: In Polish: Przyciski na pasku podglądu zmieniają to samo ustawienie.
     addFieldNote(pdf, tr("The buttons on the bar of the preview change the same setting."));
 
     //: In Polish: W ciemnym motywie:
-    addChoices(pdf, tr("In a dark theme:"), PdfFiles::DARK_SETTING,
-               //: In Polish: Strony jak w pliku
-               {{tr("Pages as in the file"), QString::fromLatin1(PdfFiles::AS_FILE), {}},
-                //: In Polish: Strony przyciemnione
-                {tr("Pages dimmed"), QString::fromLatin1(PdfFiles::DIMMED), {}},
-                //: In Polish: Odwrócone kolory
-                {tr("Inverted colors"), QString::fromLatin1(PdfFiles::INVERTED),
-                 //: Under the list In a dark theme while Inverted colors is chosen. In Polish:
-                 //: Jasny tekst na ciemnym tle. Zmienia się tylko wygląd na ekranie; plik
-                 //: zostaje bez zmian.
-                 tr("Light text on a dark page. Only the look on the screen changes; the file "
-                    "stays as it is.")}})
+    addChoices(
+        pdf, tr("In a dark theme:"), PdfFiles::DARK_SETTING,
+        //: In Polish: Strony jak w pliku
+        {{.text = tr("Pages as in the file"), .value = QString::fromLatin1(PdfFiles::AS_FILE)},
+         //: In Polish: Strony przyciemnione
+         {.text = tr("Pages dimmed"), .value = QString::fromLatin1(PdfFiles::DIMMED)},
+         //: In Polish: Odwrócone kolory
+         {.text = tr("Inverted colors"),
+          .value = QString::fromLatin1(PdfFiles::INVERTED),
+          //: Under the list In a dark theme while Inverted colors is chosen. In Polish:
+          //: Jasny tekst na ciemnym tle. Zmienia się tylko wygląd na ekranie; plik
+          //: zostaje bez zmian.
+          .note = tr("Light text on a dark page. Only the look on the screen changes; the file "
+                     "stays as it is.")}})
         ->setObjectName(QStringLiteral("materialsPdfDark"));
 
     m_pdfZoom = narrowComboBox();

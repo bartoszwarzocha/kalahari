@@ -63,7 +63,8 @@ ParagraphStyleSet bookStyles() {
 }
 
 /// An editor with the book's styles and KML loaded, the cursor at @p cursor
-std::unique_ptr<BookEditor> editorWith(const QString& kml, CursorPosition cursor = {0, 0}) {
+std::unique_ptr<BookEditor> editorWith(const QString& kml,
+                                       CursorPosition cursor = {.paragraph = 0, .offset = 0}) {
     auto editor = std::make_unique<BookEditor>();
     resizeWidget(*editor, QSize(600, 400));
     editor->setParagraphStyles(bookStyles());
@@ -75,7 +76,7 @@ std::unique_ptr<BookEditor> editorWith(const QString& kml, CursorPosition cursor
 /// Select from @p from to @p to
 void select(BookEditor& editor, CursorPosition from, CursorPosition to) {
     editor.setCursorPosition(to);
-    editor.setSelection({from, to});
+    editor.setSelection({.start = from, .end = to});
 }
 
 void press(BookEditor& editor, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
@@ -114,7 +115,8 @@ TEST_CASE("Paragraph styles: the level of a heading from its style", "[editor][s
 
 TEST_CASE("Paragraph styles: Enter", "[editor][styles]") {
     SECTION("At the end of a heading the text follows it") {
-        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")), {0, 5});
+        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")),
+                                 {.paragraph = 0, .offset = 5});
         press(*editor, Qt::Key_Return);
         type(*editor, QStringLiteral("Text"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<h1>Title</h1><p>Text</p>")));
@@ -122,14 +124,16 @@ TEST_CASE("Paragraph styles: Enter", "[editor][styles]") {
     }
 
     SECTION("In the middle of a heading it splits into two headings") {
-        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")), {0, 2});
+        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")),
+                                 {.paragraph = 0, .offset = 2});
         press(*editor, Qt::Key_Return);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<h1>Ti</h1><h1>tle</h1>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
     }
 
     SECTION("A style without a style after it goes on") {
-        auto editor = editorWith(kml(QStringLiteral("<p style=\"dialogue\">A</p>")), {0, 1});
+        auto editor = editorWith(kml(QStringLiteral("<p style=\"dialogue\">A</p>")),
+                                 {.paragraph = 0, .offset = 1});
         press(*editor, Qt::Key_Return);
         type(*editor, QStringLiteral("B"));
         REQUIRE(editor->toKml() ==
@@ -137,7 +141,8 @@ TEST_CASE("Paragraph styles: Enter", "[editor][styles]") {
     }
 
     SECTION("The text after a heading has no alignment of the heading's") {
-        auto editor = editorWith(kml(QStringLiteral("<h1 align=\"right\">Title</h1>")), {0, 5});
+        auto editor = editorWith(kml(QStringLiteral("<h1 align=\"right\">Title</h1>")),
+                                 {.paragraph = 0, .offset = 5});
         press(*editor, Qt::Key_Return);
         type(*editor, QStringLiteral("Text"));
         REQUIRE(editor->toKml() ==
@@ -145,7 +150,8 @@ TEST_CASE("Paragraph styles: Enter", "[editor][styles]") {
     }
 
     SECTION("One undo step takes the new paragraph back") {
-        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")), {0, 5});
+        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")),
+                                 {.paragraph = 0, .offset = 5});
         press(*editor, Qt::Key_Return);
         editor->undo();
         REQUIRE(editor->toKml() == kml(QStringLiteral("<h1>Title</h1>")));
@@ -154,7 +160,8 @@ TEST_CASE("Paragraph styles: Enter", "[editor][styles]") {
 
 TEST_CASE("Paragraph styles: putting paragraphs in a style", "[editor][styles]") {
     SECTION("The paragraph at the cursor") {
-        auto editor = editorWith(kml(QStringLiteral("<p>A</p><p>B</p>")), {1, 0});
+        auto editor = editorWith(kml(QStringLiteral("<p>A</p><p>B</p>")),
+                                 {.paragraph = 1, .offset = 0});
         editor->applyParagraphStyle(QStringLiteral("heading_2"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>A</p><h2>B</h2>")));
         REQUIRE(editor->currentParagraphStyle() == QStringLiteral("heading_2"));
@@ -162,7 +169,7 @@ TEST_CASE("Paragraph styles: putting paragraphs in a style", "[editor][styles]")
 
     SECTION("The selected paragraphs, the objects among them staying, in one undo step") {
         auto editor = editorWith(kml(QStringLiteral("<p>A</p><hr/><p>B</p><p>C</p>")));
-        select(*editor, {0, 0}, {2, 1});
+        select(*editor, {.paragraph = 0, .offset = 0}, {.paragraph = 2, .offset = 1});
         editor->applyParagraphStyle(QStringLiteral("dialogue"));
         REQUIRE(editor->toKml() ==
                 kml(QStringLiteral("<p style=\"dialogue\">A</p><hr/>"
@@ -186,7 +193,7 @@ TEST_CASE("Paragraph styles: putting paragraphs in a style", "[editor][styles]")
     SECTION("The style at the cursor: also one the book does not have, none at an object") {
         auto editor = editorWith(kml(QStringLiteral("<p style=\"poem\">A</p><hr/>")));
         REQUIRE(editor->currentParagraphStyle() == QStringLiteral("poem"));
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         REQUIRE(editor->currentParagraphStyle().isEmpty());
     }
 
@@ -481,11 +488,11 @@ TEST_CASE("Paragraph styles: a new style takes the formatting of the paragraph",
     CHECK(own.value(QStringLiteral("italic")).toBool());
     CHECK_FALSE(own.contains(QStringLiteral("bold")));  // only a part has it
     CHECK_FALSE(own.contains(QStringLiteral("rightMargin")));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(editor->ownStyleProperties().isEmpty());
 
     // The paragraph in the new style loses what the style took: one undo step
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     const QString before = editor->toKml();
     editor->applyNewParagraphStyle(QStringLiteral("dialogue"),
                                    {QStringLiteral("leftMargin"), QStringLiteral("italic"),
@@ -529,7 +536,8 @@ TEST_CASE("Paragraph styles: a new style takes the font of the whole text of the
 
 TEST_CASE("Objects: inserting", "[editor][objects]") {
     SECTION("In the middle of a paragraph: it splits, the cursor goes to the text after") {
-        auto editor = editorWith(kml(QStringLiteral("<p align=\"center\">ab<b>cd</b></p>")), {0, 2});
+        auto editor = editorWith(kml(QStringLiteral("<p align=\"center\">ab<b>cd</b></p>")),
+                                 {.paragraph = 0, .offset = 2});
         editor->insertTextObject(TextObject::HorizontalRule);
         REQUIRE(editor->toKml() ==
                 kml(QStringLiteral("<p align=\"center\">ab</p><hr/>"
@@ -538,7 +546,8 @@ TEST_CASE("Objects: inserting", "[editor][objects]") {
     }
 
     SECTION("At the end of a paragraph: a new one follows, in the style after it") {
-        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")), {0, 5});
+        auto editor = editorWith(kml(QStringLiteral("<h1>Title</h1>")),
+                                 {.paragraph = 0, .offset = 5});
         editor->insertTextObject(TextObject::PageBreak);
         type(*editor, QStringLiteral("Text"));
         REQUIRE(editor->toKml() ==
@@ -553,7 +562,8 @@ TEST_CASE("Objects: inserting", "[editor][objects]") {
     }
 
     SECTION("In an empty paragraph: it stays after the object, with the cursor") {
-        auto editor = editorWith(kml(QStringLiteral("<p>a</p><p></p><p>b</p>")), {1, 0});
+        auto editor = editorWith(kml(QStringLiteral("<p>a</p><p></p><p>b</p>")),
+                                 {.paragraph = 1, .offset = 0});
         editor->insertTextObject(TextObject::SceneBreak);
         REQUIRE(editor->toKml() ==
                 kml(QStringLiteral("<p>a</p><scene-break/><p></p><p>b</p>")));
@@ -565,7 +575,7 @@ TEST_CASE("Objects: inserting", "[editor][objects]") {
         editor->insertTextObject(TextObject::SceneBreak);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<scene-break/><hr/>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
-        editor->setCursorPosition({1, 1});
+        editor->setCursorPosition({.paragraph = 1, .offset = 1});
         editor->insertTextObject(TextObject::PageBreak);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<scene-break/><hr/><page-break/>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{2, 1});
@@ -573,7 +583,7 @@ TEST_CASE("Objects: inserting", "[editor][objects]") {
 
     SECTION("In place of the selection, one undo step") {
         auto editor = editorWith(kml(QStringLiteral("<p>abcdef</p>")));
-        select(*editor, {0, 2}, {0, 4});
+        select(*editor, {.paragraph = 0, .offset = 2}, {.paragraph = 0, .offset = 4});
         editor->insertTextObject(TextObject::HorizontalRule);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>ab</p><hr/><p>ef</p>")));
         editor->undo();
@@ -583,13 +593,15 @@ TEST_CASE("Objects: inserting", "[editor][objects]") {
 
 TEST_CASE("Objects: text never joins them", "[editor][objects]") {
     SECTION("Typed after an object: a new paragraph") {
-        auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/>")), {1, 1});
+        auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/>")),
+                                 {.paragraph = 1, .offset = 1});
         type(*editor, QStringLiteral("xy"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>a</p><hr/><p>xy</p>")));
     }
 
     SECTION("Typed before an object: a new paragraph before it") {
-        auto editor = editorWith(kml(QStringLiteral("<h1>T</h1><hr/><p>b</p>")), {1, 0});
+        auto editor = editorWith(kml(QStringLiteral("<h1>T</h1><hr/><p>b</p>")),
+                                 {.paragraph = 1, .offset = 0});
         type(*editor, QStringLiteral("x"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<h1>T</h1><p>x</p><hr/><p>b</p>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 1});
@@ -597,13 +609,14 @@ TEST_CASE("Objects: text never joins them", "[editor][objects]") {
 
     SECTION("Typed over a selection that ends before an object") {
         auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/>")));
-        select(*editor, {0, 0}, {1, 0});
+        select(*editor, {.paragraph = 0, .offset = 0}, {.paragraph = 1, .offset = 0});
         type(*editor, QStringLiteral("x"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>x</p><hr/>")));
     }
 
     SECTION("Enter before an object: an empty paragraph before it, the cursor stays") {
-        auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/>")), {1, 0});
+        auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/>")),
+                                 {.paragraph = 1, .offset = 0});
         press(*editor, Qt::Key_Return);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>a</p><p></p><hr/>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{2, 0});
@@ -611,14 +624,15 @@ TEST_CASE("Objects: text never joins them", "[editor][objects]") {
 
     SECTION("Enter or Shift+Enter after an object: a new paragraph after it") {
         const auto modifiers = GENERATE(Qt::NoModifier, Qt::ShiftModifier);
-        auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/>")), {1, 1});
+        auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/>")),
+                                 {.paragraph = 1, .offset = 1});
         press(*editor, Qt::Key_Return, modifiers);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>a</p><hr/><p></p>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{2, 0});
     }
 
     SECTION("An object pasted into a paragraph gets a block of its own") {
-        auto editor = editorWith(kml(QStringLiteral("<p>abcd</p>")), {0, 2});
+        auto editor = editorWith(kml(QStringLiteral("<p>abcd</p>")), {.paragraph = 0, .offset = 2});
         QMimeData data;
         data.setData(QString::fromLatin1(MIME_KML),
                      kml(QStringLiteral("<p>x</p><hr/><p>y</p>")).toUtf8());
@@ -628,7 +642,7 @@ TEST_CASE("Objects: text never joins them", "[editor][objects]") {
 
         QMimeData object;
         object.setData(QString::fromLatin1(MIME_KML), kml(QStringLiteral("<hr/>")).toUtf8());
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->insertFromMimeData(&object);
         REQUIRE(editor->toKml() ==
                 kml(QStringLiteral("<p>a</p><hr/><p>bx</p><hr/><p>ycd</p>")));
@@ -637,7 +651,7 @@ TEST_CASE("Objects: text never joins them", "[editor][objects]") {
     }
 
     SECTION("Pasted next to an object: a new paragraph") {
-        auto editor = editorWith(kml(QStringLiteral("<hr/>")), {0, 1});
+        auto editor = editorWith(kml(QStringLiteral("<hr/>")), {.paragraph = 0, .offset = 1});
         QMimeData data;
         data.setText(QStringLiteral("text"));
         editor->insertFromMimeData(&data);
@@ -650,7 +664,7 @@ TEST_CASE("Objects: deleting them as one character", "[editor][objects]") {
     const QString without = kml(QStringLiteral("<p>a</p><p>b</p>"));
 
     SECTION("Backspace after the object") {
-        auto editor = editorWith(text, {1, 1});
+        auto editor = editorWith(text, {.paragraph = 1, .offset = 1});
         press(*editor, Qt::Key_Backspace);
         REQUIRE(editor->toKml() == without);
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
@@ -659,39 +673,39 @@ TEST_CASE("Objects: deleting them as one character", "[editor][objects]") {
     }
 
     SECTION("Backspace at the start of the paragraph after it") {
-        auto editor = editorWith(text, {2, 0});
+        auto editor = editorWith(text, {.paragraph = 2, .offset = 0});
         press(*editor, Qt::Key_Backspace);
         REQUIRE(editor->toKml() == without);
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
     }
 
     SECTION("Delete before the object") {
-        auto editor = editorWith(text, {1, 0});
+        auto editor = editorWith(text, {.paragraph = 1, .offset = 0});
         press(*editor, Qt::Key_Delete);
         REQUIRE(editor->toKml() == without);
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
     }
 
     SECTION("Delete at the end of the paragraph before it") {
-        auto editor = editorWith(text, {0, 1});
+        auto editor = editorWith(text, {.paragraph = 0, .offset = 1});
         press(*editor, Qt::Key_Delete);
         REQUIRE(editor->toKml() == without);
         REQUIRE(editor->cursorPosition() == CursorPosition{0, 1});
     }
 
     SECTION("Between an object and text the keys go over the paragraph break") {
-        auto editor = editorWith(text, {1, 0});
+        auto editor = editorWith(text, {.paragraph = 1, .offset = 0});
         press(*editor, Qt::Key_Backspace);
         REQUIRE(editor->toKml() == text);
         REQUIRE(editor->cursorPosition() == CursorPosition{0, 1});
-        editor->setCursorPosition({1, 1});
+        editor->setCursorPosition({.paragraph = 1, .offset = 1});
         press(*editor, Qt::Key_Delete);
         REQUIRE(editor->toKml() == text);
         REQUIRE(editor->cursorPosition() == CursorPosition{2, 0});
     }
 
     SECTION("An empty paragraph next to an object goes before the object") {
-        auto after = editorWith(kml(QStringLiteral("<hr/><p></p>")), {1, 0});
+        auto after = editorWith(kml(QStringLiteral("<hr/><p></p>")), {.paragraph = 1, .offset = 0});
         press(*after, Qt::Key_Backspace);
         REQUIRE(after->toKml() == kml(QStringLiteral("<hr/>")));
         REQUIRE(after->cursorPosition() == CursorPosition{0, 1});
@@ -701,21 +715,24 @@ TEST_CASE("Objects: deleting them as one character", "[editor][objects]") {
         REQUIRE(before->toKml() == kml(QStringLiteral("<hr/>")));
         REQUIRE(before->cursorPosition() == CursorPosition{0, 0});
 
-        auto fromObject = editorWith(kml(QStringLiteral("<p></p><hr/>")), {1, 0});
+        auto fromObject = editorWith(kml(QStringLiteral("<p></p><hr/>")),
+                                     {.paragraph = 1, .offset = 0});
         press(*fromObject, Qt::Key_Backspace);
         REQUIRE(fromObject->toKml() == kml(QStringLiteral("<hr/>")));
         REQUIRE(fromObject->cursorPosition() == CursorPosition{0, 0});
     }
 
     SECTION("The only object of the text leaves an empty paragraph") {
-        auto editor = editorWith(kml(QStringLiteral("<page-break/>")), {0, 1});
+        auto editor = editorWith(kml(QStringLiteral("<page-break/>")),
+                                 {.paragraph = 0, .offset = 1});
         press(*editor, Qt::Key_Backspace);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p></p>")));
     }
 }
 
 TEST_CASE("Objects: the arrows pass them as one character", "[editor][objects]") {
-    auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/><p>cd</p>")), {0, 2});
+    auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/><p>cd</p>")),
+                             {.paragraph = 0, .offset = 2});
     press(*editor, Qt::Key_Right);
     REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
     press(*editor, Qt::Key_Right);
@@ -742,7 +759,7 @@ TEST_CASE("Objects: a selection of whole objects", "[editor][objects]") {
 
     SECTION("Deleted: their paragraphs go too, the cursor goes to the text after them") {
         auto editor = editorWith(text);
-        select(*editor, {1, 0}, {2, 1});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 2, .offset = 1});
         press(*editor, Qt::Key_Backspace);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>ab</p><h2>cd</h2>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{1, 0});
@@ -750,7 +767,7 @@ TEST_CASE("Objects: a selection of whole objects", "[editor][objects]") {
 
     SECTION("Deleted at the end of the text: the cursor goes to the text before them") {
         auto editor = editorWith(kml(QStringLiteral("<p>ab</p><scene-break/>")));
-        select(*editor, {1, 0}, {1, 1});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 1, .offset = 1});
         press(*editor, Qt::Key_Delete);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>ab</p>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{0, 2});
@@ -758,7 +775,7 @@ TEST_CASE("Objects: a selection of whole objects", "[editor][objects]") {
 
     SECTION("Text typed over them takes their place") {
         auto editor = editorWith(text);
-        select(*editor, {1, 0}, {2, 1});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 2, .offset = 1});
         type(*editor, QStringLiteral("x"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>ab</p><p>x</p><h2>cd</h2>")));
     }
@@ -769,7 +786,7 @@ TEST_CASE("Objects: selections that end at them", "[editor][objects][clipboard]"
 
     SECTION("Deleted from text to before the object: the object stays") {
         auto editor = editorWith(text);
-        select(*editor, {0, 1}, {1, 0});
+        select(*editor, {.paragraph = 0, .offset = 1}, {.paragraph = 1, .offset = 0});
         press(*editor, Qt::Key_Delete);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>a</p><hr/><h2>cd</h2>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{0, 1});
@@ -777,7 +794,7 @@ TEST_CASE("Objects: selections that end at them", "[editor][objects][clipboard]"
 
     SECTION("Deleted from after the object into text: the object stays") {
         auto editor = editorWith(text);
-        select(*editor, {1, 1}, {2, 1});
+        select(*editor, {.paragraph = 1, .offset = 1}, {.paragraph = 2, .offset = 1});
         press(*editor, Qt::Key_Backspace);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>ab</p><hr/><h2>d</h2>")));
         REQUIRE(editor->cursorPosition() == CursorPosition{2, 0});
@@ -785,14 +802,14 @@ TEST_CASE("Objects: selections that end at them", "[editor][objects][clipboard]"
 
     SECTION("Deleted from before the object: the text keeps its paragraph's style") {
         auto editor = editorWith(text);
-        select(*editor, {1, 0}, {2, 1});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 2, .offset = 1});
         press(*editor, Qt::Key_Delete);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>ab</p><h2>d</h2>")));
     }
 
     SECTION("Cut from text to before the object: the object stays") {
         auto editor = editorWith(text);
-        select(*editor, {0, 1}, {1, 0});
+        select(*editor, {.paragraph = 0, .offset = 1}, {.paragraph = 1, .offset = 0});
         editor->cut();
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>a</p><hr/><h2>cd</h2>")));
     }
@@ -801,7 +818,7 @@ TEST_CASE("Objects: selections that end at them", "[editor][objects][clipboard]"
 TEST_CASE("Objects: they have no text", "[editor][objects]") {
     SECTION("Copied: the KML keeps the object, the plain text a line for it, not its mark") {
         auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/><p>cd</p>")));
-        select(*editor, {0, 0}, {2, 2});
+        select(*editor, {.paragraph = 0, .offset = 0}, {.paragraph = 2, .offset = 2});
         const std::unique_ptr<QMimeData> data = editor->createMimeDataFromSelection();
         REQUIRE(data != nullptr);
         REQUIRE(data->text() ==
@@ -811,24 +828,26 @@ TEST_CASE("Objects: they have no text", "[editor][objects]") {
     }
 
     SECTION("The mark of an object in plain text is left out") {
-        auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/>")), {0, 1});
+        auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/>")),
+                                 {.paragraph = 0, .offset = 1});
         editor->insertText(QStringLiteral("x\uFFFCy"));
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>axyb</p><hr/>")));
         REQUIRE(editor->paragraphPlainText(0) == QStringLiteral("axyb"));
 
         QMimeData data;
         data.setText(QString(QChar(QChar::ObjectReplacementCharacter)));
-        editor->setCursorPosition({1, 1});
+        editor->setCursorPosition({.paragraph = 1, .offset = 1});
         editor->insertFromMimeData(&data);
         REQUIRE(editor->toKml() == kml(QStringLiteral("<p>axyb</p><hr/>")));
         REQUIRE(editor->paragraphCount() == 2);
     }
 
     SECTION("Killed with Control+K and typed back with Control+Y (macOS)") {
-        auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/><p>cd</p>")), {1, 0});
+        auto editor = editorWith(kml(QStringLiteral("<p>ab</p><hr/><p>cd</p>")),
+                                 {.paragraph = 1, .offset = 0});
         editor->performTextKey(TextKeyAction::KillToParagraphEnd);
         const QString killed = editor->toKml();
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->performTextKey(TextKeyAction::Yank);
         INFO(killed.toStdString() + " / " + editor->toKml().toStdString());
         REQUIRE_FALSE(editor->plainText().contains(QChar(QChar::ObjectReplacementCharacter)));
@@ -837,7 +856,7 @@ TEST_CASE("Objects: they have no text", "[editor][objects]") {
 }
 
 TEST_CASE("Objects: selecting a word and a paragraph", "[editor][objects]") {
-    auto editor = editorWith(kml(QStringLiteral("<p>one two</p>")), {0, 5});
+    auto editor = editorWith(kml(QStringLiteral("<p>one two</p>")), {.paragraph = 0, .offset = 5});
     editor->selectWord();
     REQUIRE(editor->selectedText() == QStringLiteral("two"));
     editor->selectParagraph();

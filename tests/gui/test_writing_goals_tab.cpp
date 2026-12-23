@@ -92,9 +92,12 @@ struct Goals {
         WritingGoalsTab::BookSource source;
         source.title = []() { return QStringLiteral("Caravan"); };
         source.parts = []() {
-            return QList<BookPart>{{QStringLiteral("part-1"), QStringLiteral("Part I. Desert"), 0},
-                                   {QStringLiteral("ch-1"), QStringLiteral("Chapter 1"), 1},
-                                   {QStringLiteral("ch-2"), QStringLiteral("Chapter 2"), 1}};
+            return QList<BookPart>{
+                {.id = QStringLiteral("part-1"),
+                 .title = QStringLiteral("Part I. Desert"),
+                 .depth = 0},
+                {.id = QStringLiteral("ch-1"), .title = QStringLiteral("Chapter 1"), .depth = 1},
+                {.id = QStringLiteral("ch-2"), .title = QStringLiteral("Chapter 2"), .depth = 1}};
         };
         source.words = [](const QString& id) {
             return id == QLatin1String("part-1") ? 36400 : 0;
@@ -413,7 +416,10 @@ TEST_CASE("Writing goals: the deadlines of the book in their window", "[gui][sta
     core::BookGoals book;
     book.targetWords = 90000;
     book.deadline = QDate(2027, 1, 31);
-    book.deadlines = {{QStringLiteral("For the publisher"), QDate(2027, 1, 31), QString(), 90000}};
+    book.deadlines = {{.name = QStringLiteral("For the publisher"),
+                       .date = QDate(2027, 1, 31),
+                       .elementId = QString(),
+                       .targetWords = 90000}};
     REQUIRE(goals.model.setGoals(book));
     WritingGoalsTab tab(&goals.model);
     tab.setBookSource(Goals::source());

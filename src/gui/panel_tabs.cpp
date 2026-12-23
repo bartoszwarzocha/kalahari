@@ -101,10 +101,13 @@ void PanelTabs::addPanel(QDockWidget* dock, const std::string& commandId) {
     if (dock == nullptr || tabBar(dock) != nullptr) {
         return;
     }
-    Panel& panel = m_panels.emplace_back(Panel{
-        dock, commandId,
-        core::ArtProvider::getInstance().getIcon(QString::fromStdString(commandId)), nullptr,
-        nullptr, {}});
+    Panel& panel = m_panels.emplace_back(
+        Panel{.dock = dock,
+              .commandId = commandId,
+              .icon = core::ArtProvider::getInstance().getIcon(QString::fromStdString(commandId)),
+              .tabs = nullptr,
+              .body = nullptr,
+              .group = {}});
 
     // The content in a widget of its own, with room for the tabs under it
     QWidget* content = dock->widget();
@@ -321,7 +324,10 @@ void PanelTabs::fill(Panel& panel) {
         if (dock == panel.dock) {
             current = static_cast<int>(tabs.size());
         }
-        tabs.append({dock, member->icon, dock->windowTitle(), toolTipOf(*member)});
+        tabs.append({.key = dock,
+                     .icon = member->icon,
+                     .name = dock->windowTitle(),
+                     .toolTip = toolTipOf(*member)});
     }
     panel.tabs->setTabs(tabs, current);
 }

@@ -73,7 +73,10 @@ public:
         if (layout == MindMapLayout::Down) {
             down(m_map.root(), 0.0, 0.0, 0);
         } else {
-            m_places.insert(m_map.root(), MindMapPlace{QPointF(), size(m_map.root()), 0, 0});
+            m_places.insert(m_map.root(), MindMapPlace{.centre = QPointF(),
+                                                       .size = size(m_map.root()),
+                                                       .side = 0,
+                                                       .depth = 0});
             if (layout == MindMapLayout::Right) {
                 group(mainBranches, 1);
             } else {

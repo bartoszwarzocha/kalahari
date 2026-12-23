@@ -134,8 +134,9 @@ TEST_CASE("Series: a new book after the current one, with its first chapter, in 
     // Without a title: no book
     CHECK(pm.addBook(NewBook{QStringLiteral("  "), QString(), QString()}).isEmpty());
 
-    const QString second = pm.addBook(NewBook{QStringLiteral(" Wydmy "), QStringLiteral("Ewa Lis"),
-                                              QString()});
+    const QString second = pm.addBook(NewBook{.title = QStringLiteral(" Wydmy "),
+                                              .author = QStringLiteral("Ewa Lis"),
+                                              .language = QString()});
     REQUIRE_FALSE(second.isEmpty());
     CHECK(pm.isSeries());
     CHECK(bookTitles(pm) == QStringLiteral("Piasek, Wydmy"));
@@ -163,8 +164,10 @@ TEST_CASE("Series: a new book after the current one, with its first chapter, in 
     CHECK(pm.bookOf(project->books.at(0).mainElements.first().id) == &project->books.at(0));
 
     // Before the first book, in another language, and the name of the series
-    const QString zero = pm.addBook(NewBook{QStringLiteral("Prequel"), QStringLiteral("Ewa Lis"),
-                                            QStringLiteral("en"), 0});
+    const QString zero = pm.addBook(NewBook{.title = QStringLiteral("Prequel"),
+                                            .author = QStringLiteral("Ewa Lis"),
+                                            .language = QStringLiteral("en"),
+                                            .index = 0});
     REQUIRE_FALSE(zero.isEmpty());
     CHECK(bookTitles(pm) == QStringLiteral("Prequel, Piasek, Wydmy"));
     CHECK(pm.project()->books.first().folder == QStringLiteral("book3"));
@@ -200,7 +203,9 @@ TEST_CASE("Series: a new book with the pages of the book before it, the title pa
     pm.setChapterContent(about, QStringLiteral("<kml><p>Ewa Lis mieszka w Gdyni.</p></kml>"));
     REQUIRE(pm.saveChapterContent(about));
 
-    NewBook request{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()};
+    NewBook request{.title = QStringLiteral("Wydmy"),
+                    .author = QStringLiteral("Ewa Lis"),
+                    .language = QString()};
     request.pagesOfPrevious = true;
     const QString second = pm.addBook(request);
     REQUIRE_FALSE(second.isEmpty());
@@ -224,10 +229,13 @@ TEST_CASE("Series: the current book takes the new elements, its order and its re
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
                               .language = "pl", .typeId = "kalahari.novel"}));
     const QString first = pm.book()->id;
-    const QString second =
-        pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
-    const QString third =
-        pm.addBook(NewBook{QStringLiteral("Oaza"), QStringLiteral("Ewa Lis"), QString(), 2});
+    const QString second = pm.addBook(NewBook{.title = QStringLiteral("Wydmy"),
+                                              .author = QStringLiteral("Ewa Lis"),
+                                              .language = QString()});
+    const QString third = pm.addBook(NewBook{.title = QStringLiteral("Oaza"),
+                                             .author = QStringLiteral("Ewa Lis"),
+                                             .language = QString(),
+                                             .index = 2});
     REQUIRE_FALSE(third.isEmpty());
     CHECK(bookTitles(pm) == QStringLiteral("Piasek, Wydmy, Oaza"));
 
@@ -302,8 +310,9 @@ TEST_CASE("Series: a chapter moved to another book, with the elements inside it"
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Piasek", .author = "Ewa Lis",
                               .language = "pl", .typeId = "kalahari.novel"}));
     const QString chapter = pm.book()->mainElements.first().id;
-    const QString second =
-        pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
+    const QString second = pm.addBook(NewBook{.title = QStringLiteral("Wydmy"),
+                                              .author = QStringLiteral("Ewa Lis"),
+                                              .language = QString()});
     REQUIRE_FALSE(second.isEmpty());
     const QString file = pm.findElement(chapter)->file;
 
@@ -313,8 +322,8 @@ TEST_CASE("Series: a chapter moved to another book, with the elements inside it"
     for (const ElementPlace& place : places) {
         CHECK(place.place != BookPlace::Workshop);
     }
-    const ElementPlace start{BookPlace::Main, QString(), 0};
-    const ElementPlace end{BookPlace::Main, QString(), 1};
+    const ElementPlace start{.place = BookPlace::Main, .groupId = QString(), .index = 0};
+    const ElementPlace end{.place = BookPlace::Main, .groupId = QString(), .index = 1};
     CHECK(places.contains(end));
     CHECK(pm.canMoveTo(chapter, end, second));
     // Its own book has one chapter, so no place after the second one
@@ -358,7 +367,8 @@ TEST_CASE("Series: each volume has its own style of the bibliography, a new one 
     REQUIRE(pm.setBookBibliographyStyle(QString::fromLatin1(Bibliography::APA)));
 
     // A new volume starts with the style of the book before it, then has its own
-    const QString second = pm.addBook(NewBook{QStringLiteral("Wydmy"), QString(), QString()});
+    const QString second = pm.addBook(
+        NewBook{.title = QStringLiteral("Wydmy"), .author = QString(), .language = QString()});
     REQUIRE_FALSE(second.isEmpty());
     REQUIRE(pm.setCurrentBook(second));
     CHECK(pm.bookBibliographyStyle() == QLatin1String(Bibliography::APA));

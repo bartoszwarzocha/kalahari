@@ -374,11 +374,12 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
         //: How the images are in the manuscript for a publisher. In Polish: W &maszynopisie:
         tr("In the &manuscript:"),
         //: In Polish: Obrazy w tekście, jak w edytorze
-        {{tr("Images in the text, as in the editor"), QStringLiteral("inline"), {}},
+        {{.text = tr("Images in the text, as in the editor"), .value = QStringLiteral("inline")},
          //: In Polish: Znaczniki w miejscach obrazów
-         {tr("Markers in the places of images"), QStringLiteral("markers"),
+         {.text = tr("Markers in the places of images"),
+          .value = QStringLiteral("markers"),
           //: In Polish: W tekście „[Tu rysunek 3]”, obrazy w osobnym folderze.
-          tr("\"[Figure 3 here]\" in the text, the images in a folder of their own.")}},
+          .note = tr("\"[Figure 3 here]\" in the text, the images in a folder of their own.")}},
         std::string());
     inManuscript->setObjectName(QStringLiteral("imageManuscript"));
     inManuscript->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);

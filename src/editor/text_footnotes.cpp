@@ -83,7 +83,7 @@ void collectNotes(const QTextBlock& block, std::vector<NotePlace>& notes) {
         const QString text = fragment.text();
         for (int i = 0; i < text.size(); ++i) {
             if (text.at(i) == QChar::ObjectReplacementCharacter) {
-                notes.push_back({fragment.position() + i, note});
+                notes.push_back({.position = fragment.position() + i, .note = note});
             }
         }
     }
@@ -207,7 +207,7 @@ std::optional<NotePlace> findNote(const QTextDocument& document, const QString& 
             const QTextCharFormat format = fragment.charFormat();
             if (isFootnoteFormat(format) && format.stringProperty(FOOTNOTE_ID_PROPERTY) == id) {
                 if (const std::optional<Footnote> note = footnoteOf(format)) {
-                    return NotePlace{fragment.position(), *note};
+                    return NotePlace{.position = fragment.position(), .note = *note};
                 }
             }
         }

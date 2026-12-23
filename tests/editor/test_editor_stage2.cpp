@@ -116,7 +116,7 @@ QImage editorImage(BookEditor& editor) {
 /// Widget position of document point (0, 0): the caret at the start of the text, less its
 /// place in the first line (at zoom 100% a document pixel is a widget pixel)
 QPointF textOrigin(BookEditor& editor) {
-    editor.setCursorPosition({0, 0});
+    editor.setCursorPosition({.paragraph = 0, .offset = 0});
     const QRectF caret = editor.inputMethodQuery(Qt::ImCursorRectangle).toRectF();
     const QTextLine line = editor.textDocument()->firstBlock().layout()->lineAt(0);
     return caret.topLeft() - QPointF(line.cursorToX(0), line.y());
@@ -150,7 +150,10 @@ TEST_CASE("Stage2 typography: line spacing, paragraph spacing and first-line ind
           "[editor][stage2][typography]") {
     TypesetDocument d;
     d.load({longParagraph(0), longParagraph(1), longParagraph(2)});
-    d.layout->setTypography({1.5, 10.0, 20.0, 0.0});
+    d.layout->setTypography({.lineSpacing = 1.5,
+                             .paragraphSpacing = 10.0,
+                             .firstLineIndent = 20.0,
+                             .referencePointSize = 0.0});
     d.layout->layoutPendingBlocks();
 
     const QTextLayout* first = d.block(0).layout();
@@ -227,7 +230,10 @@ TEST_CASE("Stage2 typography: line spacing, paragraph spacing and first-line ind
 TEST_CASE("Stage2 typography: lengths follow the document font", "[editor][stage2][typography]") {
     TypesetDocument d;
     d.load({longParagraph(0)});
-    d.layout->setTypography({1.0, 10.0, 20.0, 12.0});
+    d.layout->setTypography({.lineSpacing = 1.0,
+                             .paragraphSpacing = 10.0,
+                             .firstLineIndent = 20.0,
+                             .referencePointSize = 12.0});
     CHECK(d.layout->paragraphSpacing() == Approx(10.0));
     CHECK(d.layout->firstLineIndent() == Approx(20.0));
 
@@ -299,7 +305,10 @@ TEST_CASE("Stage2 typography: hit test between lines and in the paragraph spacin
           "[editor][stage2][typography]") {
     TypesetDocument d;
     d.load({longParagraph(0), longParagraph(1)});
-    d.layout->setTypography({2.0, 16.0, 0.0, 0.0});
+    d.layout->setTypography({.lineSpacing = 2.0,
+                             .paragraphSpacing = 16.0,
+                             .firstLineIndent = 0.0,
+                             .referencePointSize = 0.0});
     d.layout->layoutPendingBlocks();
 
     const QTextBlock block = d.block(0);
@@ -376,9 +385,9 @@ TEST_CASE("Stage2 typography: going to the first line scrolls to the document to
     for (int i = 0; i < 20; ++i) paragraphs << longParagraph(i);
     editor.fromKml(kmlOf(paragraphs));
 
-    editor.setCursorPosition({19, 0});
+    editor.setCursorPosition({.paragraph = 19, .offset = 0});
     REQUIRE(editor.scrollOffset() > 0.0);
-    editor.setCursorPosition({0, 0});
+    editor.setCursorPosition({.paragraph = 0, .offset = 0});
     CHECK(editor.scrollOffset() == Approx(0.0));
 }
 
@@ -498,7 +507,8 @@ TEST_CASE("Stage2 paste: copy puts KML, HTML and plain text on the clipboard",
     auto editor = editorWith(kSource);
 
     SECTION("a range across paragraphs") {
-        editor->setSelection({{0, 6}, {1, 5}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 6}, .end = {.paragraph = 1, .offset = 5}});
         const auto mimeData = editor->createMimeDataFromSelection();
         REQUIRE(mimeData);
         CHECK(mimeData->text() == QStringLiteral("bold text.\nRight"));
@@ -510,7 +520,8 @@ TEST_CASE("Stage2 paste: copy puts KML, HTML and plain text on the clipboard",
     }
 
     SECTION("whole paragraphs end with an empty one") {
-        editor->setSelection({{0, 0}, {1, 0}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 1, .offset = 0}});
         const auto mimeData = editor->createMimeDataFromSelection();
         REQUIRE(mimeData);
         CHECK(mimeData->text() == QStringLiteral("Plain bold text.\n"));
@@ -527,9 +538,12 @@ TEST_CASE("Stage2 paste: copy puts KML, HTML and plain text on the clipboard",
 TEST_CASE("Stage2 paste: pasting over a selection is one undo step", "[editor][stage2][paste]") {
     auto editor = editorWith(kSource);
     const QString original = editor->toKml();
-    const auto mimeData = copied(kSource, {{0, 6}, {1, 5}});  // "bold text.¶Right"
+    const auto mimeData = copied(kSource,
+                                 {.start = {.paragraph = 0, .offset = 6},
+                                  .end = {.paragraph = 1, .offset = 5}});  // "bold text.¶Right"
 
-    editor->setSelection({{1, 6}, {2, 2}});  // "side¶La"
+    editor->setSelection({.start = {.paragraph = 1, .offset = 6},
+                          .end = {.paragraph = 2, .offset = 2}});  // "side¶La"
     editor->insertFromMimeData(mimeData.get());
     const QString pasted = editor->toKml();
     CHECK(pasted == QStringLiteral("<kml><p>Plain <b>bold</b> text.</p>"
@@ -552,8 +566,10 @@ TEST_CASE("Stage2 paste: pasted paragraphs keep their alignment, the target keep
     auto editor = editorWith(target);
 
     SECTION("whole paragraphs before a heading") {
-        const auto mimeData = copied(kSource, {{0, 0}, {2, 0}});  // two paragraphs and a break
-        editor->setCursorPosition({0, 0});
+        const auto mimeData = copied(
+            kSource, {.start = {.paragraph = 0, .offset = 0},
+                      .end = {.paragraph = 2, .offset = 0}});  // two paragraphs and a break
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->insertFromMimeData(mimeData.get());
         CHECK(editor->toKml() == QStringLiteral(
                   "<kml><p>Plain <b>bold</b> text.</p><p align=\"right\"><i>Right</i> side</p>"
@@ -561,8 +577,9 @@ TEST_CASE("Stage2 paste: pasted paragraphs keep their alignment, the target keep
     }
 
     SECTION("paragraphs pasted into the middle of a heading") {
-        const auto mimeData = copied(kSource, {{0, 6}, {1, 5}});
-        editor->setCursorPosition({0, 2});
+        const auto mimeData = copied(kSource, {.start = {.paragraph = 0, .offset = 6},
+                                               .end = {.paragraph = 1, .offset = 5}});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->insertFromMimeData(mimeData.get());
         CHECK(editor->toKml() == QStringLiteral(
                   "<kml><p align=\"center\">Ti<b>bold</b> text.</p>"
@@ -570,8 +587,9 @@ TEST_CASE("Stage2 paste: pasted paragraphs keep their alignment, the target keep
     }
 
     SECTION("paragraphs pasted at the end of a paragraph") {
-        const auto mimeData = copied(kSource, {{0, 6}, {1, 5}});
-        editor->setCursorPosition({0, 5});
+        const auto mimeData = copied(kSource, {.start = {.paragraph = 0, .offset = 6},
+                                               .end = {.paragraph = 1, .offset = 5}});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->insertFromMimeData(mimeData.get());
         CHECK(editor->toKml() == QStringLiteral(
                   "<kml><p align=\"center\">Title<b>bold</b> text.</p>"
@@ -579,8 +597,9 @@ TEST_CASE("Stage2 paste: pasted paragraphs keep their alignment, the target keep
     }
 
     SECTION("text inside one paragraph goes inline") {
-        const auto mimeData = copied(kSource, {{1, 0}, {1, 5}});
-        editor->setCursorPosition({1, 0});
+        const auto mimeData = copied(kSource, {.start = {.paragraph = 1, .offset = 0},
+                                               .end = {.paragraph = 1, .offset = 5}});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->insertFromMimeData(mimeData.get());
         CHECK(editor->toKml() == QStringLiteral(
                   "<kml><p align=\"center\">Title</p><p><i>Right</i>Body</p></kml>"));
@@ -592,13 +611,15 @@ TEST_CASE("Stage2 paste: a copied range pastes back as the same content", "[edit
         "<kml><p>A <b>bold</b>, <i>italic</i>, <u>underlined</u> and <s>struck</s> word.</p>"
         "<p align=\"justify\">Some <span color=\"#aa0000\">red</span> and "
         "<b font=\"Georgia\" size=\"14\">big</b> text.</p></kml>");
-    const auto mimeData = copied(formatted, {{0, 2}, {1, 16}});
+    const auto mimeData = copied(formatted, {.start = {.paragraph = 0, .offset = 2},
+                                             .end = {.paragraph = 1, .offset = 16}});
 
     auto editor = editorWith(QStringLiteral("<kml><p></p></kml>"));
     editor->insertFromMimeData(mimeData.get());
     CHECK(editor->paragraphCount() == 2);
 
-    editor->setSelection({{0, 0}, {1, 16}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 1, .offset = 16}});
     const auto again = editor->createMimeDataFromSelection();
     REQUIRE(again);
     CHECK(kmlData(*again) == kmlData(*mimeData));
@@ -609,7 +630,7 @@ TEST_CASE("Stage2 paste: text from other programs takes the format of the insert
     auto editor = editorWith(QStringLiteral("<kml><p align=\"center\">A <b>bold</b> word</p></kml>"));
 
     SECTION("inside a bold run, with paragraph breaks") {
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->insertFromMimeData(plainText(QStringLiteral("one\ntwo")).get());
         CHECK(editor->toKml() == QStringLiteral("<kml><p align=\"center\">A <b>boone</b></p>"
                                                 "<p align=\"center\"><b>twold</b> word</p></kml>"));
@@ -620,7 +641,7 @@ TEST_CASE("Stage2 paste: text from other programs takes the format of the insert
 
     SECTION("line ends of every platform, line breaks, without characters a file cannot hold") {
         // A vertical tab (Word) and U+2028 are line breaks in the paragraph
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         const QChar lineBreak(QChar::LineSeparator);
         const QString text = QStringLiteral("a") + QChar(0x01) + QStringLiteral("b") + QChar(0x0B) +
                              QStringLiteral("c\r\nd\re") + lineBreak + QStringLiteral("f\tg\n");
@@ -640,7 +661,8 @@ TEST_CASE("Stage2 paste: Enter and Delete over a selection are one undo step",
           "[editor][stage2][paste]") {
     auto editor = editorWith(kSource);
     const QString original = editor->toKml();
-    editor->setSelection({{0, 6}, {1, 2}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 6}, .end = {.paragraph = 1, .offset = 2}});
 
     SECTION("Enter") {
         editor->insertNewline();
@@ -663,20 +685,22 @@ TEST_CASE("Stage2 paste: the image after paste and undo is the image before",
     QStringList paragraphs;
     for (int i = 0; i < 6; ++i) paragraphs << longParagraph(i);
     auto editor = editorWith(kmlOf(paragraphs));
-    editor->setSelection({{3, 10}, {5, 30}});
+    editor->setSelection(
+        {.start = {.paragraph = 3, .offset = 10}, .end = {.paragraph = 5, .offset = 30}});
     const auto mimeData = editor->createMimeDataFromSelection();
     editor->clearSelection();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->scrollTo(0.0);
     const QImage before = editor->grab().toImage();
 
-    editor->setSelection({{1, 5}, {2, 12}});  // on screen
+    editor->setSelection({.start = {.paragraph = 1, .offset = 5},
+                          .end = {.paragraph = 2, .offset = 12}});  // on screen
     editor->insertFromMimeData(mimeData.get());
     editor->scrollTo(0.0);
     CHECK(editor->grab().toImage() != before);
 
     editor->undo();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->scrollTo(0.0);
     CHECK(editor->grab().toImage() == before);
 }
@@ -1075,7 +1099,7 @@ TEST_CASE("Stage2 on demand: Ctrl+wheel zooms at every notch, around the mouse p
     // The caret on a line in the view, and its distance from the pointer (sendCtrlWheel's
     // position)
     const TopLine shown = topLine(editor);
-    editor.setCursorPosition({shown.block, shown.start});
+    editor.setCursorPosition({.paragraph = shown.block, .offset = shown.start});
     const qreal pointerY = 100.0;
     const qreal caretY = editor.inputMethodQuery(Qt::ImCursorRectangle).toRectF().top();
     REQUIRE(caretY > 0.0);

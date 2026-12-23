@@ -238,7 +238,11 @@ TEST_CASE("Texts for publishers: the set of a book in the book file", "[core][pu
     CHECK_FALSE(without.toJson()[QStringLiteral("books")][0].toObject().contains(
         QStringLiteral("publishingSet")));
     // Without a pick or a part left out, the file has neither
-    const QJsonObject plain = PublishingSet{{QStringLiteral("pitch")}, {}, {}, {}}.toJson();
+    const QJsonObject plain = PublishingSet{
+        .order = {QStringLiteral("pitch")},
+        .off = {},
+        .picks = {},
+        .extra = {}}.toJson();
     CHECK(plain.keys() == QStringList{QStringLiteral("order")});
 
     QStringList problems;
@@ -539,8 +543,11 @@ TEST_CASE("Texts for publishers: the writer's own templates", "[core][publishing
     own.types = {QStringLiteral("kalahari.novel")};
     own.targetCharacters = 1000;
     own.targetWords = 170;
-    own.points = {{QStringLiteral("p1"), english("Bohater i świat"), english("Dwa zdania.")},
-                  {QStringLiteral("p2"), english("Zakończenie"), LocalizedText{}}};
+    own.points = {
+        {.id = QStringLiteral("p1"),
+         .name = english("Bohater i świat"),
+         .hint = english("Dwa zdania.")},
+        {.id = QStringLiteral("p2"), .name = english("Zakończenie"), .hint = LocalizedText{}}};
     own.extra.insert(QStringLiteral("colour"), QStringLiteral("blue"));
     CHECK(own.isOwn());
     CHECK(own.reference() == QStringLiteral("user:t1"));
@@ -558,8 +565,9 @@ TEST_CASE("Texts for publishers: the writer's own templates", "[core][publishing
     pitch.part = QString::fromLatin1(PublishingTexts::PITCH);
     pitch.name = english("Krótko");
     pitch.pattern = english("{hero} w {place}.");
-    pitch.fields = {{QStringLiteral("hero"), english("bohater"), english("kto")},
-                    {QStringLiteral("place"), english("miejsce"), LocalizedText{}}};
+    pitch.fields = {
+        {.id = QStringLiteral("hero"), .name = english("bohater"), .hint = english("kto")},
+        {.id = QStringLiteral("place"), .name = english("miejsce"), .hint = LocalizedText{}}};
     CHECK(pitch.isFor(QStringLiteral("kalahari.poetry")));
     CHECK(PublishingTemplate::fromOwnJson(pitch.toOwnJson()) == pitch);
 
@@ -686,9 +694,10 @@ TEST_CASE("Texts for publishers: one text of a part is chosen", "[core][publishi
 
 TEST_CASE("Texts for publishers: the set as plain text and as Markdown", "[core][publishing]") {
     const QList<PublishingSetText> parts{
-        {QStringLiteral("Zdanie o książce"), QStringLiteral("Gdy studnia wysycha.")},
-        {QStringLiteral("Streszczenie"),
-         QStringLiteral("Sahara, 1912.\n\n# Nie nagłówek\n- nie lista\n12. nie lista")}};
+        {.heading = QStringLiteral("Zdanie o książce"),
+         .text = QStringLiteral("Gdy studnia wysycha.")},
+        {.heading = QStringLiteral("Streszczenie"),
+         .text = QStringLiteral("Sahara, 1912.\n\n# Nie nagłówek\n- nie lista\n12. nie lista")}};
     CHECK(PublishingTexts::setToPlainText(QStringLiteral("Karawana"),
                                           QStringLiteral("Ewa Lis · powieść"), parts) ==
           QStringLiteral("Karawana\nEwa Lis · powieść\n\nZDANIE O KSIĄŻCE\nGdy studnia "

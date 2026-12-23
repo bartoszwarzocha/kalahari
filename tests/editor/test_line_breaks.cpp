@@ -88,7 +88,8 @@ QString kmlData(const QMimeData& mimeData) {
 TEST_CASE("Line breaks: Shift+Enter starts a new line in the paragraph", "[editor][linebreak]") {
     auto editor = editorWith(
         QStringLiteral("<kml><p align=\"center\">Roses are red, violets are blue</p></kml>"));
-    editor->setSelection({{0, 14}, {0, 15}});  // the space after the comma
+    editor->setSelection({.start = {.paragraph = 0, .offset = 14},
+                          .end = {.paragraph = 0, .offset = 15}});  // the space after the comma
 
     SECTION("Shift+Enter of the main keyboard") {
         press(*editor, Qt::Key_Return, Qt::ShiftModifier);
@@ -113,7 +114,7 @@ TEST_CASE("Line breaks: Shift+Enter starts a new line in the paragraph", "[edito
 
 TEST_CASE("Line breaks: Enter still starts a new paragraph", "[editor][linebreak]") {
     auto editor = editorWith(kmlOf({QStringLiteral("One two")}));
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     press(*editor, Qt::Key_Return);
     CHECK(editor->paragraphCount() == 2);
     // Ctrl+Enter is Insert > Page Break, a command of the window: the text does nothing
@@ -124,7 +125,7 @@ TEST_CASE("Line breaks: Enter still starts a new paragraph", "[editor][linebreak
 TEST_CASE("Line breaks: a break at the end of a paragraph starts an empty line",
           "[editor][linebreak]") {
     auto editor = editorWith(kmlOf({QStringLiteral("Last line")}));
-    editor->setCursorPosition({0, 9});
+    editor->setCursorPosition({.paragraph = 0, .offset = 9});
     press(*editor, Qt::Key_Return, Qt::ShiftModifier);
 
     CHECK(editor->cursorPosition() == CursorPosition{0, 10});
@@ -157,7 +158,7 @@ TEST_CASE("Line breaks: the break and the text typed after it are one undo step"
 TEST_CASE("Line breaks: the new line has the format of the place", "[editor][linebreak]") {
     SECTION("Inside bold text the break and the text after it are bold") {
         auto editor = editorWith(QStringLiteral("<kml><p>A <b>bold</b> word</p></kml>"));
-        editor->setCursorPosition({0, 4});  // A bo|ld
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});  // A bo|ld
         press(*editor, Qt::Key_Return, Qt::ShiftModifier);
         type(*editor, QStringLiteral("x"));
         CHECK(editor->toKml() == QStringLiteral("<kml><p>A <b>bo<br/>xld</b> word</p></kml>"));
@@ -165,7 +166,7 @@ TEST_CASE("Line breaks: the new line has the format of the place", "[editor][lin
 
     SECTION("A format given without a selection goes on the text typed on the new line") {
         auto editor = editorWith(kmlOf({QStringLiteral("One")}));
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->toggleItalic();
         press(*editor, Qt::Key_Return, Qt::ShiftModifier);
         CHECK(editor->isItalic());
@@ -188,7 +189,7 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
     };
 
     SECTION("Ctrl+Right stops at the end of the line, then goes over the break") {
-        editor->setCursorPosition({0, 4});  // One |two
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});  // One |two
         editor->performTextKey(Action::WordRight);
         CHECK(editor->cursorPosition() == CursorPosition{0, 7});
         editor->performTextKey(Action::WordRight);
@@ -198,7 +199,7 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
     }
 
     SECTION("Ctrl+Left stops at the start of the line, then goes over the break") {
-        editor->setCursorPosition({0, 10});  // th|ree
+        editor->setCursorPosition({.paragraph = 0, .offset = 10});  // th|ree
         editor->performTextKey(Action::WordLeft);
         CHECK(editor->cursorPosition() == CursorPosition{0, 8});
         editor->performTextKey(Action::WordLeft);
@@ -208,20 +209,20 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
     }
 
     SECTION("Ctrl+Shift+Right selects the last word of a line without the break") {
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->performTextKey(Action::WordRight, true);
         CHECK(editor->selectedText() == QStringLiteral("two"));
     }
 
     SECTION("Ctrl+Backspace at the start of a line joins it to the line before") {
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         editor->performTextKey(Action::DeleteWordBackward);
         CHECK(lineText() == QStringLiteral("One twothree four"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 7});
     }
 
     SECTION("Ctrl+Delete in the last word of a line leaves the break") {
-        editor->setCursorPosition({0, 5});  // One t|wo
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});  // One t|wo
         editor->performTextKey(Action::DeleteWordForward);
         CHECK(lineText() == QStringLiteral("One t") + LINE_BREAK + QStringLiteral("three four"));
         editor->performTextKey(Action::DeleteWordForward);  // at the end of the line
@@ -229,24 +230,24 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
     }
 
     SECTION("Backspace and Delete delete the break as a character") {
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         editor->performTextKey(Action::DeleteBackward);
         CHECK(lineText() == QStringLiteral("One twothree four"));
         editor->undo();
-        editor->setCursorPosition({0, 7});
+        editor->setCursorPosition({.paragraph = 0, .offset = 7});
         editor->performTextKey(Action::DeleteForward);
         CHECK(lineText() == QStringLiteral("One twothree four"));
         CHECK(editor->paragraphCount() == 2);
     }
 
     SECTION("Home and End go to the ends of the line") {
-        editor->setCursorPosition({0, 10});
+        editor->setCursorPosition({.paragraph = 0, .offset = 10});
         editor->performTextKey(Action::LineStart);
         CHECK(editor->cursorPosition() == CursorPosition{0, 8});
         editor->performTextKey(Action::LineEnd);
         CHECK(editor->cursorPosition() == CursorPosition{0, 18});
 
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->performTextKey(Action::LineEnd);
         CHECK(editor->cursorPosition() == CursorPosition{0, 7});  // before the break
         CHECK(lineOf(*editor, editor->cursorPosition()) == 0);
@@ -255,7 +256,7 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
     }
 
     SECTION("Right and Left go over the break to the other line") {
-        editor->setCursorPosition({0, 7});
+        editor->setCursorPosition({.paragraph = 0, .offset = 7});
         editor->performTextKey(Action::CharacterRight);
         CHECK(editor->cursorPosition() == CursorPosition{0, 8});
         CHECK(lineOf(*editor, editor->cursorPosition()) == 1);
@@ -265,7 +266,7 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
     }
 
     SECTION("Down and Up go between the lines of the paragraph") {
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->performTextKey(Action::LineDown);
         CHECK(editor->cursorPosition().paragraph == 0);
         CHECK(lineOf(*editor, editor->cursorPosition()) == 1);
@@ -275,16 +276,16 @@ TEST_CASE("Line breaks: the keys of the cursor go over a break as over a line en
         // From the end of a longer line up to a shorter one: before its break, not after it
         // (the first line here is indented, so its line below is much longer)
         auto longer = editorWith(QStringLiteral("<kml><p>One<br/>three four five six</p></kml>"));
-        longer->setCursorPosition({0, 23});
+        longer->setCursorPosition({.paragraph = 0, .offset = 23});
         longer->performTextKey(Action::LineUp);
         CHECK(longer->cursorPosition() == CursorPosition{0, 3});
     }
 
     SECTION("macOS: Option+Right and Option+Left go over the break to the next word") {
-        editor->setCursorPosition({0, 7});
+        editor->setCursorPosition({.paragraph = 0, .offset = 7});
         editor->performTextKey(Action::WordEndForward);
         CHECK(editor->cursorPosition() == CursorPosition{0, 13});
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         editor->performTextKey(Action::WordStartBackward);
         CHECK(editor->cursorPosition() == CursorPosition{0, 4});
     }
@@ -411,7 +412,8 @@ TEST_CASE("Line breaks: text from Word and the browsers keeps its line breaks",
 
 TEST_CASE("Line breaks: Find takes no selected text with a break", "[editor][linebreak]") {
     auto editor = editorWith(QStringLiteral("<kml><p>One word<br/>word two</p></kml>"));
-    editor->setSelection({{0, 4}, {0, 8}});  // "word"
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 8}});  // "word"
     editor->showFind();
     auto* bar = editor->findChild<FindReplaceBar*>();
     REQUIRE(bar != nullptr);
@@ -419,7 +421,8 @@ TEST_CASE("Line breaks: Find takes no selected text with a break", "[editor][lin
     CHECK(editor->searchEngine()->totalMatchCount() == 2);  // on both lines
 
     // The field would show the break as a space, which it would not find
-    editor->setSelection({{0, 4}, {0, 13}});  // "word", the break, "word"
+    editor->setSelection({.start = {.paragraph = 0, .offset = 4},
+                          .end = {.paragraph = 0, .offset = 13}});  // "word", the break, "word"
     editor->showFind();
     CHECK(bar->searchText() == QStringLiteral("word"));
 }

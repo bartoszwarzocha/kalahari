@@ -87,7 +87,8 @@ core::PaletteChoice baseChoice(const core::BookTypeRegistry& registry) {
     if (const core::BookTypePackage* package = registry.package(base)) {
         const core::KindRef primary = registry.findKind(base, package->primaryKind);
         if (primary && primary.kind->allows(core::BookPlace::Main)) {
-            choice.elements.append(core::StartElement{primary, core::BookPlace::Main});
+            choice.elements.append(
+                core::StartElement{.kind = primary, .place = core::BookPlace::Main});
         }
     }
     return choice;

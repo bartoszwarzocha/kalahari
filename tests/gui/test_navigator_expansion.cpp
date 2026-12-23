@@ -38,7 +38,7 @@ const core::BookTypeRegistry& registry() {
 core::ProjectElement element(const QString& id, const QString& kind, const QString& file = {}) {
     core::ProjectElement result;
     result.id = id;
-    result.kind = core::KindReference{QStringLiteral("kalahari.base"), kind};
+    result.kind = core::KindReference{.packageId = QStringLiteral("kalahari.base"), .kindId = kind};
     result.title = id;
     result.file = file;
     result.status = file.isEmpty() ? QString() : QStringLiteral("draft");
@@ -60,7 +60,9 @@ core::BookProject makeProject() {
     }
 
     core::BookProject project;
-    project.type = core::ProjectType{QStringLiteral("kalahari.novel"), QStringLiteral("1.0"), {}};
+    project.type = core::ProjectType{.id = QStringLiteral("kalahari.novel"),
+                                     .version = QStringLiteral("1.0"),
+                                     .extra = {}};
     project.books.append(book);
     return project;
 }

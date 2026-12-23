@@ -48,9 +48,9 @@ struct OldType {
 };
 
 constexpr std::array OLD_TYPES{
-    OldType{"epigraph", "kalahari.base", "motto"},
-    OldType{"foreword", "kalahari.base", "preface"},
-    OldType{"appendix", "kalahari.nonfiction", "annex"},
+    OldType{.type = "epigraph", .package = "kalahari.base", .kind = "motto"},
+    OldType{.type = "foreword", .package = "kalahari.base", .kind = "preface"},
+    OldType{.type = "appendix", .package = "kalahari.nonfiction", .kind = "annex"},
 };
 
 /// Status of the element whose chapter file is @p file: the status in the file, or a draft
@@ -124,7 +124,7 @@ public:
         QJsonObject document = object(rest, "document", QString());
         QJsonObject structure = object(rest, "structure", QString());
 
-        m_project.type = ProjectType{m_novel.id, m_novel.version, {}};
+        m_project.type = ProjectType{.id = m_novel.id, .version = m_novel.version, .extra = {}};
         m_project.id = text(document, "id", QStringLiteral("document"));
         if (m_project.id.isEmpty()) {
             m_project.id = QUuid::createUuid().toString(QUuid::WithoutBraces);

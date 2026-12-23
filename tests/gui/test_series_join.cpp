@@ -186,8 +186,8 @@ JoinBookDialog::Joiner recording(QList<QStringList>& calls, const QStringList& o
             call << pair.card + QLatin1Char('=') + pair.seriesCard;
         }
         calls << call;
-        return JoinBookDialog::Outcome{outcomes.value(calls.size() - 1),
-                                       {QStringLiteral("a problem")}};
+        return JoinBookDialog::Outcome{.bookId = outcomes.value(calls.size() - 1),
+                                       .problems = {QStringLiteral("a problem")}};
     };
 }
 
@@ -199,7 +199,7 @@ TEST_CASE("Series: the window Take Out Volume says where the book goes", "[gui][
     REQUIRE(out.isValid());
     QStringList taken;
     TakeOutVolumeDialog dialog(
-        {2, QStringLiteral("Dunes"), true}, out.path(),
+        {.number = 2, .title = QStringLiteral("Dunes"), .canDelete = true}, out.path(),
         [&taken](const QString& folder, bool deleteVolume) {
             taken << folder << (deleteVolume ? QStringLiteral("delete") : QStringLiteral("keep"));
             return TakeOutVolumeDialog::Outcome{};
@@ -233,10 +233,9 @@ TEST_CASE("Series: the window Take Out Volume says where the book goes", "[gui][
     dialog.close();
 
     // A book open read-only keeps its volume
-    const TakeOutVolumeDialog readOnly({1, QStringLiteral("Sand"), false}, out.path(),
-                                       [](const QString&, bool) {
-                                           return TakeOutVolumeDialog::Outcome{};
-                                       });
+    const TakeOutVolumeDialog readOnly(
+        {.number = 1, .title = QStringLiteral("Sand"), .canDelete = false}, out.path(),
+        [](const QString&, bool) { return TakeOutVolumeDialog::Outcome{}; });
     CHECK_FALSE(readOnly.deleteBox()->isEnabled());
     CHECK(readOnly.acceptButton()->isEnabled());
 }
@@ -248,11 +247,11 @@ TEST_CASE("Series: the window Take Out Volume fits a small screen, in English an
     REQUIRE(out.isValid());
     const auto check = [&out](const char* language) {
         INFO("In " << language);
-        TakeOutVolumeDialog dialog({2, QStringLiteral("A rather long title of the second volume"),
-                                    true},
-                                   out.path(), [](const QString&, bool) {
-                                       return TakeOutVolumeDialog::Outcome{};
-                                   });
+        TakeOutVolumeDialog dialog(
+            {.number = 2,
+             .title = QStringLiteral("A rather long title of the second volume"),
+             .canDelete = true},
+            out.path(), [](const QString&, bool) { return TakeOutVolumeDialog::Outcome{}; });
         test::layOut(dialog);
         test::checkSmallScreen(dialog);
         test::checkKeys(dialog);

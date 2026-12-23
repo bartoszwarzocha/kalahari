@@ -85,16 +85,16 @@ std::optional<KalahariTextDocumentLayout::FloatRun> KalahariTextDocumentLayout::
             captionBlockOf(block.next()) != block) {
             return std::nullopt;
         }
-        return FloatRun{index, index + 1, index + 1};
+        return FloatRun{.first = index, .image = index + 1, .last = index + 1};
     }
     const QTextBlock caption = captionBlockOf(block);
     if (caption.isValid() && caption == block.previous()) {
         return std::nullopt;  // its blocks start with its caption above it
     }
     if (caption.isValid() && caption == block.next() && index + 1 < count) {
-        return FloatRun{index, index, index + 1};
+        return FloatRun{.first = index, .image = index, .last = index + 1};
     }
-    return FloatRun{index, index, index};
+    return FloatRun{.first = index, .image = index, .last = index};
 }
 
 bool KalahariTextDocumentLayout::placeFloatsAt(size_t& index, QTextBlock& block, qreal& y) const {
@@ -438,8 +438,15 @@ qreal KalahariTextDocumentLayout::layOutAcross(size_t index, const QTextBlock& b
 qreal KalahariTextDocumentLayout::layOutBeside(size_t index, const QTextBlock& block,
                                                qreal top) const {
     const BlockMetrics& metrics = blockMetrics(block);
-    WrapLines wrap{block, metrics, lineFrame(block, metrics), top, m_pageFlow.enabled, {}, {}, {},
-                   0.0};
+    WrapLines wrap{.block = block,
+                   .metrics = metrics,
+                   .frame = lineFrame(block, metrics),
+                   .top = top,
+                   .paged = m_pageFlow.enabled,
+                   .notes = {},
+                   .breakBefore = {},
+                   .pages = {},
+                   .linesHeight = 0.0};
     if (wrap.paged) {
         wrap.notes = notesBetween(block.position(), block.position() + block.length(),
                                   NoteKind::Footnote);

@@ -236,7 +236,7 @@ bool BookEditor::insertImage(const ImageProperties& image,
 
     // One undo step: undone, it brings back the cursor and the selection it was made with;
     // redone, the image selected
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor step(document);
     step.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
@@ -279,10 +279,12 @@ bool BookEditor::insertImage(const ImageProperties& image,
         writeCaption(captionCursor, captionBlock, wanted, ImageCaption{});
     }
     const int imagePosition = imagePlace.position();
-    const SelectionRange selected{absoluteToCursorPosition(document, imagePosition),
-                                  absoluteToCursorPosition(document, imagePosition + 1)};
+    const SelectionRange selected{.start = absoluteToCursorPosition(document, imagePosition),
+                                  .end = absoluteToCursorPosition(document, imagePosition + 1)};
     document->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{selected.end, selected}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = selected.end, .selection = selected}] {
+            m_stepCursor = state;
+        }));
     step.endEditBlock();
     m_learnableChange.reset();
 
@@ -340,7 +342,7 @@ void BookEditor::selectImage(int position)
     const CursorPosition end = absoluteToCursorPosition(m_textBuffer.get(), position + 1);
     m_selectionAnchor = start;
     setCursorPosition(end);
-    setSelection({start, end});
+    setSelection({.start = start, .end = end});
     update();
 }
 
@@ -375,7 +377,7 @@ bool BookEditor::setImageProperties(int position, const ImageProperties& image)
     QTextDocument* document = m_textBuffer.get();
 
     // One undo step, the image selected before and after it
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
@@ -384,10 +386,12 @@ bool BookEditor::setImageProperties(int position, const ImageProperties& image)
     QTextCharFormat format = cursor.charFormat();
     setImage(format, changed);
     cursor.setCharFormat(format);
-    const SelectionRange selected{absoluteToCursorPosition(document, position),
-                                  absoluteToCursorPosition(document, position + 1)};
+    const SelectionRange selected{.start = absoluteToCursorPosition(document, position),
+                                  .end = absoluteToCursorPosition(document, position + 1)};
     document->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{selected.end, selected}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = selected.end, .selection = selected}] {
+            m_stepCursor = state;
+        }));
     cursor.endEditBlock();
     m_learnableChange.reset();
 
@@ -443,7 +447,7 @@ bool BookEditor::addImageCaption(int position)
     if (const QTextBlock caption = captionBlockOf(block); caption.isValid()) {
         // The caption it has: the cursor at its end
         clearSelection();
-        const CursorPosition end{caption.blockNumber(), caption.length() - 1};
+        const CursorPosition end{.paragraph = caption.blockNumber(), .offset = caption.length() - 1};
         m_selectionAnchor = end;
         setCursorPosition(end);
         update();
@@ -455,7 +459,7 @@ bool BookEditor::addImageCaption(int position)
 
     // A new paragraph in the style Caption after the image's, in the middle as the image
     // (a caption is centered by its style; the image's paragraph may be aligned otherwise)
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, before] { m_stepCursor = before; }));
@@ -468,7 +472,7 @@ bool BookEditor::addImageCaption(int position)
     cursor.insertBlock(captionFormat, QTextCharFormat());
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
     document->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     cursor.endEditBlock();
     m_learnableChange.reset();
 

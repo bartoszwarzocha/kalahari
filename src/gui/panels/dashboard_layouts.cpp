@@ -290,7 +290,10 @@ std::vector<Hint> hintsOf(const QList<QLayoutItem*>& items) {
         if (keys->isEmpty() && command->isEmpty()) {
             continue;
         }
-        hints.push_back({keys, command, keys->sizeHint(), command->sizeHint()});
+        hints.push_back({.keys = keys,
+                         .command = command,
+                         .keysSize = keys->sizeHint(),
+                         .commandSize = command->sizeHint()});
     }
     return hints;
 }

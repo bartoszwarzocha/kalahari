@@ -56,10 +56,10 @@ TEST_CASE("Stage0 KML: paragraph alignment survives load", "[editor][stage0][kml
         Qt::Alignment expected;
     };
     const Case cases[] = {
-        {"left", Qt::AlignLeft},
-        {"center", Qt::AlignHCenter},
-        {"right", Qt::AlignRight},
-        {"justify", Qt::AlignJustify},
+        {.attr = "left", .expected = Qt::AlignLeft},
+        {.attr = "center", .expected = Qt::AlignHCenter},
+        {.attr = "right", .expected = Qt::AlignRight},
+        {.attr = "justify", .expected = Qt::AlignJustify},
     };
 
     for (const auto& c : cases) {
@@ -224,7 +224,7 @@ TEST_CASE("Stage0 KML: an annotation added in the editor survives save and reloa
           "[editor][stage0][kml]") {
     BookEditor editor;
     editor.fromKml(QStringLiteral("<kml><p>Some text here</p></kml>"));
-    editor.setCursorPosition({0, 5});
+    editor.setCursorPosition({.paragraph = 0, .offset = 5});
     const Annotation added =
         editor.addAnnotation(AnnotationKind::Todo, QStringLiteral("Check this"), QStringLiteral("Ann"));
 

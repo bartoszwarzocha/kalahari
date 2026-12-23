@@ -179,14 +179,14 @@ EditorPanel::EditorPanel(core::ProjectManager& book, CommandRegistry& commands, 
     // Edit menu: their icons and keys, enabled as there
     auto& registry = m_commands;
     m_bookEditor->setContextMenuEditActions(
-        {registry.getAction(QStringLiteral("edit.cut")),
-         registry.getAction(QStringLiteral("edit.copy")),
-         registry.getAction(QStringLiteral("edit.paste")),
-         registry.getAction(QStringLiteral("edit.selectAll")),
-         registry.getAction(QStringLiteral("insert.link")),
-         registry.getAction(QStringLiteral("edit.cutToClippings")),
-         registry.getAction(QStringLiteral("insert.clipping")),
-         [](QMenu& submenu, editor::BookEditor& text) {
+        {.cut = registry.getAction(QStringLiteral("edit.cut")),
+         .copy = registry.getAction(QStringLiteral("edit.copy")),
+         .paste = registry.getAction(QStringLiteral("edit.paste")),
+         .selectAll = registry.getAction(QStringLiteral("edit.selectAll")),
+         .link = registry.getAction(QStringLiteral("insert.link")),
+         .cutToClippings = registry.getAction(QStringLiteral("edit.cutToClippings")),
+         .insertClipping = registry.getAction(QStringLiteral("insert.clipping")),
+         .pasteSpecial = [](QMenu& submenu, editor::BookEditor& text) {
              dialogs::PasteSpecialDialog::fillMenu(submenu, text);
          }});
     // The context menu of a cell: the commands of the Table menu, enabled as there
@@ -198,24 +198,26 @@ EditorPanel::EditorPanel(core::ProjectManager& book, CommandRegistry& commands, 
         return found;
     };
     m_bookEditor->setContextMenuTableActions(
-        {actions({"table.insertRowsAbove", "table.insertRowsBelow", "table.insertColumnsLeft",
-                  "table.insertColumnsRight"}),
-         actions({"table.deleteRows", "table.deleteColumns", "table.deleteTable"}),
-         actions({"table.selectCell", "table.selectRow", "table.selectColumn", "table.selectTable"}),
-         actions({"table.mergeCells", "table.splitCells", nullptr, "table.distributeRows",
-                  "table.distributeColumns", nullptr, "table.sort", "table.caption",
-                  "table.properties"})});
+        {.insert = actions({"table.insertRowsAbove", "table.insertRowsBelow",
+                            "table.insertColumnsLeft", "table.insertColumnsRight"}),
+         .remove = actions({"table.deleteRows", "table.deleteColumns", "table.deleteTable"}),
+         .select = actions(
+             {"table.selectCell", "table.selectRow", "table.selectColumn", "table.selectTable"}),
+         .commands = actions({"table.mergeCells", "table.splitCells", nullptr,
+                              "table.distributeRows", "table.distributeColumns", nullptr,
+                              "table.sort", "table.caption", "table.properties"})});
     // The context menu of an image: the commands of the Image menu, enabled as there
     m_bookEditor->setContextMenuImageActions(
-        {actions({"image.properties", "image.addCaption", "image.altText"}),
-         actions({"image.rotateRight", "image.rotateLeft", "image.flipHorizontal",
-                  "image.flipVertical", nullptr, "image.rotateOptions"}),
-         actions({"image.filterNone", "image.filterGrayscale", "image.filterSepia",
-                  "image.filterBlackWhite", "image.filterWash", nullptr, "image.filterAll",
-                  "image.colorOptions"}),
-         actions({"image.crop", "image.originalSize", nullptr, "image.change", "image.saveAs"}),
-         actions({"image.wrapInline", nullptr, "image.wrapSquareLeft", "image.wrapSquareRight",
-                  "image.wrapTopBottom"})});
+        {.top = actions({"image.properties", "image.addCaption", "image.altText"}),
+         .rotate = actions({"image.rotateRight", "image.rotateLeft", "image.flipHorizontal",
+                            "image.flipVertical", nullptr, "image.rotateOptions"}),
+         .filter = actions({"image.filterNone", "image.filterGrayscale", "image.filterSepia",
+                            "image.filterBlackWhite", "image.filterWash", nullptr,
+                            "image.filterAll", "image.colorOptions"}),
+         .bottom = actions(
+             {"image.crop", "image.originalSize", nullptr, "image.change", "image.saveAs"}),
+         .wrap = actions({"image.wrapInline", nullptr, "image.wrapSquareLeft",
+                          "image.wrapSquareRight", "image.wrapTopBottom"})});
 
     // Autocorrect puts in the quotation marks of the text's language, asked when they are
     // typed: the book's language may change, and a chapter is told from a file outside the

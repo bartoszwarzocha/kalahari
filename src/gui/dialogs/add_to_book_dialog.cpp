@@ -106,10 +106,11 @@ AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& proj
         const QList<core::ProjectElement>& elements =
             project->elementsIn(place, projects.currentBookIndex());
         // A book without sections has no rows of its parts
-        book.sections.append({place,
-                              projectBook->partsLayer ? projectBook->sectionName(place)
-                                                      : QString(),
-                              SectionWords::forPart(projectBook, place), elements});
+        book.sections.append(
+            {.place = place,
+             .name = projectBook->partsLayer ? projectBook->sectionName(place) : QString(),
+             .words = SectionWords::forPart(projectBook, place),
+             .elements = elements});
     }
 
     // The kind the file's name says, else the main texts of the book

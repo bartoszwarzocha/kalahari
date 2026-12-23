@@ -177,7 +177,7 @@ void addRowsOf(const QList<core::ProjectElement>& elements, int level, QList<Exp
         qsizetype next;
         int level;
     };
-    std::vector<Pending> pending{{&elements, 0, level}};
+    std::vector<Pending> pending{{.elements = &elements, .next = 0, .level = level}};
     while (!pending.empty()) {
         Pending& at = pending.back();
         if (at.next >= at.elements->size()) {
@@ -201,7 +201,7 @@ void addRowsOf(const QList<core::ProjectElement>& elements, int level, QList<Exp
                 .leaf = !group});
         }
         if (group) {
-            pending.push_back({&element.elements, 0, at.level + 1});
+            pending.push_back({.elements = &element.elements, .next = 0, .level = at.level + 1});
         }
     }
 }
@@ -232,8 +232,12 @@ QList<ExportRow> rowsOf(const core::ProjectBook& book) {
         }
         int level = 0;
         if (book.partsLayer) {
-            rows.append(ExportRow{QString(), book.sectionName(place), QString(),
-                                  sectionIconId(place), 0, false});
+            rows.append(ExportRow{.id = QString(),
+                                  .title = book.sectionName(place),
+                                  .status = QString(),
+                                  .iconId = sectionIconId(place),
+                                  .level = 0,
+                                  .leaf = false});
             level = 1;
         }
         addRowsOf(*elements, level, rows);
@@ -270,7 +274,8 @@ dialogs::ExportBookDialog::Book bookOfVolume(const core::ProjectManager& project
     if (projects.isSeries()) {
         const QList<core::ProjectBook>& volumes = projects.project()->books;
         for (qsizetype i = 0; i < volumes.size(); ++i) {
-            book.volumes.append({volumes.at(i).id, NavigatorPanel::volumeName(volumes.at(i), i)});
+            book.volumes.append(
+                {.id = volumes.at(i).id, .name = NavigatorPanel::volumeName(volumes.at(i), i)});
         }
         book.volume = volume.id;
     }

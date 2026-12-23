@@ -178,13 +178,13 @@ ParagraphFormat paragraphFormatFromKml(const QXmlStreamAttributes& attributes) {
     paragraph.spaceAfter = kmlNumberOf(attributes, KML_SPACE_AFTER, 0.0, MAX_PARAGRAPH_SPACING);
     if (const auto multiple = kmlNumberOf(attributes, KML_LINE_HEIGHT, MIN_LINE_SPACING_MULTIPLE,
                                           MAX_LINE_SPACING_MULTIPLE)) {
-        paragraph.lineSpacing = LineSpacing{LineSpacingRule::Multiple, *multiple};
+        paragraph.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = *multiple};
     } else if (const auto atLeast = kmlNumberOf(attributes, KML_LINE_HEIGHT_MIN,
                                                 MIN_LINE_SPACING_POINTS, MAX_LINE_SPACING_POINTS)) {
-        paragraph.lineSpacing = LineSpacing{LineSpacingRule::AtLeast, *atLeast};
+        paragraph.lineSpacing = LineSpacing{.rule = LineSpacingRule::AtLeast, .value = *atLeast};
     } else if (const auto exactly = kmlNumberOf(attributes, KML_LINE_HEIGHT_EXACT,
                                                 MIN_LINE_SPACING_POINTS, MAX_LINE_SPACING_POINTS)) {
-        paragraph.lineSpacing = LineSpacing{LineSpacingRule::Exactly, *exactly};
+        paragraph.lineSpacing = LineSpacing{.rule = LineSpacingRule::Exactly, .value = *exactly};
     }
     paragraph.keepWithNext = kmlFlagOf(attributes, KML_KEEP_WITH_NEXT);
     paragraph.keepTogether = kmlFlagOf(attributes, KML_KEEP_TOGETHER);

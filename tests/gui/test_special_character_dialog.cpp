@@ -64,7 +64,7 @@ namespace {
 std::unique_ptr<SpecialCharacterDialog> newDialog(const QString& whyNot = QString())
 {
     return std::make_unique<SpecialCharacterDialog>(
-        [whyNot]() { return CharacterTarget{whyNot, QString()}; },
+        [whyNot]() { return CharacterTarget{.whyNot = whyNot, .fontFamily = QString()}; },
         [](char32_t code) { return code == U'—' ? QStringLiteral("Alt+_") : QString(); },
         [](char32_t code) {
             return code == U'©' ? QStringList{QStringLiteral("(c)")} : QStringList();
@@ -624,7 +624,7 @@ TEST_CASE("Special characters: the window inserts in the text in front",
     auto* text = new editor::BookEditor();
     window.setCentralWidget(text);
     text->fromKml(test::kmlOf({QStringLiteral("Ala")}));
-    text->setCursorPosition({0, 3});
+    text->setCursorPosition({.paragraph = 0, .offset = 3});
     SpecialCharacterCoordinator coordinator(kalahari::test::commands(), &window, window.statusBar(),
                                             [text]() { return text; }, {}, {});
 

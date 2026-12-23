@@ -332,9 +332,11 @@ TEST_CASE("Import plan: the texts a plugin read, with their titles, as one docum
         image.write("\x89PNG\r\n\x1a\n");
     }
     const std::vector<core::ImportTextInfo> texts{
-        {"", "Szklane miasto\n\nAutor: Anna"},
-        {"  INT. DOM – NOC ", "Anna *czyta* list.[^1]\n\n[^1]: Od brata.\n\n# Uwaga\n\nCisza."},
-        {"", "Wiatr.[^1] ![Mapa](map.png)\n\n[^1]: Gorący.\n\n### Głęboko\n\nPiasek."},
+        {.title = "", .markdown = "Szklane miasto\n\nAutor: Anna"},
+        {.title = "  INT. DOM – NOC ",
+         .markdown = "Anna *czyta* list.[^1]\n\n[^1]: Od brata.\n\n# Uwaga\n\nCisza."},
+        {.title = "",
+         .markdown = "Wiatr.[^1] ![Mapa](map.png)\n\n[^1]: Gorący.\n\n### Głęboko\n\nPiasek."},
     };
     const editor::ImportDocument document =
         pluginDocument(texts, folder.path(), QStringLiteral("Szkic"));

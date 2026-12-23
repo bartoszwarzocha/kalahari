@@ -545,22 +545,25 @@ ParagraphFormat ParagraphDialog::shownFormat() const
     format.spaceAfter = m_after->value();
     switch (m_lineSpacingBox->currentIndex()) {
         case OneAndHalf:
-            format.lineSpacing = LineSpacing{LineSpacingRule::Multiple, 1.5};
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 1.5};
             break;
         case Double:
-            format.lineSpacing = LineSpacing{LineSpacingRule::Multiple, 2.0};
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 2.0};
             break;
         case AtLeast:
-            format.lineSpacing = LineSpacing{LineSpacingRule::AtLeast, m_lineSpacing->value()};
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::AtLeast,
+                                             .value = m_lineSpacing->value()};
             break;
         case Exactly:
-            format.lineSpacing = LineSpacing{LineSpacingRule::Exactly, m_lineSpacing->value()};
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Exactly,
+                                             .value = m_lineSpacing->value()};
             break;
         case Multiple:
-            format.lineSpacing = LineSpacing{LineSpacingRule::Multiple, m_lineSpacing->value()};
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple,
+                                             .value = m_lineSpacing->value()};
             break;
         default:
-            format.lineSpacing = LineSpacing{LineSpacingRule::Multiple, 1.0};
+            format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 1.0};
             break;
     }
     format.widowControl = m_widowControl->isChecked();

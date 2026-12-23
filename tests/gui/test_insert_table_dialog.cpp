@@ -97,7 +97,7 @@ TEST_CASE("Editor panel: Insert > Table puts the window's table at the cursor",
     gui::EditorPanel panel(kalahari::test::book(), kalahari::test::commands());
     BookEditor* editor = panel.getBookEditor();
     editor->fromKml(QStringLiteral("<kml><p>One</p><p></p><p>Two</p></kml>"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
 
     QTimer::singleShot(0, [&]() {
         auto* dialog = qobject_cast<InsertTableDialog*>(test::shownDialog());

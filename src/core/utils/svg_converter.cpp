@@ -85,18 +85,23 @@ SvgConversionResult SvgConverter::convertToTemplate(const QString& svgData) {
     if (!finalValidation.success) {
         Logger::getInstance().error("SvgConverter: Converted SVG is invalid: {}",
                                     finalValidation.errorMessage.toStdString());
-        return {false, QString(), message("Conversion produced invalid SVG: %1").arg(finalValidation.errorMessage)};
+        return {.success = false,
+                .svg = QString(),
+                .errorMessage = message("Conversion produced invalid SVG: %1")
+                                    .arg(finalValidation.errorMessage)};
     }
 
     Logger::getInstance().info("SvgConverter: ✓ Conversion successful ({} → {} bytes)",
                                svgData.length(), convertedSvg.length());
 
-    return {true, convertedSvg, QString()};
+    return {.success = true, .svg = convertedSvg, .errorMessage = QString()};
 }
 
 SvgConversionResult SvgConverter::validate(const QString& svgData) {
     if (svgData.isEmpty()) {
-        return {false, QString(), message("The SVG file is empty")};
+        return {.success = false,
+                .svg = QString(),
+                .errorMessage = message("The SVG file is empty")};
     }
 
     // Check 1: Valid XML syntax
@@ -110,7 +115,7 @@ SvgConversionResult SvgConverter::validate(const QString& svgData) {
                        .arg(parseResult.errorLine)
                        .arg(parseResult.errorColumn)
                        .arg(parseResult.errorMessage);
-        return {false, QString(), error};
+        return {.success = false, .svg = QString(), .errorMessage = error};
     }
 #else
     // Qt 6.4 and earlier: Use old setContent signature with output parameters
@@ -129,17 +134,22 @@ SvgConversionResult SvgConverter::validate(const QString& svgData) {
     // Check 2: Root element is <svg>
     QDomElement root = doc.documentElement();
     if (root.tagName() != "svg") {
-        return {false, QString(), message("The file is not an SVG image (its root element is <%1>)").arg(root.tagName())};
+        return {.success = false,
+                .svg = QString(),
+                .errorMessage = message("The file is not an SVG image (its root element is <%1>)")
+                                    .arg(root.tagName())};
     }
 
     // Check 3: Has viewBox attribute
     if (!root.hasAttribute("viewBox") && !root.hasAttribute("viewbox")) {
-        return {false, QString(), message("The <svg> element has no viewBox attribute")};
+        return {.success = false,
+                .svg = QString(),
+                .errorMessage = message("The <svg> element has no viewBox attribute")};
     }
 
     // Note: SVG with no drawable elements is valid - just nothing to convert
     // All checks passed
-    return {true, QString(), QString()};
+    return {.success = true, .svg = QString(), .errorMessage = QString()};
 }
 
 QString SvgConverter::replaceColorPlaceholders(const QString& svgXml) {

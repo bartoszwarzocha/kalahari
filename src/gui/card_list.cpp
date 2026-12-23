@@ -162,22 +162,28 @@ QList<MaterialColumn> CardList::columnsOf(const core::ProjectManager& book, cons
     const core::KindRef kind = cardKindOf(core::ProjectManager::installedBookTypes(), list);
     const bool editable = book.canChange();
     //: The column of the names of the cards in the list of cards. In Polish: Nazwa
-    QList<MaterialColumn> columns{{QString::fromLatin1(MaterialList::TITLE), tr("Name")}};
+    QList<MaterialColumn> columns{
+        {.id = QString::fromLatin1(MaterialList::TITLE), .title = tr("Name")}};
     if (kind) {
         for (const core::CardField& field : book.cardFields(kind)) {
-            columns << MaterialColumn{QString::fromLatin1(FIELD_PREFIX) + field.id,
-                                      field.name.text(programLanguage()), field.inList, true,
-                                      editable};
+            columns << MaterialColumn{.id = QString::fromLatin1(FIELD_PREFIX) + field.id,
+                                      .title = field.name.text(programLanguage()),
+                                      .shown = field.inList,
+                                      .sortable = true,
+                                      .editable = editable};
         }
     }
     //: The column of the short description of a card: who a character is, what a location is.
     //: In Polish: W skrócie
-    columns << MaterialColumn{QString::fromLatin1(MaterialList::DESCRIPTION), tr("In Short"), true,
-                              true, editable}
+    columns << MaterialColumn{.id = QString::fromLatin1(MaterialList::DESCRIPTION),
+                              .title = tr("In Short"),
+                              .shown = true,
+                              .sortable = true,
+                              .editable = editable}
             //: How many chapters a card is in. In Polish: Rozdziały
-            << MaterialColumn{QString::fromLatin1(CHAPTERS), tr("Chapters")}
+            << MaterialColumn{.id = QString::fromLatin1(CHAPTERS), .title = tr("Chapters")}
             //: How many relations a card has with the other cards. In Polish: Relacje
-            << MaterialColumn{QString::fromLatin1(RELATIONS), tr("Relations")};
+            << MaterialColumn{.id = QString::fromLatin1(RELATIONS), .title = tr("Relations")};
     MaterialList::appendFieldColumns(columns, cardsOf(book, kind));
     return columns;
 }

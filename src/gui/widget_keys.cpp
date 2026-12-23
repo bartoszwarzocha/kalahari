@@ -63,7 +63,10 @@ TextField textFieldOf(QWidget* widget) {
         }
     }
     if (line != nullptr) {
-        return {TextField::Kind::Line, line, !line->isReadOnly(), true};
+        return {.kind = TextField::Kind::Line,
+                .widget = line,
+                .editable = !line->isReadOnly(),
+                .selectable = true};
     }
 
     TextField::Kind kind = TextField::Kind::Text;
@@ -84,7 +87,7 @@ TextField textFieldOf(QWidget* widget) {
     if (kind == TextField::Kind::Label && !selectable) {
         return {};
     }
-    return {kind, widget, editable, selectable};
+    return {.kind = kind, .widget = widget, .editable = editable, .selectable = selectable};
 }
 
 /// A field that records shortcuts takes every key while it records

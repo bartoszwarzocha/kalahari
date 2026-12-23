@@ -135,7 +135,9 @@ TEST_CASE("Status bar counts: with a selection, its counts out of the whole text
     editor.fromKml(test::kmlOf({QStringLiteral("One two three"), QStringLiteral("Four")}));
     statistics.setEditor(&editor);
 
-    editor.setSelection({{0, 4}, {1, 2}});  // "two three", the paragraph end, "Fo"
+    editor.setSelection(
+        {.start = {.paragraph = 0, .offset = 4},
+         .end = {.paragraph = 1, .offset = 2}});  // "two three", the paragraph end, "Fo"
     waitForCounts();
     CHECK(statistics.wordsLabel()->text() == QStringLiteral("Words: 3 of 4"));
     CHECK(statistics.charactersLabel()->text() == QStringLiteral("Characters: 11 of 17"));
@@ -156,7 +158,7 @@ TEST_CASE("Status bar counts: follow the edits, at most every interval", "[gui][
     statistics.setEditor(&editor);
     REQUIRE(statistics.wordsLabel()->text() == QStringLiteral("Words: 2"));
 
-    editor.setCursorPosition({0, 7});
+    editor.setCursorPosition({.paragraph = 0, .offset = 7});
     editor.insertText(QStringLiteral(" three"));
     // Not at every key: once the interval has passed
     CHECK(statistics.wordsLabel()->text() == QStringLiteral("Words: 2"));
@@ -201,7 +203,7 @@ TEST_CASE("Status bar counts: the editor in front only", "[gui][statistics]") {
     CHECK(statistics.wordsLabel()->text() == QStringLiteral("Words: 3"));
 
     // The edits of the editor behind change nothing
-    first.setCursorPosition({0, 7});
+    first.setCursorPosition({.paragraph = 0, .offset = 7});
     first.insertText(QStringLiteral(" more words"));
     waitForCounts();
     CHECK(statistics.wordsLabel()->text() == QStringLiteral("Words: 3"));
@@ -219,7 +221,7 @@ TEST_CASE("Status bar counts: a closed editor hides them", "[gui][statistics]") 
     REQUIRE(noneHidden(statistics));
 
     // An edit waits for the interval when the editor closes
-    editor->setCursorPosition({0, 7});
+    editor->setCursorPosition({.paragraph = 0, .offset = 7});
     editor->insertText(QStringLiteral(" three"));
     editor.reset();
     CHECK(allHidden(statistics));

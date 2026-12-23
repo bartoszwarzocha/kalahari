@@ -209,7 +209,7 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
     editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
     REQUIRE(text != nullptr);
     text->fromKml(QStringLiteral("<kml><p>Rain fell.</p><p>Then it stopped.</p></kml>"));
-    text->setCursorPosition({0, 4});
+    text->setCursorPosition({.paragraph = 0, .offset = 4});
     FootnoteCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), window.tabs,
                                     [text]() { return text; });
     coordinator.connectCommands();
@@ -235,7 +235,7 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
     CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
 
     // Esc on a new note: nothing is left, nothing to redo
-    text->setCursorPosition({1, 4});
+    text->setCursorPosition({.paragraph = 1, .offset = 4});
     REQUIRE(coordinator.insertNote(NoteKind::Endnote));
     REQUIRE(coordinator.frame() != nullptr);
     CHECK(coordinator.frame()->findChild<QLabel*>(QStringLiteral("noteFrameKind"))->text() ==
@@ -249,7 +249,7 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
 
     // Undo in the frame of a new note, as in Word and LibreOffice: what is typed goes first,
     // then the note itself; Redo in the text brings the note back
-    text->setCursorPosition({1, 4});
+    text->setCursorPosition({.paragraph = 1, .offset = 4});
     REQUIRE(coordinator.insertNote(NoteKind::Endnote));
     type(textOf(*coordinator.frame()), QStringLiteral("Wet"));
     press(textOf(*coordinator.frame()), Qt::Key_Z, Qt::ControlModifier);
@@ -407,8 +407,8 @@ TEST_CASE("Notes in the book: anew in each chapter, through the book, at the end
 
     // Through the book, the endnotes at its end: after the last chapter, in reading order
     core::BookFootnotes through;
-    through.footnotes = {QStringLiteral("a"), false, {}};
-    through.endnotes = {QStringLiteral("I"), false, {}};
+    through.footnotes = {.format = QStringLiteral("a"), .perChapter = false, .extra = {}};
+    through.endnotes = {.format = QStringLiteral("I"), .perChapter = false, .extra = {}};
     through.endnotesAtBookEnd = true;
     REQUIRE(notes.coordinator.setFootnotes(through));
     CHECK(noted.book.pm.bookFootnotes() == through);
@@ -528,8 +528,8 @@ TEST_CASE("Notes in a series: each volume numbers its notes on its own, in its o
     // The first volume numbers through the book, its endnotes at its end; the second one
     // (it took the first one's way when it was added) keeps its own
     core::BookFootnotes through;
-    through.footnotes = {QStringLiteral("a"), false, {}};
-    through.endnotes = {QStringLiteral("I"), false, {}};
+    through.footnotes = {.format = QStringLiteral("a"), .perChapter = false, .extra = {}};
+    through.endnotes = {.format = QStringLiteral("I"), .perChapter = false, .extra = {}};
     through.endnotesAtBookEnd = true;
     REQUIRE(notes.coordinator.setFootnotes(through));
     CHECK_FALSE(project.books.at(1).footnotes.has_value());
@@ -563,7 +563,7 @@ TEST_CASE("Notes in a series: each volume numbers its notes on its own, in its o
     // The second volume's own numbering: the first one keeps its own
     REQUIRE(noted.book.pm.setCurrentBook(dunes));
     core::BookFootnotes roman;
-    roman.footnotes = {QStringLiteral("I"), false, {}};
+    roman.footnotes = {.format = QStringLiteral("I"), .perChapter = false, .extra = {}};
     REQUIRE(notes.coordinator.setFootnotes(roman));  // refreshes the open texts at once
     CHECK(project.books.at(1).footnotes == roman);
     CHECK(project.books.at(0).footnotes == through);
@@ -649,7 +649,7 @@ TEST_CASE("Notes in the book: the window of their numbering and place", "[gui][f
 
     // What the book has, the fields it does not know kept
     core::BookFootnotes book;
-    book.endnotes = {QStringLiteral("1"), false, {}};
+    book.endnotes = {.format = QStringLiteral("1"), .perChapter = false, .extra = {}};
     book.extra.insert(QStringLiteral("later"), 1);
     FootnoteSettingsDialog dialog(book);
     CHECK(dialog.footnotes() == book);

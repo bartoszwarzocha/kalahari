@@ -309,8 +309,8 @@ QList<core::CardFieldChoice> CardChoicesDialog::choices() const {
         const QListWidgetItem* item = m_list->item(row);
         const QString name = item->text().simplified();
         if (!name.isEmpty()) {
-            choices << core::CardFieldChoice{item->data(CHOICE_ROLE).toString(),
-                                             core::LocalizedText::plain(name)};
+            choices << core::CardFieldChoice{.id = item->data(CHOICE_ROLE).toString(),
+                                             .name = core::LocalizedText::plain(name)};
         }
     }
     return choices;
@@ -318,7 +318,7 @@ QList<core::CardFieldChoice> CardChoicesDialog::choices() const {
 
 void CardChoicesDialog::addChoice() {
     const QString id = core::card_fields::newChoiceId(m_all);
-    m_all << core::CardFieldChoice{id, {}};
+    m_all << core::CardFieldChoice{.id = id, .name = {}};
     auto* item = new QListWidgetItem(m_list);
     item->setFlags(item->flags() | Qt::ItemIsEditable);
     item->setData(CHOICE_ROLE, id);

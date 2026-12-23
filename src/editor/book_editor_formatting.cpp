@@ -463,7 +463,8 @@ std::optional<SelectionRange> BookEditor::formatRange() const
         return std::nullopt;
     }
     const int paragraph = m_cursorPosition.paragraph;
-    return SelectionRange{{paragraph, static_cast<int>(start)}, {paragraph, static_cast<int>(end)}};
+    return SelectionRange{.start = {.paragraph = paragraph, .offset = static_cast<int>(start)},
+                          .end = {.paragraph = paragraph, .offset = static_cast<int>(end)}};
 }
 
 void BookEditor::applyCharFormat(const SelectionRange& range, const QTextCharFormat& format)
@@ -474,7 +475,9 @@ void BookEditor::applyCharFormat(const SelectionRange& range, const QTextCharFor
     QTextCursor cursor = createCursor(m_textBuffer.get(), range.start, range.end);
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
     cursor.mergeCharFormat(format);
     cursor.endEditBlock();
 
@@ -560,7 +563,7 @@ std::vector<BookEditor::FormatPiece> BookEditor::changedFormatPieces(
                             QTextCharFormat changed = format;
                             change(changed);
                             if (changed != format) {
-                                pieces.push_back({from, to, changed});
+                                pieces.push_back({.from = from, .to = to, .format = changed});
                             }
                         });
 
@@ -572,7 +575,10 @@ std::vector<BookEditor::FormatPiece> BookEditor::changedFormatPieces(
                 QTextCharFormat changed = block.charFormat();
                 change(changed);
                 if (changed != block.charFormat()) {
-                    pieces.push_back({block.position(), block.position(), changed, true});
+                    pieces.push_back({.from = block.position(),
+                                      .to = block.position(),
+                                      .format = changed,
+                                      .emptyParagraph = true});
                 }
             }
         }
@@ -593,7 +599,9 @@ void BookEditor::setFormats(const std::vector<FormatPiece>& pieces,
     QTextCursor cursor(m_textBuffer.get());
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
     for (const FormatPiece& piece : pieces) {
         cursor.setPosition(piece.from);
         if (piece.emptyParagraph) {
@@ -711,7 +719,9 @@ void BookEditor::changeCase(CaseChange change)
     QTextCursor cursor(m_textBuffer.get());
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
     for (const CaseReplacement& replacement : changes.replacements) {
         cursor.setPosition(replacement.from);
         cursor.setPosition(replacement.to, QTextCursor::KeepAnchor);

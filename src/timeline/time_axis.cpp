@@ -37,8 +37,10 @@ QList<Cluster> clustersOf(const QList<TimeAxis::Span>& spans, const TimeAxis::Op
     QList<Cluster> clusters;
     for (const TimeAxis::Span& span : spans) {
         const double end = std::max(span.end, span.start);
-        clusters.append(Cluster{span.start - options.roomBefore / pixelsPerDay,
-                                end + options.roomAfter / pixelsPerDay, span.start, end});
+        clusters.append(Cluster{.from = span.start - options.roomBefore / pixelsPerDay,
+                                .to = end + options.roomAfter / pixelsPerDay,
+                                .firstDay = span.start,
+                                .lastDay = end});
     }
     std::sort(clusters.begin(), clusters.end(),
               [](const Cluster& a, const Cluster& b) { return a.from < b.from; });
@@ -60,8 +62,10 @@ TimeAxis::TimeAxis(const QList<Span>& spans, const Options& options, double empt
     : m_pixelsPerDay(std::max(options.pixelsPerDay, EPSILON)) {
     QList<Cluster> clusters = clustersOf(spans, options, m_pixelsPerDay);
     if (clusters.isEmpty()) {
-        clusters.append(
-            Cluster{emptyDay - EMPTY_ROOM, emptyDay + EMPTY_ROOM, emptyDay, emptyDay});
+        clusters.append(Cluster{.from = emptyDay - EMPTY_ROOM,
+                                .to = emptyDay + EMPTY_ROOM,
+                                .firstDay = emptyDay,
+                                .lastDay = emptyDay});
     }
     double x = 0.0;
     for (qsizetype i = 0; i < clusters.size(); ++i) {
@@ -70,15 +74,18 @@ TimeAxis::TimeAxis(const QList<Span>& spans, const Options& options, double empt
             const Cluster& before = clusters.at(i - 1);
             const double gap = cluster.from - before.to;
             if (options.compress && gap * m_pixelsPerDay > options.shortFrom) {
-                m_gaps.append(Gap{before.to, cluster.from, x, options.gapWidth,
-                                  cluster.firstDay - before.lastDay});
+                m_gaps.append(Gap{.from = before.to,
+                                  .to = cluster.from,
+                                  .x = x,
+                                  .width = options.gapWidth,
+                                  .days = cluster.firstDay - before.lastDay});
                 x += options.gapWidth;
             } else {
-                m_segments.append(Segment{before.to, cluster.from, x});
+                m_segments.append(Segment{.from = before.to, .to = cluster.from, .x = x});
                 x += gap * m_pixelsPerDay;
             }
         }
-        m_segments.append(Segment{cluster.from, cluster.to, x});
+        m_segments.append(Segment{.from = cluster.from, .to = cluster.to, .x = x});
         x += (cluster.to - cluster.from) * m_pixelsPerDay;
     }
     m_width = x;

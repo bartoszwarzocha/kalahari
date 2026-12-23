@@ -550,7 +550,7 @@ TEST_CASE("Image Properties window: Change Image... and Save as Image...", "[gui
     ImagePropertiesData given = dataOf(bridge);
     given.image.unit = ImageWidthUnit::Centimeters;
     given.image.width = 10.0;
-    given.image.crop = ImageCrop{10.0, 0.0, 0.0, 0.0};
+    given.image.crop = ImageCrop{.left = 10.0, .top = 0.0, .right = 0.0, .bottom = 0.0};
     ImagePropertiesDialog dialog(given, QColor());
     QString chosen;
     int saved = 0;

@@ -800,7 +800,8 @@ TEST_CASE("New File: Create adds the element at its place and opens it in the ed
             eraseText(dialog.titleEdit());
             typeText(dialog.titleEdit(), QStringLiteral("The Calm"));
             // Before the first chapter
-            dialog.picker()->setPlace(core::ElementPlace{BookPlace::Main, QString(), 0});
+            dialog.picker()->setPlace(
+                core::ElementPlace{.place = BookPlace::Main, .groupId = QString(), .index = 0});
             return dialog.createButton();
         },
         others);

@@ -49,7 +49,7 @@ QList<PanelTabBar::Tab> tabsNamed(const QStringList& names) {
             keys.push_back(name);
             key = std::prev(keys.cend());
         }
-        tabs.append({&*key, QIcon(), name, name});
+        tabs.append({.key = &*key, .icon = QIcon(), .name = name, .toolTip = name});
     }
     return tabs;
 }

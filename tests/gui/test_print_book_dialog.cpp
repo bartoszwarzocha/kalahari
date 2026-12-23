@@ -116,13 +116,30 @@ PrintBookDialog::Book sampleBook() {
     PrintBookDialog::Book book;
     book.title = QStringLiteral("Wind over the Oasis");
     book.rows = {
-        Row{QStringLiteral("p"), QStringLiteral("Part One"), QString(), QString(), 0, false},
-        Row{QStringLiteral("c1"), QStringLiteral("The Caravan"), QStringLiteral("final"),
-            QString(), 1, true},
-        Row{QStringLiteral("c2"), QStringLiteral("The Well"), QStringLiteral("draft"), QString(),
-            1, true},
-        Row{QStringLiteral("e"), QStringLiteral("Epilogue"), QStringLiteral("final"), QString(),
-            0, true},
+        Row{.id = QStringLiteral("p"),
+            .title = QStringLiteral("Part One"),
+            .status = QString(),
+            .iconId = QString(),
+            .level = 0,
+            .leaf = false},
+        Row{.id = QStringLiteral("c1"),
+            .title = QStringLiteral("The Caravan"),
+            .status = QStringLiteral("final"),
+            .iconId = QString(),
+            .level = 1,
+            .leaf = true},
+        Row{.id = QStringLiteral("c2"),
+            .title = QStringLiteral("The Well"),
+            .status = QStringLiteral("draft"),
+            .iconId = QString(),
+            .level = 1,
+            .leaf = true},
+        Row{.id = QStringLiteral("e"),
+            .title = QStringLiteral("Epilogue"),
+            .status = QStringLiteral("final"),
+            .iconId = QString(),
+            .level = 0,
+            .leaf = true},
     };
     book.frontTitle = QStringLiteral("The Well");
     book.frontId = QStringLiteral("c2");
@@ -268,9 +285,12 @@ TEST_CASE("Print: the sections, the keys and the size of the window", "[gui][dia
     SettingsKept kept;
     PrintBookDialog::Book book = sampleBook();
     for (int i = 0; i < 30; ++i) {
-        book.rows.append(PrintBookDialog::Row{QStringLiteral("x%1").arg(i),
-                                              QStringLiteral("Chapter %1").arg(i + 3),
-                                              QStringLiteral("draft"), QString(), 1, true});
+        book.rows.append(PrintBookDialog::Row{.id = QStringLiteral("x%1").arg(i),
+                                              .title = QStringLiteral("Chapter %1").arg(i + 3),
+                                              .status = QStringLiteral("draft"),
+                                              .iconId = QString(),
+                                              .level = 1,
+                                              .leaf = true});
     }
     book.frontTitle = QStringLiteral("The Well, where the caravan waited three days for the wind");
     // With the set for a publisher beside the whole book and the chosen texts
@@ -356,8 +376,9 @@ TEST_CASE("Print: a series, the list Volume, its keys and the size of the window
     const SettingsKept kept;
     using Row = PrintBookDialog::Row;
     PrintBookDialog::Book book = sampleBook();
-    book.volumes = {{QStringLiteral("v1"), QStringLiteral("Volume 1: Wind over the Oasis")},
-                    {QStringLiteral("v2"), QStringLiteral("Volume 2: Dunes")}};
+    book.volumes = {{.id = QStringLiteral("v1"),
+                     .name = QStringLiteral("Volume 1: Wind over the Oasis")},
+                    {.id = QStringLiteral("v2"), .name = QStringLiteral("Volume 2: Dunes")}};
     book.volume = QStringLiteral("v1");
     PageMaker pages;
 
@@ -367,10 +388,18 @@ TEST_CASE("Print: a series, the list Volume, its keys and the size of the window
         dialog.setVolumeBook([](const QString& volumeId) {
             PrintBookDialog::Book dunes;
             dunes.title = QStringLiteral("Dunes");
-            dunes.rows = {Row{QStringLiteral("d1"), QStringLiteral("The Ridge"),
-                              QStringLiteral("draft"), QString(), 0, true},
-                          Row{QStringLiteral("d2"), QStringLiteral("The Hollow"),
-                              QStringLiteral("final"), QString(), 0, true}};
+            dunes.rows = {Row{.id = QStringLiteral("d1"),
+                              .title = QStringLiteral("The Ridge"),
+                              .status = QStringLiteral("draft"),
+                              .iconId = QString(),
+                              .level = 0,
+                              .leaf = true},
+                          Row{.id = QStringLiteral("d2"),
+                              .title = QStringLiteral("The Hollow"),
+                              .status = QStringLiteral("final"),
+                              .iconId = QString(),
+                              .level = 0,
+                              .leaf = true}};
             dunes.volume = volumeId;
             return dunes;
         });
@@ -391,12 +420,17 @@ TEST_CASE("Print: a series, the list Volume, its keys and the size of the window
 
     // The keys of the window and its size with the list
     for (int i = 0; i < 30; ++i) {
-        book.rows.append(Row{QStringLiteral("x%1").arg(i), QStringLiteral("Chapter %1").arg(i + 3),
-                             QStringLiteral("draft"), QString(), 1, true});
+        book.rows.append(Row{.id = QStringLiteral("x%1").arg(i),
+                             .title = QStringLiteral("Chapter %1").arg(i + 3),
+                             .status = QStringLiteral("draft"),
+                             .iconId = QString(),
+                             .level = 1,
+                             .leaf = true});
     }
-    book.volumes.append({QStringLiteral("v3"),
-                         QStringLiteral("Volume 3: The Long Road Through the Great Sand Sea "
-                                        "and Back Again")});
+    book.volumes.append(
+        {.id = QStringLiteral("v3"),
+         .name = QStringLiteral("Volume 3: The Long Road Through the Great Sand Sea "
+                                "and Back Again")});
     const auto check = [&]() {
         PrintBookDialog dialog(book, samplePrinters(), pages.maker(), {});
         openSections(dialog);
@@ -1189,20 +1223,20 @@ TEST_CASE("Print: the pages of the book as the program has it, and the page of t
     PrintBookDialog::Layout layout;
     layout.content = PrintBookDialog::Content::Front;
     SECTION("The text in front: the page of its cursor") {
-        storm->getBookEditor()->setCursorPosition({0, 0});
+        storm->getBookEditor()->setCursorPosition({.paragraph = 0, .offset = 0});
         const PrintBookDialog::LaidOut first = coordinator.printedPages(layout);
         REQUIRE(first.pages != nullptr);
         REQUIRE(first.pages->pageCount() > 3);
         CHECK(first.current == 0);
 
-        storm->getBookEditor()->setCursorPosition({299, 3});
+        storm->getBookEditor()->setCursorPosition({.paragraph = 299, .offset = 3});
         const PrintBookDialog::LaidOut last = coordinator.printedPages(layout);
         REQUIRE(last.pages != nullptr);
         CHECK(last.current == last.pages->pageCount() - 1);
     }
 
     SECTION("The whole book: the page of the cursor after the pages before the text") {
-        storm->getBookEditor()->setCursorPosition({0, 0});
+        storm->getBookEditor()->setCursorPosition({.paragraph = 0, .offset = 0});
         layout.content = PrintBookDialog::Content::Book;
         const PrintBookDialog::LaidOut book = coordinator.printedPages(layout);
         REQUIRE(book.pages != nullptr);

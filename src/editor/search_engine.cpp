@@ -86,8 +86,10 @@ SearchableParagraph searchableParagraphOf(const QTextBlock& block, int number) {
     paragraph.text = block.text();
     if (hasNotes(block)) {
         for (const NotePlace& place : notesIn(block)) {
-            paragraph.notes.push_back(
-                {place.note.id, place.note.kind, place.position, noteText(place.note.content)});
+            paragraph.notes.push_back({.id = place.note.id,
+                                       .kind = place.note.kind,
+                                       .position = place.position,
+                                       .text = noteText(place.note.content)});
         }
     }
     return paragraph;

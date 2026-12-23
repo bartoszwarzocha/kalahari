@@ -105,7 +105,7 @@ private:
 void putCursor(editor::BookEditor& editor, const char* word, int into = 2) {
     const auto at = static_cast<int>(editor.paragraphPlainText(0).indexOf(text(word)));
     REQUIRE(at >= 0);
-    editor.setCursorPosition({0, at + into});
+    editor.setCursorPosition({.paragraph = 0, .offset = at + into});
 }
 
 /// Run the event loop past the panel's wait after the cursor moved
@@ -362,7 +362,7 @@ TEST_CASE("Card at the cursor: the cards of the paragraph, with their roles",
     CHECK_FALSE(box->removeButton()->isEnabled());
 
     // Another paragraph has none yet
-    cast.editor->setCursorPosition({1, 2});
+    cast.editor->setCursorPosition({.paragraph = 1, .offset = 2});
     waitForPanel();
     CHECK(box->paragraph() == 1);
     CHECK(box->list()->topLevelItemCount() == 0);

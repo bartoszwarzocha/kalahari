@@ -3947,11 +3947,12 @@ private:
     class PageKeyMove;  ///< One press of Page Up or Page Down (book_editor_page_keys.cpp)
     std::vector<PageMove> m_pageMoves;                      ///< Page Up/Down moves in a row, one way
     double m_pageMovesDirection = 0.0;                      ///< Their way: 1 down, -1 up
-    CursorPosition m_pageMoveCursor{-1, -1};                ///< Cursor position the last of them gave
+    CursorPosition m_pageMoveCursor{.paragraph = -1,
+                                    .offset = -1};  ///< Cursor position the last of them gave
 
     // killToParagraphEnd() presses in a row: the cursor and the document's revision the
     // last of them left
-    CursorPosition m_killCursor{-1, -1};
+    CursorPosition m_killCursor{.paragraph = -1, .offset = -1};
     int m_killRevision = -1;
 
     // Selection state (Phase 3.10)

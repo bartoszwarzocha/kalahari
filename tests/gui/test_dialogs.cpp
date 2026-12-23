@@ -106,8 +106,8 @@ ProjectElement element(const QString& id, const QString& title,
                        const QList<ProjectElement>& elements = {}) {
     ProjectElement made;
     made.id = id;
-    made.kind = {QStringLiteral("kalahari.base"),
-                 id.startsWith(QStringLiteral("part")) ? QStringLiteral("part")
+    made.kind = {.packageId = QStringLiteral("kalahari.base"),
+                 .kindId = id.startsWith(QStringLiteral("part")) ? QStringLiteral("part")
                                                        : QStringLiteral("chapter")};
     made.title = title;
     made.elements = elements;
@@ -175,14 +175,15 @@ void press(QWidget* widget, Qt::Key key) {
 
 /// @brief Place @p index of the main section: in group @p groupId, or in the section itself
 ElementPlace mainAt(const QString& groupId, qsizetype index) {
-    return {BookPlace::Main, groupId, index};
+    return {.place = BookPlace::Main, .groupId = groupId, .index = index};
 }
 
 /// @brief The epilogue of a novel, @p id
 ProjectElement epilogue(const QString& id) {
     ProjectElement made;
     made.id = id;
-    made.kind = {QStringLiteral("kalahari.novel"), QStringLiteral("epilogue")};
+    made.kind = {.packageId = QStringLiteral("kalahari.novel"),
+                 .kindId = QStringLiteral("epilogue")};
     made.title = QStringLiteral("Epilogue");
     return made;
 }
@@ -201,7 +202,7 @@ QPushButton* moveButton(const QDialog& dialog, const QString& toolTip) {
 ProjectElement baseElement(const QString& kindId, const QString& id, const QString& title) {
     ProjectElement made;
     made.id = id;
-    made.kind = {QStringLiteral("kalahari.base"), kindId};
+    made.kind = {.packageId = QStringLiteral("kalahari.base"), .kindId = kindId};
     made.title = title;
     return made;
 }
@@ -215,8 +216,8 @@ QList<PickerSection> bookSections(const QList<ProjectElement>& front,
     const bool rows = !book || book->partsLayer;
     const auto section = [rows, book](BookPlace place, const char* name,
                                       const QList<ProjectElement>& elements) {
-        return PickerSection{place, rows ? QString::fromLatin1(name) : QString(),
-                             SectionWords::forPart(book, place), elements};
+        return PickerSection{.place = place, .name = rows ? QString::fromLatin1(name) : QString(),
+                             .words = SectionWords::forPart(book, place), .elements = elements};
     };
     return {section(BookPlace::Front, "Front Section", front),
             section(BookPlace::Main, "Main Section", main),
@@ -235,7 +236,7 @@ ProjectElement storiesElement(const QString& kindId, const QString& id, const QS
                               const QList<ProjectElement>& elements = {}) {
     ProjectElement made;
     made.id = id;
-    made.kind = {QStringLiteral("kalahari.short_stories"), kindId};
+    made.kind = {.packageId = QStringLiteral("kalahari.short_stories"), .kindId = kindId};
     made.title = title;
     made.file = file;
     made.elements = elements;
@@ -908,8 +909,9 @@ TEST_CASE("Delete from Book: what goes, named after its kind, and where its file
 TEST_CASE("Delete Files: the files that no element has, and where they go", "[gui][dialogs]") {
     const QString folder = QDir::cleanPath(QDir::tempPath() + QStringLiteral("/Novel"));
     const QList<kalahari::core::UnassignedFile> files{
-        {QStringLiteral("manuscript/chapter_002.kchapter"), QStringLiteral("Chapter 2")},
-        {QStringLiteral("manuscript/draft.kchapter"), QString()}};
+        {.file = QStringLiteral("manuscript/chapter_002.kchapter"),
+         .title = QStringLiteral("Chapter 2")},
+        {.file = QStringLiteral("manuscript/draft.kchapter"), .title = QString()}};
 
     SECTION("All of them, to the Trash") {
         DeleteFilesDialog dialog(files, folder, true);
@@ -1010,14 +1012,18 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
     REQUIRE(chapter);
     REQUIRE(prologue);
     AddToBookDialog::Book book;
-    book.choices = {{chapter, QString(), mainAt(QString(), 3)},
-                    {prologue, QString(), mainAt(QString(), 0)}};
-    book.sections = {{BookPlace::Main, QStringLiteral("Main Section"),
-                      SectionWords::forPart(nullptr, BookPlace::Main), novelBody()}};
+    book.choices = {{.kind = chapter, .title = QString(), .place = mainAt(QString(), 3)},
+                    {.kind = prologue, .title = QString(), .place = mainAt(QString(), 0)}};
+    book.sections = {{.place = BookPlace::Main,
+                      .name = QStringLiteral("Main Section"),
+                      .words = SectionWords::forPart(nullptr, BookPlace::Main),
+                      .elements = novelBody()}};
 
     SECTION("A chapter from outside the book: copied, with its title and its status") {
-        AddToBookDialog dialog({QStringLiteral("/notes/storm.kchapter"),
-                                QStringLiteral(" The Storm "), QStringLiteral("final"), false},
+        AddToBookDialog dialog({.path = QStringLiteral("/notes/storm.kchapter"),
+                                .title = QStringLiteral(" The Storm "),
+                                .status = QStringLiteral("final"),
+                                .inBook = false},
                                book, builtInTypes());
         CHECK(dialog.windowTitle() == QStringLiteral("Add to Book"));
         CHECK(showsText(dialog, QStringLiteral("Add the File to the Book")));
@@ -1052,8 +1058,10 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
     }
 
     SECTION("A text file: its name is the title, and the element is a draft") {
-        AddToBookDialog dialog({QStringLiteral("/notes/storm notes.txt"), QString(), QString(),
-                                false},
+        AddToBookDialog dialog({.path = QStringLiteral("/notes/storm notes.txt"),
+                                .title = QString(),
+                                .status = QString(),
+                                .inBook = false},
                                book, builtInTypes());
         CHECK(showsText(dialog, QStringLiteral("The text of the file becomes a new element of "
                                                "the book; its lines become paragraphs.")));
@@ -1062,8 +1070,10 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
     }
 
     SECTION("A file of the book goes back to it and stays where it is") {
-        AddToBookDialog dialog({QStringLiteral("/book/manuscript/chapter_002.kchapter"),
-                                QStringLiteral("Chapter 2"), QStringLiteral("revision"), true},
+        AddToBookDialog dialog({.path = QStringLiteral("/book/manuscript/chapter_002.kchapter"),
+                                .title = QStringLiteral("Chapter 2"),
+                                .status = QStringLiteral("revision"),
+                                .inBook = true},
                                book, builtInTypes());
         CHECK(showsText(dialog, QStringLiteral("The file goes back to the book as an element, "
                                                "with the title, the status and the notes saved "
@@ -1076,14 +1086,18 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
 
     SECTION("The kind chosen at the start; with one kind the list does not change") {
         book.current = 1;
-        AddToBookDialog started({QStringLiteral("/notes/storm.kchapter"), QString(), QString(),
-                                 false},
+        AddToBookDialog started({.path = QStringLiteral("/notes/storm.kchapter"),
+                                 .title = QString(),
+                                 .status = QString(),
+                                 .inBook = false},
                                 book, builtInTypes());
         CHECK(started.kindBox()->currentText() == QStringLiteral("Prologue"));
 
         book.choices.removeLast();
-        AddToBookDialog dialog({QStringLiteral("/notes/storm.kchapter"), QString(), QString(),
-                                false},
+        AddToBookDialog dialog({.path = QStringLiteral("/notes/storm.kchapter"),
+                                .title = QString(),
+                                .status = QString(),
+                                .inBook = false},
                                book, builtInTypes());
         CHECK(dialog.kindBox()->currentText() == QStringLiteral("Chapter"));
         CHECK_FALSE(dialog.kindBox()->isEnabled());
@@ -1242,7 +1256,7 @@ TEST_CASE("Move: in a book without sections the list is one, and every press mov
     MoveElementDialog::Book book;
     book.element = baseElement(QStringLiteral("toc"), QStringLiteral("toc"),
                                QStringLiteral("Contents"));
-    book.from = {BookPlace::Front, QString(), 1};
+    book.from = {.place = BookPlace::Front, .groupId = QString(), .index = 1};
     book.sections = bookSections({baseElement(QStringLiteral("title_page"),
                                               QStringLiteral("title"), QStringLiteral("Title"))},
                                  {},

@@ -147,10 +147,18 @@ TEST_CASE("Captions: each label is numbered on its own, the fields show their nu
     // The book around the text: the captions before it count, the numbering of each label
     CaptionContext context;
     context.chapter = 2;
-    context.before.push_back({QStringLiteral("e1"), QStringLiteral("Figure"), QStringLiteral("1"),
-                              {}, QStringLiteral("chapter-1"), -1});
-    context.before.push_back({QStringLiteral("e2"), QStringLiteral("Figure"), QStringLiteral("2"),
-                              {}, QStringLiteral("chapter-1"), -1});
+    context.before.push_back({.id = QStringLiteral("e1"),
+                              .label = QStringLiteral("Figure"),
+                              .number = QStringLiteral("1"),
+                              .pieces = {},
+                              .elementId = QStringLiteral("chapter-1"),
+                              .position = -1});
+    context.before.push_back({.id = QStringLiteral("e2"),
+                              .label = QStringLiteral("Figure"),
+                              .number = QStringLiteral("2"),
+                              .pieces = {},
+                              .elementId = QStringLiteral("chapter-1"),
+                              .position = -1});
     CaptionNumbering roman;
     roman.format = ListNumberFormat::UpperRoman;
     context.numbering.insert(QStringLiteral("Map"), roman);
@@ -218,7 +226,11 @@ TEST_CASE("Captions: a new caption before others moves their numbers and cross-r
     CHECK(shownFields(*editor) == "1|Map 1|1|1|above|Figure 1. The bridge|?");
 
     // A figure above the first image: the bridge becomes figure 2, the cross-references show it
-    ImageCaption caption{true, true, QStringLiteral("Figure"), QStringLiteral("The river"), true};
+    ImageCaption caption{.shown = true,
+                         .numbered = true,
+                         .label = QStringLiteral("Figure"),
+                         .text = QStringLiteral("The river"),
+                         .above = true};
     REQUIRE(editor->setImageCaption(0, caption));
     CHECK(shownFields(*editor) == "1|2|Map 1|2|1|above|Figure 2. The bridge|?");
     CHECK(editor->captionNumbers().figureList().size() == 3);
@@ -242,10 +254,10 @@ TEST_CASE("Captions: Insert Caption gives an image its caption, below or above i
     const int image = firstImage(*editor->textDocument());
 
     // The image the commands act on: just before the cursor, in its paragraph
-    editor->setCursorPosition({1, 1});
+    editor->setCursorPosition({.paragraph = 1, .offset = 1});
     REQUIRE(editor->captionTargetImage());
     CHECK(*editor->captionTargetImage() == image);
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     CHECK_FALSE(editor->captionTargetImage());
     REQUIRE(editor->imageCaptionOf(image));
     CHECK_FALSE(editor->imageCaptionOf(image)->shown);
@@ -331,7 +343,7 @@ TEST_CASE("Captions: a new image gets a numbered caption in a paragraph of its o
     options.widthPercent = 50;
     options.captionLabel = QStringLiteral("Figure");
     editor->setNewImageOptions(options);
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     REQUIRE(editor->insertImageFile(file));
     CHECK(withoutIds(editor->toKml()) ==
           QStringLiteral("<kml><p>One two</p><p align=\"right\"><img src=\"images/photo.png\" "
@@ -341,7 +353,7 @@ TEST_CASE("Captions: a new image gets a numbered caption in a paragraph of its o
 
     // The next one after the caption, not between the image and its caption
     editor->clearSelection();
-    editor->setCursorPosition({1, 1});
+    editor->setCursorPosition({.paragraph = 1, .offset = 1});
     REQUIRE(editor->insertImageFile(file));
     const QTextDocument& document = *editor->textDocument();
     CHECK(document.blockCount() == 6);
@@ -369,11 +381,14 @@ TEST_CASE("Captions: a new image with the caption the writer chose, or without o
     BookEditor::NewImageOptions options;
     options.captionLabel = QStringLiteral("Figure");  // not taken: the writer chose
     editor->setNewImageOptions(options);
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
 
     SECTION("a numbered one of another label, with its text") {
-        const ImageCaption caption{true, true, QStringLiteral("Map"), QStringLiteral(" Oasis "),
-                                   false};
+        const ImageCaption caption{.shown = true,
+                                   .numbered = true,
+                                   .label = QStringLiteral("Map"),
+                                   .text = QStringLiteral(" Oasis "),
+                                   .above = false};
         REQUIRE(editor->insertImageFile(file, caption));
         CHECK(withoutIds(editor->toKml()) ==
               QStringLiteral("<kml><p>One two</p><p align=\"center\"><img src=\"images/map.png\"/>"
@@ -402,7 +417,8 @@ TEST_CASE("Captions: a new image with the caption the writer chose, or without o
     }
 
     SECTION("its text alone, but empty: none") {
-        const ImageCaption caption{true, false, QString(), QString(), false};
+        const ImageCaption caption{
+            .shown = true, .numbered = false, .label = QString(), .text = QString(), .above = false};
         REQUIRE(editor->insertImageFile(file, caption));
         CHECK(editor->textDocument()->blockCount() == 3);
     }
@@ -441,11 +457,11 @@ TEST_CASE("Captions: an image deleted with its caption, after asking for its cro
 
     // Backspace after the image, Delete before it
     editor->clearSelection();
-    editor->setCursorPosition({1, 1});
+    editor->setCursorPosition({.paragraph = 1, .offset = 1});
     editor->deleteBackward();
     CHECK(document.blockCount() == 5);
     editor->undo();
-    editor->setCursorPosition({4, 0});
+    editor->setCursorPosition({.paragraph = 4, .offset = 0});
     editor->deleteForward();
     CHECK(document.blockCount() == 5);
     CHECK_FALSE(document.toPlainText().contains(QStringLiteral("town")));
@@ -458,7 +474,7 @@ TEST_CASE("Captions: cross-references and the list of figures are inserted at th
     BookFolder book;
     auto editor = editorWith(TWO_IMAGES, book.path());
 
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     REQUIRE(editor->insertCrossReference({QStringLiteral("m1"), ReferenceShows::Number, true}));
     CHECK(editor->toKml().startsWith(
         QStringLiteral("<kml><p><cross-reference to=\"m1\"/>See <cross-reference to=\"f1\"/>")));
@@ -468,7 +484,7 @@ TEST_CASE("Captions: cross-references and the list of figures are inserted at th
     CHECK(editor->toKml() == TWO_IMAGES);
 
     // The list at the end, with its heading; none after a heading
-    editor->setCursorPosition({5, 3});
+    editor->setCursorPosition({.paragraph = 5, .offset = 3});
     REQUIRE(editor->insertFigureList(QStringLiteral("List of Figures")));
     CHECK(editor->toKml().endsWith(QStringLiteral(
         "<cross-reference to=\"gone\"/>.</p><h2>List of Figures</h2><list-of-figures/><p></p></kml>")));
@@ -481,7 +497,7 @@ TEST_CASE("Captions: cross-references and the list of figures are inserted at th
     CHECK(editor->toKml() == TWO_IMAGES);
 
     auto headed = editorWith(QStringLiteral("<kml><h1>Figures</h1><p></p></kml>"));
-    headed->setCursorPosition({1, 0});
+    headed->setCursorPosition({.paragraph = 1, .offset = 0});
     REQUIRE(headed->insertFigureList(QStringLiteral("List of Figures")));
     CHECK(headed->toKml() == QStringLiteral("<kml><h1>Figures</h1><list-of-figures/><p></p></kml>"));
 }
@@ -496,17 +512,19 @@ TEST_CASE("Captions: copied, fields are their text; pasted, a copy gets a number
     auto editor = editorWith(TWO_IMAGES, book.path());
 
     // Plain text and HTML with the numbers the editor shows
-    editor->setSelection({{0, 0}, {0, 11}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 11}});
     std::unique_ptr<QMimeData> data = editor->createMimeDataFromSelection();
     REQUIRE(data);
     CHECK(data->text() == QStringLiteral("See 1 and Map 1"));
     CHECK(data->html().contains(QStringLiteral("Map 1")));
 
     // A copy of a caption: a new id
-    editor->setSelection({{2, 0}, {2, 20}});
+    editor->setSelection(
+        {.start = {.paragraph = 2, .offset = 0}, .end = {.paragraph = 2, .offset = 20}});
     data = editor->createMimeDataFromSelection();
     editor->clearSelection();
-    editor->setCursorPosition({5, 0});
+    editor->setCursorPosition({.paragraph = 5, .offset = 0});
     editor->insertFromMimeData(data.get());
     std::vector<CaptionEntry> entries = editor->captionEntries();
     REQUIRE(entries.size() == 3);
@@ -518,11 +536,12 @@ TEST_CASE("Captions: copied, fields are their text; pasted, a copy gets a number
     CHECK(editor->toKml() == TWO_IMAGES);
 
     // Cut and pasted: its id stays, its cross-references with it
-    editor->setSelection({{2, 0}, {2, 20}});
+    editor->setSelection(
+        {.start = {.paragraph = 2, .offset = 0}, .end = {.paragraph = 2, .offset = 20}});
     data = editor->createMimeDataFromSelection();
     editor->deleteSelectedText();
     editor->clearSelection();
-    editor->setCursorPosition({5, 0});
+    editor->setCursorPosition({.paragraph = 5, .offset = 0});
     editor->insertFromMimeData(data.get());
     entries = editor->captionEntries();
     REQUIRE(entries.size() == 2);
@@ -534,7 +553,8 @@ TEST_CASE("Captions: copied, fields are their text; pasted, a copy gets a number
 TEST_CASE("Captions: the list of figures copied as its lines", "[editor][captions][clipboard]") {
     BookFolder book;
     auto editor = editorWith(QStringLiteral("<kml><list-of-figures/>") + TWO_IMAGES.mid(5), book.path());
-    editor->setSelection({{0, 0}, {1, 3}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 1, .offset = 3}});
     const std::unique_ptr<QMimeData> data = editor->createMimeDataFromSelection();
     REQUIRE(data);
     CHECK(data->text().startsWith(QStringLiteral("Figure 1. The bridge\nMap 1. The town\nSee")));
@@ -563,7 +583,7 @@ TEST_CASE("Captions: the list of figures has a line for each caption", "[editor]
 
     // A new caption: a line more
     const qreal before = rect->height();
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     REQUIRE(editor->insertImageFile(book.path() + QStringLiteral("/images/b.png")));
     REQUIRE(editor->selectedImage());
     REQUIRE(editor->setImageCaption(*editor->selectedImage(),
@@ -590,13 +610,13 @@ TEST_CASE("Captions: the editor announces a change of its captions", "[editor][c
     changes = 0;
 
     // Text elsewhere: no change
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->insertText(QStringLiteral("x"));
     runEventLoop(10);
     CHECK(changes == 0);
 
     // The text of a caption: a change
-    editor->setCursorPosition({2, 20});
+    editor->setCursorPosition({.paragraph = 2, .offset = 20});
     editor->insertText(QStringLiteral("s"));
     runEventLoop(10);
     CHECK(changes == 1);

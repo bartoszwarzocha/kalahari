@@ -125,8 +125,8 @@ std::vector<CopiedParagraph> copyParagraphs(const QTextDocument& document, int f
             const int end = std::min(to, fragment.position() + fragment.length());
             if (start < end) {
                 paragraph.runs.push_back(
-                    {fragment.text().mid(start - fragment.position(), end - start),
-                     fragment.charFormat()});
+                    {.text = fragment.text().mid(start - fragment.position(), end - start),
+                     .format = fragment.charFormat()});
             }
         }
         paragraphs.push_back(std::move(paragraph));

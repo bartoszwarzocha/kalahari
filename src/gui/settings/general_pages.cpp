@@ -90,13 +90,13 @@ GeneralPage::GeneralPage(QWidget* parent)
               tr("Detached window:"),
               //: Settings > General > Windows: a tab moved to a window of its own shows the
               //: menus, the toolbars and the status bar. In Polish: Pełne okno
-              {{tr("Full window"), QStringLiteral("full"),
+              {{.text = tr("Full window"), .value = QStringLiteral("full"),
                 //: In Polish: Menu, paski narzędzi i pasek stanu, jak w oknie książki.
-                tr("The menus, the toolbars and the status bar, as in the book window.")},
+                .note = tr("The menus, the toolbars and the status bar, as in the book window.")},
                //: The Format toolbar and the status bar. In Polish: Samo pisanie
-               {tr("Writing only"), QStringLiteral("writing"),
+               {.text = tr("Writing only"), .value = QStringLiteral("writing"),
                 //: In Polish: Pasek formatowania i pasek stanu.
-                tr("The Format toolbar and the status bar.")}},
+                .note = tr("The Format toolbar and the status bar.")}},
               DocumentWindows::LOOK_KEY)
         ->setObjectName(QStringLiteral("detachedWindowLook"));
     auto* detachedClose = new QComboBox();

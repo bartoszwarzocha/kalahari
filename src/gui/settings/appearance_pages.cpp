@@ -225,7 +225,7 @@ ColorConfigWidget* ThemePage::addColor(QLayout* section, const QString& label, c
     binding.store = [binding = &binding](const json& value) {
         core::SettingsManager::getInstance().set<json>(binding->key(), value);
     };
-    m_colors.push_back({widget, std::move(themeColor), &binding});
+    m_colors.push_back({.widget = widget, .themeColor = std::move(themeColor), .binding = &binding});
     return widget;
 }
 

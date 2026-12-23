@@ -575,7 +575,7 @@ TEST_CASE("Series: Move... chooses the volume, with the places of each volume",
     CHECK(dialog.acceptButton()->isEnabled());
     CHECK(mainTitles(series.volumes.at(1).sections).size() == 1);
     // Its first place too
-    dialog.picker()->setPlace({core::BookPlace::Main, QString(), 0});
+    dialog.picker()->setPlace({.place = core::BookPlace::Main, .groupId = QString(), .index = 0});
     CHECK(dialog.place() == core::ElementPlace{core::BookPlace::Main, QString(), 0});
     CHECK(dialog.movesElement());
 
@@ -628,7 +628,7 @@ TEST_CASE("Series: an element moved to another volume, with Move... or a drop",
 
     // A drop at the start of the main section of the second volume
     emit window.navigatorPanel->elementMovedTo(
-        novel.chapterId, {core::BookPlace::Main, QString(), 0}, dunes);
+        novel.chapterId, {.place = core::BookPlace::Main, .groupId = QString(), .index = 0}, dunes);
     const core::BookProject& project = *novel.pm.project();
     CHECK(project.bookIndexOf(novel.chapterId) == 1);
     CHECK(project.books.at(1).mainElements.constFirst().id == novel.chapterId);
@@ -645,9 +645,9 @@ TEST_CASE("Series: an element moved to another volume, with Move... or a drop",
     REQUIRE(book.volumes.size() == 2);
     CHECK(book.volume == 1);
     const qsizetype sandEnd = book.volumes.at(0).sections.at(1).elements.size();
-    window.navigator.onElementMovedTo(novel.chapterId,
-                                      {core::BookPlace::Main, QString(), sandEnd},
-                                      project.books.at(0).id);
+    window.navigator.onElementMovedTo(
+        novel.chapterId, {.place = core::BookPlace::Main, .groupId = QString(), .index = sandEnd},
+        project.books.at(0).id);
     CHECK(project.bookIndexOf(novel.chapterId) == 0);
     CHECK(project.books.at(0).mainElements.constLast().id == novel.chapterId);
 }

@@ -192,7 +192,10 @@ private:
         QList<PanelTabBar::Tab> tabs;
         tabs.reserve(count());
         for (int i = 0; i < count(); ++i) {
-            tabs.append({m_tabs->widget(i), tabIcon(i), tabText(i), tabToolTip(i)});
+            tabs.append({.key = m_tabs->widget(i),
+                         .icon = tabIcon(i),
+                         .name = tabText(i),
+                         .toolTip = tabToolTip(i)});
         }
         m_rows->setIconSize(iconSize().width());
         m_rows->setClosable(tabsClosable());

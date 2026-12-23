@@ -718,7 +718,8 @@ void BookEditor::deleteDiacritic()
 
     // The character keeps its format and annotations: one step of the native undo
     QTextCursor cursor = createCursor(m_textBuffer.get(),
-                                      {m_cursorPosition.paragraph, static_cast<int>(start)},
+                                      {.paragraph = m_cursorPosition.paragraph,
+                                       .offset = static_cast<int>(start)},
                                       m_cursorPosition);
     const QTextCharFormat format = cursor.charFormat();
     cursor.insertText(character.normalized(QString::NormalizationForm_C), format);
@@ -746,7 +747,7 @@ void BookEditor::killToParagraphEnd()
                from.offset < length) {
         to.offset = length;
     } else if (from.paragraph + 1 < m_textBuffer->blockCount()) {
-        to = {from.paragraph + 1, 0};
+        to = {.paragraph = from.paragraph + 1, .offset = 0};
     } else {
         return;  // The end of the text
     }

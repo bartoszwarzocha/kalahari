@@ -384,7 +384,14 @@ const QString LONG_TEXT = QStringLiteral(
 
 TEST_CASE("Tables: the cells of a row side by side, the row as high as its highest cell",
           "[editor][tables][layout]") {
-    TableDocument d(TableShape{2, 2, {}, 0, {}, {}, {}, {}},
+    TableDocument d(TableShape{.rows = 2,
+                               .columns = 2,
+                               .columnWidths = {},
+                               .headerRows = 0,
+                               .spans = {},
+                               .properties = {},
+                               .rowFormats = {},
+                               .cellFormats = {}},
                     {QStringLiteral("A"), LONG_TEXT, QStringLiteral("C"), QStringLiteral("D")});
     KalahariTextDocumentLayout& layout = *d.layout;
     const std::vector<qreal> edges = layout.tableColumnEdges(*d.table);
@@ -429,7 +436,14 @@ TEST_CASE("Tables: the cells of a row side by side, the row as high as its highe
 }
 
 TEST_CASE("Tables: a row grows with the text typed in a cell", "[editor][tables][layout]") {
-    TableDocument d(TableShape{2, 2, {50.0, 50.0}, 0, {}, {}, {}, {}});
+    TableDocument d(TableShape{.rows = 2,
+                               .columns = 2,
+                               .columnWidths = {50.0, 50.0},
+                               .headerRows = 0,
+                               .spans = {},
+                               .properties = {},
+                               .rowFormats = {},
+                               .cellFormats = {}});
     KalahariTextDocumentLayout& layout = *d.layout;
     const qreal before = layout.tableRows(*d.table)[1].height;
     const qreal afterTable = layout.blockY(6);
@@ -453,7 +467,15 @@ TEST_CASE("Tables: a row grows with the text typed in a cell", "[editor][tables]
 }
 
 TEST_CASE("Tables: cells spanning columns and rows", "[editor][tables][layout]") {
-    TableDocument d(TableShape{2, 3, {}, 0, {{0, 0, 2, 1}, {1, 1, 1, 2}}, {}, {}, {}},
+    TableDocument d(TableShape{.rows = 2,
+                               .columns = 3,
+                               .columnWidths = {},
+                               .headerRows = 0,
+                               .spans = {{.row = 0, .column = 0, .rows = 2, .columns = 1},
+                                         {.row = 1, .column = 1, .rows = 1, .columns = 2}},
+                               .properties = {},
+                               .rowFormats = {},
+                               .cellFormats = {}},
                     {LONG_TEXT, QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("Wide")});
     KalahariTextDocumentLayout& layout = *d.layout;
     const std::vector<qreal> edges = layout.tableColumnEdges(*d.table);
@@ -472,8 +494,16 @@ TEST_CASE("Tables: cells spanning columns and rows", "[editor][tables][layout]")
 }
 
 TEST_CASE("Tables: a point in a row is in the cell under it", "[editor][tables][layout]") {
-    TableDocument d(TableShape{2, 2, {}, 0, {}, {}, {}, {}},
-                    {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D")});
+    TableDocument d(TableShape{.rows = 2,
+                               .columns = 2,
+                               .columnWidths = {},
+                               .headerRows = 0,
+                               .spans = {},
+                               .properties = {},
+                               .rowFormats = {},
+                               .cellFormats = {}},
+                    {QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C"),
+                     QStringLiteral("D")});
     KalahariTextDocumentLayout& layout = *d.layout;
     // A second paragraph in cell (0, 1)
     QTextCursor cursor = d.table->cellAt(0, 1).lastCursorPosition();
@@ -497,7 +527,15 @@ TEST_CASE("Tables: a point in a row is in the cell under it", "[editor][tables][
 }
 
 TEST_CASE("Tables: the header row in bold", "[editor][tables][layout]") {
-    TableDocument d(TableShape{2, 1, {}, 1, {}, {}, {}, {}}, {QStringLiteral("Head"), QStringLiteral("Body")});
+    TableDocument d(TableShape{.rows = 2,
+                               .columns = 1,
+                               .columnWidths = {},
+                               .headerRows = 1,
+                               .spans = {},
+                               .properties = {},
+                               .rowFormats = {},
+                               .cellFormats = {}},
+                    {QStringLiteral("Head"), QStringLiteral("Body")});
     const QList<QTextLayout::FormatRange> header = d.block(d.number(0, 0)).layout()->formats();
     REQUIRE_FALSE(header.isEmpty());
     CHECK(header.first().format.fontWeight() == QFont::Bold);
@@ -510,11 +548,19 @@ TEST_CASE("Tables: in the page view a row that does not fit goes to the next pag
     for (int i = 0; i < 24; ++i) {
         cells << (i % 2 == 0 ? QStringLiteral("Row %1").arg(i / 2) : LONG_TEXT);
     }
-    TableDocument d(TableShape{12, 2, {}, 0, {}, {}, {}, {}}, cells);
+    TableDocument d(TableShape{.rows = 12,
+                               .columns = 2,
+                               .columnWidths = {},
+                               .headerRows = 0,
+                               .spans = {},
+                               .properties = {},
+                               .rowFormats = {},
+                               .cellFormats = {}},
+                    cells);
     KalahariTextDocumentLayout& layout = *d.layout;
     constexpr qreal pitch = 400.0;
     constexpr qreal textHeight = 300.0;
-    layout.setPageFlow(PageFlow{true, pitch, textHeight});
+    layout.setPageFlow(PageFlow{.enabled = true, .pitch = pitch, .textHeight = textHeight});
     layout.layoutPendingBlocks();
 
     const std::vector<KalahariTextDocumentLayout::TableRow> rows = layout.tableRows(*d.table);
@@ -556,16 +602,16 @@ TEST_CASE("Tables: the cells of a row on one line in the editor, a click in a ce
           "[editor][tables][view]") {
     auto editor = editorWith(TABLE_KML);
     // Row 1: "Anna" (paragraph 3) and "Narrator" (4) side by side
-    const QRect anna = caretAt(*editor, {3, 0});
-    const QRect narrator = caretAt(*editor, {4, 0});
+    const QRect anna = caretAt(*editor, {.paragraph = 3, .offset = 0});
+    const QRect narrator = caretAt(*editor, {.paragraph = 4, .offset = 0});
     CHECK(anna.top() == narrator.top());
     CHECK(narrator.left() > anna.left() + 100);
-    const QRect second = caretAt(*editor, {5, 0});
+    const QRect second = caretAt(*editor, {.paragraph = 5, .offset = 0});
     CHECK(second.left() == narrator.left());
     CHECK(second.top() > narrator.top());
 
     // A click in a cell puts the cursor there
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     click(*editor, QPointF(narrator.center()) + QPointF(1.0, 0.0));
     CHECK(editor->cursorPosition().paragraph == 4);
     click(*editor, QPointF(anna.center()) + QPointF(1.0, 0.0));
@@ -937,7 +983,7 @@ void type(BookEditor& editor, const QString& text) {
 /// Select from @p from to @p to, the cursor at @p to
 void select(BookEditor& editor, CursorPosition from, CursorPosition to) {
     editor.setCursorPosition(to);
-    editor.setSelection({from, to});
+    editor.setSelection({.start = from, .end = to});
 }
 
 /// The paragraphs of the editor's text, as paragraphsOf() gives them, in one line
@@ -951,24 +997,24 @@ const std::string TABLE_TEXT = "Before|0,0:Who|0,1:Role|1,0:Anna|1,1:Narrator|1,
 
 TEST_CASE("Tables: Tab and Shift+Tab go from cell to cell", "[editor][tables][keys]") {
     auto editor = editorWith(TABLE_KML);
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     press(*editor, Qt::Key_Tab);
     CHECK(editor->cursorPosition() == CursorPosition{2, 0});
     press(*editor, Qt::Key_Tab);
     CHECK(editor->cursorPosition() == CursorPosition{3, 0});
-    editor->setCursorPosition({5, 3});  // the second paragraph of a cell
+    editor->setCursorPosition({.paragraph = 5, .offset = 3});  // the second paragraph of a cell
     press(*editor, Qt::Key_Tab);
     CHECK(editor->cursorPosition() == CursorPosition{6, 0});
 
     // Back: to the start of the cell's first paragraph
     press(*editor, Qt::Key_Backtab, Qt::ShiftModifier);
     CHECK(editor->cursorPosition() == CursorPosition{4, 0});
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     press(*editor, Qt::Key_Backtab, Qt::ShiftModifier);
     CHECK(editor->cursorPosition() == CursorPosition{1, 2});  // the first cell has none before
 
     // A selection goes with the cursor
-    select(*editor, {3, 0}, {3, 2});
+    select(*editor, {.paragraph = 3, .offset = 0}, {.paragraph = 3, .offset = 2});
     press(*editor, Qt::Key_Tab);
     CHECK_FALSE(editor->hasSelection());
     CHECK(editor->cursorPosition() == CursorPosition{4, 0});
@@ -979,7 +1025,7 @@ TEST_CASE("Tables: Tab in the last cell adds a row, one undo step", "[editor][ta
     auto editor = editorWith(TABLE_KML);
     const QTextTable* table = tableOf(editor->textDocument()->findBlockByNumber(1));
     REQUIRE(table != nullptr);
-    editor->setCursorPosition({6, 4});
+    editor->setCursorPosition({.paragraph = 6, .offset = 4});
     press(*editor, Qt::Key_Tab);
     CHECK(table->rows() == 4);
     CHECK(textOf(*editor) == TABLE_TEXT.substr(0, TABLE_TEXT.size() - 6) + "|3,0:|3,1:|After");
@@ -994,7 +1040,7 @@ TEST_CASE("Tables: Tab in the last cell adds a row, one undo step", "[editor][ta
 
     SECTION("not in a read-only text") {
         editor->setReadOnly(true);
-        editor->setCursorPosition({6, 4});
+        editor->setCursorPosition({.paragraph = 6, .offset = 4});
         press(*editor, Qt::Key_Tab);
         CHECK(table->rows() == 3);
         CHECK(editor->cursorPosition() == CursorPosition{6, 4});
@@ -1003,7 +1049,7 @@ TEST_CASE("Tables: Tab in the last cell adds a row, one undo step", "[editor][ta
 
 TEST_CASE("Tables: Up and Down go to the cell above and below", "[editor][tables][keys]") {
     auto editor = editorWith(TABLE_KML);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     const auto down = [&editor] {
         editor->moveCursorDown();
         return editor->cursorPosition().paragraph;
@@ -1022,7 +1068,7 @@ TEST_CASE("Tables: Up and Down go to the cell above and below", "[editor][tables
     CHECK(up() == 0);
 
     // In the second column, the place across the rows kept
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     CHECK(down() == 4);  // Narrator
     CHECK(down() == 5);  // Second, in the same cell
     CHECK(down() == 6);
@@ -1042,25 +1088,25 @@ TEST_CASE("Tables: Backspace and Delete at the edges of cells", "[editor][tables
         CHECK(textOf(*editor) == TABLE_TEXT);
     };
     // Cells do not join
-    check({1, 0}, Qt::Key_Backspace, {1, 0});
-    check({1, 3}, Qt::Key_Delete, {1, 3});
-    check({2, 0}, Qt::Key_Backspace, {2, 0});
-    check({6, 4}, Qt::Key_Delete, {6, 4});
+    check({.paragraph = 1, .offset = 0}, Qt::Key_Backspace, {.paragraph = 1, .offset = 0});
+    check({.paragraph = 1, .offset = 3}, Qt::Key_Delete, {.paragraph = 1, .offset = 3});
+    check({.paragraph = 2, .offset = 0}, Qt::Key_Backspace, {.paragraph = 2, .offset = 0});
+    check({.paragraph = 6, .offset = 4}, Qt::Key_Delete, {.paragraph = 6, .offset = 4});
     // The paragraphs next to the table do not join it: the cursor goes into the table
-    check({0, 6}, Qt::Key_Delete, {1, 0});
-    check({7, 0}, Qt::Key_Backspace, {6, 4});
+    check({.paragraph = 0, .offset = 6}, Qt::Key_Delete, {.paragraph = 1, .offset = 0});
+    check({.paragraph = 7, .offset = 0}, Qt::Key_Backspace, {.paragraph = 6, .offset = 4});
     CHECK_FALSE(editor->textDocument()->isUndoAvailable());
 
     // Ctrl+Backspace and Ctrl+Delete take words, not the table
-    editor->setCursorPosition({7, 0});
+    editor->setCursorPosition({.paragraph = 7, .offset = 0});
     press(*editor, Qt::Key_Backspace, Qt::ControlModifier);
     CHECK(textOf(*editor) == TABLE_TEXT);
-    editor->setCursorPosition({0, 6});
+    editor->setCursorPosition({.paragraph = 0, .offset = 6});
     press(*editor, Qt::Key_Delete, Qt::ControlModifier);
     CHECK(textOf(*editor) == TABLE_TEXT);
 
     // Paragraphs in a cell join as anywhere
-    editor->setCursorPosition({5, 0});
+    editor->setCursorPosition({.paragraph = 5, .offset = 0});
     press(*editor, Qt::Key_Backspace);
     CHECK(editor->cursorPosition() == CursorPosition{4, 8});
     CHECK(textOf(*editor) == "Before|0,0:Who|0,1:Role|1,0:Anna|1,1:NarratorSecond|2,0:Both|After");
@@ -1074,7 +1120,7 @@ TEST_CASE("Tables: an empty paragraph next to a table", "[editor][tables][keys]"
 
     SECTION("after it, Backspace takes it; the paragraph after it keeps its style") {
         auto editor = editorWith(kml(table + QStringLiteral("<p></p><h2>After</h2>")));
-        editor->setCursorPosition({3, 0});
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});
         press(*editor, Qt::Key_Backspace);
         CHECK(editor->toKml().toStdString() == kml(QStringLiteral("<p></p>") + table +
                                                    QStringLiteral("<h2>After</h2>")).toStdString());
@@ -1085,7 +1131,7 @@ TEST_CASE("Tables: an empty paragraph next to a table", "[editor][tables][keys]"
 
     SECTION("before it, Delete takes it") {
         auto editor = editorWith(kml(QStringLiteral("<p>Before</p><p></p>") + table));
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         press(*editor, Qt::Key_Delete);
         CHECK(editor->toKml().toStdString() ==
               kml(QStringLiteral("<p>Before</p>") + table + QStringLiteral("<p></p>")).toStdString());
@@ -1096,16 +1142,16 @@ TEST_CASE("Tables: an empty paragraph next to a table", "[editor][tables][keys]"
         auto editor = editorWith(kml(table + table));
         const std::string text = textOf(*editor);
         CHECK(text == "|0,0:a|0,1:b||0,0:a|0,1:b|");
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         press(*editor, Qt::Key_Delete);
         CHECK(editor->cursorPosition() == CursorPosition{1, 0});
-        editor->setCursorPosition({3, 0});
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});
         press(*editor, Qt::Key_Backspace);
         CHECK(editor->cursorPosition() == CursorPosition{2, 1});
-        editor->setCursorPosition({3, 0});
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});
         press(*editor, Qt::Key_Delete);
         CHECK(editor->cursorPosition() == CursorPosition{4, 0});
-        editor->setCursorPosition({6, 0});
+        editor->setCursorPosition({.paragraph = 6, .offset = 0});
         press(*editor, Qt::Key_Backspace);
         CHECK(editor->cursorPosition() == CursorPosition{5, 1});
         CHECK(textOf(*editor) == text);
@@ -1113,7 +1159,7 @@ TEST_CASE("Tables: an empty paragraph next to a table", "[editor][tables][keys]"
 
     SECTION("an object before a table goes, the table stays") {
         auto editor = editorWith(kml(QStringLiteral("<p>x</p><hr/>") + table));
-        editor->setCursorPosition({1, 1});
+        editor->setCursorPosition({.paragraph = 1, .offset = 1});
         press(*editor, Qt::Key_Backspace);
         CHECK(editor->toKml().toStdString() ==
               kml(QStringLiteral("<p>x</p>") + table + QStringLiteral("<p></p>")).toStdString());
@@ -1124,7 +1170,7 @@ TEST_CASE("Tables: a selection going into or out of a table", "[editor][tables][
     auto editor = editorWith(TABLE_KML);
 
     SECTION("from the text before it: the text goes, the cells lose their text") {
-        select(*editor, {0, 2}, {3, 2});
+        select(*editor, {.paragraph = 0, .offset = 2}, {.paragraph = 3, .offset = 2});
         press(*editor, Qt::Key_Delete);
         CHECK(textOf(*editor) == "Be|0,0:|0,1:|1,0:na|1,1:Narrator|1,1:Second|2,0:Both|After");
         CHECK(editor->cursorPosition() == CursorPosition{0, 2});
@@ -1133,14 +1179,14 @@ TEST_CASE("Tables: a selection going into or out of a table", "[editor][tables][
     }
 
     SECTION("into the text after it") {
-        select(*editor, {4, 2}, {7, 2});
+        select(*editor, {.paragraph = 4, .offset = 2}, {.paragraph = 7, .offset = 2});
         press(*editor, Qt::Key_Backspace);
         CHECK(textOf(*editor) == "Before|0,0:Who|0,1:Role|1,0:Anna|1,1:Na|2,0:|ter");
         CHECK(editor->cursorPosition() == CursorPosition{4, 2});
     }
 
     SECTION("from cell to cell: the cells selected lose their text, as in Word") {
-        select(*editor, {3, 2}, {4, 2});
+        select(*editor, {.paragraph = 3, .offset = 2}, {.paragraph = 4, .offset = 2});
         press(*editor, Qt::Key_Delete);
         CHECK(textOf(*editor) == "Before|0,0:Who|0,1:Role|1,0:|1,1:|2,0:Both|After");
         CHECK(editor->cursorPosition() == CursorPosition{3, 0});
@@ -1149,14 +1195,14 @@ TEST_CASE("Tables: a selection going into or out of a table", "[editor][tables][
     }
 
     SECTION("text typed in its place goes at its start") {
-        select(*editor, {0, 2}, {3, 2});
+        select(*editor, {.paragraph = 0, .offset = 2}, {.paragraph = 3, .offset = 2});
         type(*editor, QStringLiteral("x"));
         CHECK(textOf(*editor) == "Bex|0,0:|0,1:|1,0:na|1,1:Narrator|1,1:Second|2,0:Both|After");
         CHECK(editor->cursorPosition() == CursorPosition{0, 3});
     }
 
     SECTION("over the whole table: the table goes with it") {
-        select(*editor, {0, 2}, {7, 2});
+        select(*editor, {.paragraph = 0, .offset = 2}, {.paragraph = 7, .offset = 2});
         press(*editor, Qt::Key_Delete);
         CHECK(textOf(*editor) == "Beter");
     }
@@ -1164,15 +1210,15 @@ TEST_CASE("Tables: a selection going into or out of a table", "[editor][tables][
 
 TEST_CASE("Tables: a cell holds only text; Enter starts a paragraph in it", "[editor][tables][keys]") {
     auto editor = editorWith(TABLE_KML);
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     CHECK_FALSE(editor->isInTable());
-    editor->setCursorPosition({3, 2});
+    editor->setCursorPosition({.paragraph = 3, .offset = 2});
     CHECK(editor->isInTable());
-    select(*editor, {0, 1}, {3, 2});
+    select(*editor, {.paragraph = 0, .offset = 1}, {.paragraph = 3, .offset = 2});
     CHECK_FALSE(editor->isInTable());  // inserted, it goes at the start of the selection
 
     editor->clearSelection();
-    editor->setCursorPosition({3, 2});
+    editor->setCursorPosition({.paragraph = 3, .offset = 2});
     editor->insertTextObject(TextObject::HorizontalRule);
     CHECK(textOf(*editor) == TABLE_TEXT);
 
@@ -1195,7 +1241,7 @@ TEST_CASE("Tables: Insert > Table puts a table at the cursor, one undo step", "[
     SECTION("in an empty paragraph it takes its place") {
         const QString text = kml(QStringLiteral("<p>One</p><p></p><p>Two</p>"));
         auto editor = editorWith(text);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->insertTable(2, 2, false);
         CHECK(textOf(*editor) == "One|0,0:|0,1:|1,0:|1,1:|Two");
         CHECK(editor->cursorPosition() == CursorPosition{1, 0});
@@ -1206,7 +1252,7 @@ TEST_CASE("Tables: Insert > Table puts a table at the cursor, one undo step", "[
 
     SECTION("in the middle of a paragraph it splits it, both parts in its style") {
         auto editor = editorWith(kml(QStringLiteral("<h2>Ab</h2>")));
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->insertTable(2, 1, false);
         CHECK(editor->toKml().toStdString() ==
               kml(QStringLiteral("<h2>A</h2><table>") + row + QStringLiteral("</table><h2>b</h2>"))
@@ -1215,7 +1261,7 @@ TEST_CASE("Tables: Insert > Table puts a table at the cursor, one undo step", "[
 
     SECTION("at the end of the text an empty paragraph stays after it") {
         auto editor = editorWith(kml(QStringLiteral("<p>One</p>")));
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->insertTable(2, 1, true);
         CHECK(textOf(*editor) == "One|0,0:|0,1:|");
         const QTextTable* table = tableOf(editor->textDocument()->findBlockByNumber(1));
@@ -1225,18 +1271,18 @@ TEST_CASE("Tables: Insert > Table puts a table at the cursor, one undo step", "[
 
     SECTION("in place of the selection") {
         auto editor = editorWith(kml(QStringLiteral("<p>One two</p>")));
-        select(*editor, {0, 3}, {0, 7});
+        select(*editor, {.paragraph = 0, .offset = 3}, {.paragraph = 0, .offset = 7});
         editor->insertTable(2, 1, false);
         CHECK(textOf(*editor) == "One|0,0:|0,1:|");
     }
 
     SECTION("not in a table, not in a read-only text") {
         auto editor = editorWith(TABLE_KML);
-        editor->setCursorPosition({3, 1});
+        editor->setCursorPosition({.paragraph = 3, .offset = 1});
         editor->insertTable(2, 2, false);
         CHECK(textOf(*editor) == TABLE_TEXT);
         editor->setReadOnly(true);
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->insertTable(2, 2, false);
         CHECK(textOf(*editor) == TABLE_TEXT);
     }
@@ -1273,7 +1319,8 @@ TEST_CASE("Tables: copied, a part of a table is the rows from the start's cell t
     };
 
     SECTION("from cell to cell: the whole cells of the rectangle, as in Word") {
-        const std::unique_ptr<QMimeData> data = copied({4, 2}, {6, 2});
+        const std::unique_ptr<QMimeData> data = copied({.paragraph = 4, .offset = 2},
+                                                       {.paragraph = 6, .offset = 2});
         CHECK(kmlOf(*data) == "<kml><table><col width=\"40%\"/><col width=\"60%\"/>"
                               "<tr><td><p>Anna</p></td><td><p>Narrator</p><p>Second</p></td></tr>"
                               "<tr><td colspan=\"2\"><p>Both</p></td></tr></table></kml>");
@@ -1281,7 +1328,8 @@ TEST_CASE("Tables: copied, a part of a table is the rows from the start's cell t
     }
 
     SECTION("from the text before it into a cell") {
-        const std::unique_ptr<QMimeData> data = copied({0, 3}, {3, 2});
+        const std::unique_ptr<QMimeData> data = copied({.paragraph = 0, .offset = 3},
+                                                       {.paragraph = 3, .offset = 2});
         CHECK(kmlOf(*data) == "<kml><p>ore</p><table><col width=\"40%\"/><col width=\"60%\"/>"
                               "<tr><th><p>Who</p></th><th><p>Role</p></th></tr>"
                               "<tr><td><p>An</p></td><td><p></p></td></tr></table></kml>");
@@ -1289,7 +1337,8 @@ TEST_CASE("Tables: copied, a part of a table is the rows from the start's cell t
     }
 
     SECTION("inside one cell: its text") {
-        const std::unique_ptr<QMimeData> data = copied({4, 2}, {5, 3});
+        const std::unique_ptr<QMimeData> data = copied({.paragraph = 4, .offset = 2},
+                                                       {.paragraph = 5, .offset = 3});
         CHECK(kmlOf(*data) == "<kml><p>rrator</p><p>Sec</p></kml>");
         CHECK(data->text().toStdString() == "rrator\nSec");
     }
@@ -1339,7 +1388,7 @@ TEST_CASE("Tables: a table pasted in the text, and in a cell as its text",
     SECTION("in the middle of a paragraph it splits it, both parts in its style; one undo step") {
         const QString text = kml(QStringLiteral("<h2>Ab</h2>"));
         auto editor = editorWith(text);
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->insertFromMimeData(kmlData(kml(table)).get());
         const QString expected =
             kml(QStringLiteral("<h2>A</h2>") + table + QStringLiteral("<h2>b</h2>"));
@@ -1351,7 +1400,7 @@ TEST_CASE("Tables: a table pasted in the text, and in a cell as its text",
 
     SECTION("in an empty paragraph it takes its place") {
         auto editor = editorWith(kml(QStringLiteral("<p>One</p><p></p><p>Two</p>")));
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->insertFromMimeData(kmlData(kml(table)).get());
         const QString expected =
             kml(QStringLiteral("<p>One</p>") + table + QStringLiteral("<p>Two</p>"));
@@ -1361,18 +1410,18 @@ TEST_CASE("Tables: a table pasted in the text, and in a cell as its text",
 
     SECTION("a part of a table copied: a smaller table") {
         auto editor = editorWith(TABLE_KML);
-        select(*editor, {4, 2}, {6, 2});
+        select(*editor, {.paragraph = 4, .offset = 2}, {.paragraph = 6, .offset = 2});
         const std::unique_ptr<QMimeData> copied = editor->createMimeDataFromSelection();
         REQUIRE(copied);
         editor->clearSelection();
-        editor->setCursorPosition({7, 5});
+        editor->setCursorPosition({.paragraph = 7, .offset = 5});
         editor->insertFromMimeData(copied.get());
         CHECK(textOf(*editor) == TABLE_TEXT + "|0,0:Anna|0,1:Narrator|0,1:Second|1,0:Both|");
     }
 
     SECTION("in a cell: a table is its rows of text, a line an empty paragraph") {
         auto editor = editorWith(TABLE_KML);
-        editor->setCursorPosition({3, 4});
+        editor->setCursorPosition({.paragraph = 3, .offset = 4});
         const QString pasted =
             kml(QStringLiteral("<p>x</p>") + table + QStringLiteral("<hr/><p>y</p>"));
         editor->insertFromMimeData(kmlData(pasted).get());
@@ -1384,7 +1433,7 @@ TEST_CASE("Tables: a table pasted in the text, and in a cell as its text",
 
     SECTION("in a cell: a row under a cell spanning rows keeps its columns") {
         auto editor = editorWith(TABLE_KML);
-        editor->setCursorPosition({6, 4});
+        editor->setCursorPosition({.paragraph = 6, .offset = 4});
         editor->insertFromMimeData(
             kmlData(kml(QStringLiteral("<table><tr><td rowspan=\"2\"><p>a</p></td>"
                                        "<td><p>b</p></td></tr><tr><td><p>c</p></td></tr></table>")))
@@ -1395,7 +1444,7 @@ TEST_CASE("Tables: a table pasted in the text, and in a cell as its text",
 
     SECTION("HTML of another program: a table of the editor, its merged cells kept") {
         auto editor = editorWith(kml(QStringLiteral("<p>One</p>")));
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         QMimeData pasted;
         pasted.setText(QStringLiteral("a\nb\tc"));
         pasted.setHtml(QStringLiteral("<table><tr><td colspan=\"2\">a</td></tr>"

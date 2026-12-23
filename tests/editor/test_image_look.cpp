@@ -153,7 +153,7 @@ ImageProperties everything() {
     image.rotation = 1;
     image.flipHorizontal = true;
     image.flipVertical = true;
-    image.crop = ImageCrop{5.0, 10.0, 15.0, 20.0};
+    image.crop = ImageCrop{.left = 5.0, .top = 10.0, .right = 15.0, .bottom = 20.0};
     image.filter = ImageFilter::BlackWhite;
     image.brightness = 10;
     image.contrast = -20;
@@ -298,7 +298,7 @@ TEST_CASE("Image look: an image with its look keeps it in the editor's KML",
 TEST_CASE("Image look: the pixels of a cropped and turned image", "[editor][images][look]") {
     ImageProperties image;
     CHECK(shownPixels(QSize(200, 100), image) == QSize(200, 100));
-    image.crop = ImageCrop{25.0, 10.0, 25.0, 0.0};
+    image.crop = ImageCrop{.left = 25.0, .top = 10.0, .right = 25.0, .bottom = 0.0};
     CHECK(croppedRect(QSize(200, 100), image.crop) == QRect(50, 10, 100, 90));
     CHECK(shownPixels(QSize(200, 100), image) == QSize(100, 90));
     image.rotation = 1;
@@ -309,7 +309,8 @@ TEST_CASE("Image look: the pixels of a cropped and turned image", "[editor][imag
 
 TEST_CASE("Image look: the crop of the sides as the image is shown", "[editor][images][look]") {
     ImageProperties image;
-    image.crop = ImageCrop{1.0, 2.0, 3.0, 4.0};  // left, top, right, bottom
+    image.crop = ImageCrop{
+        .left = 1.0, .top = 2.0, .right = 3.0, .bottom = 4.0};  // left, top, right, bottom
     CHECK(shownCrop(image) == image.crop);
 
     // A quarter turn clockwise: the file's left side on top, its top on the right
@@ -826,7 +827,7 @@ TEST_CASE("Image look: one filter for every image of the text, one step of Undo"
     CHECK(imagesWithOtherFilter(document, ImageFilter::Grayscale, DEFAULT_IMAGE_THRESHOLD).size() == 2);
     CHECK(imagesWithOtherFilter(document, ImageFilter::None, DEFAULT_IMAGE_THRESHOLD).size() == 2);
 
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     int changed = 0;
     QObject::connect(editor.get(), &BookEditor::contentChanged, [&changed]() { ++changed; });
     CHECK(editor->setAllImagesFilter(ImageFilter::Grayscale, DEFAULT_IMAGE_THRESHOLD) == 2);

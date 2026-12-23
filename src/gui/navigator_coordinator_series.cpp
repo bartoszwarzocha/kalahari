@@ -362,8 +362,9 @@ void NavigatorCoordinator::onRequestTakeOutVolume(const QString& bookId) {
     }
 
     // The new book goes beside the folder of the series, at first
-    const dialogs::TakeOutVolumeDialog::Volume shown{static_cast<int>(index) + 1, volume.title,
-                                                     !pm.isReadOnly()};
+    const dialogs::TakeOutVolumeDialog::Volume shown{.number = static_cast<int>(index) + 1,
+                                                     .title = volume.title,
+                                                     .canDelete = !pm.isReadOnly()};
     const QString folder =
         QDir::cleanPath(QDir(pm.getProjectPath()).absoluteFilePath(QStringLiteral("..")));
     dialogs::TakeOutVolumeDialog dialog(

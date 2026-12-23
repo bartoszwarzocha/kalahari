@@ -125,7 +125,8 @@ TEST_CASE("Stage3 drag: moving the selection is one undo step", "[editor][stage3
     auto editor = editorWith(kSource);
     const QString original = editor->toKml();
 
-    editor->setSelection({{0, 6}, {0, 11}});  // "bold "
+    editor->setSelection({.start = {.paragraph = 0, .offset = 6},
+                          .end = {.paragraph = 0, .offset = 11}});  // "bold "
     const auto dragged = editor->createMimeDataFromSelection();
     REQUIRE(editor->dropMimeData(dragged.get(), {2, 4}, true));
 
@@ -149,7 +150,8 @@ TEST_CASE("Stage3 drag: text moves backward and forward across paragraphs",
     auto editor = editorWith(kSource);
 
     SECTION("a word to the start of the document") {
-        editor->setSelection({{1, 0}, {1, 6}});  // "Right "
+        editor->setSelection({.start = {.paragraph = 1, .offset = 0},
+                              .end = {.paragraph = 1, .offset = 6}});  // "Right "
         const auto dragged = editor->createMimeDataFromSelection();
         REQUIRE(editor->dropMimeData(dragged.get(), {0, 0}, true));
         CHECK(editor->toKml() ==
@@ -160,7 +162,8 @@ TEST_CASE("Stage3 drag: text moves backward and forward across paragraphs",
     }
 
     SECTION("a range across a paragraph break into the last paragraph") {
-        editor->setSelection({{0, 11}, {1, 5}});  // "text.¶Right"
+        editor->setSelection({.start = {.paragraph = 0, .offset = 11},
+                              .end = {.paragraph = 1, .offset = 5}});  // "text.¶Right"
         const auto dragged = editor->createMimeDataFromSelection();
         REQUIRE(editor->dropMimeData(dragged.get(), {2, 4}, true));
         CHECK(editor->toKml() ==
@@ -176,7 +179,8 @@ TEST_CASE("Stage3 drag: text moves backward and forward across paragraphs",
 
 TEST_CASE("Stage3 drag: copying leaves the selected text in place", "[editor][stage3][drag]") {
     auto editor = editorWith(kSource);
-    editor->setSelection({{0, 6}, {0, 10}});  // "bold"
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 6}, .end = {.paragraph = 0, .offset = 10}});  // "bold"
     const auto dragged = editor->createMimeDataFromSelection();
 
     REQUIRE(editor->dropMimeData(dragged.get(), {2, 0}, false));
@@ -192,7 +196,8 @@ TEST_CASE("Stage3 drag: copying leaves the selected text in place", "[editor][st
 
 TEST_CASE("Stage3 drag: the selection is not moved onto itself", "[editor][stage3][drag]") {
     auto editor = editorWith(kSource);
-    const SelectionRange selection{{0, 6}, {0, 10}};
+    const SelectionRange selection{.start = {.paragraph = 0, .offset = 6},
+                                   .end = {.paragraph = 0, .offset = 10}};
     editor->setSelection(selection);
     const auto dragged = editor->createMimeDataFromSelection();
 
@@ -232,8 +237,9 @@ TEST_CASE("Stage3 drag: text from another program takes the format of the drop p
 TEST_CASE("Stage3 drag: dragging over the editor shows where the text lands",
           "[editor][stage3][drag]") {
     auto editor = editorWith(kSource);
-    const QPointF target = pointAt(*editor, {2, 2}, 1.0);  // between "La" and "st"
-    editor->setCursorPosition({0, 0});
+    const QPointF target = pointAt(*editor, {.paragraph = 2, .offset = 2},
+                                   1.0);  // between "La" and "st"
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     const QImage before = editorImage(*editor);
     const auto text = plainText(QStringLiteral("XY"));
 
@@ -288,8 +294,10 @@ TEST_CASE("Stage3 drag: content the editor cannot insert is refused", "[editor][
 TEST_CASE("Stage3 drag: a click on the selected text places the cursor there",
           "[editor][stage3][drag]") {
     auto editor = editorWith(kSource);
-    const QPointF onBold = pointAt(*editor, {0, 8}, 1.0);  // on the second "l" of "bold"
-    editor->setSelection({{0, 6}, {0, 10}});
+    const QPointF onBold = pointAt(*editor, {.paragraph = 0, .offset = 8},
+                                   1.0);  // on the second "l" of "bold"
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 6}, .end = {.paragraph = 0, .offset = 10}});
 
     sendMouse(*editor, QEvent::MouseButtonPress, onBold, Qt::LeftButton, Qt::LeftButton);
     CHECK(editor->hasSelection());  // a press may start dragging the selection
@@ -302,8 +310,9 @@ TEST_CASE("Stage3 drag: a click on the selected text places the cursor there",
 TEST_CASE("Stage3 drag: a press next to the selected text starts a new selection",
           "[editor][stage3][drag]") {
     auto editor = editorWith(kSource);
-    const QPointF onText = pointAt(*editor, {0, 13}, 1.0);  // on "text."
-    editor->setSelection({{0, 6}, {0, 10}});
+    const QPointF onText = pointAt(*editor, {.paragraph = 0, .offset = 13}, 1.0);  // on "text."
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 6}, .end = {.paragraph = 0, .offset = 10}});
 
     sendMouse(*editor, QEvent::MouseButtonPress, onText, Qt::LeftButton, Qt::LeftButton);
     CHECK_FALSE(editor->hasSelection());
@@ -314,12 +323,14 @@ TEST_CASE("Stage3 drag: a press next to the selected text starts a new selection
 TEST_CASE("Stage3 drag: the pointer is an arrow over the selected text, an I-beam elsewhere",
           "[editor][stage3][drag]") {
     auto editor = editorWith(kSource);
-    const QPointF onBold = pointAt(*editor, {0, 8}, 1.0);
-    const QPointF onText = pointAt(*editor, {0, 13}, 1.0);
-    const QPointF afterLine = pointAt(*editor, {0, 16}, 40.0);  // right of "text."
+    const QPointF onBold = pointAt(*editor, {.paragraph = 0, .offset = 8}, 1.0);
+    const QPointF onText = pointAt(*editor, {.paragraph = 0, .offset = 13}, 1.0);
+    const QPointF afterLine = pointAt(*editor, {.paragraph = 0, .offset = 16},
+                                      40.0);  // right of "text."
 
     CHECK(editor->cursor().shape() == Qt::IBeamCursor);
-    editor->setSelection({{0, 6}, {0, 16}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 6}, .end = {.paragraph = 0, .offset = 16}});
 
     sendMouse(*editor, QEvent::MouseMove, onBold, Qt::NoButton, Qt::NoButton);
     CHECK(editor->cursor().shape() == Qt::ArrowCursor);
@@ -339,8 +350,8 @@ TEST_CASE("Stage3 drag: selecting past the bottom edge scrolls the view",
         paragraphs << QStringLiteral("Paragraph %1 of a document longer than the view.").arg(i);
     }
     auto editor = editorWith(kmlOf(paragraphs));
-    const QPointF start = pointAt(*editor, {0, 2}, 1.0);
-    editor->setCursorPosition({0, 0});
+    const QPointF start = pointAt(*editor, {.paragraph = 0, .offset = 2}, 1.0);
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     REQUIRE(editor->scrollOffset() == 0.0);
 
     sendMouse(*editor, QEvent::MouseButtonPress, start, Qt::LeftButton, Qt::LeftButton);
@@ -452,7 +463,8 @@ TEST_CASE("Stage3 find: the gear of the bar asks for the colors of the hits",
 TEST_CASE("Stage3 find: Find opens the bar with the selected text and finds it",
           "[editor][stage3][search]") {
     auto editor = editorWith(kWords);
-    editor->setSelection({{0, 4}, {0, 8}});  // "word"
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 8}});  // "word"
     editor->showFind();
 
     auto* bar = findBar(*editor);
@@ -475,7 +487,9 @@ TEST_CASE("Stage3 find: Find opens the bar with the selected text and finds it",
     }
 
     SECTION("a selection across paragraphs leaves the search text as it was") {
-        editor->setSelection({{0, 23}, {1, 2}});  // "word.", the paragraph end, "No"
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 23},
+             .end = {.paragraph = 1, .offset = 2}});  // "word.", the paragraph end, "No"
         editor->showFind();
         CHECK(bar->searchText() == QStringLiteral("word"));
         editor->showFindReplace();
@@ -533,7 +547,8 @@ TEST_CASE("Stage3 find: Find Next after the bar is closed goes on with its searc
     // the next match is selected, while the keys stay in the text (regression: after Esc the
     // first F3 only opened the bar again, with the keys in its field)
     auto editor = editorWith(kWords);
-    editor->setSelection({{0, 4}, {0, 8}});  // "word"
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 8}});  // "word"
     editor->showFind();
     auto* bar = findBar(*editor);
     REQUIRE(bar != nullptr);
@@ -557,7 +572,8 @@ TEST_CASE("Stage3 find: Find Next after the bar is closed goes on with its searc
     }
 
     SECTION("with the text of the bar, not the selected text") {
-        editor->setSelection({{1, 0}, {1, 2}});  // "No"
+        editor->setSelection({.start = {.paragraph = 1, .offset = 0},
+                              .end = {.paragraph = 1, .offset = 2}});  // "No"
         editor->findNext();
         CHECK(bar->searchText() == QStringLiteral("word"));
         CHECK(editor->selection().normalized().start == CursorPosition{2, 9});
@@ -590,12 +606,12 @@ TEST_CASE("Stage3 find: Find Next and Find Previous go on from the cursor",
     // A click in the second paragraph: the next match is in the third one, the previous
     // one at the end of the first (regression: always the first or the last match)
     editor->clearSelection();
-    editor->setCursorPosition({1, 3});
+    editor->setCursorPosition({.paragraph = 1, .offset = 3});
     editor->findNext();
     CHECK(editor->selection().normalized().start == CursorPosition{2, 9});
 
     editor->clearSelection();
-    editor->setCursorPosition({1, 3});
+    editor->setCursorPosition({.paragraph = 1, .offset = 3});
     editor->findPrevious();
     CHECK(editor->selection().normalized().start == CursorPosition{0, 23});
 
@@ -805,16 +821,18 @@ TEST_CASE("Stage3 find: the text is measured by its own lines when the last matc
     waitUntil([&window] { return window.isActiveWindow(); });
     if (way == Way::UndoInFind) {
         if (shorter) {
-            editor->setCursorPosition({0, wind - 1});
+            editor->setCursorPosition({.paragraph = 0, .offset = wind - 1});
             editor->insertText(QStringLiteral(" wind"));
         } else {
-            editor->setSelection({{0, wind}, {0, wind + 6}});
+            editor->setSelection({.start = {.paragraph = 0, .offset = wind},
+                                  .end = {.paragraph = 0, .offset = wind + 6}});
             editor->insertText(QStringLiteral("wind"));
         }
         REQUIRE(editor->plainText().startsWith(words + QStringLiteral(" wind.")));
         editor->showFind();
     } else {
-        editor->setCursorPosition({0, wind + 5});  // at the end of the paragraph
+        editor->setCursorPosition(
+            {.paragraph = 0, .offset = wind + 5});  // at the end of the paragraph
         editor->showFindReplace();
     }
     auto* bar = findBar(*editor);
@@ -999,7 +1017,7 @@ TEST_CASE("Stage3 find: undoing a replacement brings back the cursor it was made
         QStringLiteral("One term, then another term.\nNo match here.\nThe last term.");
 
     SECTION("Replace All: undone, the cursor where it was; redone, after the last one") {
-        editor->setCursorPosition({1, 3});  // "No |match here."
+        editor->setCursorPosition({.paragraph = 1, .offset = 3});  // "No |match here."
         replaceAll->click();
         REQUIRE(editor->plainText() == replaced);
         REQUIRE(editor->cursorPosition() == CursorPosition{2, 13});
@@ -1081,7 +1099,7 @@ TEST_CASE("Stage3 find: a match is shown below the bar and not under it",
     auto* bar = findBar(*editor);
     REQUIRE(bar != nullptr);
     bar->setSearchText(QStringLiteral("needle"));
-    editor->setCursorPosition({199, 0});  // the view at the end of the text
+    editor->setCursorPosition({.paragraph = 199, .offset = 0});  // the view at the end of the text
 
     editor->findPrevious();
 
@@ -1353,11 +1371,11 @@ TEST_CASE("Stage3 find: the matches follow typing in a long chapter",
     QObject::connect(editor->searchEngine(), &SearchEngine::matchesChanged,
                      [&updates]() { ++updates; });
     editor->clearSelection();
-    editor->setCursorPosition({150, 0});
+    editor->setCursorPosition({.paragraph = 150, .offset = 0});
     editor->insertText(QStringLiteral("word "));
     CHECK(updates > 0);
     editor->insertNewline();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->deleteForward();
 
     // The same matches as a search from scratch
@@ -1378,9 +1396,9 @@ TEST_CASE("Stage3 find: the matches follow typing in a long chapter",
 
 TEST_CASE("Stage3 find: matches are painted under the text", "[editor][stage3][search]") {
     auto editor = editorWith(kWords);
-    editor->setCursorPosition({0, 8});
+    editor->setCursorPosition({.paragraph = 0, .offset = 8});
     const QRectF end = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     const QRectF begin = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
     const QImage plain = editorImage(*editor);
 
@@ -1460,7 +1478,7 @@ TEST_CASE("Stage3 find: a match found above the view is not under the bar",
                                                 "second line in a window of this width.").arg(i));
     }
     auto editor = editorWith(kmlOf(paragraphs));
-    editor->setCursorPosition({199, 0});
+    editor->setCursorPosition({.paragraph = 199, .offset = 0});
     editor->showFindReplace();
     auto* bar = findBar(*editor);
     bar->setSearchText(QStringLiteral("needle"));
@@ -1589,7 +1607,8 @@ TEST_CASE("Stage3 find: with the bar open the whole text comes into view",
     };
 
     SECTION("the last line, above the bottom edge") {
-        editor->setCursorPosition({299, static_cast<int>(paragraphs[299].size())});
+        editor->setCursorPosition(
+            {.paragraph = 299, .offset = static_cast<int>(paragraphs[299].size())});
         CHECK(caret().top() >= bar->geometry().bottom());
         CHECK(caret().bottom() <= editor->height());
     }
@@ -1606,7 +1625,7 @@ TEST_CASE("Stage3 find: with the bar open the whole text comes into view",
     }
 
     SECTION("Control+L of macOS puts the cursor's line in the middle of the view below the bar") {
-        editor->setCursorPosition({150, 0});
+        editor->setCursorPosition({.paragraph = 150, .offset = 0});
         editor->performTextKey(TextKeyAction::CenterCursor);
         const double middle = (bar->height() + editor->height()) / 2.0;
         CHECK(std::abs(caret().center().y() - middle) < caret().height());
@@ -1643,7 +1662,8 @@ TEST_CASE("Stage3 alignment: aligning selected paragraphs is one undo step",
     // Regression: each paragraph was a separate undo step
     const QString kml = kmlOf({QStringLiteral("One"), QStringLiteral("Two"), QStringLiteral("Three")});
     auto editor = editorWith(kml);
-    editor->setSelection({{0, 1}, {2, 2}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 1}, .end = {.paragraph = 2, .offset = 2}});
     editor->setAlignCenter();
     for (QTextBlock block = editor->textDocument()->begin(); block.isValid(); block = block.next()) {
         CHECK(block.blockFormat().alignment() == Qt::AlignHCenter);
@@ -1663,7 +1683,7 @@ TEST_CASE("Stage3 alignment: undo and redo keep the cursor on the aligned paragr
         "<kml><p>One</p><p>Two</p><p align=\"right\">Three</p><p align=\"center\">Four</p></kml>"));
 
     SECTION("the cursor in one paragraph") {
-        editor->setCursorPosition({1, 2});
+        editor->setCursorPosition({.paragraph = 1, .offset = 2});
         editor->setAlignCenter();
         editor->undo();
         CHECK(editor->cursorPosition() == CursorPosition{1, 2});
@@ -1674,8 +1694,9 @@ TEST_CASE("Stage3 alignment: undo and redo keep the cursor on the aligned paragr
     }
 
     SECTION("a selection over several paragraphs stays selected") {
-        const SelectionRange selected{{0, 1}, {2, 3}};
-        editor->setCursorPosition({2, 3});
+        const SelectionRange selected{.start = {.paragraph = 0, .offset = 1},
+                                      .end = {.paragraph = 2, .offset = 3}};
+        editor->setCursorPosition({.paragraph = 2, .offset = 3});
         editor->setSelection(selected);
         editor->setAlignLeft();
         editor->undo();
@@ -1690,10 +1711,10 @@ TEST_CASE("Stage3 alignment: undo and redo keep the cursor on the aligned paragr
     }
 
     SECTION("undoing a later edit puts the cursor at that edit") {
-        editor->setCursorPosition({1, 2});
+        editor->setCursorPosition({.paragraph = 1, .offset = 2});
         editor->setAlignCenter();
         editor->undo();
-        editor->setCursorPosition({3, 4});
+        editor->setCursorPosition({.paragraph = 3, .offset = 4});
         editor->insertText(QStringLiteral("!"));
         editor->undo();
         CHECK(editor->toKml().contains(QStringLiteral("<p>Two</p>")));
@@ -1747,16 +1768,16 @@ TEST_CASE("Stage3 alignment: a paragraph without its own alignment is justified"
     }
 
     SECTION("Justify is the current alignment, the file keeps no attribute") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK(editor->currentAlignment() == Qt::AlignJustify);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK(editor->currentAlignment() == Qt::AlignLeft);
         CHECK(editor->toKml().startsWith(QStringLiteral("<kml><p>The quick")));
     }
 
     SECTION("Align Left there is saved, and undone in one step") {
         const QString before = editor->toKml();
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->setAlignLeft();
         CHECK(editor->currentAlignment() == Qt::AlignLeft);
         CHECK(editor->toKml().startsWith(QStringLiteral("<kml><p align=\"left\">The quick")));
@@ -1855,18 +1876,18 @@ TEST_CASE("Stage3 cursor: the cursor shape and width follow the settings and the
     };
 
     useCursor(CursorStyle::Line, 2);
-    const QRect line = boxAt({0, 0});
+    const QRect line = boxAt({.paragraph = 0, .offset = 0});
     REQUIRE_FALSE(line.isEmpty());
 
     SECTION("a block covers the character, which stays readable") {
         useCursor(CursorStyle::Block, 2);
-        const int wide = boxAt({0, 0}).width();   // W
-        const int thin = boxAt({0, 5}).width();   // i
-        const int bold = boxAt({0, 9}).width();   // bold W
+        const int wide = boxAt({.paragraph = 0, .offset = 0}).width();   // W
+        const int thin = boxAt({.paragraph = 0, .offset = 5}).width();   // i
+        const int bold = boxAt({.paragraph = 0, .offset = 9}).width();   // bold W
         CHECK(wide > 2 * thin);
         CHECK(bold >= wide);
 
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         const CursorShot shot = cursorShot(*editor);
         CHECK(shot.box.height() == line.height());
         const QRgb block = shot.image.pixel(shot.box.left(), shot.box.top());
@@ -1882,15 +1903,15 @@ TEST_CASE("Stage3 cursor: the cursor shape and width follow the settings and the
 
         // The zoom keeps the middle of the view; moving the cursor brings it into view
         editor->setZoomFactor(2.0);
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         CHECK(std::abs(boxAt({0, 0}).width() - 2 * wide) <= 3);
     }
 
     SECTION("an underline is as wide as the character") {
         useCursor(CursorStyle::Block, 2);
-        const int wide = boxAt({0, 0}).width();
+        const int wide = boxAt({.paragraph = 0, .offset = 0}).width();
         useCursor(CursorStyle::Underline, 2);
-        const QRect underline = boxAt({0, 0});
+        const QRect underline = boxAt({.paragraph = 0, .offset = 0});
         CHECK(underline.height() <= 3);
         CHECK(underline.bottom() == line.bottom());
         CHECK(std::abs(underline.width() - wide) <= 1);
@@ -1898,11 +1919,11 @@ TEST_CASE("Stage3 cursor: the cursor shape and width follow the settings and the
 
     SECTION("a line has the width from the settings, at every zoom") {
         useCursor(CursorStyle::Line, 4);
-        const int width = boxAt({0, 0}).width();
+        const int width = boxAt({.paragraph = 0, .offset = 0}).width();
         CHECK(width >= 4);
         CHECK(width <= 5);
         editor->setZoomFactor(2.0);
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         CHECK(boxAt({0, 0}).width() == width);
     }
 }

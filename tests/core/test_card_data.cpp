@@ -520,7 +520,7 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
 
     // So are its own fields
     const QList<ElementField> fields{
-        ElementField{QStringLiteral("Eyes"), QStringLiteral("grey"), {}}};
+        ElementField{.name = QStringLiteral("Eyes"), .value = QStringLiteral("grey"), .extra = {}}};
     REQUIRE(pm.setFields(anna, fields));
     CHECK(changes == QStringList{anna});
     REQUIRE(pm.setFields(anna, fields));
@@ -553,7 +553,8 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
     REQUIRE_FALSE(portrait.isEmpty());
     CardData data = pm.findElement(anna)->card;
     data.color = QStringLiteral("#abcdef");
-    data.portraits = {CardPortrait{portrait, QString(), QString(), {}, {}}};
+    data.portraits = {CardPortrait{
+        .image = portrait, .label = QString(), .style = QString(), .avatar = {}, .extra = {}}};
     REQUIRE(pm.setCard(anna, data));
     CHECK(changes.count() == 4);
 

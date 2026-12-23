@@ -137,8 +137,11 @@ std::vector<ColoredText> QTextDocumentSource::paragraphColors(size_t index) cons
         const QColor highlight = highlightColorOf(fragment.charFormat());
         const bool link = !linkAddressOf(fragment.charFormat()).isEmpty();
         if (color.isValid() || highlight.isValid() || link) {
-            colored.push_back({fragment.position() - block.position(), fragment.length(), color,
-                               highlight, link});
+            colored.push_back({.start = fragment.position() - block.position(),
+                               .length = fragment.length(),
+                               .color = color,
+                               .highlight = highlight,
+                               .link = link});
         }
     }
     return colored;

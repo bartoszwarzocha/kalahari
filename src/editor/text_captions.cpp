@@ -181,8 +181,8 @@ std::optional<CaptionNumberField> captionNumberOf(const QTextFormat& format)
     if (format.objectType() != CAPTION_NUMBER_OBJECT) {
         return std::nullopt;
     }
-    return CaptionNumberField{format.stringProperty(CAPTION_LABEL_PROPERTY),
-                              format.stringProperty(CAPTION_ID_PROPERTY)};
+    return CaptionNumberField{.label = format.stringProperty(CAPTION_LABEL_PROPERTY),
+                              .id = format.stringProperty(CAPTION_ID_PROPERTY)};
 }
 
 void setCaptionNumber(QTextCharFormat& format, const CaptionNumberField& field)

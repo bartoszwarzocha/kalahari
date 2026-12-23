@@ -350,7 +350,7 @@ void EpubWriter::writeListItem(const ExportText& text, const QTextBlock& block,
     } else {
         // A list of its own, in the item of the level above when one is open
         out += listStart(item, numbered, ownMarks);
-        m_lists.push_back({item.id, item.level, numbered});
+        m_lists.push_back({.id = item.id, .level = item.level, .numbered = numbered});
     }
     // The mark written out, in the place of the list's own
     if (ownMarks) {

@@ -140,7 +140,7 @@ int BookEditor::setAllImagesFilter(ImageFilter filter, int threshold)
     }
 
     // One undo step; the cursor stays where it is
-    const StepCursor state{m_cursorPosition, m_selection};
+    const StepCursor state{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem([this, state] { m_stepCursor = state; }));
@@ -251,7 +251,12 @@ bool BookEditor::startImageCrop(int position)
     }
     m_imageResize.reset();
     selectImage(position);
-    m_imageCropping = ImageCropping{position, *image, shownCrop(*image), 0, QPointF(), ImageCrop{}};
+    m_imageCropping = ImageCropping{.position = position,
+                                    .image = *image,
+                                    .crop = shownCrop(*image),
+                                    .sides = 0,
+                                    .pressed = QPointF(),
+                                    .pressedCrop = ImageCrop{}};
     update();
     return true;
 }

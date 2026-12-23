@@ -403,16 +403,16 @@ TEST_CASE("Paragraph cards: Book > Link Paragraph with Card... and Open Card at 
     REQUIRE(window.tabs->count() == 1);
     keys = window.editor(0)->getBookEditor();
     settle();
-    keys->setCursorPosition({0, 3});
+    keys->setCursorPosition({.paragraph = 0, .offset = 3});
     CHECK(coordinator.whyNotLink(keys) == QStringLiteral("The book has no cards yet"));
 
     // With them: the paragraph at the cursor, not an empty one, while links name paragraphs
     const QString anna = addCard("character", "Anna Wolska");
     const QString eldrion = addCard("character", "Eldrion");
     CHECK(coordinator.canLink(*keys));
-    keys->setCursorPosition({2, 0});
+    keys->setCursorPosition({.paragraph = 2, .offset = 0});
     CHECK(coordinator.whyNotLink(keys) == QStringLiteral("The paragraph at the cursor is empty"));
-    keys->setCursorPosition({0, 3});
+    keys->setCursorPosition({.paragraph = 0, .offset = 3});
     {
         const ChangedSetting off(core::LinkRoles::PARAGRAPHS_SETTING, false);
         CHECK(coordinator.whyNotLink(keys) ==
@@ -426,7 +426,7 @@ TEST_CASE("Paragraph cards: Book > Link Paragraph with Card... and Open Card at 
     const auto putCursor = [keys](int paragraph, const char* word) {
         const auto at = static_cast<int>(chapterParagraphs().at(paragraph).indexOf(text(word)));
         REQUIRE(at >= 0);
-        keys->setCursorPosition({paragraph, at + 2});
+        keys->setCursorPosition({.paragraph = paragraph, .offset = at + 2});
     };
     putCursor(0, "Wolską");
     CHECK(coordinator.cardNamedAtCursor(*keys) == anna);

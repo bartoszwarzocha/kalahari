@@ -193,8 +193,10 @@ private:
         QTextCharFormat detailFormat;
         detailFormat.setForeground(option.palette.color(QPalette::PlaceholderText));
         card.title->setFormats(
-            {{0, static_cast<int>(word.size()), wordFormat},
-             {static_cast<int>(word.size()) + 2, static_cast<int>(detail.size()), detailFormat}});
+            {{.start = 0, .length = static_cast<int>(word.size()), .format = wordFormat},
+             {.start = static_cast<int>(word.size()) + 2,
+              .length = static_cast<int>(detail.size()),
+              .format = detailFormat}});
         double y = frame.top() + CARD_PADDING;
         card.titleAt = QPointF(left, y);
         y += layOut(*card.title, width) + CARD_GAP;
@@ -208,7 +210,7 @@ private:
         QList<QTextLayout::FormatRange> marks;
         for (const QVariant& mark : index.data(MARKS_ROLE).toList()) {
             const QPoint range = mark.toPoint();
-            marks.append({range.x(), range.y(), markFormat});
+            marks.append({.start = range.x(), .length = range.y(), .format = markFormat});
         }
         card.context->setFormats(marks);
         card.contextAt = QPointF(left, y);

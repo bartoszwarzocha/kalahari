@@ -306,7 +306,7 @@ TEST_CASE("Paragraph layout: the number of an item is drawn", "[editor][lists][l
     const auto inkOfNumber = [](const QString& attributes) {
         auto editor = editorWith(QStringLiteral("<ol><li ") + attributes +
                                  QStringLiteral(">Text</li></ol>"));
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         const QRect caret = editor->inputMethodQuery(Qt::ImCursorRectangle).toRect();
         const QImage image = editorImage(*editor);
         return inkIn(image, QRect(0, caret.top(), caret.left() - 1, caret.height()));

@@ -168,7 +168,8 @@ TEST_CASE("Editor panel: Insert > Link puts the window's link in the text",
     gui::EditorPanel panel(kalahari::test::book(), kalahari::test::commands());
     BookEditor* editor = panel.getBookEditor();
     editor->fromKml(QStringLiteral("<kml><p>One two</p></kml>"));
-    editor->setSelection({{0, 4}, {0, 7}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
 
     // A new link on the selected text
     QTimer::singleShot(0, [&]() {
@@ -188,7 +189,7 @@ TEST_CASE("Editor panel: Insert > Link puts the window's link in the text",
           QStringLiteral("<kml><p>One <a href=\"https://example.com\">two</a></p></kml>"));
 
     // The link edited at the cursor: the window shows it
-    editor->setCursorPosition({0, 5});
+    editor->setCursorPosition({.paragraph = 0, .offset = 5});
     QTimer::singleShot(0, [&]() {
         auto* dialog = qobject_cast<HyperlinkDialog*>(test::shownDialog());
         CHECK(dialog != nullptr);
@@ -205,7 +206,7 @@ TEST_CASE("Editor panel: Insert > Link puts the window's link in the text",
           QStringLiteral("<kml><p>One <a href=\"https://example.com\">2</a></p></kml>"));
 
     // Cancel changes nothing
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     QTimer::singleShot(0, [&]() {
         if (QDialog* dialog = test::shownDialog()) {
             dialog->reject();

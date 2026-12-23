@@ -52,7 +52,7 @@ QStringList stylesOf(editor::BookEditor& text) {
     QStringList styles;
     const int count = text.textDocument()->blockCount();
     for (int i = 0; i < count; ++i) {
-        text.setCursorPosition({i, 0});
+        text.setCursorPosition({.paragraph = i, .offset = 0});
         styles.append(text.currentParagraphStyle());
     }
     return styles;
@@ -219,7 +219,7 @@ TEST_CASE("Style coordinator: the paragraphs of a deleted style go to its base",
     // Deleted again, and the open text written in: the deletion is final
     CHECK(styles.coordinator.removeStyle(memory) == 3);
     REQUIRE(styles.coordinator.canUndo());
-    text->setCursorPosition({1, 0});
+    text->setCursorPosition({.paragraph = 1, .offset = 0});
     text->insertText(QStringLiteral("x"));
     CHECK_FALSE(styles.coordinator.canUndo());
     CHECK_FALSE(styles.coordinator.undo());
@@ -297,10 +297,10 @@ TEST_CASE("Style coordinator: the commands follow the book and the text in front
         const QString memory = addMemory(styles.coordinator);
         text->replaceWithKml(kmlOf({{QString(), QStringLiteral("One.")},
                                     {memory, QStringLiteral("Two.")}}));
-        text->setCursorPosition({1, 0});
+        text->setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK(styles.coordinator.styleAtCursor() == memory);
         CHECK(action("format.style.delete")->isEnabled());
-        text->setCursorPosition({0, 0});
+        text->setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK_FALSE(action("format.style.delete")->isEnabled());
         window.tabs->clear();
     }

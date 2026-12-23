@@ -70,7 +70,7 @@ TEST_CASE("A chapter opens where its cursor was when it was closed last", "[gui]
     {
         BookEditor closed;
         closed.fromKml(chapterText());
-        closed.setCursorPosition(CursorPosition{2, 9});
+        closed.setCursorPosition(CursorPosition{.paragraph = 2, .offset = 9});
         rememberChapterCursor(database, QStringLiteral("chapter-1"), closed);
     }
 
@@ -98,9 +98,9 @@ TEST_CASE("A chapter opens where its cursor was when it was closed last", "[gui]
     SECTION("each chapter keeps its own place, the last one") {
         BookEditor other;
         other.fromKml(chapterText());
-        other.setCursorPosition(CursorPosition{1, 4});
+        other.setCursorPosition(CursorPosition{.paragraph = 1, .offset = 4});
         rememberChapterCursor(database, QStringLiteral("chapter-2"), other);
-        other.setCursorPosition(CursorPosition{1, 12});
+        other.setCursorPosition(CursorPosition{.paragraph = 1, .offset = 12});
         rememberChapterCursor(database, QStringLiteral("chapter-2"), other);
 
         CHECK(restoreChapterCursor(database, QStringLiteral("chapter-2"), opened));
@@ -142,7 +142,7 @@ TEST_CASE("A chapter opens with the line of its cursor where it was in the view"
     const QString chapter = QStringLiteral("chapter-1");
     auto closed = longChapterEditor();
     auto opened = longChapterEditor();
-    closed->setCursorPosition(CursorPosition{120, 5});
+    closed->setCursorPosition(CursorPosition{.paragraph = 120, .offset = 5});
 
     SECTION("at the same height") {
         closed->scrollCursorLineTo(0.4);
@@ -174,7 +174,7 @@ TEST_CASE("A chapter opens with the line of its cursor where it was in the view"
         closed->scrollCursorLineTo(0.4);
         rememberChapterCursor(database, chapter, *closed);
         REQUIRE(restoreChapterCursor(database, chapter, *opened));
-        opened->setCursorPosition(CursorPosition{121, 0});
+        opened->setCursorPosition(CursorPosition{.paragraph = 121, .offset = 0});
         const qreal scroll = opened->scrollOffset();
 
         test::resizeWidget(*opened, QSize(600, 440));

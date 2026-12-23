@@ -230,7 +230,7 @@ TEST_CASE("Quick character palette: Insert > Quick Character in the text in fron
     window.setCentralWidget(text);
     window.show();
     text->fromKml(test::kmlOf({QStringLiteral("Ala")}));
-    text->setCursorPosition({0, 3});
+    text->setCursorPosition({.paragraph = 0, .offset = 3});
     SpecialCharacterCoordinator coordinator(kalahari::test::commands(), &window, window.statusBar(),
                                             [text]() { return text; }, {}, {});
     coordinator.connectCommands();

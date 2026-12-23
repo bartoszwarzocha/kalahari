@@ -284,8 +284,9 @@ TEST_CASE("ProjectManager: the cover and the texts for publishers of each volume
     REQUIRE(pm.setPublishingState(pitch1, PublishingTexts::CHOSEN));
 
     // The book becomes a series: its materials are for its first volume
-    const QString second =
-        pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
+    const QString second = pm.addBook(NewBook{.title = QStringLiteral("Wydmy"),
+                                              .author = QStringLiteral("Ewa Lis"),
+                                              .language = QString()});
     REQUIRE_FALSE(second.isEmpty());
     CHECK(pm.findElement(blurb1)->bookId == first);
     CHECK(pm.findElement(pitch1)->bookId == first);

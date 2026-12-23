@@ -21,16 +21,21 @@ using Catch::Matchers::WithinAbs;
 namespace {
 
 qint64 dayOf(int year, int month, int day) {
-    const std::optional<qint64> julianDay = CalendarDay{year, month, day}.julianDay();
+    const std::optional<qint64> julianDay =
+        CalendarDay{.year = year, .month = month, .day = day}.julianDay();
     REQUIRE(julianDay.has_value());
     return *julianDay;
 }
 
 /// Day one of the story in the tests: 14 April 1931
-const qint64 DAY_ONE = CalendarDay{1931, 4, 14}.julianDay().value_or(0);
+const qint64 DAY_ONE = CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
 
-const StoryTimeStyle POLISH{TimeLanguage::Polish, DateStyle::Words, PartStyle::Words};
-const StoryTimeStyle ENGLISH{TimeLanguage::English, DateStyle::Words, PartStyle::Words};
+const StoryTimeStyle POLISH{.language = TimeLanguage::Polish,
+                            .dates = DateStyle::Words,
+                            .parts = PartStyle::Words};
+const StoryTimeStyle ENGLISH{.language = TimeLanguage::English,
+                             .dates = DateStyle::Words,
+                             .parts = PartStyle::Words};
 
 StoryTime parsed(const QString& text) {
     const std::optional<StoryTime> time = StoryTime::parse(text, DAY_ONE);

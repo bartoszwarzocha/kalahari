@@ -138,7 +138,9 @@ TEST_CASE("Notes: the numbers in their formats", "[editor][footnotes]") {
 }
 
 TEST_CASE("Notes: a note in a format", "[editor][footnotes]") {
-    const Footnote note{QStringLiteral("f00a1b"), NoteKind::Endnote, QStringLiteral("A <b>b</b>")};
+    const Footnote note{.id = QStringLiteral("f00a1b"),
+                        .kind = NoteKind::Endnote,
+                        .content = QStringLiteral("A <b>b</b>")};
     QTextCharFormat format;
     format.setFontItalic(true);
     setFootnote(format, note);
@@ -147,7 +149,7 @@ TEST_CASE("Notes: a note in a format", "[editor][footnotes]") {
     CHECK(*footnoteOf(format) == note);
 
     SECTION("A footnote has no endnote property") {
-        setFootnote(format, {note.id, NoteKind::Footnote, note.content});
+        setFootnote(format, {.id = note.id, .kind = NoteKind::Footnote, .content = note.content});
         CHECK_FALSE(format.hasProperty(FOOTNOTE_ENDNOTE_PROPERTY));
         CHECK(footnoteOf(format)->kind == NoteKind::Footnote);
     }
@@ -176,15 +178,25 @@ TEST_CASE("Notes: the notes of a document and their numbers", "[editor][footnote
     QTextDocument document;
     QTextCursor cursor(&document);
     cursor.insertText(QStringLiteral("One"));
-    insertNote(cursor, {QStringLiteral("f1"), NoteKind::Footnote, QStringLiteral("First")});
+    insertNote(cursor, {.id = QStringLiteral("f1"),
+                        .kind = NoteKind::Footnote,
+                        .content = QStringLiteral("First")});
     cursor.insertText(QStringLiteral(" two"));
-    insertNote(cursor, {QStringLiteral("e1"), NoteKind::Endnote, QStringLiteral("End")});
+    insertNote(cursor, {.id = QStringLiteral("e1"),
+                        .kind = NoteKind::Endnote,
+                        .content = QStringLiteral("End")});
     cursor.insertBlock();
     cursor.insertText(QStringLiteral("Three"));
-    insertNote(cursor, {QStringLiteral("f2"), NoteKind::Footnote, QStringLiteral("Second")});
+    insertNote(cursor, {.id = QStringLiteral("f2"),
+                        .kind = NoteKind::Footnote,
+                        .content = QStringLiteral("Second")});
     // The same note twice next to each other (pasted twice): one fragment, two numbers
-    insertNote(cursor, {QStringLiteral("f3"), NoteKind::Footnote, QStringLiteral("Third")});
-    insertNote(cursor, {QStringLiteral("f3"), NoteKind::Footnote, QStringLiteral("Third")});
+    insertNote(cursor, {.id = QStringLiteral("f3"),
+                        .kind = NoteKind::Footnote,
+                        .content = QStringLiteral("Third")});
+    insertNote(cursor, {.id = QStringLiteral("f3"),
+                        .kind = NoteKind::Footnote,
+                        .content = QStringLiteral("Third")});
 
     const std::vector<NotePlace> notes = notesIn(document);
     REQUIRE(notes.size() == 5);
@@ -386,7 +398,8 @@ TEST_CASE("Notes: KML of a note", "[editor][footnotes][kml]") {
         const kalahari::core::ChapterDocument chapter(kml);
         CHECK(chapter.plainText() == QStringLiteral("Two words.\nThen"));
         CHECK(chapter.wordCount() == 8);
-        const kalahari::core::WordTally tally{3, 0, 5, 1};
+        const kalahari::core::WordTally tally{
+            .words = 3, .dashes = 0, .noteWords = 5, .noteDashes = 1};
         CHECK(chapter.wordTally() == tally);
         CHECK(kalahari::core::ChapterDocument::kmlWordTally(kml) == tally);
         CHECK(tally.wordsUnder({}) == 8);
@@ -419,14 +432,19 @@ TEST_CASE("Notes: KML of a note", "[editor][footnotes][kml]") {
         editor.setWordCountRules({});
 
         // The selection: a note's words with its number
-        editor.setSelection({{0, 0}, {0, 9}});  // "Two words"
+        editor.setSelection({.start = {.paragraph = 0, .offset = 0},
+                             .end = {.paragraph = 0, .offset = 9}});  // "Two words"
         CHECK(editor.selectionCounts().words == 2);
-        editor.setSelection({{0, 4}, {0, 10}});  // "words" and the number
+        editor.setSelection({.start = {.paragraph = 0, .offset = 4},
+                             .end = {.paragraph = 0, .offset = 10}});  // "words" and the number
         CHECK(editor.selectionCounts().words == 4);
         CHECK(editor.selectionCounts().noteWords == 3);
-        editor.setSelection({{0, 5}, {1, 1}});  // the end of the first paragraph, "T"
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 5},
+             .end = {.paragraph = 1, .offset = 1}});  // the end of the first paragraph, "T"
         CHECK(editor.selectionCounts().words == 5);
-        editor.setSelection({{0, 0}, {1, 5}});  // all
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 1, .offset = 5}});  // all
         CHECK(editor.selectionCounts().words == 8);
 
         // A note's new text, counted at once; undone, the old one
@@ -479,7 +497,8 @@ TEST_CASE("Notes: a footnote's number is raised in the text, its text under its 
     cursor.setPosition(3);
     cursor.setPosition(4, QTextCursor::KeepAnchor);
     QTextCharFormat format = cursor.charFormat();
-    setFootnote(format, {QStringLiteral("f1"), NoteKind::Footnote, longNote(8)});
+    setFootnote(format,
+                {.id = QStringLiteral("f1"), .kind = NoteKind::Footnote, .content = longNote(8)});
     cursor.setCharFormat(format);
     CHECK(layout->notesBelow(0) > room);
     CHECK_FALSE(renderOf(*editor).isNull());
@@ -499,7 +518,9 @@ TEST_CASE("Notes: a new note before others moves their numbers", "[editor][footn
     QTextCursor cursor(editor->textDocument());
     cursor.setPosition(0);
     QTextCharFormat format;
-    setFootnote(format, {QStringLiteral("f0"), NoteKind::Footnote, QStringLiteral("New")});
+    setFootnote(format, {.id = QStringLiteral("f0"),
+                         .kind = NoteKind::Footnote,
+                         .content = QStringLiteral("New")});
     cursor.insertText(QString(QChar::ObjectReplacementCharacter), format);
     CHECK(layout->footnoteNumbers().numberOf(QStringLiteral("f0")) == QStringLiteral("1"));
     CHECK(layout->footnoteNumbers().numberOf(QStringLiteral("f1")) == QStringLiteral("2"));
@@ -542,7 +563,9 @@ TEST_CASE("Notes: a new note before others moves their numbers", "[editor][footn
     // A number pasted next to another one is counted
     cursor.setPosition(editor->textDocument()->findBlockByNumber(1).position() + 1);
     QTextCharFormat pasted;
-    setFootnote(pasted, {QStringLiteral("f9"), NoteKind::Footnote, QStringLiteral("Pasted")});
+    setFootnote(pasted, {.id = QStringLiteral("f9"),
+                         .kind = NoteKind::Footnote,
+                         .content = QStringLiteral("Pasted")});
     cursor.insertText(QString(QChar::ObjectReplacementCharacter), pasted);
     CHECK(layout->footnoteNumbers().numberOf(QStringLiteral("f9")) == QStringLiteral("2"));
     CHECK(layout->footnoteNumbers().numberOf(QStringLiteral("f1")) == QStringLiteral("3"));
@@ -601,7 +624,7 @@ TEST_CASE("Notes: in the page view the footnotes are at the bottom of the page o
     KalahariTextDocumentLayout* layout = layoutOf(*editor);
     constexpr qreal pitch = 500.0;
     constexpr qreal textHeight = 380.0;
-    layout->setPageFlow(PageFlow{true, pitch, textHeight});
+    layout->setPageFlow(PageFlow{.enabled = true, .pitch = pitch, .textHeight = textHeight});
     layout->layoutPendingBlocks();
     const QTextDocument& document = *editor->textDocument();
 
@@ -644,7 +667,7 @@ TEST_CASE("Notes: in the page view a long footnote goes on at the bottom of the 
     KalahariTextDocumentLayout* layout = layoutOf(*editor);
     constexpr qreal pitch = 500.0;
     constexpr qreal textHeight = 380.0;
-    layout->setPageFlow(PageFlow{true, pitch, textHeight});
+    layout->setPageFlow(PageFlow{.enabled = true, .pitch = pitch, .textHeight = textHeight});
     layout->layoutPendingBlocks();
 
     // Its first part on the first page, the rest at the bottom of the second
@@ -722,10 +745,11 @@ void clickAt(BookEditor& editor, const QPointF& point, bool twice = false) {
 TEST_CASE("Notes: a note inserted with its text is one undo step; Esc on it leaves nothing",
           "[editor][footnotes]") {
     auto editor = editorWith(QStringLiteral("<kml><p>Some text</p></kml>"));
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
 
     // After the selection, which stays text
-    editor->setSelection({{0, 0}, {0, 4}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 4}});
     const QString id = editor->insertNote(NoteKind::Footnote);
     REQUIRE_FALSE(id.isEmpty());
     CHECK(editor->textDocument()->firstBlock().text() ==
@@ -755,7 +779,7 @@ TEST_CASE("Notes: a note inserted with its text is one undo step; Esc on it leav
     CHECK(notesOf(*editor) == QStringList{QStringLiteral("f:The <b>note</b>")});
 
     // Esc on a new one: it goes, and cannot be redone
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     const QString endnote = editor->insertNote(NoteKind::Endnote);
     REQUIRE_FALSE(endnote.isEmpty());
     CHECK(notesOf(*editor).size() == 2);
@@ -779,7 +803,7 @@ TEST_CASE("Notes: a note inserted with its text is one undo step; Esc on it leav
 TEST_CASE("Notes: Convert and Delete, and the context menu of a number", "[editor][footnotes][menu]") {
     auto editor = editorWith(
         QStringLiteral("<kml><p>One<footnote id=\"f1\">First</footnote> two</p></kml>"));
-    editor->setCursorPosition({0, 4});  // after the number
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});  // after the number
     QStringList texts;
     {
         PopupMenuReader reader(texts, QString());
@@ -821,7 +845,7 @@ TEST_CASE("Notes: Convert and Delete, and the context menu of a number", "[edito
     CHECK(notesOf(*editor) == QStringList{QStringLiteral("f:First")});
 
     // Before the number: not its menu
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     texts.clear();
     {
         PopupMenuReader reader(texts, QString());
@@ -830,7 +854,7 @@ TEST_CASE("Notes: Convert and Delete, and the context menu of a number", "[edito
     CHECK_FALSE(texts.contains(QStringLiteral("&Edit Footnote")));
 
     // A read-only text: greyed out
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     editor->setReadOnly(true);
     CHECK(editor->insertNote(NoteKind::Footnote).isEmpty());
     CHECK_FALSE(editor->setNoteKind(QStringLiteral("f1"), NoteKind::Endnote));
@@ -855,7 +879,7 @@ TEST_CASE("Notes: a click on a note's text and a double click on its number open
     REQUIRE_FALSE(note.isEmpty());
     REQUIRE(editor->noteAt(note.center()));
     CHECK(editor->noteAt(note.center())->note.id == QStringLiteral("f1"));
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     clickAt(*editor, note.center());
     CHECK(asked == QStringList{QStringLiteral("f1")});
     CHECK(editor->cursorPosition() == CursorPosition{1, 2});  // the cursor stays
@@ -976,7 +1000,8 @@ TEST_CASE("Notes: copied, other programs get the numbers and the notes after the
 
     // The numbers the editor shows: a part of the text goes on from them
     auto editor = editorWith(kml);
-    editor->setSelection({{1, 0}, {1, 5}});
+    editor->setSelection(
+        {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 1, .offset = 5}});
     const auto data = editor->createMimeDataFromSelection();
     REQUIRE(data);
     CHECK(data->text() == QStringLiteral("More2\n\n2 One\nTwo"));

@@ -120,7 +120,7 @@ QImage editorImage(BookEditor& editor) {
 /// The band of the text area a paragraph's first line takes (the caret before it); the
 /// scroll bar is left out, as each system's style draws it its own way
 QRect bandOf(BookEditor& editor, int paragraph) {
-    editor.setCursorPosition({paragraph, 0});
+    editor.setCursorPosition({.paragraph = paragraph, .offset = 0});
     const QRect caret = editor.inputMethodQuery(Qt::ImCursorRectangle).toRect();
     const QScrollBar* scrollBar = editor.verticalScrollBar();
     const int width =
@@ -266,7 +266,7 @@ TEST_CASE("Styles view: a heading never stays alone at the bottom of a page",
 TEST_CASE("Styles view: a scene break looks as the settings say", "[editor][objects][view]") {
     auto editor = editorWith(QStringLiteral("<p>Text</p><scene-break/><p>More</p>"));
     const QRect band = bandOf(*editor, 1);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
     const auto look = [&editor, &band](SceneBreakLook sceneBreakLook) {
         EditorAppearance appearance = editor->appearance();
@@ -302,7 +302,7 @@ TEST_CASE("Styles view: a scene break looks as the settings say", "[editor][obje
         EditorAppearance appearance = editor->appearance();
         appearance.sceneBreakLook = sceneBreakLook;
         editor->setAppearance(appearance);
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         return editorImage(*editor).copy(bandOf(*editor, 1));
     };
     const QImage pageAsterism = pageLook(SceneBreakLook::Asterism);
@@ -326,7 +326,7 @@ TEST_CASE("Styles view: a page break shows in both views, with the formatting ma
         appearance.showFormattingMarks = marks;
         editor->setAppearance(appearance);
         const QRect band = bandOf(*editor, 1);
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         return inkIn(editorImage(*editor), band.adjusted(0, 1, 0, -1)) > 0;
     };
 
@@ -474,7 +474,7 @@ TEST_CASE("Formatting marks: an optional hyphen", "[editor][view][marks]") {
 TEST_CASE("Formatting marks: drawn over the text in their color, only when shown",
           "[editor][view][marks]") {
     auto editor = editorWith(QStringLiteral("<p>One two three</p><p></p>"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(marksIn(editorImage(*editor)) == 0);
 
     EditorAppearance appearance = editor->appearance();
@@ -489,7 +489,7 @@ TEST_CASE("Formatting marks: drawn over the text in their color, only when shown
         EditorAppearance shown = alone->appearance();
         shown.showFormattingMarks = true;
         alone->setAppearance(shown);
-        alone->setCursorPosition({0, 0});
+        alone->setCursorPosition({.paragraph = 0, .offset = 0});
         const QRect caret =
             alone->inputMethodQuery(Qt::ImCursorRectangle).toRect().adjusted(-2, 0, 2, 0);
         const QImage image = editorImage(*alone);

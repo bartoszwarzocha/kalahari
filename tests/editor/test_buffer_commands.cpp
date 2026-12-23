@@ -50,7 +50,7 @@ TEST_CASE("Buffer command helper functions", "[editor][buffer_commands][helpers]
     }
 
     SECTION("calculateAbsolutePosition from CursorPosition") {
-        CursorPosition pos{1, 3};
+        CursorPosition pos{.paragraph = 1, .offset = 3};
         REQUIRE(calculateAbsolutePosition(&document, pos) == 9);  // 6 + 3
     }
 
@@ -84,7 +84,7 @@ TEST_CASE("Buffer command helper functions", "[editor][buffer_commands][helpers]
     }
 
     SECTION("createCursor - single position") {
-        CursorPosition pos{1, 2};
+        CursorPosition pos{.paragraph = 1, .offset = 2};
         QTextCursor cursor = createCursor(&document, pos);
 
         REQUIRE(cursor.position() == 8);  // 6 + 2
@@ -92,8 +92,8 @@ TEST_CASE("Buffer command helper functions", "[editor][buffer_commands][helpers]
     }
 
     SECTION("createCursor - selection") {
-        CursorPosition start{0, 0};
-        CursorPosition end{0, 5};
+        CursorPosition start{.paragraph = 0, .offset = 0};
+        CursorPosition end{.paragraph = 0, .offset = 5};
         QTextCursor cursor = createCursor(&document, start, end);
 
         REQUIRE(cursor.hasSelection());

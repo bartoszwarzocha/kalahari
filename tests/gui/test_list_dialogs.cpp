@@ -331,7 +331,7 @@ TEST_CASE("Editor panel: the list windows change the list at the cursor", "[gui]
     gui::EditorPanel panel(kalahari::test::book(), kalahari::test::commands());
     BookEditor* editor = panel.getBookEditor();
     editor->fromKml(QStringLiteral("<kml><ol><li>One</li><li>Two</li></ol></kml>"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
 
     // Bullets and Numbering: the formats of the window's tiles
     QTimer::singleShot(0, [&]() {

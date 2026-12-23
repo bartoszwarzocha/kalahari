@@ -265,7 +265,7 @@ public:
     /// @param index Paragraph index; paragraphCount(): the whole text
     /// @note Sources without the count take every paragraph for one line with text
     [[nodiscard]] virtual MarginCounts marginCountsBefore(size_t index) const {
-        return MarginCounts{static_cast<int>(index), static_cast<int>(index)};
+        return MarginCounts{.lines = static_cast<int>(index), .paragraphs = static_cast<int>(index)};
     }
 
     /// @brief Whether the numbers on the margin count a paragraph as one: a paragraph with

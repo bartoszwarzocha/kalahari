@@ -114,7 +114,7 @@ int numberInk(BookEditor& editor, std::optional<qreal> textLeft = std::nullopt) 
     REQUIRE(block.isValid());
     const QTextLine line = block.layout()->lineForTextPosition(position.offset);
     REQUIRE(line.isValid());
-    editor.setCursorPosition({position.paragraph, line.textStart()});
+    editor.setCursorPosition({.paragraph = position.paragraph, .offset = line.textStart()});
     const QImage image = paint(editor);
     const QRectF at = caret(editor);
     editor.setCursorPosition(position);
@@ -139,12 +139,13 @@ CursorPosition atLine(BookEditor& editor, int number) {
     REQUIRE(layout != nullptr);
     layout->layoutPendingBlocks();
     int lines = 0;
-    CursorPosition found{-1, 0};
+    CursorPosition found{.paragraph = -1, .offset = 0};
     for (QTextBlock block = editor.textDocument()->begin(); block.isValid() && lines < number;
          block = block.next()) {
         for (int line = 0; line < block.layout()->lineCount() && lines < number; ++line) {
             if (++lines == number) {
-                found = {block.blockNumber(), block.layout()->lineAt(line).textStart() + 1};
+                found = {.paragraph = block.blockNumber(),
+                         .offset = block.layout()->lineAt(line).textStart() + 1};
             }
         }
     }
@@ -188,7 +189,8 @@ TEST_CASE("Mirror margins: pages 2, 4... have the margins of page 1 the other wa
         editor->goToPage(page);
         paint(*editor);
         REQUIRE(editor->currentPage() == page);
-        starts.push_back({editor->cursorPosition().paragraph, editor->cursorPosition().offset + 3});
+        starts.push_back({.paragraph = editor->cursorPosition().paragraph,
+                          .offset = editor->cursorPosition().offset + 3});
     }
     const auto xs = [&editor, &starts]() {
         std::vector<qreal> result;
@@ -226,7 +228,8 @@ TEST_CASE("Mirror margins: pages 2, 4... have the margins of page 1 the other wa
         editor->setCursorPosition(target);
         paint(*editor);
         const QRectF at = caret(*editor);
-        editor->setCursorPosition({target.paragraph, target.offset + 5});  // on the same line
+        editor->setCursorPosition(
+            {.paragraph = target.paragraph, .offset = target.offset + 5});  // on the same line
         CAPTURE(zoom);
         click(*editor, QPointF(at.left() + 1.0, at.center().y()));
         CHECK(editor->cursorPosition() == target);
@@ -253,10 +256,10 @@ TEST_CASE("Mirror margins: the paperclip of a paragraph is in the margin of its 
     const int paragraph = editor->cursorPosition().paragraph + 1;
     QPixmap pixmap(32, 32);
     pixmap.fill(Qt::red);
-    editor->setParagraphMarks({ParagraphMark{paragraph, {QStringLiteral("m1")},
-                                             {QStringLiteral("Map")}}},
+    editor->setParagraphMarks({ParagraphMark{.paragraph = paragraph, .ids = {QStringLiteral("m1")},
+                                             .titles = {QStringLiteral("Map")}}},
                               QIcon(pixmap));
-    editor->setCursorPosition({paragraph, 0});
+    editor->setCursorPosition({.paragraph = paragraph, .offset = 0});
     paint(*editor);
     REQUIRE(editor->currentPage() == 2);
     const QRectF line = caret(*editor);
@@ -300,10 +303,10 @@ TEST_CASE("Mirror margins: the grid of a table is on the page of its row",
         if (block.text() != QStringLiteral("Cell")) {
             continue;
         }
-        editor->setCursorPosition({block.blockNumber(), 0});
+        editor->setCursorPosition({.paragraph = block.blockNumber(), .offset = 0});
         paint(*editor);
         if (editor->currentPage() % 2 == 0) {
-            cell = CursorPosition{block.blockNumber(), 0};
+            cell = CursorPosition{.paragraph = block.blockNumber(), .offset = 0};
         }
     }
     REQUIRE(cell.has_value());
@@ -327,10 +330,13 @@ TEST_CASE("Margin numbers: the paperclip of a paragraph is left of them, also be
     auto editor = editorWith(ViewMode::Page, QStringLiteral("<h1>Title</h1>") + paragraphs(3));
     QPixmap pixmap(32, 32);
     pixmap.fill(Qt::black);
-    editor->setParagraphMarks(
-        {ParagraphMark{0, {QStringLiteral("m1")}, {QStringLiteral("Map")}},
-         ParagraphMark{1, {QStringLiteral("m2")}, {QStringLiteral("Notes")}}},
-        QIcon(pixmap));
+    editor->setParagraphMarks({ParagraphMark{.paragraph = 0,
+                                             .ids = {QStringLiteral("m1")},
+                                             .titles = {QStringLiteral("Map")}},
+                               ParagraphMark{.paragraph = 1,
+                                             .ids = {QStringLiteral("m2")},
+                                             .titles = {QStringLiteral("Notes")}}},
+                              QIcon(pixmap));
     number(*editor, MarginNumbering::Lines);
 
     // The rightmost point left of the cursor's line where the mouse finds the paperclip
@@ -348,7 +354,7 @@ TEST_CASE("Margin numbers: the paperclip of a paragraph is left of them, also be
     int numberedRight = -1;
     for (const int paragraph : {0, 1}) {
         CAPTURE(paragraph);
-        editor->setCursorPosition({paragraph, 0});
+        editor->setCursorPosition({.paragraph = paragraph, .offset = 0});
         const QImage image = paint(*editor);
         const QRectF line = caret(*editor);
 
@@ -373,7 +379,7 @@ TEST_CASE("Margin numbers: the paperclip of a paragraph is left of them, also be
 
     // Without the numbers it is beside the text again: nearer to it, where they were
     number(*editor, MarginNumbering::None);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     paint(*editor);
     CHECK(markRightOf(caret(*editor)) > numberedRight);
 }
@@ -385,7 +391,7 @@ TEST_CASE("Mirror margins: the continuous view has the margins of page 1",
         appearance.pageMargins.left = 40.0;
         appearance.pageMargins.right = 10.0;
     });
-    const qreal plain = caretX(*editor, {2, 3});
+    const qreal plain = caretX(*editor, {.paragraph = 2, .offset = 3});
     change(*editor, [](EditorAppearance& appearance) {
         appearance.pageMargins.left = 25.4;
         appearance.pageMargins.right = 25.4;
@@ -474,13 +480,13 @@ TEST_CASE("Margin numbers: the cells of a table are not counted and have no numb
     for (const MarginNumbering numbering : {MarginNumbering::Lines, MarginNumbering::Paragraphs}) {
         CAPTURE(static_cast<int>(numbering));
         number(*editor, numbering);
-        const qreal tableText = caretX(*editor, {cells.front(), 0});
+        const qreal tableText = caretX(*editor, {.paragraph = cells.front(), .offset = 0});
         for (const int cell : cells) {
             CAPTURE(cell);
-            editor->setCursorPosition({cell, 0});
+            editor->setCursorPosition({.paragraph = cell, .offset = 0});
             CHECK(numberInk(*editor, tableText) == 0);
         }
-        editor->setCursorPosition({two, 0});
+        editor->setCursorPosition({.paragraph = two, .offset = 0});
         CHECK(numberInk(*editor) > 0);
     }
 }
@@ -537,28 +543,28 @@ TEST_CASE("Margin numbers: on the margin of the lines, every few, from 1 on ever
                              QStringLiteral("<h1>Title</h1>") + paragraphs(60));
 
     // None by default
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     CHECK(numberInk(*editor) == 0);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(numberInk(*editor) == 0);
 
     // Lines: also the heading's
     number(*editor, MarginNumbering::Lines);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     CHECK(numberInk(*editor) > 0);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(numberInk(*editor) > 0);
 
     // Paragraphs: those with text only
     number(*editor, MarginNumbering::Paragraphs);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     CHECK(numberInk(*editor) == 0);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(numberInk(*editor) > 0);
 
     // Every fifth line: line 5 has its number, line 1 has none
     number(*editor, MarginNumbering::Lines, 5);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     CHECK(numberInk(*editor) == 0);
     // Line 5 of the chapter (the heading is its line 1) has its number, line 4 none
     editor->setCursorPosition(atLine(*editor, 5));
@@ -607,7 +613,7 @@ TEST_CASE("Margin numbers: with no left margin they are on the desk beside the p
     for (const ViewMode mode : {ViewMode::Page, ViewMode::Continuous}) {
         CAPTURE(static_cast<int>(mode));
         editor->setViewMode(mode);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         const QImage image = paint(*editor);
         const QRectF line = caret(*editor);
 

@@ -242,13 +242,24 @@ InsertCrossReferenceDialog::Data referenceData()
 {
     InsertCrossReferenceDialog::Data data;
     data.labels = {QStringLiteral("Figure"), QStringLiteral("Map")};
-    data.targets = {
-        {QStringLiteral("f1"), QStringLiteral("Figure"), QStringLiteral("1"),
-         QStringLiteral("Figure 1. The bridge"), QString(), true},
-        {QStringLiteral("f2"), QStringLiteral("Figure"), QStringLiteral("2"),
-         QStringLiteral("Figure 2. The river"), QStringLiteral("The Calm"), false},
-        {QStringLiteral("m1"), QStringLiteral("Map"), QStringLiteral("1"),
-         QStringLiteral("Map 1. The town"), QString(), false}};
+    data.targets = {{.id = QStringLiteral("f1"),
+                     .label = QStringLiteral("Figure"),
+                     .number = QStringLiteral("1"),
+                     .text = QStringLiteral("Figure 1. The bridge"),
+                     .where = QString(),
+                     .before = true},
+                    {.id = QStringLiteral("f2"),
+                     .label = QStringLiteral("Figure"),
+                     .number = QStringLiteral("2"),
+                     .text = QStringLiteral("Figure 2. The river"),
+                     .where = QStringLiteral("The Calm"),
+                     .before = false},
+                    {.id = QStringLiteral("m1"),
+                     .label = QStringLiteral("Map"),
+                     .number = QStringLiteral("1"),
+                     .text = QStringLiteral("Map 1. The town"),
+                     .where = QString(),
+                     .before = false}};
     return data;
 }
 
@@ -262,8 +273,11 @@ TEST_CASE("Insert Caption window: the label and number before the text, below or
           "[gui][captions][dialog]") {
     QString openedPage;
     const SettingsOpener opener([&openedPage](QWidget*, const QString& page) { openedPage = page; });
-    InsertCaptionDialog::Data data =
-        captionData({false, true, QStringLiteral("Figure"), QStringLiteral("The bridge"), false});
+    InsertCaptionDialog::Data data = captionData({.shown = false,
+                                                  .numbered = true,
+                                                  .label = QStringLiteral("Figure"),
+                                                  .text = QStringLiteral("The bridge"),
+                                                  .above = false});
     QStringList numbered;
     data.editNumbering = [&numbered](const QString& label, QWidget*) {
         numbered << label;
@@ -342,8 +356,11 @@ TEST_CASE("Insert Caption window: the label and number before the text, below or
 
 TEST_CASE("Insert Caption window: the caption of a new image, or none",
           "[gui][captions][dialog]") {
-    InsertCaptionDialog::Data data =
-        captionData({true, true, QStringLiteral("Figure"), QString(), false});
+    InsertCaptionDialog::Data data = captionData({.shown = true,
+                                                  .numbered = true,
+                                                  .label = QStringLiteral("Figure"),
+                                                  .text = QString(),
+                                                  .above = false});
     data.newImage = true;
     InsertCaptionDialog dialog(data);
     dialog.show();
@@ -359,8 +376,11 @@ TEST_CASE("Insert Caption window: the caption of a new image, or none",
         text->setText(QStringLiteral("The oasis"));
         dialog.acceptButton()->click();
         CHECK(dialog.result() == QDialog::Accepted);
-        const ImageCaption expected{true, true, QStringLiteral("Figure"),
-                                    QStringLiteral("The oasis"), false};
+        const ImageCaption expected{.shown = true,
+                                    .numbered = true,
+                                    .label = QStringLiteral("Figure"),
+                                    .text = QStringLiteral("The oasis"),
+                                    .above = false};
         CHECK(dialog.caption() == expected);
     }
 
@@ -378,8 +398,11 @@ TEST_CASE("Insert Caption window in Polish: the caption of a new image, keys of 
           "[gui][captions][dialog]") {
     const Polish polish;
     REQUIRE(polish.loaded());
-    InsertCaptionDialog::Data data =
-        captionData({true, true, QStringLiteral("Figure"), QString(), false});
+    InsertCaptionDialog::Data data = captionData({.shown = true,
+                                                  .numbered = true,
+                                                  .label = QStringLiteral("Figure"),
+                                                  .text = QString(),
+                                                  .above = false});
     data.newImage = true;
     data.editNumbering = [](const QString&, QWidget*) { return false; };
     InsertCaptionDialog dialog(data);
@@ -395,8 +418,11 @@ TEST_CASE("Insert Caption window in Polish: the caption of a new image, keys of 
 TEST_CASE("Insert Caption window: the labels of the book, added and removed",
           "[gui][captions][dialog]") {
     // A caption of a label the book's list does not have keeps it
-    InsertCaptionDialog dialog(
-        captionData({true, true, QStringLiteral("Chart"), QStringLiteral("Sales"), true}));
+    InsertCaptionDialog dialog(captionData({.shown = true,
+                                            .numbered = true,
+                                            .label = QStringLiteral("Chart"),
+                                            .text = QStringLiteral("Sales"),
+                                            .above = true}));
     dialog.show();
     settle();
     auto* label = fieldOf<QComboBox>(dialog, QStringLiteral("&Label"));
@@ -450,8 +476,11 @@ TEST_CASE("Insert Caption window in Polish: keys of its own, Latin letters, a sm
           "[gui][captions][dialog]") {
     const Polish polish;
     REQUIRE(polish.loaded());
-    InsertCaptionDialog::Data data =
-        captionData({true, true, QStringLiteral("Figure"), QStringLiteral("Most"), false});
+    InsertCaptionDialog::Data data = captionData({.shown = true,
+                                                  .numbered = true,
+                                                  .label = QStringLiteral("Figure"),
+                                                  .text = QStringLiteral("Most"),
+                                                  .above = false});
     data.editNumbering = [](const QString&, QWidget*) { return false; };
     InsertCaptionDialog dialog(data);
     dialog.show();

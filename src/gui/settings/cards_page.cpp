@@ -117,17 +117,21 @@ void CardsPage::addFullCardGroup() {
         //: The label of the choice of the layout of the full card. In Polish: Układ:
         tr("Layout:"),
         //: The data of the full card beside its description. In Polish: Dwie kolumny
-        {{tr("Two columns"), QLatin1String(CardPage::LAYOUT_COLUMNS),
+        {{.text = tr("Two columns"),
+          .value = QLatin1String(CardPage::LAYOUT_COLUMNS),
           //: In Polish: Dane, odmiana i własne pola po lewej; opis, relacje, rozdziały
           //: i materiały po prawej.
-          tr("The data, the declension and the own fields at the left; the description, the "
-             "relations, the chapters and the materials at the right.")},
+          .note = tr(
+              "The data, the declension and the own fields at the left; the description, the "
+              "relations, the chapters and the materials at the right.")},
          //: In Polish: Zakładki
-         {tr("Tabs"), QLatin1String(CardPage::LAYOUT_TABS),
+         {.text = tr("Tabs"),
+          .value = QLatin1String(CardPage::LAYOUT_TABS),
           //: In Polish: Ogólne, Opis, Relacje, Rozdziały i materiały – pod wspólnym
           //: nagłówkiem; Alt i podkreślona litera wybiera zakładkę.
-          tr("General, Description, Relations, Chapters and Materials – under the header; Alt "
-             "and the underlined letter choose a tab.")}},
+          .note = tr(
+              "General, Description, Relations, Chapters and Materials – under the header; Alt "
+              "and the underlined letter choose a tab.")}},
         std::string()));
     m_cardLayout->setObjectName(QStringLiteral("cardsLayout"));
     bindChoice(m_cardLayout, CardPage::LAYOUT_SETTING, CardPage::LAYOUT_COLUMNS);
@@ -136,14 +140,15 @@ void CardsPage::addFullCardGroup() {
 void CardsPage::addPortraitGroup() {
     //: Settings > Cards: the group of the portraits of the cards. In Polish: Portret
     QFormLayout* portrait = addGroup(tr("Portrait"));
-    m_shape = narrow(addChoice(portrait,
-                               //: In Polish: Kształt:
-                               tr("Shape:"),
-                               //: The shape of the portraits. In Polish: Kwadrat
-                               {{tr("Square"), QLatin1String(CardPage::SHAPE_SQUARE), {}},
-                                //: In Polish: Koło
-                                {tr("Circle"), QLatin1String(CardPage::SHAPE_CIRCLE), {}}},
-                               std::string()));
+    m_shape = narrow(
+        addChoice(portrait,
+                  //: In Polish: Kształt:
+                  tr("Shape:"),
+                  //: The shape of the portraits. In Polish: Kwadrat
+                  {{.text = tr("Square"), .value = QLatin1String(CardPage::SHAPE_SQUARE)},
+                   //: In Polish: Koło
+                   {.text = tr("Circle"), .value = QLatin1String(CardPage::SHAPE_CIRCLE)}},
+                  std::string()));
     m_shape->setObjectName(QStringLiteral("cardsPortraitShape"));
     bindChoice(m_shape, CardPage::SHAPE_SETTING, CardPage::SHAPE_SQUARE);
 
@@ -152,10 +157,10 @@ void CardsPage::addPortraitGroup() {
         //: In Polish: Bez obrazu:
         tr("Without a picture:"),
         //: What a portrait without a picture shows. In Polish: Inicjały na kolorze karty
-        {{tr("Initials on the color of the card"), QLatin1String(CardPage::NO_PICTURE_INITIALS),
-          {}},
+        {{.text = tr("Initials on the color of the card"),
+          .value = QLatin1String(CardPage::NO_PICTURE_INITIALS)},
          //: In Polish: Ikona rodzaju
-         {tr("Icon of the kind"), QLatin1String(CardPage::NO_PICTURE_ICON), {}}},
+         {.text = tr("Icon of the kind"), .value = QLatin1String(CardPage::NO_PICTURE_ICON)}},
         std::string()));
     m_noPicture->setObjectName(QStringLiteral("cardsPortraitNoPicture"));
     bindChoice(m_noPicture, CardPage::NO_PICTURE_SETTING, CardPage::NO_PICTURE_INITIALS);
@@ -171,27 +176,27 @@ void CardsPage::addComposedGroup() {
         tr("Style of new portraits:"),
         //: The style of the drawing of a new portrait of parts: colored shapes. In Polish:
         //: Płaski
-        {{tr("Flat"), QLatin1String(AvatarLook::FLAT),
+        {{.text = tr("Flat"), .value = QLatin1String(AvatarLook::FLAT),
           //: In Polish: Kształty w pełnych kolorach.
-          tr("Shapes in full colors.")},
+          .note = tr("Shapes in full colors.")},
          //: A drawing in ink with light colors. In Polish: Kreskowy
-         {tr("Line"), QLatin1String(AvatarLook::LINE),
+         {.text = tr("Line"), .value = QLatin1String(AvatarLook::LINE),
           //: In Polish: Rysunek tuszem w jasnych kolorach.
-          tr("A drawing in ink with light colors.")}},
+          .note = tr("A drawing in ink with light colors.")}},
         std::string()));
     m_composedStyle->setObjectName(QStringLiteral("cardsPortraitStyle"));
     bindChoice(m_composedStyle, Avatar::STYLE_SETTING, AvatarLook::FLAT);
 
-    m_composedFrame = narrow(addChoice(
-        composed,
-        //: The frame the window Portrait opens with. In Polish: Kadr okna „Portret”:
-        tr("Frame of the window Portrait:"),
-        //: What the window Portrait shows when it opens: the head and the shoulders. In
-        //: Polish: Popiersie
-        {{tr("Bust"), QLatin1String(Avatar::FRAME_BUST), {}},
-         //: In Polish: Cała postać
-         {tr("Whole figure"), QLatin1String(Avatar::FRAME_FULL), {}}},
-        std::string()));
+    m_composedFrame = narrow(
+        addChoice(composed,
+                  //: The frame the window Portrait opens with. In Polish: Kadr okna „Portret”:
+                  tr("Frame of the window Portrait:"),
+                  //: What the window Portrait shows when it opens: the head and the shoulders. In
+                  //: Polish: Popiersie
+                  {{.text = tr("Bust"), .value = QLatin1String(Avatar::FRAME_BUST)},
+                   //: In Polish: Cała postać
+                   {.text = tr("Whole figure"), .value = QLatin1String(Avatar::FRAME_FULL)}},
+                  std::string()));
     m_composedFrame->setObjectName(QStringLiteral("cardsPortraitFrame"));
     bindChoice(m_composedFrame, Avatar::FRAME_SETTING, Avatar::FRAME_BUST);
 
@@ -291,13 +296,14 @@ void CardsPage::addNavigatorGroup() {
         tr("Locations in the Navigator:"),
         //: The locations in the Navigator, each under the location it is part of. In Polish:
         //: Drzewo według miejsca nadrzędnego
-        {{tr("A tree by parent location"), QLatin1String(TREE),
+        {{.text = tr("A tree by parent location"),
+          .value = QLatin1String(TREE),
           //: In Polish: Na przykład Żoliborz pod Warszawą. Tak samo są ułożone karty innych
           //: rodzajów, których pole wskazuje kartę tego samego rodzaju.
-          tr("For example, a district under its city. The cards of other kinds whose field "
-             "names a card of the same kind are in trees as well.")},
+          .note = tr("For example, a district under its city. The cards of other kinds whose field "
+                     "names a card of the same kind are in trees as well.")},
          //: In Polish: Lista alfabetyczna
-         {tr("An alphabetical list"), QLatin1String(LIST), {}}},
+         {.text = tr("An alphabetical list"), .value = QLatin1String(LIST)}},
         std::string());
     m_locations->setObjectName(QStringLiteral("cardsNavigatorLocations"));
     bindChoice(m_locations, NavigatorPanel::CARDS_TREE_SETTING, TREE);
@@ -313,16 +319,18 @@ void CardsPage::addTextGroup() {
         tr("Card at the cursor:"),
         //: The Properties panel shows the card whose name the cursor is in and the cards linked
         //: with the paragraph. In Polish: Imiona i nazwy z kart oraz powiązane akapity
-        {{tr("Names of the cards and linked paragraphs"), QLatin1String(CursorCardBox::NAMES),
+        {{.text = tr("Names of the cards and linked paragraphs"),
+          .value = QLatin1String(CursorCardBox::NAMES),
           //: In Polish: Gdy kursor jest w imieniu lub nazwie z karty, w dowolnej formie, panel
           //: „Właściwości” pokazuje tę kartę pod danymi tekstu. Formy zna słownik książki.
-          tr("When the cursor is in the name of a card, in any of its forms, the Properties "
-             "panel shows the card under the data of the text. The book's dictionary knows the "
-             "forms.")},
+          .note = tr(
+              "When the cursor is in the name of a card, in any of its forms, the Properties "
+              "panel shows the card under the data of the text. The book's dictionary knows the "
+              "forms.")},
          //: In Polish: Tylko powiązane akapity
-         {tr("Only linked paragraphs"), QLatin1String(CursorCardBox::PARAGRAPHS), {}},
+         {.text = tr("Only linked paragraphs"), .value = QLatin1String(CursorCardBox::PARAGRAPHS)},
          //: In Polish: Nie pokazuj
-         {tr("Do not show"), QLatin1String(CursorCardBox::NONE), {}}},
+         {.text = tr("Do not show"), .value = QLatin1String(CursorCardBox::NONE)}},
         std::string()));
     m_atCursor->setObjectName(QStringLiteral("cardsAtCursor"));
     bindChoice(m_atCursor, CursorCardBox::SETTING, CursorCardBox::NAMES);

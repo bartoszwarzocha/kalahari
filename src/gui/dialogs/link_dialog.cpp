@@ -212,11 +212,11 @@ QList<KindGroup> workshopGroups(const core::ProjectManager& pm,
         qsizetype index = keys.indexOf(key);
         if (index < 0) {
             keys << key;
-            groups.append({core::fillWords(QStringLiteral("{Kind:plural}"),
+            groups.append({.name = core::fillWords(QStringLiteral("{Kind:plural}"),
                                            {{QStringLiteral("kind"), wordsOf(pm, element)}}),
-                           NavigatorPanel::iconOf(pm, element,
+                           .icon = NavigatorPanel::iconOf(pm, element,
                                                   core::IconContext::TreeView),
-                           {}});
+                           .elements = {}});
             index = groups.size() - 1;
         }
         groups[index].elements << &element;

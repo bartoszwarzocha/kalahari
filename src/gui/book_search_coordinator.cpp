@@ -115,7 +115,7 @@ SearchPanelHit shownSearchHit(const QString& line, int offset, int length, const
     if (cutAfter) {
         context.append(ELLIPSIS);
     }
-    return {context, start, length, note};
+    return {.context = context, .start = start, .length = length, .note = note};
 }
 
 namespace {
@@ -307,7 +307,7 @@ void BookSearchCoordinator::findCardInBook(const QString& cardId) {
     if (card == nullptr) {
         return;
     }
-    m_card = CardQuery{card->title.trimmed(), cardId};
+    m_card = CardQuery{.text = card->title.trimmed(), .cardId = cardId};
     findName(card->title, m_book.bookDictionary().findNameOfCard(cardId) != nullptr);
 }
 
@@ -351,7 +351,7 @@ void BookSearchCoordinator::search() {
         publish();
         return;
     }
-    m_query = Query{text, m_panel->options()};
+    m_query = Query{.text = text, .options = m_panel->options()};
     if (m_query->options.allForms) {
         m_query->options.forms = formsToFind(text);
     }
@@ -376,8 +376,9 @@ void BookSearchCoordinator::queueTexts() {
             const QString& title = element.element->title;
             //: A text among the matches of the whole series, with the number of its volume.
             //: In Polish: %1, tom %2
-            m_queue.append({element.element->id,
-                            wholeSeries ? tr("%1, volume %2").arg(title).arg(index + 1) : title});
+            m_queue.append(
+                {.elementId = element.element->id,
+                 .title = wholeSeries ? tr("%1, volume %2").arg(title).arg(index + 1) : title});
         }
     }
 }
@@ -471,7 +472,7 @@ BookSearchCoordinator::paragraphsOf(const QString& elementId, editor::BookEditor
 BookSearchCoordinator::TextMatches BookSearchCoordinator::searchText(const QString& elementId,
                                                                      const QString& title,
                                                                      editor::BookEditor* editor) {
-    TextMatches result{elementId, title, {}, {}};
+    TextMatches result{.elementId = elementId, .title = title, .matches = {}, .hits = {}};
     const std::vector<editor::SearchableParagraph>& paragraphs = paragraphsOf(elementId, editor);
     result.matches = m_engine.findIn(paragraphs);
     if (result.matches.empty()) {
@@ -582,8 +583,10 @@ void BookSearchCoordinator::publish() {
     int listed = 0;
     int total = 0;
     for (const TextMatches& text : m_found) {
-        SearchPanelText shown{text.elementId, text.title, static_cast<int>(text.matches.size()),
-                              {}};
+        SearchPanelText shown{.key = text.elementId,
+                              .title = text.title,
+                              .count = static_cast<int>(text.matches.size()),
+                              .hits = {}};
         shown.hits = text.hits.mid(0, std::max(0, MAX_LISTED_MATCHES - listed));
         listed += static_cast<int>(shown.hits.size());
         total += shown.count;

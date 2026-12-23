@@ -64,7 +64,9 @@ core::BookProject novel(const QList<core::ProjectElement>& front,
     book.backElements = back;
 
     core::BookProject project;
-    project.type = core::ProjectType{QStringLiteral("kalahari.novel"), QStringLiteral("1.0"), {}};
+    project.type = core::ProjectType{.id = QStringLiteral("kalahari.novel"),
+                                     .version = QStringLiteral("1.0"),
+                                     .extra = {}};
     project.books.append(book);
     return project;
 }
@@ -94,7 +96,9 @@ QString typeOf(const QTreeWidgetItem* item) {
 /// @brief Place @p index of @p place of the book, in group @p groupId or in the part itself
 std::optional<core::ElementPlace> placeAt(core::BookPlace place, const char* groupId,
                                           qsizetype index) {
-    return core::ElementPlace{place, QString::fromLatin1(groupId), index};
+    return core::ElementPlace{.place = place,
+                              .groupId = QString::fromLatin1(groupId),
+                              .index = index};
 }
 
 } // namespace
@@ -391,12 +395,12 @@ TEST_CASE("Navigator: the sections have the names the book gives them", "[gui][n
     CHECK(names() == "Sekcja początkowa, Sekcja główna, Sekcja końcowa");
 
     // Another set, and the writer's own names
-    book.setSections({true, QStringLiteral("matter"), {}});
+    book.setSections({.shown = true, .set = QStringLiteral("matter"), .names = {}});
     panel.loadProject(project, registry());
     CHECK(names() == "Strony początkowe, Tekst główny, Strony końcowe");
     const QString custom = QString::fromLatin1(core::ProjectBook::CUSTOM_SECTIONS);
-    book.setSections({true, custom,
-                      {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
+    book.setSections({.shown = true, .set = custom,
+                      .names = {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
                        QStringLiteral("Dodatki")}});
     panel.loadProject(project, registry());
     CHECK(names() == "Wstęp, Opowieść, Dodatki");
@@ -405,8 +409,8 @@ TEST_CASE("Navigator: the sections have the names the book gives them", "[gui][n
     findSection(tree, QStringLiteral("section_backmatter"))->setExpanded(true);
     findSection(tree, QStringLiteral("section_body"))->setExpanded(false);
     const QStringList expanded = panel.expandedItemIds();
-    book.setSections({true, custom,
-                      {QStringLiteral("Wstęp"), QStringLiteral("Historia"),
+    book.setSections({.shown = true, .set = custom,
+                      .names = {QStringLiteral("Wstęp"), QStringLiteral("Historia"),
                        QStringLiteral("Aneksy")}});
     panel.loadProject(project, registry());
     panel.setExpandedItemIds(expanded);

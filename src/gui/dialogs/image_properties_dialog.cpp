@@ -816,13 +816,25 @@ QWidget* ImagePropertiesDialog::createColorsPage()
     };
     const Slider sliders[] = {
         //: In Polish: &Jasność
-        {&m_brightness, tr("B&rightness"), editor::MIN_IMAGE_CORRECTION, editor::MAX_IMAGE_CORRECTION},
+        {.slider = &m_brightness,
+         .label = tr("B&rightness"),
+         .minimum = editor::MIN_IMAGE_CORRECTION,
+         .maximum = editor::MAX_IMAGE_CORRECTION},
         //: In Polish: Kon&trast
-        {&m_contrast, tr("Co&ntrast"), editor::MIN_IMAGE_CORRECTION, editor::MAX_IMAGE_CORRECTION},
+        {.slider = &m_contrast,
+         .label = tr("Co&ntrast"),
+         .minimum = editor::MIN_IMAGE_CORRECTION,
+         .maximum = editor::MAX_IMAGE_CORRECTION},
         //: The gray that becomes black in Black and White. In Polish: Pró&g czerni
-        {&m_threshold, tr("&Threshold"), editor::MIN_IMAGE_THRESHOLD, editor::MAX_IMAGE_THRESHOLD},
+        {.slider = &m_threshold,
+         .label = tr("&Threshold"),
+         .minimum = editor::MIN_IMAGE_THRESHOLD,
+         .maximum = editor::MAX_IMAGE_THRESHOLD},
         //: In Polish: Przezroczy&stość
-        {&m_transparency, tr("Transparenc&y"), 0, editor::MAX_IMAGE_TRANSPARENCY}};
+        {.slider = &m_transparency,
+         .label = tr("Transparenc&y"),
+         .minimum = 0,
+         .maximum = editor::MAX_IMAGE_TRANSPARENCY}};
     int row = 0;
     for (const Slider& each : sliders) {
         auto* slider = new QSlider(Qt::Horizontal, page);

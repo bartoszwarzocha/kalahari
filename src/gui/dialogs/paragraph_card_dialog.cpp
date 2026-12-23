@@ -243,8 +243,8 @@ QTreeWidgetItem* ParagraphCardDialog::firstShown() const {
 
 ParagraphCardChoice ParagraphCardDialog::choice() const {
     const core::ProjectElement* card = currentCard();
-    return ParagraphCardChoice{card != nullptr ? card->id : QString(),
-                               m_role->currentData().toString()};
+    return ParagraphCardChoice{.cardId = card != nullptr ? card->id : QString(),
+                               .role = m_role->currentData().toString()};
 }
 
 void ParagraphCardDialog::setCurrentCard(const QString& cardId) {

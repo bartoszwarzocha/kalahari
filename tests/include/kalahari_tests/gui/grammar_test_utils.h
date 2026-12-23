@@ -200,17 +200,24 @@ inline QByteArray javaZip() {
     QFile program(fakeJavaProgram());
     REQUIRE(program.open(QIODevice::ReadOnly));
     const QString root = QStringLiteral("jdk-21.0.5+11-jre/");
-    return zipOf({{root + QStringLiteral("release"),
-                   "IMPLEMENTOR=\"Eclipse Adoptium\"\nJAVA_VERSION=\"21.0.5\"\n", false},
-                  {root + QStringLiteral("bin/") + javaProgramName(), program.readAll(), true}});
+    return zipOf({{.name = root + QStringLiteral("release"),
+                   .content = "IMPLEMENTOR=\"Eclipse Adoptium\"\nJAVA_VERSION=\"21.0.5\"\n",
+                   .executable = false},
+                  {.name = root + QStringLiteral("bin/") + javaProgramName(),
+                   .content = program.readAll(),
+                   .executable = true}});
 }
 
 /// @brief A file of LanguageTool: its folder with the server
 inline QByteArray languageToolZip() {
     const QString root = QStringLiteral("LanguageTool-%1/")
                              .arg(QLatin1String(gui::GrammarComponents::LANGUAGE_TOOL_VERSION));
-    return zipOf({{root + QStringLiteral("languagetool-server.jar"), "server", false},
-                  {root + QStringLiteral("languagetool.jar"), "core", false}});
+    return zipOf({{.name = root + QStringLiteral("languagetool-server.jar"),
+                   .content = "server",
+                   .executable = false},
+                  {.name = root + QStringLiteral("languagetool.jar"),
+                   .content = "core",
+                   .executable = false}});
 }
 
 /// @brief What the preparation downloads for a file served

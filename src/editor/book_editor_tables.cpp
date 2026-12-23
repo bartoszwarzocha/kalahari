@@ -190,7 +190,7 @@ bool BookEditor::moveToCell(bool back)
     }
     clearSelection();
     m_preferredCursorXValid = false;
-    setCursorPosition({target.blockNumber(), 0});
+    setCursorPosition({.paragraph = target.blockNumber(), .offset = 0});
     return true;
 }
 
@@ -265,8 +265,8 @@ bool BookEditor::deleteAtTableEdge(bool backward)
         finishEdit(cursor);
         emit paragraphRemoved(removedNumber);
     } else {
-        setCursorPosition(
-            {neighbour.blockNumber(), backward ? neighbour.length() - 1 : 0});
+        setCursorPosition({.paragraph = neighbour.blockNumber(),
+                           .offset = backward ? neighbour.length() - 1 : 0});
     }
     return true;
 }
@@ -307,7 +307,7 @@ std::optional<BookEditor::ColumnEdge> BookEditor::columnEdgeAt(const QPointF& wi
     if (nearest < 0) {
         return std::nullopt;
     }
-    return ColumnEdge{table->firstPosition(), nearest};
+    return ColumnEdge{.tableStart = table->firstPosition(), .column = nearest};
 }
 
 QTextTable* BookEditor::columnDragTable() const

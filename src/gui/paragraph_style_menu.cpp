@@ -27,13 +27,13 @@ namespace kalahari::gui {
 
 const std::array<StyleCommand, 7>& styleCommands() {
     static const std::array<StyleCommand, 7> commands = {{
-        {"format.style.heading1", "heading_1"},
-        {"format.style.heading2", "heading_2"},
-        {"format.style.heading3", "heading_3"},
-        {"format.style.body", editor::NORMAL_STYLE_ID},
-        {"format.style.quote", "quote"},
-        {"format.style.dialogue", "dialogue"},
-        {"format.style.code", "code"},
+        {.commandId = "format.style.heading1", .styleId = "heading_1"},
+        {.commandId = "format.style.heading2", .styleId = "heading_2"},
+        {.commandId = "format.style.heading3", .styleId = "heading_3"},
+        {.commandId = "format.style.body", .styleId = editor::NORMAL_STYLE_ID},
+        {.commandId = "format.style.quote", .styleId = "quote"},
+        {.commandId = "format.style.dialogue", .styleId = "dialogue"},
+        {.commandId = "format.style.code", .styleId = "code"},
     }};
     return commands;
 }

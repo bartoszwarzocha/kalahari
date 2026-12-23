@@ -340,7 +340,7 @@ TEST_CASE("Annotation cards: a click on a mark collapses or expands its card",
     QStringList clicked;
     QObject::connect(editor.get(), &BookEditor::annotationMarkClicked,
                      [&clicked](const QString& id) { clicked << id; });
-    editor->setCursorPosition({2, 1});
+    editor->setCursorPosition({.paragraph = 2, .offset = 1});
 
     // Collapsed: its mark alone; the cursor stays
     click(*editor, *mark);
@@ -379,7 +379,7 @@ TEST_CASE("Annotation cards: a click on a mark collapses or expands its card",
         editor->setAllAnnotationsCollapsed(true);
         CHECK(roomUnder(*editor, 0) == 0.0);
         CHECK(roomUnder(*editor, 1) == 0.0);
-        editor->setCursorPosition({2, 3});
+        editor->setCursorPosition({.paragraph = 2, .offset = 3});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Comment, QStringLiteral("New"), QString());
         CHECK(editor->isAnnotationCollapsed(added.id));
@@ -460,7 +460,7 @@ TEST_CASE("Annotation cards: a click on a card goes to its annotation, a double 
     CHECK(editor->selectedText() == QStringLiteral("two"));
 
     SECTION("an arrow over a card, its fragment highlighted while the mouse is on it") {
-        editor->setCursorPosition({2, 0});
+        editor->setCursorPosition({.paragraph = 2, .offset = 0});
         const QRect fragment = editor->placeRect(4, false).united(editor->placeRect(7, true))
                                    .toAlignedRect();
         const QImage before = editorImage(*editor);
@@ -494,7 +494,7 @@ TEST_CASE("Annotation cards: a click on a card goes to its annotation, a double 
         for (int across = 2; across < 40 && !done; across += 2) {
             for (int down = 2; down < 30 && !done; down += 2) {
                 const QPointF point(todo.left() + across, todo.top() + down);
-                editor->setCursorPosition({2, 0});
+                editor->setCursorPosition({.paragraph = 2, .offset = 0});
                 hover(*editor, point);
                 if (editor->cursor().shape() == Qt::PointingHandCursor) {
                     click(*editor, point);
@@ -594,7 +594,7 @@ TEST_CASE("Annotation cards: a click on a card's text writes it there, from the 
                      });
 
     // An I-beam over its text, under the header (an arrow)
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     const qreal x = comment.center().x();
     std::optional<qreal> textTop;
     for (int step = 1; comment.top() + step < comment.bottom() && !textTop; ++step) {

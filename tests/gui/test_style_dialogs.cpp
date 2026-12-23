@@ -690,7 +690,7 @@ TEST_CASE("Paragraph and Styles: the palette tags the styles and changes the one
     window.navigator.onElementSelected(book.chapterId, QStringLiteral("The Storm"));
     editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
     text->replaceWithKml(QStringLiteral("<kml><p>One.</p><p style=\"memory\">Two.</p></kml>"));
-    text->setCursorPosition({1, 0});
+    text->setCursorPosition({.paragraph = 1, .offset = 0});
 
     // Without the styles of the book: no buttons, and the menu only gives the style
     gui::ParagraphPanel panel(kalahari::test::commands());
@@ -818,7 +818,7 @@ TEST_CASE("Paragraph and Styles: a style the book does not have is made for its 
     // As pasted from another book: the paragraph keeps the id of its style
     text->replaceWithKml(
         QStringLiteral("<kml><p>One.</p><p style=\"inner_voice\">Two.</p></kml>"));
-    text->setCursorPosition({1, 0});
+    text->setCursorPosition({.paragraph = 1, .offset = 0});
 
     gui::ParagraphPanel panel(kalahari::test::commands());
     panel.setEditor(text);
@@ -864,7 +864,7 @@ TEST_CASE("Paragraph and Styles: a style the book does not have is made for its 
     CHECK(made->origin == editor::StyleOrigin::Own);
     CHECK(made->baseStyle == QStringLiteral("normal"));
     CHECK(text->paragraphStyles().contains(QStringLiteral("inner_voice")));
-    text->setCursorPosition({1, 0});
+    text->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(text->currentParagraphStyle() == QStringLiteral("inner_voice"));
 
     // The palette has it as the book's own now

@@ -84,7 +84,7 @@ std::optional<QDate> firstDateIn(const QString& text, const QLocale& locale)
     Found best;
     const auto consider = [&best](qsizetype at, const QDate& date) {
         if (date.isValid() && (best.at < 0 || at < best.at)) {
-            best = {at, date};
+            best = {.at = at, .date = date};
         }
     };
 

@@ -44,15 +44,26 @@ struct Command {
     const char* tag;
 };
 
-const Command BOLD{"bold", &BookEditor::toggleBold, &BookEditor::isBold,
-                   [](const QTextCharFormat& f) { return f.fontWeight() >= QFont::Bold; }, "b"};
-const Command ITALIC{"italic", &BookEditor::toggleItalic, &BookEditor::isItalic,
-                     [](const QTextCharFormat& f) { return f.fontItalic(); }, "i"};
-const Command UNDERLINE{"underline", &BookEditor::toggleUnderline, &BookEditor::isUnderline,
-                        [](const QTextCharFormat& f) { return f.fontUnderline(); }, "u"};
-const Command STRIKETHROUGH{"strikethrough", &BookEditor::toggleStrikethrough,
-                            &BookEditor::isStrikethrough,
-                            [](const QTextCharFormat& f) { return f.fontStrikeOut(); }, "s"};
+const Command BOLD{.name = "bold",
+                   .give = &BookEditor::toggleBold,
+                   .isOn = &BookEditor::isBold,
+                   .has = [](const QTextCharFormat& f) { return f.fontWeight() >= QFont::Bold; },
+                   .tag = "b"};
+const Command ITALIC{.name = "italic",
+                     .give = &BookEditor::toggleItalic,
+                     .isOn = &BookEditor::isItalic,
+                     .has = [](const QTextCharFormat& f) { return f.fontItalic(); },
+                     .tag = "i"};
+const Command UNDERLINE{.name = "underline",
+                        .give = &BookEditor::toggleUnderline,
+                        .isOn = &BookEditor::isUnderline,
+                        .has = [](const QTextCharFormat& f) { return f.fontUnderline(); },
+                        .tag = "u"};
+const Command STRIKETHROUGH{.name = "strikethrough",
+                            .give = &BookEditor::toggleStrikethrough,
+                            .isOn = &BookEditor::isStrikethrough,
+                            .has = [](const QTextCharFormat& f) { return f.fontStrikeOut(); },
+                            .tag = "s"};
 
 const QString FAMILY = QStringLiteral("Kalahari Test Mono");
 constexpr int SIZE = 21;
@@ -120,7 +131,7 @@ TEST_CASE("Without a selection a format goes on the text typed next", "[editor][
 
     SECTION("Between words: at the start of a word") {
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         give(*editor, command);
 
         CHECK(isOn(*editor, command));
@@ -133,7 +144,7 @@ TEST_CASE("Without a selection a format goes on the text typed next", "[editor][
 
     SECTION("At the end of a word and of the paragraph") {
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 7});
+        editor->setCursorPosition({.paragraph = 0, .offset = 7});
         give(*editor, command);
         type(*editor, QStringLiteral(" three"));
         CHECK(textWith(*editor, command) == QStringLiteral(" three"));
@@ -149,7 +160,7 @@ TEST_CASE("Without a selection a format goes on the text typed next", "[editor][
 
     SECTION("Given where the text has it, the text typed next is without it") {
         auto editor = editorWith({QStringLiteral("<%1>Word</%1> end").arg(tag)});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         REQUIRE(isOn(*editor, command));
         give(*editor, command);
 
@@ -161,7 +172,7 @@ TEST_CASE("Without a selection a format goes on the text typed next", "[editor][
 
     SECTION("Given twice, the text typed next is as it would be without it") {
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         give(*editor, command);
         give(*editor, command);
 
@@ -177,7 +188,7 @@ TEST_CASE("Without a selection a format goes on the text typed next", "[editor][
     SECTION("Several formats go on the same text") {
         const Command other = command.give == BOLD.give ? ITALIC : BOLD;
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         give(*editor, command);
         give(*editor, other);
         type(*editor, QStringLiteral("big "));
@@ -190,7 +201,7 @@ TEST_CASE("Moving the cursor drops a format given without a selection", "[editor
     const Command command = GENERATE(BOLD, ITALIC, UNDERLINE, STRIKETHROUGH);
     CAPTURE(command.name);
     auto editor = editorWith({QStringLiteral("One two")});
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     give(*editor, command);
     REQUIRE(isOn(*editor, command));
 
@@ -201,8 +212,8 @@ TEST_CASE("Moving the cursor drops a format given without a selection", "[editor
     }
 
     SECTION("Away and back by a click") {
-        editor->setCursorPosition({0, 0});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
     }
 
     SECTION("Selecting text there") {
@@ -221,7 +232,7 @@ TEST_CASE("Told of a move or a selection, one sees the format there without the 
           "[editor][format]") {
     // The toolbar follows the cursor and the selection this way
     auto editor = editorWith({QStringLiteral("One two")});
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     editor->toggleBold();
     editor->setSelectionFontFamily(FAMILY);
 
@@ -235,12 +246,13 @@ TEST_CASE("Told of a move or a selection, one sees the format there without the 
     SECTION("The cursor moved") {
         QObject::connect(editor.get(), &BookEditor::cursorPositionChanged, editor.get(),
                          [&](const CursorPosition&) { look(); });
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
     }
 
     SECTION("Text selected up to the cursor, which stays") {
         QObject::connect(editor.get(), &BookEditor::selectionChanged, editor.get(), look);
-        editor->setSelection(SelectionRange{{0, 0}, {0, 4}});
+        editor->setSelection(SelectionRange{.start = {.paragraph = 0, .offset = 0},
+                                            .end = {.paragraph = 0, .offset = 4}});
         REQUIRE(editor->cursorPosition() == CursorPosition{0, 4});
     }
 
@@ -252,7 +264,7 @@ TEST_CASE("Told of a move or a selection, one sees the format there without the 
 TEST_CASE("Typing keeps a format given without a selection", "[editor][format]") {
     SECTION("Enter: the new paragraph's text has it") {
         auto editor = editorWith({QStringLiteral("One")});
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->toggleItalic();
         press(*editor, Qt::Key_Return);
 
@@ -264,7 +276,7 @@ TEST_CASE("Typing keeps a format given without a selection", "[editor][format]")
 
     SECTION("Text composed with an input method") {
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->toggleBold();
 
         QInputMethodEvent composing(QStringLiteral("ż"), {});
@@ -283,7 +295,7 @@ TEST_CASE("Typing keeps a format given without a selection", "[editor][format]")
 
     SECTION("Plain text pasted from another program") {
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->toggleBold();
 
         QMimeData pasted;
@@ -297,7 +309,7 @@ TEST_CASE("Typing keeps a format given without a selection", "[editor][format]")
 TEST_CASE("Undo, redo and another text drop a format given without a selection",
           "[editor][format]") {
     auto editor = editorWith({QStringLiteral("One two")});
-    CursorPosition place{0, 4};
+    CursorPosition place{.paragraph = 0, .offset = 4};
 
     SECTION("Undo of a step made at the same place") {
         editor->setCursorPosition(place);
@@ -315,7 +327,7 @@ TEST_CASE("Undo, redo and another text drop a format given without a selection",
     }
 
     SECTION("Another text, with the cursor at the same place") {
-        place = {0, 0};
+        place = {.paragraph = 0, .offset = 0};
         editor->toggleBold();
         editor->fromKml(kmlOf({QStringLiteral("One two")}));
     }
@@ -339,7 +351,7 @@ TEST_CASE("With the cursor inside a word a format goes on the whole word", "[edi
 
     SECTION("On and off again") {
         auto editor = editorWith({QStringLiteral("One two three")});
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         give(*editor, command);
 
         CHECK(textWith(*editor, command) == QStringLiteral("two"));
@@ -355,25 +367,25 @@ TEST_CASE("With the cursor inside a word a format goes on the whole word", "[edi
 
     SECTION("A word that has it in part gets it whole") {
         auto editor = editorWith({QStringLiteral("One t<%1>w</%1>o three").arg(tag)});
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         give(*editor, command);
         CHECK(textWith(*editor, command) == QStringLiteral("two"));
     }
 
     SECTION("A word with apostrophes and one with Polish letters") {
         auto editor = editorWith({QStringLiteral("Rock’n’roll, zażółć gęślą")});
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         give(*editor, command);
         CHECK(textWith(*editor, command) == QStringLiteral("Rock’n’roll"));
 
-        editor->setCursorPosition({0, 16});
+        editor->setCursorPosition({.paragraph = 0, .offset = 16});
         give(*editor, command);
         CHECK(textWith(*editor, command) == QStringLiteral("Rock’n’rollzażółć"));
     }
 
     SECTION("Between a word and a punctuation mark the text typed next gets it") {
         auto editor = editorWith({QStringLiteral("One, two")});
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         give(*editor, command);
         CHECK(textWith(*editor, command).isEmpty());
         CHECK(isOn(*editor, command));
@@ -382,7 +394,7 @@ TEST_CASE("With the cursor inside a word a format goes on the whole word", "[edi
     SECTION("Between two spaces the text typed next gets it") {
         auto editor = editorWith({QStringLiteral("One  two")});
         REQUIRE(editor->plainText() == QStringLiteral("One  two"));
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         give(*editor, command);
         CHECK(textWith(*editor, command).isEmpty());
         CHECK(isOn(*editor, command));
@@ -393,7 +405,7 @@ TEST_CASE("Without a selection the font and its size go on the word or the text 
           "[editor][format]") {
     SECTION("Inside a word: the whole word") {
         auto editor = editorWith({QStringLiteral("One two three")});
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->setSelectionFontFamily(FAMILY);
         editor->setSelectionFontSize(SIZE);
 
@@ -412,7 +424,7 @@ TEST_CASE("Without a selection the font and its size go on the word or the text 
         REQUIRE(defaultFamily != FAMILY);
         REQUIRE(defaultSize != SIZE);
 
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->setSelectionFontFamily(FAMILY);
         editor->setSelectionFontSize(SIZE);
         CHECK(editor->currentFontFamily() == FAMILY);
@@ -443,7 +455,7 @@ TEST_CASE("Without a selection the font and its size go on the word or the text 
 
     SECTION("The font and size of the place given again: the text typed next is as it would be") {
         auto editor = editorWith({QStringLiteral("One two")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         const QString family = editor->currentFontFamily();
         const int size = editor->currentFontSize();
         editor->setSelectionFontFamily(FAMILY);
@@ -463,23 +475,23 @@ TEST_CASE("Undo of a format brings back the cursor and the selection it was give
     auto editor = editorWith({QStringLiteral("One two three")});
 
     SECTION("On the word with the cursor") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->toggleBold();
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
         editor->undo();
         CHECK(textWith(*editor, BOLD).isEmpty());
         CHECK(editor->cursorPosition() == CursorPosition{0, 5});
         CHECK_FALSE(editor->hasSelection());
 
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->redo();
         CHECK(textWith(*editor, BOLD) == QStringLiteral("two"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 5});
     }
 
     SECTION("On a selection") {
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         press(*editor, Qt::Key_Right, Qt::ShiftModifier);
         press(*editor, Qt::Key_Right, Qt::ShiftModifier);
         press(*editor, Qt::Key_Right, Qt::ShiftModifier);
@@ -487,7 +499,7 @@ TEST_CASE("Undo of a format brings back the cursor and the selection it was give
         editor->setSelectionFontSize(SIZE);
         // Elsewhere, without the selection (on macOS Home would only scroll the view)
         editor->clearSelection();
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE_FALSE(editor->hasSelection());
 
         editor->undo();

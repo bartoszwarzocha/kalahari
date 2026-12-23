@@ -121,7 +121,8 @@ ProjectElement element(const char* id, const char* packageId, const char* kindId
                        const char* title) {
     ProjectElement result;
     result.id = QString::fromLatin1(id);
-    result.kind = {QString::fromLatin1(packageId), QString::fromLatin1(kindId)};
+    result.kind = {.packageId = QString::fromLatin1(packageId),
+                   .kindId = QString::fromLatin1(kindId)};
     result.title = QString::fromLatin1(title);
     return result;
 }
@@ -187,13 +188,21 @@ BookProject fullProject() {
     ProjectElement character = element("e7", "kalahari.base", "character", "Anna");
     character.file = QStringLiteral("workshop/character_001.json");
     character.description = QStringLiteral("The heroine.\nShe leads the caravan.");
-    character.fields = {{QStringLiteral("Age"), QStringLiteral("32"), {}},
-                        {QStringLiteral("Eyes"), QString(), {}}};
+    character.fields = {{.name = QStringLiteral("Age"), .value = QStringLiteral("32"), .extra = {}},
+                        {.name = QStringLiteral("Eyes"), .value = QString(), .extra = {}}};
     character.fields[1].extra.insert(QStringLiteral("hidden"), true);
-    character.links = {{QStringLiteral("e3"), QStringLiteral("inspiration"), 2,
-                        QStringLiteral("The storm came from the west."),
-                        QStringLiteral("Her fear of water"), {}},
-                       {QStringLiteral("b1/main"), {}, 0, {}, {}, {}}};
+    character.links = {{.to = QStringLiteral("e3"),
+                        .role = QStringLiteral("inspiration"),
+                        .paragraph = 2,
+                        .excerpt = QStringLiteral("The storm came from the west."),
+                        .note = QStringLiteral("Her fear of water"),
+                        .extra = {}},
+                       {.to = QStringLiteral("b1/main"),
+                        .role = {},
+                        .paragraph = 0,
+                        .excerpt = {},
+                        .note = {},
+                        .extra = {}}};
     character.links[0].extra.insert(QStringLiteral("colour"), QStringLiteral("red"));
     character.rotation = 270;
     character.viewExtra.insert(QStringLiteral("zoom"), 2);
@@ -205,10 +214,14 @@ BookProject fullProject() {
     project.id = QStringLiteral("5f0c3a52-8d1e-4f7a-9b20-6c1d2e3f4a5b");
     project.created = utc(9, 10, 0);
     project.modified = utc(9, 12, 30, 15);
-    project.type = ProjectType{QStringLiteral("kalahari.novel"), QStringLiteral("1.0"), {}};
+    project.type = ProjectType{.id = QStringLiteral("kalahari.novel"),
+                               .version = QStringLiteral("1.0"),
+                               .extra = {}};
     project.type->extra.insert(QStringLiteral("channel"), QStringLiteral("beta"));
-    project.kinds = {{QStringLiteral("kalahari.nonfiction"), QStringLiteral("bibliography")},
-                     {QStringLiteral("kalahari.screenplay"), QStringLiteral("logline")}};
+    project.kinds = {{.packageId = QStringLiteral("kalahari.nonfiction"),
+                      .kindId = QStringLiteral("bibliography")},
+                     {.packageId = QStringLiteral("kalahari.screenplay"),
+                      .kindId = QStringLiteral("logline")}};
     project.books = {first, second};
     project.workshop.name = QStringLiteral("Notebook");
     project.workshop.grouped = true;
@@ -624,8 +637,12 @@ TEST_CASE("Book project: a link with its role, paragraph, excerpt and note",
 
     // Only the details it has: a role alone
     BookProject roleOnly = project;
-    roleOnly.workshop.elements[0].links[0] =
-        ElementLink{QStringLiteral("e3"), QStringLiteral("source"), 0, {}, {}, {}};
+    roleOnly.workshop.elements[0].links[0] = ElementLink{.to = QStringLiteral("e3"),
+                                                         .role = QStringLiteral("source"),
+                                                         .paragraph = 0,
+                                                         .excerpt = {},
+                                                         .note = {},
+                                                         .extra = {}};
     CHECK(roleOnly.toJson()[QStringLiteral("workshop")][QStringLiteral("elements")][0]
                            [QStringLiteral("links")][0]
                                .toObject() ==
@@ -932,7 +949,9 @@ TEST_CASE("Book project: an element moves wherever its kind can be, with the ele
             .toStdString();
     };
     const auto main = [](const char* groupId, qsizetype index) {
-        return ElementPlace{BookPlace::Main, QString::fromLatin1(groupId), index};
+        return ElementPlace{.place = BookPlace::Main,
+                            .groupId = QString::fromLatin1(groupId),
+                            .index = index};
     };
     REQUIRE(layout() == "t | pro, c1, p1[c2], epi | a | n1, n2");
 
@@ -1021,7 +1040,7 @@ TEST_CASE("Book project: nothing is moved or added before the title page",
         "back": [] } ]
     })");
     const auto front = [](qsizetype index) {
-        return ElementPlace{BookPlace::Front, QString(), index};
+        return ElementPlace{.place = BookPlace::Front, .groupId = QString(), .index = index};
     };
     const auto frontPlaces = [&project, &registry](const char* elementId) {
         QList<qsizetype> indexes;
@@ -1118,13 +1137,18 @@ TEST_CASE("Book project: names of the front, main and back part", "[core][bookpr
         const char* english;
     };
     const std::vector<Set> all = {
-        {"sections", "Sekcja początkowa, Sekcja główna, Sekcja końcowa",
-         "Front Section, Main Section, Back Section"},
-        {"matter", "Strony początkowe, Tekst główny, Strony końcowe",
-         "Front Matter, Body, Back Matter"},
-        {"fragments", "Fragment początkowy, Fragment główny, Fragment końcowy",
-         "Opening Fragment, Main Fragment, Closing Fragment"},
-        {"arc", "Otwarcie, Rozwinięcie, Zamknięcie", "Opening, Development, Closing"},
+        {.id = "sections",
+         .polish = "Sekcja początkowa, Sekcja główna, Sekcja końcowa",
+         .english = "Front Section, Main Section, Back Section"},
+        {.id = "matter",
+         .polish = "Strony początkowe, Tekst główny, Strony końcowe",
+         .english = "Front Matter, Body, Back Matter"},
+        {.id = "fragments",
+         .polish = "Fragment początkowy, Fragment główny, Fragment końcowy",
+         .english = "Opening Fragment, Main Fragment, Closing Fragment"},
+        {.id = "arc",
+         .polish = "Otwarcie, Rozwinięcie, Zamknięcie",
+         .english = "Opening, Development, Closing"},
     };
     for (const Set& set : all) {
         INFO(set.id);
@@ -1227,7 +1251,7 @@ TEST_CASE("Book project: the sections are shown or hidden, and named", "[core][b
     const QString custom = QString::fromLatin1(ProjectBook::CUSTOM_SECTIONS);
 
     // A set of names
-    book.setSections({true, QStringLiteral("matter"), {}});
+    book.setSections({.shown = true, .set = QStringLiteral("matter"), .names = {}});
     CHECK(book.partsLayer);
     CHECK(book.sectionSet == QStringLiteral("matter"));
     CHECK(book.sectionNames.isEmpty());
@@ -1235,7 +1259,7 @@ TEST_CASE("Book project: the sections are shown or hidden, and named", "[core][b
     CHECK(names() == "Strony początkowe, Tekst główny, Strony końcowe");
 
     // Hidden sections keep their names, and each element stays in its section
-    book.setSections({false, QStringLiteral("matter"), {}});
+    book.setSections({.shown = false, .set = QStringLiteral("matter"), .names = {}});
     CHECK_FALSE(book.partsLayer);
     CHECK(book.sections() == BookSections{false, QStringLiteral("matter"), {}});
     CHECK(names() == "Strony początkowe, Tekst główny, Strony końcowe");
@@ -1244,7 +1268,9 @@ TEST_CASE("Book project: the sections are shown or hidden, and named", "[core][b
 
     // The writer's own names lose the spaces at their ends; an empty or missing name is the
     // name of the first set in the language of the book
-    book.setSections({true, custom, {QStringLiteral("  Przedmowa  "), QStringLiteral(" ")}});
+    book.setSections({.shown = true,
+                      .set = custom,
+                      .names = {QStringLiteral("  Przedmowa  "), QStringLiteral(" ")}});
     CHECK(book.sectionSet == custom);
     CHECK(names() == "Przedmowa, Sekcja główna, Sekcja końcowa");
     CHECK(book.sections() ==
@@ -1252,19 +1278,19 @@ TEST_CASE("Book project: the sections are shown or hidden, and named", "[core][b
                        {QStringLiteral("Przedmowa"), QStringLiteral("Sekcja główna"),
                         QStringLiteral("Sekcja końcowa")}});
     book.language = QStringLiteral("en");
-    book.setSections({true, custom, {}});
+    book.setSections({.shown = true, .set = custom, .names = {}});
     CHECK(names() == "Front Section, Main Section, Back Section");
 
     // Fields of the writer's names that this version does not know stay with the writer's
     // names, and go with them
     book.sectionNamesExtra.insert(QStringLiteral("workshop"), QStringLiteral("Notatki"));
-    book.setSections({true, custom,
-                      {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
+    book.setSections({.shown = true, .set = custom,
+                      .names = {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
                        QStringLiteral("Dodatki")}});
     CHECK(book.sectionNamesExtra.value(QStringLiteral("workshop")).toString() ==
           QStringLiteral("Notatki"));
-    book.setSections({true, QStringLiteral("arc"),
-                      {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
+    book.setSections({.shown = true, .set = QStringLiteral("arc"),
+                      .names = {QStringLiteral("Wstęp"), QStringLiteral("Opowieść"),
                        QStringLiteral("Dodatki")}});
     CHECK(book.sectionNames.isEmpty());  // names only with the writer's names
     CHECK(book.sectionNamesExtra.isEmpty());
@@ -1272,7 +1298,7 @@ TEST_CASE("Book project: the sections are shown or hidden, and named", "[core][b
     CHECK(names() == "Opening, Development, Closing");
 
     // No set: the first one
-    book.setSections({true, QString(), {}});
+    book.setSections({.shown = true, .set = QString(), .names = {}});
     CHECK(book.sectionNameSet().id == QStringLiteral("sections"));
     CHECK(book.frontElements.size() == 1);
 }
@@ -1345,9 +1371,11 @@ TEST_CASE("Book project: a book takes kinds of other types", "[core][bookproject
     loadBuiltIn(registry);
 
     BookProject project = projectOf(NOVEL);
-    project.kinds = {{QStringLiteral("kalahari.nonfiction"), QStringLiteral("bibliography")},
-                     {QStringLiteral("kalahari.screenplay"), QStringLiteral("logline")},
-                     {QStringLiteral("kalahari.nonfiction"), QStringLiteral("glossary")}};
+    project.kinds = {
+        {.packageId = QStringLiteral("kalahari.nonfiction"),
+         .kindId = QStringLiteral("bibliography")},
+        {.packageId = QStringLiteral("kalahari.screenplay"), .kindId = QStringLiteral("logline")},
+        {.packageId = QStringLiteral("kalahari.nonfiction"), .kindId = QStringLiteral("glossary")}};
 
     // The kinds of the type first, then the kinds taken; the glossary of literature
     // non-fiction is the glossary of Base, which the novel already has

@@ -41,7 +41,7 @@ struct BuiltinKey {
 /// placeholder of zero bytes would be worse than none: a key of a small order lets anyone
 /// make a signature that passes.
 constexpr std::array<BuiltinKey, 1> BUILTIN_KEYS{{
-    {"kalahari", "Kalahari", ""},
+    {.id = "kalahari", .name = "Kalahari", .publicKeyBase64 = ""},
 }};
 
 /// @brief The 32 bytes of a base64 key; empty when it is not one
@@ -80,7 +80,9 @@ size_t TrustedKeys::loadBuiltinKeys() {
             Logger::getInstance().warn("TrustedKeys: The key '{}' is not made yet", key.id);
             continue;
         }
-        m_publishers[key.id] = TrustedPublisher{key.id, key.name, std::move(publicKey)};
+        m_publishers[key.id] = TrustedPublisher{.id = key.id,
+                                                .name = key.name,
+                                                .publicKey = std::move(publicKey)};
         ++loaded;
     }
     Logger::getInstance().info("TrustedKeys: {} built-in publisher keys", loaded);
@@ -122,7 +124,9 @@ std::vector<TrustedPublisher> TrustedKeys::getAllPublishers() const {
 void TrustedKeys::addTestKey(const std::string& publisherId,
                              const std::vector<uint8_t>& publicKey) {
     std::lock_guard<std::mutex> lock(m_mutex);
-    m_publishers[publisherId] = TrustedPublisher{publisherId, publisherId, publicKey};
+    m_publishers[publisherId] = TrustedPublisher{.id = publisherId,
+                                                 .name = publisherId,
+                                                 .publicKey = publicKey};
 }
 
 void TrustedKeys::clear() {

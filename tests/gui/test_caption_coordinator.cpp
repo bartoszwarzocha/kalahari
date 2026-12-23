@@ -364,7 +364,7 @@ TEST_CASE("Caption coordinator: Insert Caption, Cross-Reference and List of Figu
 
     // Insert Caption without an image at the cursor, a cross-reference without captions: the
     // window says why
-    text->setCursorPosition({0, 2});
+    text->setCursorPosition({.paragraph = 0, .offset = 2});
     QStringList said;
     CHECK(test::accepting([&]() { captions.coordinator.insertCaption(); }, &said) == 1);
     REQUIRE(said.size() == 1);
@@ -377,7 +377,7 @@ TEST_CASE("Caption coordinator: Insert Caption, Cross-Reference and List of Figu
     // Insert Caption with the cursor after the image: its caption, and the book keeps the
     // labels of the Settings from then on
     CHECK_FALSE(book.pm.bookCaptions().has_value());
-    text->setCursorPosition({1, 1});
+    text->setCursorPosition({.paragraph = 1, .offset = 1});
     REQUIRE(text->captionTargetImage().has_value());
     QTimer::singleShot(0, []() {
         auto* dialog = qobject_cast<gui::dialogs::InsertCaptionDialog*>(test::shownDialog());
@@ -399,7 +399,7 @@ TEST_CASE("Caption coordinator: Insert Caption, Cross-Reference and List of Figu
     CHECK(book.pm.bookCaptions()->labels == gui::settingsCaptionLabels());
 
     // A cross-reference to it, chosen first in its window
-    text->setCursorPosition({0, 4});
+    text->setCursorPosition({.paragraph = 0, .offset = 4});
     QTimer::singleShot(0, []() {
         auto* dialog = qobject_cast<gui::dialogs::InsertCrossReferenceDialog*>(test::shownDialog());
         CHECK(dialog != nullptr);
@@ -415,7 +415,7 @@ TEST_CASE("Caption coordinator: Insert Caption, Cross-Reference and List of Figu
     CHECK(editor::crossReferenceCounts(*text->textDocument()).value(entries.front().id) == 1);
 
     // The list of figures under its heading
-    text->setCursorPosition({0, 0});
+    text->setCursorPosition({.paragraph = 0, .offset = 0});
     captions.coordinator.insertFigureList();
     CHECK(text->toKml().startsWith(
         QStringLiteral("<kml><h2>List of Figures</h2><list-of-figures/><p>Text")));
@@ -625,7 +625,7 @@ TEST_CASE("Same filter for all images: the open texts, the saved ones, with Undo
     // Again, and the open text written in: the change is final
     CHECK(filters.coordinator.applyToBook(*storm, sepia) == 3);
     REQUIRE(filters.coordinator.canUndo());
-    storm->setCursorPosition({0, 0});
+    storm->setCursorPosition({.paragraph = 0, .offset = 0});
     storm->insertText(QStringLiteral("x"));
     CHECK_FALSE(filters.coordinator.canUndo());
     CHECK_FALSE(filters.coordinator.undo());

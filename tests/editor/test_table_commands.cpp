@@ -87,7 +87,7 @@ QTextTable* firstTable(const BookEditor& editor) {
 
 void select(BookEditor& editor, CursorPosition from, CursorPosition to) {
     editor.setCursorPosition(to);
-    editor.setSelection({from, to});
+    editor.setSelection({.start = from, .end = to});
 }
 
 void press(BookEditor& editor, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
@@ -194,7 +194,7 @@ TEST_CASE("Table commands: a selection from cell to cell selects the cells betwe
     auto editor = editorWith(GRID_KML);
 
     SECTION("a rectangle of whole cells, shown by its text with tabs") {
-        select(*editor, {2, 1}, {4, 1});  // b1 to a2
+        select(*editor, {.paragraph = 2, .offset = 1}, {.paragraph = 4, .offset = 1});  // b1 to a2
         const std::optional<TableCellRange> cells = editor->selectedCellRange();
         REQUIRE(cells.has_value());
         CHECK(cells->firstRow == 0);
@@ -207,14 +207,14 @@ TEST_CASE("Table commands: a selection from cell to cell selects the cells betwe
     }
 
     SECTION("in one cell: text") {
-        select(*editor, {5, 0}, {5, 2});
+        select(*editor, {.paragraph = 5, .offset = 0}, {.paragraph = 5, .offset = 2});
         CHECK_FALSE(editor->selectedCellRange().has_value());
         CHECK_FALSE(editor->canMergeTableCells());
         CHECK(editor->tableCells().has_value());
     }
 
     SECTION("Shift with the arrows goes from cell to cell") {
-        editor->setCursorPosition({5, 1});
+        editor->setCursorPosition({.paragraph = 5, .offset = 1});
         press(*editor, Qt::Key_Right, Qt::ShiftModifier);
         press(*editor, Qt::Key_Right, Qt::ShiftModifier);
         const std::optional<TableCellRange> cells = editor->selectedCellRange();
@@ -226,7 +226,7 @@ TEST_CASE("Table commands: a selection from cell to cell selects the cells betwe
     }
 
     SECTION("typing clears the cells and goes into the first") {
-        select(*editor, {5, 1}, {9, 1});  // b2 to c3
+        select(*editor, {.paragraph = 5, .offset = 1}, {.paragraph = 9, .offset = 1});  // b2 to c3
         QKeyEvent event(QEvent::KeyPress, 0, Qt::NoModifier, QStringLiteral("x"));
         QCoreApplication::sendEvent(editor.get(), &event);
         CHECK(textOf(*editor) ==
@@ -241,7 +241,7 @@ TEST_CASE("Table commands: a selection from cell to cell selects the cells betwe
 TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
           "[editor][tables][commands]") {
     auto editor = editorWith(GRID_KML);
-    editor->setCursorPosition({5, 1});  // b2
+    editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
 
     SECTION("a row below") {
         editor->insertTableRows(true);
@@ -254,7 +254,7 @@ TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
     }
 
     SECTION("as many rows above as the cells selected are high") {
-        select(*editor, {1, 0}, {5, 1});  // a1 to b2
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 5, .offset = 1});  // a1 to b2
         editor->insertTableRows(false);
         CHECK(textOf(*editor) == "Before|0,0:|0,1:|0,2:|1,0:|1,1:|1,2:|2,0:a1|2,1:b1|2,2:c1|"
                                  "3,0:a2|3,1:b2|3,2:c2|4,0:a3|4,1:b3|4,2:c3|After");
@@ -280,7 +280,7 @@ TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
 
 TEST_CASE("Table commands: rows, columns and the table deleted", "[editor][tables][commands]") {
     auto editor = editorWith(GRID_KML);
-    editor->setCursorPosition({5, 1});  // b2
+    editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
 
     SECTION("the cursor's row") {
         editor->deleteTableRows();
@@ -317,7 +317,7 @@ TEST_CASE("Table commands: the paragraphs next to a table removed stay apart in 
     SECTION("a table of one row deleted") {
         const QString text = kml(QStringLiteral("<p>Before</p>") + row + after);
         auto editor = editorWith(text);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->deleteTable();
         CHECK(kmlOf(*editor) == kml(QStringLiteral("<p>Before</p>") + after).toStdString());
         editor->undo();
@@ -329,7 +329,7 @@ TEST_CASE("Table commands: the paragraphs next to a table removed stay apart in 
             "<p>Before</p><table><tr><td><p>a1</p></td></tr><tr><td><p>a2</p></td></tr></table>") +
             after);
         auto editor = editorWith(text);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->convertTableToText(QLatin1Char('\t'));
         CHECK(kmlOf(*editor) == kml(QStringLiteral("<p>Before</p><p>a1</p><p>a2</p>") + after).toStdString());
         editor->undo();
@@ -338,17 +338,17 @@ TEST_CASE("Table commands: the paragraphs next to a table removed stay apart in 
 
     SECTION("a table at the start and at the end of the text") {
         auto first = editorWith(kml(row + after));
-        first->setCursorPosition({1, 0});
+        first->setCursorPosition({.paragraph = 1, .offset = 0});
         first->deleteTable();
         CHECK(kmlOf(*first) == kml(after).toStdString());
 
         auto made = editorWith(kml(row + after));
-        made->setCursorPosition({1, 0});
+        made->setCursorPosition({.paragraph = 1, .offset = 0});
         made->convertTableToText(QLatin1Char(';'));
         CHECK(textOf(*made) == "a; c|After");
 
         auto last = editorWith(kml(QStringLiteral("<p>Before</p>") + row));
-        last->setCursorPosition({1, 0});
+        last->setCursorPosition({.paragraph = 1, .offset = 0});
         last->convertTableToText(QChar());
         CHECK(textOf(*last) == "Before|a|c");
         last->undo();
@@ -356,7 +356,7 @@ TEST_CASE("Table commands: the paragraphs next to a table removed stay apart in 
         CHECK(textOf(*last) == "Before");
 
         auto alone = editorWith(kml(row));
-        alone->setCursorPosition({1, 0});
+        alone->setCursorPosition({.paragraph = 1, .offset = 0});
         alone->deleteTable();
         CHECK(textOf(*alone).empty());
     }
@@ -364,7 +364,7 @@ TEST_CASE("Table commands: the paragraphs next to a table removed stay apart in 
 
 TEST_CASE("Table commands: Select > Cell, Row, Column, Table", "[editor][tables][commands]") {
     auto editor = editorWith(GRID_KML);
-    editor->setCursorPosition({5, 1});  // b2
+    editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
     using Part = BookEditor::TablePart;
 
     editor->selectTablePart(Part::Cell);
@@ -384,7 +384,7 @@ TEST_CASE("Table commands: Select > Cell, Row, Column, Table", "[editor][tables]
     CHECK((cells->firstColumn == 0 && cells->lastColumn == 2));
 
     editor->clearSelection();
-    editor->setCursorPosition({5, 1});
+    editor->setCursorPosition({.paragraph = 5, .offset = 1});
     editor->selectTablePart(Part::Column);
     cells = editor->selectedCellRange();
     REQUIRE(cells.has_value());
@@ -406,7 +406,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
     auto editor = editorWith(GRID_KML);
 
     SECTION("merged: one cell with the paragraphs of all") {
-        select(*editor, {1, 0}, {5, 1});  // a1 to b2
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 5, .offset = 1});  // a1 to b2
         editor->mergeTableCells();
         const QTextTable* table = firstTable(*editor);
         CHECK(table->cellAt(0, 0).rowSpan() == 2);
@@ -418,7 +418,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
     }
 
     SECTION("split into two columns: the other cells of its column span them") {
-        editor->setCursorPosition({5, 1});  // b2
+        editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
         CHECK(editor->canSplitTableCells());
         CHECK(editor->splitCellParagraphs(false) == 1);
         editor->splitTableCells(2, 1, false, false);
@@ -479,7 +479,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
     }
 
     SECTION("merged first and split again, the paragraphs one to a cell") {
-        select(*editor, {1, 0}, {2, 1});  // a1 and b1
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 2, .offset = 1});  // a1 and b1
         CHECK(editor->splitCellParagraphs(true) == 2);
         editor->splitTableCells(2, 1, true, true);
         CHECK(textOf(*editor) == GRID_TEXT);
@@ -492,7 +492,7 @@ TEST_CASE("Table commands: rows and columns evenly", "[editor][tables][commands]
         "<tr><td><p>a</p></td><td><p>b</p></td><td><p>c</p></td></tr>"
         "<tr height=\"40pt\"><td><p>d</p></td><td><p>e</p></td><td><p>f</p></td></tr>"
         "</table><p>After</p>")));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
 
     SECTION("the columns") {
         editor->distributeTableColumns();
@@ -514,19 +514,19 @@ TEST_CASE("Table commands: rows and columns evenly", "[editor][tables][commands]
 TEST_CASE("Table commands: Repeat Header Rows", "[editor][tables][commands]") {
     auto editor = editorWith(GRID_KML);
     const QTextTable* table = firstTable(*editor);
-    editor->setCursorPosition({7, 0});  // a3: no header above it
+    editor->setCursorPosition({.paragraph = 7, .offset = 0});  // a3: no header above it
     CHECK_FALSE(editor->canChangeTableHeader());
-    editor->setCursorPosition({1, 0});  // a1
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});  // a1
     CHECK(editor->canChangeTableHeader());
     CHECK_FALSE(editor->isTableHeader());
     editor->setTableHeader(true);
     CHECK(table->format().headerRowCount() == 1);
     CHECK(editor->isTableHeader());
-    editor->setCursorPosition({4, 0});  // a2: the row after the header
+    editor->setCursorPosition({.paragraph = 4, .offset = 0});  // a2: the row after the header
     CHECK(editor->canChangeTableHeader());
     editor->setTableHeader(true);
     CHECK(table->format().headerRowCount() == 2);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     editor->setTableHeader(false);
     CHECK(table->format().headerRowCount() == 0);
     editor->undo();
@@ -570,7 +570,7 @@ std::string cellStylesOf(const BookEditor& editor) {
 /// The place of the cursor in a cell of the first table
 CursorPosition inCell(const BookEditor& editor, int row, int column) {
     const int position = firstTable(editor)->cellAt(row, column).firstPosition();
-    return {editor.textDocument()->findBlock(position).blockNumber(), 0};
+    return {.paragraph = editor.textDocument()->findBlock(position).blockNumber(), .offset = 0};
 }
 
 }  // anonymous namespace
@@ -580,7 +580,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
     SECTION("Insert > Table: the header row and the others; Tab at the end, a row") {
         auto editor = editorWith(kml(QStringLiteral("<p>Text</p>")));
         editor->setParagraphStyles(stylesWithTables());
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->insertTable(2, 2, true);
         CHECK(cellStylesOf(*editor) == "table_header,table_header|table_row,table_row");
         editor->setCursorPosition(inCell(*editor, 1, 1));
@@ -591,7 +591,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
 
     SECTION("a book without them: Normal") {
         auto editor = editorWith(kml(QStringLiteral("<p>Text</p>")));
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->insertTable(2, 2, true);
         CHECK(cellStylesOf(*editor) == "normal,normal|normal,normal");
     }
@@ -599,11 +599,11 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
     SECTION("rows inserted: in a header row, of a header") {
         auto editor = editorWith(PEOPLE_KML);  // its cells in Normal
         editor->setParagraphStyles(stylesWithTables());
-        editor->setCursorPosition({3, 0});  // Lucyna
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});  // Lucyna
         editor->insertTableRows(true);
         CHECK(cellStylesOf(*editor) ==
               "normal,normal|normal,normal|table_row,table_row|normal,normal|normal,normal");
-        editor->setCursorPosition({1, 0});  // Name, in the header row
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});  // Name, in the header row
         editor->insertTableRows(true);
         CHECK(firstTable(*editor)->format().headerRowCount() == 2);
         CHECK(cellStylesOf(*editor).starts_with("normal,normal|table_header,table_header|"));
@@ -612,7 +612,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
     SECTION("a column inserted: its cells of their rows") {
         auto editor = editorWith(PEOPLE_KML);
         editor->setParagraphStyles(stylesWithTables());
-        editor->setCursorPosition({3, 0});  // Lucyna
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});  // Lucyna
         editor->insertTableColumns(true);
         CHECK(cellStylesOf(*editor) == "normal,table_header,normal|normal,table_row,normal|"
                                        "normal,table_row,normal|normal,table_row,normal");
@@ -621,7 +621,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
     SECTION("the header rows changed: their paragraphs of the styles of tables change") {
         auto editor = editorWith(kml(QStringLiteral("<p>Text</p>")));
         editor->setParagraphStyles(stylesWithTables());
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->insertTable(2, 3, true);
         editor->setCursorPosition(inCell(*editor, 1, 0));
         editor->setTableHeader(true);
@@ -640,7 +640,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
         auto editor = editorWith(
             kml(QStringLiteral("<p>Before</p><p>Name; Age</p><p>Adam; 2</p><p>After</p>")));
         editor->setParagraphStyles(stylesWithTables());
-        select(*editor, {1, 0}, {2, 3});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 2, .offset = 3});
         editor->convertTextToTable(QLatin1Char(';'), 0, true);
         CHECK(cellStylesOf(*editor) == "table_header,table_header|table_row,table_row");
         editor->convertTableToText(QLatin1Char(';'));
@@ -655,7 +655,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
 TEST_CASE("Table commands: nothing changes in a read-only text", "[editor][tables][commands]") {
     auto editor = editorWith(GRID_KML);
     editor->setReadOnly(true);
-    editor->setCursorPosition({5, 1});
+    editor->setCursorPosition({.paragraph = 5, .offset = 1});
     editor->insertTableRows(true);
     editor->deleteTableColumns();
     editor->mergeTableCells();
@@ -691,20 +691,21 @@ TEST_CASE("Table commands: the order of rows", "[editor][tables][sort]") {
                                            {QStringLiteral("a"), QStringLiteral("1")}};
     SortOptions options;
     options.language = QStringLiteral("en");
-    options.keys = {{1, SortType::Numbers, false}};
+    options.keys = {{.column = 1, .type = SortType::Numbers, .descending = false}};
     CHECK(sortedOrder(rows, options) == std::vector<int>{3, 1, 0, 2});  // without a number last
-    options.keys = {{1, SortType::Numbers, true}};
+    options.keys = {{.column = 1, .type = SortType::Numbers, .descending = true}};
     CHECK(sortedOrder(rows, options) == std::vector<int>{0, 1, 3, 2});
-    options.keys = {{0, SortType::Text, false}, {1, SortType::Numbers, false}};
+    options.keys = {{.column = 0, .type = SortType::Text, .descending = false},
+                    {.column = 1, .type = SortType::Numbers, .descending = false}};
     CHECK(sortedOrder(rows, options) == std::vector<int>{3, 1, 0, 2});
-    options.keys = {{0, SortType::Text, false}};
+    options.keys = {{.column = 0, .type = SortType::Text, .descending = false}};
     CHECK(sortedOrder(rows, options) == std::vector<int>{1, 3, 0, 2});  // the same keep their order
 }
 
 TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tables][sort]") {
     SECTION("the rows under the header, in the order of the book's language") {
         auto editor = editorWith(PEOPLE_KML);
-        editor->setCursorPosition({5, 0});  // Adam
+        editor->setCursorPosition({.paragraph = 5, .offset = 0});  // Adam
         const std::optional<BookEditor::SortSubject> subject = editor->sortSubject();
         REQUIRE(subject.has_value());
         CHECK(subject->tableRows);
@@ -714,12 +715,12 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
 
         SortOptions options;
         options.language = QStringLiteral("pl");
-        options.keys = {{0, SortType::Text, false}};
+        options.keys = {{.column = 0, .type = SortType::Text, .descending = false}};
         editor->sortSelection(options);
         // Polish: Ł after L
         CHECK(textOf(*editor) == "Before|0,0:Name|0,1:Age|1,0:Adam|1,1:2|2,0:Lucyna|2,1:10|"
                                  "3,0:Łabędź|3,1:33|After");
-        options.keys = {{1, SortType::Numbers, true}};
+        options.keys = {{.column = 1, .type = SortType::Numbers, .descending = true}};
         editor->sortSelection(options);
         CHECK(textOf(*editor) == "Before|0,0:Name|0,1:Age|1,0:Łabędź|1,1:33|2,0:Lucyna|2,1:10|"
                                  "3,0:Adam|3,1:2|After");
@@ -731,22 +732,22 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
     SECTION("the language of the text when the options have none") {
         auto editor = editorWith(PEOPLE_KML);
         editor->setTextLanguage([]() { return QStringLiteral("pl_PL"); });
-        editor->setCursorPosition({5, 0});
+        editor->setCursorPosition({.paragraph = 5, .offset = 0});
         SortOptions options;
-        options.keys = {{0, SortType::Text, true}};
+        options.keys = {{.column = 0, .type = SortType::Text, .descending = true}};
         editor->sortSelection(options);
         CHECK(textOf(*editor).find("1,0:Łabędź|1,1:33|2,0:Lucyna") != std::string::npos);
     }
 
     SECTION("the selected paragraphs") {
         auto editor = editorWith(kml(QStringLiteral("<p>c</p><p>a</p><p>b</p><p>z</p>")));
-        select(*editor, {0, 0}, {2, 1});
+        select(*editor, {.paragraph = 0, .offset = 0}, {.paragraph = 2, .offset = 1});
         const std::optional<BookEditor::SortSubject> subject = editor->sortSubject();
         REQUIRE(subject.has_value());
         CHECK_FALSE(subject->tableRows);
         CHECK(subject->count == 3);
         SortOptions options;
-        options.keys = {{0, SortType::Text, false}};
+        options.keys = {{.column = 0, .type = SortType::Text, .descending = false}};
         editor->sortSelection(options);
         CHECK(textOf(*editor) == "a|b|c|z");
     }
@@ -807,10 +808,10 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
     SECTION("nothing to sort, and why") {
         auto editor = editorWith(kml(QStringLiteral(
             "<p>One</p><table><tr><th><p>H</p></th></tr><tr><td><p>x</p></td></tr></table><p>Two</p>")));
-        editor->setCursorPosition({2, 0});
+        editor->setCursorPosition({.paragraph = 2, .offset = 0});
         CHECK_FALSE(editor->sortSubject().has_value());
         CHECK(editor->sortRefusal() == QStringLiteral("The table has no rows to sort under its header"));
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         CHECK_FALSE(editor->sortSubject().has_value());
         CHECK(editor->sortRefusal() ==
               QStringLiteral("Select the paragraphs to sort, or put the cursor in a list"));
@@ -846,7 +847,7 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
     const Qt::KeyboardModifiers MOVE = (isMacOS() ? Qt::MetaModifier : Qt::AltModifier) | Qt::ShiftModifier;
     SECTION("a row of a table, with the cursor") {
         auto editor = editorWith(GRID_KML);
-        editor->setCursorPosition({5, 1});  // b2
+        editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
         press(*editor, Qt::Key_Up, MOVE);
         CHECK(textOf(*editor) == "Before|0,0:a2|0,1:b2|0,2:c2|1,0:a1|1,1:b1|1,2:c1|"
                                  "2,0:a3|2,1:b3|2,2:c3|After");
@@ -864,21 +865,21 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
 
     SECTION("not past the header") {
         auto editor = editorWith(PEOPLE_KML);
-        editor->setCursorPosition({3, 0});  // Lucyna, under the header
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});  // Lucyna, under the header
         CHECK_FALSE(editor->moveParagraphsOrRows(false));
         CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
     }
 
     SECTION("paragraphs, and past a table") {
         auto editor = editorWith(kml(QStringLiteral("<p>One</p><p>Two</p><p>Three</p>")));
-        editor->setCursorPosition({1, 1});
+        editor->setCursorPosition({.paragraph = 1, .offset = 1});
         press(*editor, Qt::Key_Down, MOVE);
         CHECK(textOf(*editor) == "One|Three|Two");
         CHECK(editor->cursorPosition() == CursorPosition{2, 1});
         CHECK_FALSE(editor->moveParagraphsOrRows(true));  // the last
 
         auto table = editorWith(GRID_KML);
-        table->setCursorPosition({0, 0});
+        table->setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK(table->moveParagraphsOrRows(true));
         // The empty paragraph at the start is the one Qt keeps before a table
         CHECK(textOf(*table) == "|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|2,2:c3|"
@@ -937,10 +938,12 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
 
     SECTION("not with a selection going into or out of a table") {
         auto editor = editorWith(GRID_KML);
-        select(*editor, {0, 2}, {5, 1});  // from Before to b2
+        select(*editor, {.paragraph = 0, .offset = 2},
+               {.paragraph = 5, .offset = 1});  // from Before to b2
         CHECK_FALSE(editor->moveParagraphsOrRows(true));
         CHECK_FALSE(editor->moveParagraphsOrRows(false));
-        select(*editor, {5, 1}, {10, 2});  // from b2 to After
+        select(*editor, {.paragraph = 5, .offset = 1},
+               {.paragraph = 10, .offset = 2});  // from b2 to After
         CHECK_FALSE(editor->moveParagraphsOrRows(true));
         CHECK_FALSE(editor->moveParagraphsOrRows(false));
         CHECK(kmlOf(*editor) == GRID_KML.toStdString());
@@ -956,7 +959,7 @@ TEST_CASE("Table commands: text to a table and back", "[editor][tables][convert]
 
     SECTION("the paragraphs divided at a character, the spaces next to it going") {
         auto editor = editorWith(text);
-        select(*editor, {1, 0}, {2, 3});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 2, .offset = 3});
         CHECK(editor->canConvertTextToTable());
         CHECK(editor->paragraphsForTable() ==
               QStringList{QStringLiteral("Name; Age"), QStringLiteral("Adam; 2")});
@@ -980,7 +983,7 @@ TEST_CASE("Table commands: text to a table and back", "[editor][tables][convert]
 
     SECTION("each paragraph a cell, row by row") {
         auto editor = editorWith(kml(QStringLiteral("<p>Before</p><p>a</p><p>b</p><p>c</p><p>After</p>")));
-        select(*editor, {1, 0}, {3, 1});
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 3, .offset = 1});
         editor->convertTextToTable(QChar(), 2, false);
         CHECK(textOf(*editor) == "Before|0,0:a|0,1:b|1,0:c|1,1:|After");
         editor->convertTableToText(QChar());
@@ -991,14 +994,14 @@ TEST_CASE("Table commands: text to a table and back", "[editor][tables][convert]
         auto editor = editorWith(kml(QStringLiteral(
             "<p>Before</p><table><tr><td><p>a</p><p>b</p></td><td><p>c</p></td></tr></table>"
             "<p>After</p>")));
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->convertTableToText(QLatin1Char('\t'));
         CHECK(textOf(*editor) == "Before|a b\tc|After");
     }
 
     SECTION("not with an object or a table among the paragraphs") {
         auto editor = editorWith(kml(QStringLiteral("<p>a</p><hr/><p>b</p>")));
-        select(*editor, {0, 0}, {2, 1});
+        select(*editor, {.paragraph = 0, .offset = 0}, {.paragraph = 2, .offset = 1});
         CHECK_FALSE(editor->canConvertTextToTable());
         CHECK(editor->paragraphsForTable().isEmpty());
     }
@@ -1011,7 +1014,7 @@ TEST_CASE("Table commands: text to a table and back", "[editor][tables][convert]
 TEST_CASE("Table commands: Table Properties... give the table, rows, columns and cells theirs",
           "[editor][tables][properties]") {
     auto editor = editorWith(GRID_KML);
-    editor->setCursorPosition({5, 1});  // b2
+    editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
     const std::optional<TablePropertiesData> before = editor->tablePropertiesData();
     REQUIRE(before.has_value());
     CHECK(before->rows.size() == 3);
@@ -1056,7 +1059,7 @@ TEST_CASE("Table commands: Table Properties... give the table, rows, columns and
     }
 
     SECTION("the cells of a selection") {
-        select(*editor, {1, 0}, {5, 1});  // a1 to b2
+        select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 5, .offset = 1});  // a1 to b2
         TablePropertiesData data = *editor->tablePropertiesData();
         data.cell.background = QColor(QStringLiteral("#336699"));
         data.cellChanged = true;
@@ -1125,7 +1128,7 @@ struct PagedTable {
     }
 
     void inPages(qreal pitch, qreal textHeight) {
-        layout->setPageFlow(PageFlow{true, pitch, textHeight});
+        layout->setPageFlow(PageFlow{.enabled = true, .pitch = pitch, .textHeight = textHeight});
         layout->layoutPendingBlocks();
     }
 };
@@ -1240,7 +1243,11 @@ LaidOut laidOut(const BookEditor& editor) {
         if (const QTextLayout* lines = block.layout()) {
             for (int i = 0; i < lines->lineCount(); ++i) {
                 const QTextLine line = lines->lineAt(i);
-                entry.lines.push_back({line.x(), line.y(), line.width(), line.textStart(), line.textLength()});
+                entry.lines.push_back({.x = line.x(),
+                                       .y = line.y(),
+                                       .width = line.width(),
+                                       .start = line.textStart(),
+                                       .length = line.textLength()});
             }
         }
         result.blocks.push_back(entry);
@@ -1324,7 +1331,8 @@ TEST_CASE("Table commands: the rows laid out again after a change are as the tex
     INFO((pages ? "in pages" : "without pages"));
     auto editor = editorWith(mixedTableKml());
     if (pages) {
-        layoutOf(*editor)->setPageFlow(PageFlow{true, 260.0, 200.0});
+        layoutOf(*editor)->setPageFlow(
+            PageFlow{.enabled = true, .pitch = 260.0, .textHeight = 200.0});
     }
     layoutOf(*editor)->layoutPendingBlocks();
     REQUIRE(firstTable(*editor)->format().headerRowCount() == 1);
@@ -1340,95 +1348,96 @@ TEST_CASE("Table commands: the rows laid out again after a change are as the tex
     };
 
     change("typed in a cell of a row in the middle", [&] {
-        editor->setCursorPosition({13, 2});
+        editor->setCursorPosition({.paragraph = 13, .offset = 2});
         typeText(*editor, QStringLiteral(" and more words that make the cell wrap to more lines"));
     });
     change("typed in the header", [&] {
-        editor->setCursorPosition({2, 4});
+        editor->setCursorPosition({.paragraph = 2, .offset = 4});
         typeText(*editor, QStringLiteral(" of the column, so long that the header row gets higher"));
     });
     change("typed in the cell spanning two rows", [&] {
-        editor->setCursorPosition({4, 4});
+        editor->setCursorPosition({.paragraph = 4, .offset = 4});
         typeText(*editor, QStringLiteral(" cell with words enough to be higher than both its rows"));
     });
     change("typed in a row a cell spans from the row above", [&] {
-        editor->setCursorPosition({22, 2});
+        editor->setCursorPosition({.paragraph = 22, .offset = 2});
         typeText(*editor, QStringLiteral(" and the words that make the row higher than before"));
     });
     change("typed in a cell spanning two rows below the head", [&] {
-        editor->setCursorPosition({21, 2});
+        editor->setCursorPosition({.paragraph = 21, .offset = 2});
         typeText(*editor, QStringLiteral(" spans two rows and gets higher than both of them now"));
     });
     change("typed in the first row below the header", [&] {
-        editor->setCursorPosition({5, 2});
+        editor->setCursorPosition({.paragraph = 5, .offset = 2});
         typeText(*editor, QStringLiteral(" grows higher with these words in it, and more"));
     });
     change("typed in the last row", [&] {
         const int last = static_cast<int>(editor->paragraphCount()) - 2;
-        editor->setCursorPosition({last, 0});
+        editor->setCursorPosition({.paragraph = last, .offset = 0});
         typeText(*editor, QStringLiteral("the last cell of the table, now on more lines "));
     });
     change("Enter in a cell", [&] {
-        editor->setCursorPosition({10, 2});
+        editor->setCursorPosition({.paragraph = 10, .offset = 2});
         press(*editor, Qt::Key_Return);
         typeText(*editor, QStringLiteral("new"));
     });
     change("Backspace joins the paragraphs of a cell", [&] {
-        editor->setCursorPosition({11, 0});
+        editor->setCursorPosition({.paragraph = 11, .offset = 0});
         press(*editor, Qt::Key_Backspace);
     });
     change("rows inserted below the header", [&] {
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->insertTableRows(true);
     });
     change("rows inserted above a row in the middle", [&] {
-        editor->setCursorPosition({12, 0});
+        editor->setCursorPosition({.paragraph = 12, .offset = 0});
         editor->insertTableRows(false);
     });
     change("a row deleted", [&] {
-        editor->setCursorPosition({12, 0});
+        editor->setCursorPosition({.paragraph = 12, .offset = 0});
         editor->deleteTableRows();
     });
     change("the first row below the header deleted", [&] {
-        editor->setCursorPosition({5, 0});
+        editor->setCursorPosition({.paragraph = 5, .offset = 0});
         editor->deleteTableRows();
     });
     change("a column inserted", [&] {
-        editor->setCursorPosition({12, 0});
+        editor->setCursorPosition({.paragraph = 12, .offset = 0});
         editor->insertTableColumns(true);
     });
     change("a column deleted", [&] {
-        editor->setCursorPosition({13, 0});
+        editor->setCursorPosition({.paragraph = 13, .offset = 0});
         editor->deleteTableColumns();
     });
     change("cells merged across rows", [&] {
-        select(*editor, {12, 0}, {16, 0});  // a4 to b5
+        select(*editor, {.paragraph = 12, .offset = 0},
+               {.paragraph = 16, .offset = 0});  // a4 to b5
         editor->mergeTableCells();
     });
     change("the spanning cell split", [&] {
-        editor->setCursorPosition({4, 0});
+        editor->setCursorPosition({.paragraph = 4, .offset = 0});
         editor->splitTableCells(1, 2, false, false);
     });
     change("rows moved down", [&] {
-        editor->setCursorPosition({12, 0});
+        editor->setCursorPosition({.paragraph = 12, .offset = 0});
         editor->moveParagraphsOrRows(true);
     });
     change("a second header row", [&] {
-        editor->setCursorPosition({5, 0});
+        editor->setCursorPosition({.paragraph = 5, .offset = 0});
         editor->setTableHeader(true);
     });
     change("selected cells cleared", [&] {
-        select(*editor, {12, 0}, {19, 0});
+        select(*editor, {.paragraph = 12, .offset = 0}, {.paragraph = 19, .offset = 0});
         press(*editor, Qt::Key_Delete);
     });
     change("rows sorted", [&] {
-        select(*editor, {12, 0}, {24, 0});
+        select(*editor, {.paragraph = 12, .offset = 0}, {.paragraph = 24, .offset = 0});
         SortOptions options;
-        options.keys = {{1, SortType::Text, true}};
+        options.keys = {{.column = 1, .type = SortType::Text, .descending = true}};
         editor->sortSelection(options);
     });
     change("the properties of a row and of a cell", [&] {
-        editor->setCursorPosition({13, 0});
+        editor->setCursorPosition({.paragraph = 13, .offset = 0});
         std::optional<TablePropertiesData> data = editor->tablePropertiesData();
         REQUIRE(data);
         TableRowProperties& row = data->rows[static_cast<size_t>(data->row)];
@@ -1458,13 +1467,13 @@ TEST_CASE("Table commands: the rows laid out again after a change are as the tex
     });
 
     // Changes one after another, laid out with what the ones before left
-    editor->setCursorPosition({13, 2});
+    editor->setCursorPosition({.paragraph = 13, .offset = 2});
     typeText(*editor, QStringLiteral(" more"));
-    editor->setCursorPosition({2, 4});
+    editor->setCursorPosition({.paragraph = 2, .offset = 4});
     typeText(*editor, QStringLiteral(" header words to wrap the header to another line"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     editor->insertTableRows(true);
-    editor->setCursorPosition({30, 0});
+    editor->setCursorPosition({.paragraph = 30, .offset = 0});
     typeText(*editor, QStringLiteral("text "));
     checkLaidOutAsAnew(*editor, "one change after another");
 }

@@ -180,7 +180,8 @@ TEST_CASE("Chapter Break: the text from the cursor goes to a new chapter right a
     const QStringList before = mainIds(book);
 
     // At the start of the heading
-    text->setCursorPosition({paragraphOf(*text, QStringLiteral("The Morning")), 0});
+    text->setCursorPosition(
+        {.paragraph = paragraphOf(*text, QStringLiteral("The Morning")), .offset = 0});
     CHECK(chapterBreak.coordinator.whyNotBreak(text).isEmpty());
     CHECK(chapterBreak.coordinator.canBreak(*text));
     const QString added = chapterBreak.coordinator.breakText(text);
@@ -258,7 +259,7 @@ TEST_CASE("Chapter Break: in a paragraph, at a selection, and after the last tex
         const QString title = book.pm.defaultTitle(chapter);
         REQUIRE_FALSE(title.isEmpty());
         // "It rained |all night."
-        text->setCursorPosition({1, 10});
+        text->setCursorPosition({.paragraph = 1, .offset = 10});
         const QString added = chapterBreak.coordinator.breakText(text);
         REQUIRE_FALSE(added.isEmpty());
         CHECK(book.pm.findElement(added)->title == title);
@@ -275,7 +276,8 @@ TEST_CASE("Chapter Break: in a paragraph, at a selection, and after the last tex
     }
 
     SECTION("at a selection: from its start, the selected text going too") {
-        text->setSelection({{1, 3}, {2, 4}});
+        text->setSelection(
+            {.start = {.paragraph = 1, .offset = 3}, .end = {.paragraph = 2, .offset = 4}});
         REQUIRE(text->hasSelection());
         const QString added = chapterBreak.coordinator.breakText(text);
         REQUIRE_FALSE(added.isEmpty());
@@ -288,7 +290,7 @@ TEST_CASE("Chapter Break: in a paragraph, at a selection, and after the last tex
     SECTION("after the last chapter: the new text is the last") {
         BookEditor* calm = open(window, split.calm);
         test::write(*window.editor(window.tabs->currentIndex()), QStringLiteral("Calm.\nThe end."));
-        calm->setCursorPosition({1, 0});
+        calm->setCursorPosition({.paragraph = 1, .offset = 0});
         const QString added = chapterBreak.coordinator.breakText(calm);
         REQUIRE_FALSE(added.isEmpty());
         CHECK(mainIds(book).constLast() == added);
@@ -318,7 +320,7 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
         CHECK(reason(nullptr) == "The cursor is not in a text of the book");
         BookEditor outside;
         outside.fromKml(STORM_TEXT);
-        outside.setCursorPosition({1, 0});
+        outside.setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK(reason(&outside) == "The cursor is not in a text of the book");
 
         // A text of the workshop is not a text of the book
@@ -330,12 +332,12 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
         REQUIRE_FALSE(ideas.isEmpty());
         save(book, ideas, QStringLiteral("<kml><p>One.</p><p>Two.</p></kml>"));
         BookEditor* workshop = open(window, ideas);
-        workshop->setCursorPosition({1, 0});
+        workshop->setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK(reason(workshop) == "The cursor is not in a text of the book");
     }
 
     SECTION("a text that cannot change") {
-        text->setCursorPosition({1, 0});
+        text->setCursorPosition({.paragraph = 1, .offset = 0});
         text->setReadOnly(true);
         CHECK(reason(text) == gui::readOnlyReason().toStdString());
         text->setReadOnly(false);
@@ -351,7 +353,7 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
         REQUIRE_FALSE(id.isEmpty());
         save(book, id, QStringLiteral("<kml><p>Long ago.</p><p>Very long ago.</p></kml>"));
         BookEditor* first = open(window, id);
-        first->setCursorPosition({1, 0});
+        first->setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK(reason(first) == "No prologue can be added after this text");
     }
 
@@ -362,10 +364,12 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
         window.navigator.closeTabsOf(*book.pm.findElement(split.storm));
         QCoreApplication::processEvents();
         BookEditor* tabled = open(window, split.storm);
-        tabled->setCursorPosition({paragraphOf(*tabled, QStringLiteral("cell")), 2});
+        tabled->setCursorPosition(
+            {.paragraph = paragraphOf(*tabled, QStringLiteral("cell")), .offset = 2});
         REQUIRE(tabled->isInTable());
         CHECK(reason(tabled) == "The cursor is in a table, which cannot be split");
-        tabled->setCursorPosition({paragraphOf(*tabled, QStringLiteral("After.")), 0});
+        tabled->setCursorPosition(
+            {.paragraph = paragraphOf(*tabled, QStringLiteral("After.")), .offset = 0});
         CHECK(reason(tabled).empty());
     }
 
@@ -377,15 +381,15 @@ TEST_CASE("Chapter Break: when the text cannot be split, the reason", "[gui][cha
         BookEditor* only = open(window, split.storm);
         REQUIRE(only->textDocument()->findBlockByNumber(1).text() ==
                 QStringLiteral("  Only text.  "));
-        only->setCursorPosition({0, 0});
+        only->setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK(reason(only) == "There is no text before the cursor");
-        only->setCursorPosition({1, 2});
+        only->setCursorPosition({.paragraph = 1, .offset = 2});
         CHECK(reason(only) == "There is no text before the cursor");
-        only->setCursorPosition({1, 3});
+        only->setCursorPosition({.paragraph = 1, .offset = 3});
         CHECK(reason(only).empty());
-        only->setCursorPosition({1, 12});
+        only->setCursorPosition({.paragraph = 1, .offset = 12});
         CHECK(reason(only) == "There is no text after the cursor");
-        only->setCursorPosition({2, 1});
+        only->setCursorPosition({.paragraph = 2, .offset = 1});
         CHECK(reason(only) == "There is no text after the cursor");
 
         // The command says why in the status bar, and the book stays as it is
@@ -406,7 +410,8 @@ TEST_CASE("Chapter Break: Undo is gone once either text changes or closes",
     Window window;
     Break chapterBreak(window);
     BookEditor* text = open(window, split.storm);
-    text->setCursorPosition({paragraphOf(*text, QStringLiteral("The Morning")), 0});
+    text->setCursorPosition(
+        {.paragraph = paragraphOf(*text, QStringLiteral("The Morning")), .offset = 0});
     const QString added = chapterBreak.coordinator.breakText(text);
     REQUIRE_FALSE(added.isEmpty());
     BookEditor* addedText = openText(window, added);
@@ -418,7 +423,7 @@ TEST_CASE("Chapter Break: Undo is gone once either text changes or closes",
         CHECK_FALSE(chapterBreak.coordinator.canUndo());
     }
     SECTION("the text changes") {
-        text->setCursorPosition({0, 0});
+        text->setCursorPosition({.paragraph = 0, .offset = 0});
         text->insertText(QStringLiteral("Then "));
         CHECK_FALSE(chapterBreak.coordinator.canUndo());
     }

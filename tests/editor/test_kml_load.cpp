@@ -130,12 +130,21 @@ TEST_CASE("KML load: formatting tags and their synonyms", "[editor][kml][load]")
         return f.verticalAlignment() == QTextCharFormat::AlignSuperScript;
     };
     const Case cases[] = {
-        {"b", bold},     {"bold", bold},           {"strong", bold},
-        {"i", italic},   {"italic", italic},       {"em", italic},
-        {"u", underline}, {"underline", underline},
-        {"s", strike},   {"strike", strike},       {"strikethrough", strike},
-        {"sub", sub},    {"subscript", sub},
-        {"sup", sup},    {"superscript", sup},
+        {.tag = "b", .applied = bold},
+        {.tag = "bold", .applied = bold},
+        {.tag = "strong", .applied = bold},
+        {.tag = "i", .applied = italic},
+        {.tag = "italic", .applied = italic},
+        {.tag = "em", .applied = italic},
+        {.tag = "u", .applied = underline},
+        {.tag = "underline", .applied = underline},
+        {.tag = "s", .applied = strike},
+        {.tag = "strike", .applied = strike},
+        {.tag = "strikethrough", .applied = strike},
+        {.tag = "sub", .applied = sub},
+        {.tag = "subscript", .applied = sub},
+        {.tag = "sup", .applied = sup},
+        {.tag = "superscript", .applied = sup},
     };
 
     for (const auto& c : cases) {

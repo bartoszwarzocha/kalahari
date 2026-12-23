@@ -256,7 +256,7 @@ TEST_CASE("Text keys: Ctrl+Backspace and Ctrl+Delete delete a word", "[editor][t
                               QStringLiteral("Drugi akapit.")});
 
     SECTION("Ctrl+Backspace: to the start of the word before the cursor") {
-        editor->setCursorPosition({0, 6});  // Ala ma| kota.
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});  // Ala ma| kota.
         editor->performTextKey(Action::DeleteWordBackward);
         CHECK(textOf(*editor) == QStringLiteral("Ala  kota.\n\nDrugi akapit."));
         CHECK(editor->cursorPosition() == CursorPosition{0, 4});
@@ -267,28 +267,28 @@ TEST_CASE("Text keys: Ctrl+Backspace and Ctrl+Delete delete a word", "[editor][t
     }
 
     SECTION("Ctrl+Backspace at the start of a paragraph joins it to the one before") {
-        editor->setCursorPosition({2, 0});
+        editor->setCursorPosition({.paragraph = 2, .offset = 0});
         editor->performTextKey(Action::DeleteWordBackward);
         CHECK(textOf(*editor) == QStringLiteral("Ala ma kota.\nDrugi akapit."));
         CHECK(editor->cursorPosition() == CursorPosition{1, 0});
     }
 
     SECTION("Ctrl+Delete: to the start of the next word") {
-        editor->setCursorPosition({0, 4});  // Ala |ma kota.
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});  // Ala |ma kota.
         editor->performTextKey(Action::DeleteWordForward);
         CHECK(textOf(*editor) == QStringLiteral("Ala kota.\n\nDrugi akapit."));
         CHECK(editor->cursorPosition() == CursorPosition{0, 4});
     }
 
     SECTION("Ctrl+Delete at the end of a paragraph joins the next one to it") {
-        editor->setCursorPosition({0, 12});
+        editor->setCursorPosition({.paragraph = 0, .offset = 12});
         editor->performTextKey(Action::DeleteWordForward);
         CHECK(textOf(*editor) == QStringLiteral("Ala ma kota.\nDrugi akapit."));
         CHECK(editor->cursorPosition() == CursorPosition{0, 12});
     }
 
     SECTION("A selection goes whole") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->performTextKey(Action::CharacterRight, true);
         editor->performTextKey(Action::CharacterRight, true);
         editor->performTextKey(Action::DeleteWordForward);
@@ -338,7 +338,7 @@ TEST_CASE("Text keys: Ctrl+Up and Ctrl+Down move by paragraphs", "[editor][textk
     auto editor = editorWith({QStringLiteral("Pierwszy."), QStringLiteral("Drugi."),
                               QStringLiteral("Trzeci.")});
 
-    editor->setCursorPosition({1, 3});
+    editor->setCursorPosition({.paragraph = 1, .offset = 3});
     editor->performTextKey(Action::ParagraphUp);
     CHECK(editor->cursorPosition() == CursorPosition{1, 0});  // the start of its paragraph
     editor->performTextKey(Action::ParagraphUp);
@@ -346,7 +346,7 @@ TEST_CASE("Text keys: Ctrl+Up and Ctrl+Down move by paragraphs", "[editor][textk
     editor->performTextKey(Action::ParagraphUp);
     CHECK(editor->cursorPosition() == CursorPosition{0, 0});
 
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     editor->performTextKey(Action::ParagraphDown);
     CHECK(editor->cursorPosition() == CursorPosition{1, 0});
     editor->performTextKey(Action::ParagraphDown);
@@ -355,12 +355,12 @@ TEST_CASE("Text keys: Ctrl+Up and Ctrl+Down move by paragraphs", "[editor][textk
     CHECK(editor->cursorPosition() == CursorPosition{2, 7});  // the last: its end
 
     // With Shift the selection goes with the cursor
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     editor->performTextKey(Action::ParagraphDown, true);
     CHECK(editor->selectedText() == QStringLiteral("wszy.") + QChar(QChar::ParagraphSeparator));
 
     // macOS: Option+Down to the end of the paragraph, there to the end of the next one
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     editor->performTextKey(Action::ParagraphEndForward);
     CHECK(editor->cursorPosition() == CursorPosition{0, 9});
     editor->performTextKey(Action::ParagraphEndForward);
@@ -387,7 +387,7 @@ TEST_CASE("Text keys: Home and End go to the ends of the line on the screen",
     const int secondLength = layout->lineAt(1).textLength();
 
     // In the middle of the second line
-    editor->setCursorPosition({0, secondStart + 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = secondStart + 3});
     editor->performTextKey(Action::LineStart);
     CHECK(editor->cursorPosition() == CursorPosition{0, secondStart});
 
@@ -397,22 +397,22 @@ TEST_CASE("Text keys: Home and End go to the ends of the line on the screen",
 
     // The last line ends with the paragraph
     const int length = static_cast<int>(text.size());
-    editor->setCursorPosition({0, length - 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = length - 4});
     editor->performTextKey(Action::LineEnd);
     CHECK(editor->cursorPosition() == CursorPosition{0, length});
 
     // With Shift the line is selected
-    editor->setCursorPosition({0, secondStart});
+    editor->setCursorPosition({.paragraph = 0, .offset = secondStart});
     editor->performTextKey(Action::LineEnd, true);
     CHECK(editor->selectedText() == text.mid(secondStart, secondLength - 1));
 
     // macOS: Cmd+Backspace deletes to the start of the line; there, the character before it
     editor->clearSelection();
-    editor->setCursorPosition({0, secondStart + 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = secondStart + 3});
     editor->performTextKey(Action::DeleteToLineStart);
     CHECK(textOf(*editor).startsWith(text.left(secondStart) +
                                      text.mid(secondStart + 3)));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     editor->performTextKey(Action::DeleteToLineStart);
     CHECK(editor->paragraphCount() == 1);
 }
@@ -423,32 +423,32 @@ TEST_CASE("Text keys: macOS moves and deletes by words across paragraphs",
                               QStringLiteral("  a kot ma Alę.")});
 
     // Option+Left: to the start of the word, over the breaks of empty paragraphs
-    editor->setCursorPosition({2, 2});
+    editor->setCursorPosition({.paragraph = 2, .offset = 2});
     editor->performTextKey(Action::WordStartBackward);
     CHECK(editor->cursorPosition() == CursorPosition{0, 7});
     editor->performTextKey(Action::WordStartBackward);
     CHECK(editor->cursorPosition() == CursorPosition{0, 4});
 
     // Option+Right: to the end of the word
-    editor->setCursorPosition({0, 7});
+    editor->setCursorPosition({.paragraph = 0, .offset = 7});
     editor->performTextKey(Action::WordEndForward);
     CHECK(editor->cursorPosition() == CursorPosition{0, 11});
     editor->performTextKey(Action::WordEndForward);
     CHECK(editor->cursorPosition() == CursorPosition{2, 3});
 
     // At the ends of the text the cursor stays
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->performTextKey(Action::WordStartBackward);
     CHECK(editor->cursorPosition() == CursorPosition{0, 0});
-    editor->setCursorPosition({2, 15});
+    editor->setCursorPosition({.paragraph = 2, .offset = 15});
     editor->performTextKey(Action::WordEndForward);
     CHECK(editor->cursorPosition() == CursorPosition{2, 15});
 
     // Option+Backspace and Option+Delete delete as far as those moves go
-    editor->setCursorPosition({0, 6});
+    editor->setCursorPosition({.paragraph = 0, .offset = 6});
     editor->performTextKey(Action::DeleteToWordStart);
     CHECK(textOf(*editor) == QStringLiteral("Ala  kota,\n\n  a kot ma Alę."));
-    editor->setCursorPosition({0, 9});  // before the comma
+    editor->setCursorPosition({.paragraph = 0, .offset = 9});  // before the comma
     editor->performTextKey(Action::DeleteToWordEnd);
     CHECK(textOf(*editor) == QStringLiteral("Ala  kota kot ma Alę."));
 }
@@ -458,7 +458,7 @@ TEST_CASE("Text keys: the arrows go over a character with its marks", "[editor][
     const QString text = QStringLiteral("ąb") + QString::fromUcs4(U"\U0001F600") +
                          QStringLiteral("c");
     auto editor = editorWith({text});
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->performTextKey(Action::CharacterRight);
     CHECK(editor->cursorPosition() == CursorPosition{0, 2});
     editor->performTextKey(Action::CharacterRight);
@@ -474,7 +474,7 @@ TEST_CASE("Text keys: the arrows go over a character with its marks", "[editor][
 TEST_CASE("Text keys: Left and Right end a selection at its start and its end",
           "[editor][textkeys]") {
     auto editor = editorWith({QStringLiteral("Ala ma kota.")});
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     editor->performTextKey(Action::WordRight, true);
     REQUIRE(editor->hasSelection());
     editor->performTextKey(Action::CharacterLeft);
@@ -490,21 +490,21 @@ TEST_CASE("Text keys: Left and Right end a selection at its start and its end",
 TEST_CASE("Text keys: macOS Control keys that change the text", "[editor][textkeys]") {
     SECTION("Control+K deletes to the end of the paragraph and Control+Y brings it back") {
         auto editor = editorWith({QStringLiteral("Ala ma kota."), QStringLiteral("Kot ma Alę.")});
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->performTextKey(Action::KillToParagraphEnd);
         CHECK(textOf(*editor) == QStringLiteral("Ala \nKot ma Alę."));
         // At the end of the paragraph: its break; the presses in a row keep all they took
         editor->performTextKey(Action::KillToParagraphEnd);
         CHECK(textOf(*editor) == QStringLiteral("Ala Kot ma Alę."));
 
-        editor->setCursorPosition({0, 15});
+        editor->setCursorPosition({.paragraph = 0, .offset = 15});
         editor->performTextKey(Action::Yank);
         CHECK(textOf(*editor) == QStringLiteral("Ala Kot ma Alę.ma kota.\n"));
 
         // Another press, not in a row, keeps only its own text
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->performTextKey(Action::KillToParagraphEnd);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->performTextKey(Action::Yank);
         CHECK(textOf(*editor) == QStringLiteral("\nAla Kot ma Alę.ma kota."));
 
@@ -515,24 +515,24 @@ TEST_CASE("Text keys: macOS Control keys that change the text", "[editor][textke
 
     SECTION("Control+T swaps the characters around the cursor") {
         auto editor = editorWith({QStringLiteral("abc")});
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->performTextKey(Action::Transpose);
         CHECK(textOf(*editor) == QStringLiteral("bac"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 2});
         // At the end of the paragraph, the two before it
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->performTextKey(Action::Transpose);
         CHECK(textOf(*editor) == QStringLiteral("bca"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 3});
         // At the start nothing changes
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->performTextKey(Action::Transpose);
         CHECK(textOf(*editor) == QStringLiteral("bca"));
     }
 
     SECTION("Control+O breaks the paragraph after the cursor") {
         auto editor = editorWith({QStringLiteral("Alama")});
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->performTextKey(Action::OpenLine);
         CHECK(textOf(*editor) == QStringLiteral("Ala\nma"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 3});
@@ -540,7 +540,7 @@ TEST_CASE("Text keys: macOS Control keys that change the text", "[editor][textke
 
     SECTION("Control+Backspace takes the mark off the character before the cursor") {
         auto editor = editorWith({QStringLiteral("ząb")});
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->performTextKey(Action::DeleteDiacritic);
         CHECK(textOf(*editor) == QStringLiteral("zab"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 2});
@@ -558,7 +558,7 @@ TEST_CASE("Text keys: macOS Home, End, Page Up and Page Down move the view only"
             << QStringLiteral("Akapit %1, dość długi, żeby tekst nie mieścił się w oknie.").arg(i);
     }
     auto editor = editorWith(paragraphs);
-    editor->setCursorPosition({3, 2});
+    editor->setCursorPosition({.paragraph = 3, .offset = 2});
     const CursorPosition cursor = editor->cursorPosition();
     const qreal top = editor->scrollOffset();
 
@@ -581,7 +581,7 @@ TEST_CASE("Text keys: macOS Home, End, Page Up and Page Down move the view only"
 
     // Control+L: the cursor's line to the middle of the view
     editor->performTextKey(Action::ScrollToEnd);
-    editor->setCursorPosition({40, 0});
+    editor->setCursorPosition({.paragraph = 40, .offset = 0});
     editor->performTextKey(Action::ScrollToStart);
     editor->performTextKey(Action::CenterCursor);
     const QRectF caret = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF();
@@ -595,22 +595,22 @@ TEST_CASE("Text keys: the keys of the program's system reach the editor", "[edit
     const TextKey deleteWord =
         keyFor(isMacOS() ? Action::DeleteToWordStart : Action::DeleteWordBackward);
     REQUIRE(deleteWord.action != Action::None);
-    editor->setCursorPosition({0, 6});
+    editor->setCursorPosition({.paragraph = 0, .offset = 6});
     press(*editor, deleteWord.keys.key(), deleteWord.keys.keyboardModifiers());
     CHECK(textOf(*editor) == QStringLiteral("Ala  kota.\nKot."));
 
     // The next paragraph: Ctrl+Down, Option+Down to the end of it on macOS
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     press(*editor, Qt::Key_Down, isMacOS() ? ALT : CTRL);
     CHECK(editor->cursorPosition() == (isMacOS() ? CursorPosition{0, 10} : CursorPosition{1, 0}));
 
     // macOS reports the arrows as keys of the keypad
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     press(*editor, Qt::Key_Right, Qt::KeypadModifier);
     CHECK(editor->cursorPosition() == CursorPosition{0, 3});
 
     // The commands' keys are the window's: the editor alone does nothing with them
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     press(*editor, Qt::Key_A, CTRL, QStringLiteral("\x01"));
     CHECK_FALSE(editor->hasSelection());
     CHECK(textOf(*editor) == QStringLiteral("Ala  kota.\nKot."));
@@ -644,17 +644,18 @@ TEST_CASE("Text keys: Tab types a tab character, Shift+Tab goes to the field bef
     focusEditor();
 
     // At the start of the paragraph as anywhere: a tab is a character as any other
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     press(*editor, Qt::Key_Tab, NONE, QStringLiteral("\t"));
     CHECK(textOf(*editor) == QStringLiteral("\tAla ma kota."));
     CHECK(editor->hasFocus());
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     press(*editor, Qt::Key_Tab, NONE, QStringLiteral("\t"));
     CHECK(textOf(*editor) == QStringLiteral("\tAla\t ma kota."));
     CHECK(editor->cursorPosition() == CursorPosition{0, 5});
 
     // A selection gives way to the tab
-    editor->setSelection(SelectionRange{{0, 6}, {0, 8}});
+    editor->setSelection(SelectionRange{.start = {.paragraph = 0, .offset = 6},
+                                        .end = {.paragraph = 0, .offset = 8}});
     press(*editor, Qt::Key_Tab, NONE, QStringLiteral("\t"));
     CHECK(textOf(*editor) == QStringLiteral("\tAla\t \t kota."));
 
@@ -674,7 +675,7 @@ TEST_CASE("Text keys: Tab types a tab character, Shift+Tab goes to the field bef
 TEST_CASE("Text keys: Alt with a letter goes on to the menus, AltGr types in the text",
           "[editor][textkeys]") {
     auto editor = editorWith({QStringLiteral("kot")});
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     const QString polishA = QStringLiteral("ą");
     // Whether the editor took the key: one it leaves goes on to the window and its menus
     const auto takes = [&editor](int key, Qt::KeyboardModifiers modifiers, const QString& text) {
@@ -711,7 +712,7 @@ TEST_CASE("Text keys: the second keys of the clipboard commands", "[editor][text
         SKIP("Clipboard not functional in headless environment");
     }
     auto editor = editorWith({QStringLiteral("Ala ma kota.")});
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->performTextKey(Action::WordRight, true);  // "Ala "
 
     editor->performTextKey(Action::Copy);  // Ctrl+Insert
@@ -720,7 +721,7 @@ TEST_CASE("Text keys: the second keys of the clipboard commands", "[editor][text
     editor->performTextKey(Action::Cut);  // Shift+Delete
     CHECK(textOf(*editor) == QStringLiteral("ma kota."));
 
-    editor->setCursorPosition({0, 8});
+    editor->setCursorPosition({.paragraph = 0, .offset = 8});
     editor->performTextKey(Action::Paste);  // Shift+Insert
     CHECK(textOf(*editor) == QStringLiteral("ma kota.Ala "));
 

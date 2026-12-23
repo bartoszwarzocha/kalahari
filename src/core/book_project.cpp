@@ -173,15 +173,22 @@ const QList<SectionNameSet>& ProjectBook::sectionNameSets() {
             return localized;
         };
         return QList<SectionNameSet>{
-            {QStringLiteral("sections"), text("Sekcja początkowa", "Front Section"),
-             text("Sekcja główna", "Main Section"), text("Sekcja końcowa", "Back Section")},
-            {QStringLiteral("matter"), text("Strony początkowe", "Front Matter"),
-             text("Tekst główny", "Body"), text("Strony końcowe", "Back Matter")},
-            {QStringLiteral("fragments"), text("Fragment początkowy", "Opening Fragment"),
-             text("Fragment główny", "Main Fragment"),
-             text("Fragment końcowy", "Closing Fragment")},
-            {QStringLiteral("arc"), text("Otwarcie", "Opening"),
-             text("Rozwinięcie", "Development"), text("Zamknięcie", "Closing")},
+            {.id = QStringLiteral("sections"),
+             .front = text("Sekcja początkowa", "Front Section"),
+             .main = text("Sekcja główna", "Main Section"),
+             .back = text("Sekcja końcowa", "Back Section")},
+            {.id = QStringLiteral("matter"),
+             .front = text("Strony początkowe", "Front Matter"),
+             .main = text("Tekst główny", "Body"),
+             .back = text("Strony końcowe", "Back Matter")},
+            {.id = QStringLiteral("fragments"),
+             .front = text("Fragment początkowy", "Opening Fragment"),
+             .main = text("Fragment główny", "Main Fragment"),
+             .back = text("Fragment końcowy", "Closing Fragment")},
+            {.id = QStringLiteral("arc"),
+             .front = text("Otwarcie", "Opening"),
+             .main = text("Rozwinięcie", "Development"),
+             .back = text("Zamknięcie", "Closing")},
         };
     }();
     return sets;

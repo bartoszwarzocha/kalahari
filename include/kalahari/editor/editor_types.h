@@ -71,7 +71,7 @@ struct SelectionRange {
         if (start <= end) {
             return *this;
         }
-        return {end, start};
+        return {.start = end, .end = start};
     }
 };
 

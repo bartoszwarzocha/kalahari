@@ -265,8 +265,10 @@ TEST_CASE("Card fields: new ids of the fields of the writer and of the values of
           QStringLiteral("own-6"));
 
     const QList<CardFieldChoice> choices{
-        CardFieldChoice{QStringLiteral("c1"), LocalizedText::plain(QStringLiteral("elf"))},
-        CardFieldChoice{QStringLiteral("c3"), LocalizedText::plain(QStringLiteral("ork"))}};
+        CardFieldChoice{.id = QStringLiteral("c1"),
+                        .name = LocalizedText::plain(QStringLiteral("elf"))},
+        CardFieldChoice{.id = QStringLiteral("c3"),
+                        .name = LocalizedText::plain(QStringLiteral("ork"))}};
     CHECK(card_fields::newChoiceId({}) == QStringLiteral("c1"));
     CHECK(card_fields::newChoiceId(choices) == QStringLiteral("c4"));
 }
@@ -335,9 +337,10 @@ TEST_CASE("Card fields: a value that goes from a list of the writer stays on the
     const QString anna = addCard(pm, "character", QStringLiteral("Anna"));
     const QString jan = addCard(pm, "character", QStringLiteral("Jan"));
     BookCardField race = ownField("own-1", QStringLiteral("Rasa"), CardFieldType::Choice);
-    race.choices = {
-        CardFieldChoice{QStringLiteral("c1"), LocalizedText::plain(QStringLiteral("elf"))},
-        CardFieldChoice{QStringLiteral("c2"), LocalizedText::plain(QStringLiteral("krasnolud"))}};
+    race.choices = {CardFieldChoice{.id = QStringLiteral("c1"),
+                                    .name = LocalizedText::plain(QStringLiteral("elf"))},
+                    CardFieldChoice{.id = QStringLiteral("c2"),
+                                    .name = LocalizedText::plain(QStringLiteral("krasnolud"))}};
     QList<BookCardField> set = pm.cardFieldSet(character);
     set << race;
     REQUIRE(pm.setCardFields(character, set));
@@ -349,8 +352,8 @@ TEST_CASE("Card fields: a value that goes from a list of the writer stays on the
                      [&changedCards](const QString& id) { changedCards << id; });
 
     // The elf goes from the list; the dwarf is renamed
-    set.last().choices = {
-        CardFieldChoice{QStringLiteral("c2"), LocalizedText::plain(QStringLiteral("krasnoludka"))}};
+    set.last().choices = {CardFieldChoice{
+        .id = QStringLiteral("c2"), .name = LocalizedText::plain(QStringLiteral("krasnoludka"))}};
     REQUIRE(pm.setCardFields(character, set));
     CHECK(pm.findElement(anna)->card.value(QStringLiteral("own-1")) == QStringLiteral("elf"));
     CHECK(pm.findElement(jan)->card.value(QStringLiteral("own-1")) == QStringLiteral("c2"));
@@ -513,7 +516,9 @@ TEST_CASE("Card fields: an own field of a card made a field of all the cards of 
     const QString jan = addCard(pm, "character", QStringLiteral("Jan"));
     const QString krakow = addCard(pm, "location", QStringLiteral("Kraków"));
     const auto own = [](const char* name, const char* value) {
-        return ElementField{QString::fromUtf8(name), QString::fromUtf8(value), {}};
+        return ElementField{.name = QString::fromUtf8(name),
+                            .value = QString::fromUtf8(value),
+                            .extra = {}};
     };
     REQUIRE(pm.setFields(anna, {own("Rasa", "elf"), own("Sposób mówienia", "cicho")}));
     REQUIRE(pm.setFields(jan, {own("Broń", "topór"), own(" rasa ", "krasnolud")}));

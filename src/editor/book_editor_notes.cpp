@@ -52,7 +52,7 @@ QString BookEditor::insertNote(NoteKind kind)
 
     // After the selection, which stays text (as in Word): one undo step that brings the
     // selection back
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     int position = calculateAbsolutePosition(m_cursorPosition);
     if (hasSelection()) {
         position = calculateAbsolutePosition(m_selection.normalized().end);
@@ -72,11 +72,11 @@ QString BookEditor::insertNote(NoteKind kind)
     setFootnote(format, note);
     cursor.insertText(QString(QChar::ObjectReplacementCharacter), format);
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
-    document->appendUndoItem(
-        new CallbackUndoItem([this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+    document->appendUndoItem(new CallbackUndoItem(
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     step.endEditBlock();
     m_learnableChange.reset();
-    m_insertedNote = InsertedNote{note.id, document->availableUndoSteps()};
+    m_insertedNote = InsertedNote{.id = note.id, .undoSteps = document->availableUndoSteps()};
 
     m_selectionAnchor = after;
     finishEdit(cursor);
@@ -239,7 +239,7 @@ std::optional<NotePlace> BookEditor::noteAtCursor() const
     if (!note || m_textBuffer->characterAt(position) != QChar::ObjectReplacementCharacter) {
         return std::nullopt;
     }
-    return NotePlace{position, *note};
+    return NotePlace{.position = position, .note = *note};
 }
 
 std::optional<NotePlace> BookEditor::noteAt(const QPointF& widgetPos) const
@@ -292,7 +292,9 @@ bool BookEditor::setNoteContent(const QString& id, const QString& content, bool 
     } else {
         step.beginEditBlock();
         document->appendUndoItem(new CallbackUndoItem(
-            [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+            [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+                m_stepCursor = state;
+            }));
     }
     setNoteContentAt(*document, place->position, content);
     step.endEditBlock();
@@ -351,7 +353,9 @@ bool BookEditor::setNoteKind(const QString& id, NoteKind kind)
     QTextCursor step(document);
     step.beginEditBlock();
     document->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
     QTextCursor cursor(document);
     cursor.setPosition(place->position);
     cursor.setPosition(place->position + 1, QTextCursor::KeepAnchor);
@@ -380,7 +384,7 @@ bool BookEditor::removeNote(const QString& id)
     QTextDocument* document = m_textBuffer.get();
 
     // The cursor where the number was, the selection gone; undone, both come back
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     clearSelection();
     QTextCursor step(document);
     step.beginEditBlock();
@@ -390,8 +394,8 @@ bool BookEditor::removeNote(const QString& id)
     cursor.setPosition(place->position + 1, QTextCursor::KeepAnchor);
     cursor.removeSelectedText();
     const CursorPosition after = absoluteToCursorPosition(document, cursor.position());
-    document->appendUndoItem(
-        new CallbackUndoItem([this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+    document->appendUndoItem(new CallbackUndoItem(
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     step.endEditBlock();
     m_learnableChange.reset();
 
@@ -585,8 +589,8 @@ void BookEditor::updateNoteMarks()
             const SearchMatch& match = matches[i];
             if (match.inNote()) {
                 m_noteMarks[match.noteId].push_back(
-                    {match.noteOffset, static_cast<int>(match.length),
-                     static_cast<int>(i) == current ? HighlightKind::CurrentSearchMatch
+                    {.start = match.noteOffset, .length = static_cast<int>(match.length),
+                     .kind = static_cast<int>(i) == current ? HighlightKind::CurrentSearchMatch
                                                     : HighlightKind::SearchMatch});
             }
         }

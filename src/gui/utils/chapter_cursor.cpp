@@ -62,9 +62,10 @@ bool restoreChapterCursor(const core::ProjectDatabase& database, const QString& 
     // A place past the end of the text, as after changes that were not saved: its end (the
     // editor keeps an offset within its paragraph)
     const int last = static_cast<int>(editor.paragraphCount()) - 1;
-    editor.setCursorPosition(paragraph > last
-                                 ? editor::CursorPosition{last, std::numeric_limits<int>::max()}
-                                 : editor::CursorPosition{paragraph, offset});
+    editor.setCursorPosition(
+        paragraph > last
+            ? editor::CursorPosition{.paragraph = last, .offset = std::numeric_limits<int>::max()}
+            : editor::CursorPosition{.paragraph = paragraph, .offset = offset});
     editor.ensureCursorVisible();
     editor.scrollCursorLineTo(height);
     return true;

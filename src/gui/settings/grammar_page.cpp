@@ -242,13 +242,13 @@ void EditorGrammarPage::createChecking() {
     // Where the text is checked
     m_where = addChoice(form, tr("Where to check:"),
                         //: In Polish: Na tym komputerze (zalecane)
-                        {{tr("On this computer (recommended)"),
-                          QLatin1String(GrammarCoordinator::LOCAL_MODE),
-                          tr("The text of the book does not leave the computer.")},
+                        {{.text = tr("On this computer (recommended)"),
+                          .value = QLatin1String(GrammarCoordinator::LOCAL_MODE),
+                          .note = tr("The text of the book does not leave the computer.")},
                          //: In Polish: Na serwerze w internecie
-                         {tr("On a server in the internet"),
-                          QLatin1String(GrammarCoordinator::REMOTE_MODE),
-                          tr("The text is sent through the internet.")}},
+                         {.text = tr("On a server in the internet"),
+                          .value = QLatin1String(GrammarCoordinator::REMOTE_MODE),
+                          .note = tr("The text is sent through the internet.")}},
                         std::string());
     m_where->setObjectName(QStringLiteral("grammarWhere"));
     // The question comes after the choice, not inside the change of the list

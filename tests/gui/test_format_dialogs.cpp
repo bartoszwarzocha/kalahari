@@ -110,7 +110,7 @@ ParagraphFormat plainParagraph()
     format.firstLineIndent = 0.0;
     format.spaceBefore = 0.0;
     format.spaceAfter = 6.0;
-    format.lineSpacing = LineSpacing{LineSpacingRule::Multiple, 1.5};
+    format.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 1.5};
     format.keepWithNext = false;
     format.keepTogether = false;
     format.pageBreakBefore = false;
@@ -405,7 +405,7 @@ TEST_CASE("Paragraph window: shows the formatting of the paragraph, and gives wh
           "[gui][format][dialog]") {
     ParagraphFormat shown = plainParagraph();
     shown.firstLineIndent = -18.0;
-    shown.lineSpacing = LineSpacing{LineSpacingRule::AtLeast, 15.0};
+    shown.lineSpacing = LineSpacing{.rule = LineSpacingRule::AtLeast, .value = 15.0};
     ParagraphDialog dialog(shown, Qt::AlignJustify);
 
     CHECK(dialog.alignmentBox()->currentText() == QStringLiteral("Justify"));
@@ -431,7 +431,7 @@ TEST_CASE("Paragraph window: shows the formatting of the paragraph, and gives wh
     ParagraphFormat expected;
     expected.firstLineIndent = 18.0;
     expected.spaceBefore = 12.0;
-    expected.lineSpacing = LineSpacing{LineSpacingRule::Multiple, 2.0};
+    expected.lineSpacing = LineSpacing{.rule = LineSpacingRule::Multiple, .value = 2.0};
     expected.pageBreakBefore = true;
     CHECK(dialog.changes() == expected);
     CHECK(dialog.alignmentChange() == Qt::Alignment(Qt::AlignHCenter));
@@ -526,7 +526,7 @@ TEST_CASE("Editor panel: Font and Paragraph change the text at the cursor",
     });
     panel.showParagraphDialog();
     editor->clearSelection();
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK(editor->shownParagraphFormat().spaceBefore == 24.0);
 
     // Cancel changes nothing

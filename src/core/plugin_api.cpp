@@ -126,12 +126,16 @@ void defineEvents(py::module_& m) {
 void defineExtensions(py::module_& m) {
     py::class_<ApiCommand>(m, "Command",
                            "A command of the plugin: get_commands() gives them to the menus")
-        .def(py::init([](std::string id, std::string label, py::object execute,
-                         std::string tooltip, std::string menu, std::string shortcut,
-                         std::string icon, bool needsBook) {
-                 return ApiCommand{std::move(id),       std::move(label), std::move(execute),
-                                   std::move(tooltip),  std::move(menu),  std::move(shortcut),
-                                   std::move(icon),     needsBook};
+        .def(py::init([](std::string id, std::string label, py::object execute, std::string tooltip,
+                         std::string menu, std::string shortcut, std::string icon, bool needsBook) {
+                 return ApiCommand{.id = std::move(id),
+                                   .label = std::move(label),
+                                   .execute = std::move(execute),
+                                   .tooltip = std::move(tooltip),
+                                   .menu = std::move(menu),
+                                   .shortcut = std::move(shortcut),
+                                   .icon = std::move(icon),
+                                   .needsBook = needsBook};
              }),
              py::arg("id"), py::arg("label"), py::arg("execute"), py::kw_only(),
              py::arg("tooltip") = "", py::arg("menu") = "", py::arg("shortcut") = "",
@@ -149,8 +153,12 @@ void defineExtensions(py::module_& m) {
                          "A panel of the plugin: get_panels() gives them to View > Panels")
         .def(py::init([](std::string id, std::string title, py::object content, py::object onLink,
                          std::string icon) {
-                 return ApiPanel{std::move(id),     std::move(title), std::move(content),
-                                 std::move(onLink), std::move(icon),  std::string()};
+                 return ApiPanel{.id = std::move(id),
+                                 .title = std::move(title),
+                                 .content = std::move(content),
+                                 .onLink = std::move(onLink),
+                                 .icon = std::move(icon),
+                                 .owner = std::string()};
              }),
              py::arg("id"), py::arg("title"), py::arg("content"), py::kw_only(),
              py::arg("on_link") = py::none(), py::arg("icon") = "")
@@ -165,7 +173,9 @@ void defineExtensions(py::module_& m) {
     py::class_<ApiExportFormat>(m, "ExportFormat",
                                 "A format of File > Export: get_export_formats() gives them")
         .def(py::init([](std::string id, std::string name, std::string extension) {
-                 return ApiExportFormat{std::move(id), std::move(name), std::move(extension)};
+                 return ApiExportFormat{.id = std::move(id),
+                                        .name = std::move(name),
+                                        .extension = std::move(extension)};
              }),
              py::arg("id"), py::arg("name"), py::arg("extension"))
         .def_readwrite("id", &ApiExportFormat::id)

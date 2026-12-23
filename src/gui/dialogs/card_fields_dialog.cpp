@@ -250,7 +250,8 @@ QList<core::KindRef> installedCardKinds() {
 core::KindRef namedKind(const core::KindRef& kind, const QString& cardKind) {
     const core::ElementKind* named =
         kind.package != nullptr ? kind.package->ownKind(cardKind) : nullptr;
-    return named != nullptr ? core::KindRef{kind.package, named} : core::KindRef{};
+    return named != nullptr ? core::KindRef{.package = kind.package, .kind = named}
+                            : core::KindRef{};
 }
 
 /// The keys of the table of the fields: Insert adds a field, Delete removes it, F2 changes it
@@ -292,7 +293,9 @@ CardFieldsDialog::CardFieldsDialog(const core::ProjectManager& book, const QStri
       m_readOnly(book.isReadOnly()) {
     QList<KindFields> kinds;
     for (const core::KindRef& each : bookCardKinds(book)) {
-        kinds << KindFields{each, book.cardFieldSet(each), book.cardValueIds(each)};
+        kinds << KindFields{.kind = each,
+                            .fields = book.cardFieldSet(each),
+                            .taken = book.cardValueIds(each)};
     }
     createContent(true, bookNoteOf(book));
     fillKinds(kinds, kind);
@@ -302,8 +305,10 @@ CardFieldsDialog::CardFieldsDialog(const core::CardFieldSets& defaults, QWidget*
     : KalahariDialog(parent) {
     QList<KindFields> kinds;
     for (const core::KindRef& each : installedCardKinds()) {
-        kinds << KindFields{
-            each, core::card_fields::complete(*each.kind, defaults.value(each.reference())), {}};
+        kinds << KindFields{.kind = each,
+                            .fields = core::card_fields::complete(*each.kind,
+                                                                  defaults.value(each.reference())),
+                            .taken = {}};
     }
     createContent(false, QString());
     fillKinds(kinds, QString());

@@ -193,7 +193,7 @@ TEST_CASE("Spelling: a paragraph in Code is not checked", "[editor][spelling][st
     CHECK(wavyWords(*editor, 1) == QStringList{"speling"});
 
     SECTION("put in Normal, it gets its waves; in Code again, they go") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->applyParagraphStyle(QStringLiteral("normal"));
         REQUIRE(checked(*editor));
         CHECK(wavyWords(*editor, 0) == QStringList{"speling"});
@@ -224,7 +224,7 @@ TEST_CASE("Spelling: the word being typed gets its wave when the cursor leaves i
     // A comma before the word: autocorrect gives it no capital, as it would after a period
     auto editor = shownEditor({QStringLiteral("The end,")}, spelling.get());
     REQUIRE(checked(*editor));
-    editor->setCursorPosition({0, 8});
+    editor->setCursorPosition({.paragraph = 0, .offset = 8});
 
     type(*editor, QStringLiteral(" mistakke"));
     REQUIRE(checked(*editor));
@@ -254,7 +254,7 @@ TEST_CASE("Spelling: the waves of the words an edit leaves as they were stay",
 
     // Each time at once, before the paragraphs are checked again, and after it
     SECTION("text put in before them") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->insertText(QStringLiteral("Now "));
         CHECK(wavyWords(*editor, 0) == QStringList({"mistakke", "anothr"}));
         REQUIRE(checked(*editor));
@@ -262,7 +262,7 @@ TEST_CASE("Spelling: the waves of the words an edit leaves as they were stay",
     }
 
     SECTION("text put in between them") {
-        editor->setCursorPosition({0, 13});
+        editor->setCursorPosition({.paragraph = 0, .offset = 13});
         editor->insertText(QStringLiteral("big "));
         CHECK(wavyWords(*editor, 0) == QStringList({"mistakke", "anothr"}));
         REQUIRE(checked(*editor));
@@ -270,7 +270,7 @@ TEST_CASE("Spelling: the waves of the words an edit leaves as they were stay",
     }
 
     SECTION("a new paragraph between them") {
-        editor->setCursorPosition({0, 13});
+        editor->setCursorPosition({.paragraph = 0, .offset = 13});
         pressKey(*editor, Qt::Key_Return);
         CHECK(wavyWords(*editor, 0) == QStringList{"mistakke"});
         CHECK(wavyWords(*editor, 1) == QStringList{"anothr"});
@@ -280,7 +280,7 @@ TEST_CASE("Spelling: the waves of the words an edit leaves as they were stay",
     }
 
     SECTION("a new paragraph before them") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         pressKey(*editor, Qt::Key_Return);
         CHECK(wavyWords(*editor, 0).isEmpty());
         CHECK(wavyWords(*editor, 1) == QStringList({"mistakke", "anothr"}));
@@ -289,7 +289,7 @@ TEST_CASE("Spelling: the waves of the words an edit leaves as they were stay",
     }
 
     SECTION("an edit in a misspelled word takes its wave off until it is checked") {
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         editor->insertText(QStringLiteral("x"));
         CHECK(wavyWords(*editor, 0) == QStringList{"anothr"});
         REQUIRE(checked(*editor));
@@ -297,14 +297,14 @@ TEST_CASE("Spelling: the waves of the words an edit leaves as they were stay",
 
         // A word made right loses its wave
         editor->undo();
-        editor->setCursorPosition({0, 22});
+        editor->setCursorPosition({.paragraph = 0, .offset = 22});
         editor->insertText(QStringLiteral("e"));
         REQUIRE(checked(*editor));
         CHECK(wavyWords(*editor, 0) == QStringList{"mistakke"});
     }
 
     SECTION("joined to a letter, a word is another word") {
-        editor->setCursorPosition({0, 23});
+        editor->setCursorPosition({.paragraph = 0, .offset = 23});
         editor->insertText(QStringLiteral("s"));
         CHECK(wavyWords(*editor, 0) == QStringList{"mistakke"});
         REQUIRE(checked(*editor));
@@ -368,7 +368,7 @@ TEST_CASE("Spelling: turned off, the waves go at once", "[editor][spelling]") {
         spelling.reset();
         CHECK(wavyWords(*editor, 0).isEmpty());
         CHECK(editor->spellCheckService() == nullptr);
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->insertText(QStringLiteral("Still "));
         runEventLoop(50);
         CHECK(wavyWords(*editor, 0).isEmpty());
@@ -383,7 +383,7 @@ TEST_CASE("Spelling: the paragraphs in view are checked first", "[editor][spelli
                           .arg(i);
     }
     auto editor = shownEditor(paragraphs, nullptr);
-    editor->setCursorPosition({5000, 0});
+    editor->setCursorPosition({.paragraph = 5000, .offset = 0});
     editor->ensureCursorVisible();
     runEventLoop(20);
 
@@ -414,7 +414,7 @@ TEST_CASE("Spelling: Next Spelling or Grammar Issue selects the misspelled words
                               spelling.get());
 
     SECTION("in turn, the paragraphs not checked yet checked on the way") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("speling"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 11});
@@ -429,13 +429,13 @@ TEST_CASE("Spelling: Next Spelling or Grammar Issue selects the misspelled words
     }
 
     SECTION("the word the cursor is in comes first") {
-        editor->setCursorPosition({2, 10});
+        editor->setCursorPosition({.paragraph = 2, .offset = 10});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("mistakke"));
     }
 
     SECTION("before the cursor in its paragraph when back at it") {
-        editor->setCursorPosition({2, 18});
+        editor->setCursorPosition({.paragraph = 2, .offset = 18});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("anothr"));
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
@@ -445,7 +445,7 @@ TEST_CASE("Spelling: Next Spelling or Grammar Issue selects the misspelled words
     }
 
     SECTION("the word just typed counts") {
-        editor->setCursorPosition({1, 14});
+        editor->setCursorPosition({.paragraph = 1, .offset = 14});
         type(*editor, QStringLiteral(" Erorr"));
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->selectedText() == QStringLiteral("Erorr"));
@@ -453,7 +453,7 @@ TEST_CASE("Spelling: Next Spelling or Grammar Issue selects the misspelled words
     }
 
     SECTION("a word put right is passed over") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         editor->insertText(QStringLiteral("spelling"));
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
@@ -478,7 +478,7 @@ TEST_CASE("Spelling: the menu key and Shift+F10 offer what to put in place of th
     auto spelling = englishService();
     auto editor = shownEditor({QStringLiteral("The speling is bad.")}, spelling.get());
     REQUIRE(checked(*editor));
-    editor->setCursorPosition({0, 11});  // right after the word
+    editor->setCursorPosition({.paragraph = 0, .offset = 11});  // right after the word
 
     // The items' words, without their access keys
     const auto offered = [](const QStringList& texts) {
@@ -506,7 +506,7 @@ TEST_CASE("Spelling: the menu key and Shift+F10 offer what to put in place of th
     }
 
     SECTION("the word just typed, before its wave") {
-        editor->setCursorPosition({0, 19});
+        editor->setCursorPosition({.paragraph = 0, .offset = 19});
         type(*editor, QStringLiteral(" Erorr"));
         const QStringList texts =
             runPopupMenu([&editor]() { pressShiftF10(*editor); }, QStringLiteral("Error"));
@@ -603,7 +603,7 @@ TEST_CASE("Spelling: the keys of Next Spelling or Grammar Issue go on to the nex
         editor->goToNextIssue();
     });
     editor->setNextIssueAction(&next);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
     REQUIRE(editor->selectedText() == QStringLiteral("speling"));
 
@@ -713,7 +713,7 @@ TEST_CASE("Spelling benchmark: a 150k-word chapter", "[.][benchmark][spelling]")
                  .arg(longestGap);
 
     // Typing: a key at a time, the spelling checked after it
-    editor->setCursorPosition({paragraphs / 2, 0});
+    editor->setCursorPosition({.paragraph = paragraphs / 2, .offset = 0});
     editor->ensureCursorVisible();
     REQUIRE(checked(*editor));
     qint64 longestKey = 0;

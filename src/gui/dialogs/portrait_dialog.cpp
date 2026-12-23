@@ -537,7 +537,7 @@ QPushButton* PortraitDialog::otherColorButton(const QString& key) const {
 }
 
 void PortraitDialog::keepForUndo() {
-    m_undo << Step{m_subject.portraits, m_subject.current};
+    m_undo << Step{.portraits = m_subject.portraits, .current = m_subject.current};
 }
 
 void PortraitDialog::changed() {

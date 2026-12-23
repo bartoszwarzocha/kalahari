@@ -277,7 +277,7 @@ std::optional<OutlineLine> outlineLine(const QString& line) {
     if (text.isEmpty()) {
         return std::nullopt;
     }
-    return OutlineLine{indent, text};
+    return OutlineLine{.indent = indent, .text = text};
 }
 
 /// The nodes of a map as a tree

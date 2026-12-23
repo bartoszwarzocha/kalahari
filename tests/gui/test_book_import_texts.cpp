@@ -132,7 +132,9 @@ TEST_CASE("Import into a book: the texts at the place and at their kinds' places
                          QStringLiteral("<kml><p>Dzięki.</p></kml>")));
 
     ImportPlace place;
-    place.at = {core::BookPlace::Main, QString(), 1};  // after the chapter of the new book
+    place.at = {.place = core::BookPlace::Main,
+                .groupId = QString(),
+                .index = 1};  // after the chapter of the new book
     ImportedElements added;
     REQUIRE(addImportedTexts(book, texts, place, &added));
     CHECK(added.elements.size() == 5);
@@ -168,7 +170,7 @@ TEST_CASE("Import into a book: a kind the book cannot have stops the import", "[
     texts.push_back(text(Novel::kind("title_page"), QStringLiteral("Druga strona tytułowa")));
     texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział B")));
     ImportPlace place;
-    place.at = {core::BookPlace::Main, QString(), 0};
+    place.at = {.place = core::BookPlace::Main, .groupId = QString(), .index = 0};
     ImportedElements added;
     CHECK_FALSE(addImportedTexts(book, texts, place, &added));
     REQUIRE(added.elements.size() == 1);  // what it added before

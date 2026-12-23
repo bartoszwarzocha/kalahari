@@ -96,7 +96,7 @@ struct PagedDocument {
         typography.lineSpacing = 1.5;
         typography.paragraphSpacing = 9.0;
         layout->setTypography(typography);
-        layout->setPageFlow(PageFlow{true, kPitch, kTextHeight});
+        layout->setPageFlow(PageFlow{.enabled = true, .pitch = kPitch, .textHeight = kTextHeight});
     }
 
     void load(const QStringList& paragraphs) {
@@ -135,8 +135,12 @@ std::vector<LineBox> lineBoxes(const PagedDocument& d) {
         for (int i = 0; i < lines->lineCount(); ++i) {
             const QTextLine line = lines->lineAt(i);
             const QRectF box = KalahariTextDocumentLayout::lineBox(line, lineSpacing);
-            boxes.push_back({block.blockNumber(), i, line.textStart(), line.x(),
-                             top + box.top(), top + box.bottom()});
+            boxes.push_back({.block = block.blockNumber(),
+                             .line = i,
+                             .textStart = line.textStart(),
+                             .x = line.x(),
+                             .top = top + box.top(),
+                             .bottom = top + box.bottom()});
         }
     }
     return boxes;
@@ -473,7 +477,8 @@ std::vector<LineSpan> lineSpans(BookEditor& editor) {
         const double blockTop = layout->blockBoundingRect(block).top();
         for (int i = 0; blockLayout && i < blockLayout->lineCount(); ++i) {
             const QTextLine line = blockLayout->lineAt(i);
-            lines.push_back({blockTop + line.y(), blockTop + line.y() + line.height()});
+            lines.push_back(
+                {.top = blockTop + line.y(), .bottom = blockTop + line.y() + line.height()});
         }
     }
     return lines;
@@ -517,7 +522,8 @@ TEST_CASE("Stage4 page mode: a click lands on the character under it, on every p
 
                 // A few characters into the first line of the page
                 const CursorPosition first = editor->cursorPosition();
-                const CursorPosition target{first.paragraph, first.offset + 3};
+                const CursorPosition target{.paragraph = first.paragraph,
+                                            .offset = first.offset + 3};
                 editor->setCursorPosition(target);
                 const QRectF at = caret(*editor);
                 CAPTURE(paper, zoom, page);
@@ -546,7 +552,7 @@ TEST_CASE("Stage4 scroll bars: a press on them stays with them, the text gets no
         REQUIRE(horizontal != nullptr);
         REQUIRE(vertical->maximum() > vertical->minimum());
         REQUIRE(horizontal->maximum() > horizontal->minimum());
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         pressAndRelease(*vertical, QPointF(4.0, 40.0), Qt::RightButton);
         pressAndRelease(*horizontal, QPointF(40.0, 4.0), Qt::RightButton);
         CHECK(counter.presses == 0);
@@ -561,7 +567,7 @@ TEST_CASE("Stage4 scroll bars: a press on them stays with them, the text gets no
         QScrollBar* vertical = scrollBarOf(*editor, Qt::Vertical);
         REQUIRE(vertical != nullptr);
         REQUIRE(vertical->maximum() == vertical->minimum());
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         pressAndRelease(*vertical, QPointF(4.0, 40.0), Qt::LeftButton);
         pressAndRelease(*vertical, QPointF(4.0, 40.0), Qt::LeftButton, QEvent::MouseButtonDblClick);
         CHECK(counter.presses == 0);
@@ -867,7 +873,7 @@ TEST_CASE("Stage4 typewriter: typing keeps the cursor line at the focus height",
         CAPTURE(static_cast<int>(mode));
         auto editor = editorIn(mode);
         typewriterOn(*editor);
-        editor->setCursorPosition({20, 0});
+        editor->setCursorPosition({.paragraph = 20, .offset = 0});
         paint(*editor);
         const double focusY = editor->height() * 0.5;
         CHECK(caret(*editor).center().y() == Approx(focusY).margin(1.0));
@@ -936,7 +942,7 @@ TEST_CASE("Stage4 typewriter: a click and manual scrolling leave the view",
     qobject_cast<KalahariTextDocumentLayout*>(editor->textDocument()->documentLayout())
         ->layoutPendingBlocks();
     typewriterOn(*editor);
-    editor->setCursorPosition({20, 0});
+    editor->setCursorPosition({.paragraph = 20, .offset = 0});
     paint(*editor);
     const double focusY = editor->height() * 0.5;
 
@@ -960,7 +966,7 @@ TEST_CASE("Stage4 typewriter: a click and manual scrolling leave the view",
 TEST_CASE("Stage4 typewriter: turning it on and off keeps the text in place",
           "[editor][stage4][typewriter]") {
     auto editor = editorIn(ViewMode::Page);
-    editor->setCursorPosition({25, 0});
+    editor->setCursorPosition({.paragraph = 25, .offset = 0});
     paint(*editor);
 
     editor->setTypewriterEnabled(true);
@@ -1023,7 +1029,7 @@ TEST_CASE("Stage4 typewriter: a cursor line in the view goes to a new height",
           "[editor][stage4][typewriter]") {
     auto editor = editorIn(ViewMode::Continuous, 200);
     typewriterOn(*editor);
-    editor->setCursorPosition({100, 0});
+    editor->setCursorPosition({.paragraph = 100, .offset = 0});
     paint(*editor);
     CHECK(caret(*editor).center().y() == Approx(editor->height() * 0.5).margin(1.0));
 
@@ -1040,7 +1046,7 @@ TEST_CASE("Stage4 keys: Page Down moves the cursor and the view, the cursor in i
     // The background pass done: no estimated heights
     qobject_cast<KalahariTextDocumentLayout*>(editor->textDocument()->documentLayout())
         ->layoutPendingBlocks();
-    editor->setCursorPosition({2, 10});
+    editor->setCursorPosition({.paragraph = 2, .offset = 10});
     paint(*editor);
     const QRectF before = caret(*editor);
     const double scroll = editor->scrollOffset();
@@ -1081,7 +1087,7 @@ TEST_CASE("Stage4 keys: Page Down through the text keeps the row and skips no li
     const double documentHeight = layout->documentSize().height();
     const std::vector<LineSpan> lines = lineSpans(*editor);
 
-    editor->setCursorPosition({1, 5});
+    editor->setCursorPosition({.paragraph = 1, .offset = 5});
     paint(*editor);
     const double row = caret(*editor).top();
     std::vector<bool> seen(lines.size(), false);
@@ -1212,7 +1218,7 @@ TEST_CASE("Stage4 keys: in page mode Page Down lays the text above out before it
     editor->goToPage(2);
     const double pitch = pageThree - editor->scrollOffset();
 
-    editor->setCursorPosition({300, 0});
+    editor->setCursorPosition({.paragraph = 300, .offset = 0});
     paint(*editor);
     for (int i = 0; i < 9; ++i) {
         pressKey(*editor, Qt::Key_Down);
@@ -1258,7 +1264,7 @@ TEST_CASE("Stage4 keys: Page Up and Page Down in a row and the arrows keep the l
             ->layoutPendingBlocks();
         for (int offset : {3, 25, 40}) {
             CAPTURE(offset);
-            const CursorPosition start{40, offset};
+            const CursorPosition start{.paragraph = 40, .offset = offset};
             editor->setCursorPosition(start);
             paint(*editor);
 
@@ -1289,7 +1295,7 @@ TEST_CASE("Stage4 keys: typing drops the column the arrows keep", "[editor][stag
     BookEditor editor;
     resizeWidget(editor, QSize(700, 500));
     editor.fromKml(kmlOf({QStringLiteral("Words on a line that wraps. ").repeated(40).trimmed()}));
-    editor.setCursorPosition({0, 10});
+    editor.setCursorPosition({.paragraph = 0, .offset = 10});
     paint(editor);
     pressKey(editor, Qt::Key_Down);
     const QRectF column = caret(editor);

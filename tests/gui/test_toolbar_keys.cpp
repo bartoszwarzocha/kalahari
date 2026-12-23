@@ -450,7 +450,8 @@ TEST_CASE("Toolbar fields: the font and the size typed go on the text at Enter, 
     EditorPanel panel(kalahari::test::book(), kalahari::test::commands());
     editor::BookEditor* text = panel.getBookEditor();
     REQUIRE(text->fromKml(test::kmlOf({QStringLiteral("Hello world")})));
-    text->setCursorPosition({0, 2});  // inside a word: the font and the size go on it
+    text->setCursorPosition(
+        {.paragraph = 0, .offset = 2});  // inside a word: the font and the size go on it
     manager.connectFontWidgets([&panel]() { return &panel; });
     manager.syncFontWidgetsToEditor(&panel);
     const QString family = text->currentFontFamily();

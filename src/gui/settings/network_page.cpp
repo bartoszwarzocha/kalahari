@@ -43,24 +43,29 @@ NetworkMaterialsPage::NetworkMaterialsPage(QWidget* parent)
         //: In Polish: Pobieranie tytułu strony i kopii obrazu:
         tr("Downloading the title of a page and the copy of a picture:"),
         //: In Polish: Na życzenie
-        {{tr("On request"), QLatin1String(ASK),
+        {{.text = tr("On request"),
+          .value = QLatin1String(ASK),
           //: In Polish: Pobieranie włącza pole w oknie „Dodaj element”, za każdym razem puste.
           //: Bez niego program nie łączy się z siecią, a materiał zachowuje sam adres.
-          tr("The box in the Add Element window, empty each time, turns it on. Without it the "
-             "program does not connect to the network, and the material keeps only its "
-             "address.")},
+          .note = tr(
+              "The box in the Add Element window, empty each time, turns it on. Without it the "
+              "program does not connect to the network, and the material keeps only its "
+              "address.")},
          //: In Polish: Zawsze
-         {tr("Always"), QLatin1String(ALWAYS),
+         {.text = tr("Always"),
+          .value = QLatin1String(ALWAYS),
           //: In Polish: Każdy nowy materiał z adresem, także upuszczony na Nawigator albo
           //: wklejony w nim, dostaje tytuł strony albo kopię obrazu.
-          tr("Every new material with an address, also one dropped on the Navigator or pasted "
-             "in it, gets the title of its page or a copy of its picture.")},
+          .note = tr(
+              "Every new material with an address, also one dropped on the Navigator or pasted "
+              "in it, gets the title of its page or a copy of its picture.")},
          //: In Polish: Nigdy
-         {tr("Never"), QLatin1String(NEVER),
+         {.text = tr("Never"),
+          .value = QLatin1String(NEVER),
           //: In Polish: Program nie łączy się z adresami materiałów: tytuł podpowiada koniec
           //: adresu, a obraz z sieci nie ma kopii.
-          tr("The program does not connect to the addresses of materials: the end of the "
-             "address gives the title, and a picture on the web has no copy.")}},
+          .note = tr("The program does not connect to the addresses of materials: the end of the "
+                     "address gives the title, and a picture on the web has no copy.")}},
         std::string());
     downloads->setObjectName(QStringLiteral("networkDownloads"));
     if (auto* label = qobject_cast<QLabel*>(group->labelForField(downloads))) {

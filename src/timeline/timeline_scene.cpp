@@ -254,7 +254,8 @@ void TimelineScene::layout(double trayWidth) {
         QList<TimeAxis::Span> spans;
         for (const TimelineEvent* event : m_onAxis) {
             if (event->time) {
-                spans.append(TimeAxis::Span{event->time->start(), event->time->end()});
+                spans.append(
+                    TimeAxis::Span{.start = event->time->start(), .end = event->time->end()});
             }
         }
         TimeAxis::Options options;
@@ -335,8 +336,8 @@ void TimelineScene::addLanes(TimelineView::Lanes kind) {
         case TimelineView::Lanes::Threads:
             for (const TimelineThread& thread : m_timeline->threads()) {
                 const QColor color = m_look.paletteColor(thread.color);
-                m_lanes.append(TimelineLane{thread.id, thread.name, kindName,
-                                            color.isValid() ? color : m_look.none});
+                m_lanes.append(TimelineLane{.key = thread.id, .name = thread.name, .kind = kindName,
+                                            .color = color.isValid() ? color : m_look.none});
             }
             break;
         case TimelineView::Lanes::Characters:
@@ -344,8 +345,10 @@ void TimelineScene::addLanes(TimelineView::Lanes kind) {
             addCardLanes(kind == TimelineView::Lanes::Characters, kindName);
             break;
         case TimelineView::Lanes::One:
-            m_lanes.append(TimelineLane{QStringLiteral("*"), TimelineWords::withoutLane(kind),
-                                        QString(), m_look.mutedText});
+            m_lanes.append(TimelineLane{.key = QStringLiteral("*"),
+                                        .name = TimelineWords::withoutLane(kind),
+                                        .kind = QString(),
+                                        .color = m_look.mutedText});
             return;
     }
     m_lanes.append(
@@ -444,8 +447,8 @@ void TimelineScene::layoutTicks() {
                         m_timeline->dayOne(), language, daysLabel)
                   .take();
     for (const TimeAxis::Gap& gap : m_axis->gaps()) {
-        m_gaps.append(TimelineGapMark{ORIGIN + gap.x, gap.width,
-                                      StoryTime::lengthText(gap.days, language)});
+        m_gaps.append(TimelineGapMark{.x = ORIGIN + gap.x, .width = gap.width,
+                                      .length = StoryTime::lengthText(gap.days, language)});
     }
 }
 
@@ -482,7 +485,8 @@ void TimelineScene::layoutTray(double trayWidth) {
             x = TRAY_PADDING;
             y += height + TRAY_PADDING;
         }
-        m_tray.append(TimelineItem{event->id, QString(), QRectF(x, y, width, height), 0.0});
+        m_tray.append(TimelineItem{
+            .id = event->id, .lane = QString(), .rect = QRectF(x, y, width, height), .span = 0.0});
         x += width + TRAY_PADDING;
     }
     m_trayHeight = y + height + TRAY_PADDING;

@@ -64,7 +64,8 @@ TEST_CASE("Kind names: a type and a kind that the program does not have are name
     saga.version = QStringLiteral("2.0");
     project.type = saga;
     core::ProjectElement element;
-    element.kind = core::KindReference{QStringLiteral("acme.saga"), QStringLiteral("generation")};
+    element.kind = core::KindReference{.packageId = QStringLiteral("acme.saga"),
+                                       .kindId = QStringLiteral("generation")};
 
     core::PackageCard card;
     card.id = QStringLiteral("acme.saga");

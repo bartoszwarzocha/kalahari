@@ -39,9 +39,12 @@ using namespace kalahari::test;
 
 namespace {
 
-const QuoteMarks POLISH{u'„', u'”', u'‚', u'’'};
-const QuoteMarks ENGLISH{u'“', u'”', u'‘', u'’'};
-const QuoteMarks GERMAN{u'„', u'“', u'‚', u'‘'};
+const QuoteMarks POLISH{
+    .doubleOpening = u'„', .doubleClosing = u'”', .singleOpening = u'‚', .singleClosing = u'’'};
+const QuoteMarks ENGLISH{
+    .doubleOpening = u'“', .doubleClosing = u'”', .singleOpening = u'‘', .singleClosing = u'’'};
+const QuoteMarks GERMAN{
+    .doubleOpening = u'„', .doubleClosing = u'“', .singleOpening = u'‚', .singleClosing = u'‘'};
 
 /// The options with one change turned off
 AutoCorrectOptions without(bool AutoCorrectOptions::*change) {
@@ -94,12 +97,12 @@ QString correctedAtEnd(const QString& paragraph, const AutoCorrectOptions& optio
 /// The options with the replacement table
 AutoCorrectOptions withTable() {
     AutoCorrectOptions options;
-    options.replacements = {{QStringLiteral("(c)"), QStringLiteral("©")},
-                            {QStringLiteral("(tm)"), QStringLiteral("™")},
-                            {QStringLiteral("1/2"), QStringLiteral("½")},
-                            {QStringLiteral("->"), QStringLiteral("→")},
-                            {QStringLiteral("teh"), QStringLiteral("the")},
-                            {QStringLiteral("e.g."), QStringLiteral("for example")}};
+    options.replacements = {{.from = QStringLiteral("(c)"), .to = QStringLiteral("©")},
+                            {.from = QStringLiteral("(tm)"), .to = QStringLiteral("™")},
+                            {.from = QStringLiteral("1/2"), .to = QStringLiteral("½")},
+                            {.from = QStringLiteral("->"), .to = QStringLiteral("→")},
+                            {.from = QStringLiteral("teh"), .to = QStringLiteral("the")},
+                            {.from = QStringLiteral("e.g."), .to = QStringLiteral("for example")}};
     return options;
 }
 
@@ -279,7 +282,8 @@ TEST_CASE("Autocorrect: an apostrophe, and the single quotation marks", "[editor
     CHECK(corrected(QStringLiteral("‚Peter’s Haus'"), GERMAN) == QStringLiteral("‚Peter’s Haus‘"));
 
     // French has the same single marks as double ones: after a word, an apostrophe
-    const QuoteMarks french{u'«', u'»', u'«', u'»'};
+    const QuoteMarks french{
+        .doubleOpening = u'«', .doubleClosing = u'»', .singleOpening = u'«', .singleClosing = u'»'};
     CHECK(corrected(QStringLiteral("«l'"), french) == QStringLiteral("«l’"));
 }
 
@@ -619,7 +623,8 @@ TEST_CASE("Autocorrect: the editor changes the text as it is typed", "[editor][a
     SECTION("A typed character in the place of a selection") {
         auto editor = editorWith(kmlOf({QStringLiteral("Ala ma kota")}));
         editor->setTextLanguage([]() { return QStringLiteral("pl"); });
-        editor->setSelection({{0, 7}, {0, 11}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 7}, .end = {.paragraph = 0, .offset = 11}});
         type(*editor, QStringLiteral("\""));
         CHECK(editor->plainText() == QStringLiteral("Ala ma „"));
         editor->undo();
@@ -730,7 +735,7 @@ TEST_CASE("Autocorrect: \"***\" and \"---\" with Enter make a scene break and a 
 
     SECTION("Not with Enter in the middle of the text, nor with more text") {
         editor->fromKml(kmlOf({QStringLiteral("***x")}));
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         press(*editor, Qt::Key_Return);
         CHECK(paragraphsOf(*editor) == QStringList{QStringLiteral("***"), QStringLiteral("x")});
     }
@@ -823,7 +828,7 @@ TEST_CASE("Autocorrect: undo right after a change brings back what was typed",
 
     SECTION("The ellipsis: a period typed after the periods brought back stays a period") {
         editor->fromKml(kmlOf({QStringLiteral("Wiem i tyle")}));
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         type(*editor, QStringLiteral("..."));
         REQUIRE(editor->plainText() == QStringLiteral("Wiem… i tyle"));
         CHECK(editor->cursorPosition() == CursorPosition{0, 5});
@@ -873,7 +878,7 @@ TEST_CASE("Autocorrect: a change keeps the format of what was typed", "[editor][
 
     SECTION("Italic text") {
         auto editor = editorWith(QStringLiteral("<kml><p><i>Ala ma kota</i> i psa</p></kml>"));
-        editor->setCursorPosition({0, 11});
+        editor->setCursorPosition({.paragraph = 0, .offset = 11});
         type(*editor, QStringLiteral("..."));
         CHECK(editor->plainText() == QStringLiteral("Ala ma kota… i psa"));
         CHECK(textWith(*editor, isItalic) == QStringLiteral("Ala ma kota…"));
@@ -892,21 +897,21 @@ TEST_CASE("Autocorrect: annotations stay where the writer put them",
     REQUIRE(places(*editor) == QStringLiteral("a 4-9, n @15"));
 
     SECTION("A mark typed inside a fragment stays in it") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         type(*editor, QStringLiteral("\""));
         CHECK(editor->plainText() == QStringLiteral("The qu”ick fox.."));
         CHECK(places(*editor) == QStringLiteral("a 4-10, n @16"));
     }
 
     SECTION("A mark typed after a fragment does not join it") {
-        editor->setCursorPosition({0, 9});
+        editor->setCursorPosition({.paragraph = 0, .offset = 9});
         type(*editor, QStringLiteral("\""));
         CHECK(editor->plainText() == QStringLiteral("The quick” fox.."));
         CHECK(places(*editor) == QStringLiteral("a 4-9, n @16"));
     }
 
     SECTION("A note on a period that becomes a part of the ellipsis stays after it") {
-        editor->setCursorPosition({0, 15});
+        editor->setCursorPosition({.paragraph = 0, .offset = 15});
         type(*editor, QStringLiteral("."));
         CHECK(editor->plainText() == QStringLiteral("The quick fox…"));
         CHECK(places(*editor) == QStringLiteral("a 4-9, n @14"));

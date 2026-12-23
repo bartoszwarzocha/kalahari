@@ -492,7 +492,11 @@ void AnnotationsCoordinator::showEntries(const EditorPanel* current,
                                        int chapterOrder, const editor::AnnotationList& list) {
         int textOrder = 0;
         for (const editor::Annotation& annotation : list) {
-            entries.push_back({annotation, elementId, title, chapterOrder, textOrder++});
+            entries.push_back({.annotation = annotation,
+                               .elementId = elementId,
+                               .chapterTitle = title,
+                               .chapterOrder = chapterOrder,
+                               .textOrder = textOrder++});
         }
     };
     if (m_panel->scope() == AnnotationScope::Book && bookOpen) {
@@ -585,7 +589,9 @@ std::vector<AnnotationsCoordinator::ChapterAnnotations> AnnotationsCoordinator::
     // The text elements of the book, in reading order
     for (const core::ProjectElement* element : project->readingOrder()) {
         if (core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
-            chapters.push_back({element->id, element->title, chapterAnnotations(element->id)});
+            chapters.push_back({.elementId = element->id,
+                                .title = element->title,
+                                .annotations = chapterAnnotations(element->id)});
         }
     }
     return chapters;
@@ -620,7 +626,7 @@ editor::AnnotationList AnnotationsCoordinator::fileAnnotations(const QString& el
     if (const std::optional<core::ChapterDocument> chapter = core::ChapterDocument::load(filePath)) {
         annotations = editor::KmlDocumentModel::readAnnotations(chapter->kml());
     }
-    m_fileCache.insert(filePath, CachedFile{modified, annotations});
+    m_fileCache.insert(filePath, CachedFile{.modified = modified, .annotations = annotations});
     return annotations;
 }
 

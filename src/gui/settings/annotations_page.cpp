@@ -149,17 +149,17 @@ void AnnotationsPage::addCardSettings()
     // Two looks of a card, two of a collapsed one: a setting each, one of two words, with the
     // meaning of the chosen one under the list
     addChoice(look, tr("Card look:"),
-              {{tr("Full"), QStringLiteral("full"),
-                tr("The kind, the author and the date above the text.")},
-               {tr("Compact"), QStringLiteral("compact"),
-                tr("The text alone, the author and the date at its end.")}},
+              {{.text = tr("Full"), .value = QStringLiteral("full"),
+                .note = tr("The kind, the author and the date above the text.")},
+               {.text = tr("Compact"), .value = QStringLiteral("compact"),
+                .note = tr("The text alone, the author and the date at its end.")}},
               "editor.annotationCards.look")
         ->setObjectName(QStringLiteral("annotationCardsLook"));
     addChoice(look, tr("Collapsed annotation:"),
-              {{tr("Mark only"), QStringLiteral("mark"),
-                tr("Its mark in the text alone, as without the cards.")},
-               {tr("One line"), QStringLiteral("line"),
-                tr("A line with the start of its text under the paragraph.")}},
+              {{.text = tr("Mark only"), .value = QStringLiteral("mark"),
+                .note = tr("Its mark in the text alone, as without the cards.")},
+               {.text = tr("One line"), .value = QStringLiteral("line"),
+                .note = tr("A line with the start of its text under the paragraph.")}},
               "editor.annotationCards.collapsedLook")
         ->setObjectName(QStringLiteral("annotationCardsCollapsed"));
 

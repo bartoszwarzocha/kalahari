@@ -470,7 +470,8 @@ bool QuickInsertController::insertCurrent() {
     const int from = m_start.offset - (m_trigger.isNull() ? 0 : 1);
 
     m_inserting = true;
-    m_editor->setSelection({CursorPosition{cursor.paragraph, from}, cursor});
+    m_editor->setSelection(
+        {.start = CursorPosition{.paragraph = cursor.paragraph, .offset = from}, .end = cursor});
     if (item.source == QuickInsertSource::Field) {
         // An own field takes the place of the character and the letters, as a field
         TextField field;

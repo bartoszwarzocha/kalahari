@@ -64,7 +64,7 @@ namespace {
 void addParts(const QList<core::ProjectElement>& elements, QList<dialogs::BookPart>& parts)
 {
     core::walkElementTree(elements, 0, [&parts](const core::ProjectElement& element, int depth) {
-        parts.append({element.id, element.title, depth});
+        parts.append({.id = element.id, .title = element.title, .depth = depth});
         return depth + 1;
     });
 }

@@ -415,8 +415,8 @@ struct NoteNumbering {
 /// @brief The notes of a book: how it numbers its footnotes and endnotes and where its
 ///        endnotes are
 struct BookFootnotes {
-    NoteNumbering footnotes{QStringLiteral("1"), true, {}};
-    NoteNumbering endnotes{QStringLiteral("i"), true, {}};
+    NoteNumbering footnotes{.format = QStringLiteral("1"), .perChapter = true, .extra = {}};
+    NoteNumbering endnotes{.format = QStringLiteral("i"), .perChapter = true, .extra = {}};
     /// The endnotes of every text at the end of the book (the editor shows them after the
     /// last text); false: each text's after its last paragraph
     bool endnotesAtBookEnd = false;

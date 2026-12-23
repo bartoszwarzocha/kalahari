@@ -185,7 +185,7 @@ TEST_CASE("Text Style menu: the other styles of the text come after Code", "[gui
 
     // The text's other styles, after Code, each time the menu opens; each with a free key
     inFront = &book;
-    book.setCursorPosition({1, 2});
+    book.setCursorPosition({.paragraph = 1, .offset = 2});
     emit menu->aboutToShow();
     emit menu->aboutToShow();
     QStringList withBookStyles = fixed;
@@ -214,7 +214,7 @@ TEST_CASE("Text Style menu: the other styles of the text come after Code", "[gui
     CHECK(bookItems.at(0)->actionGroup()->isExclusive());
 
     // Choosing one puts the paragraph in it
-    book.setCursorPosition({0, 1});
+    book.setCursorPosition({.paragraph = 0, .offset = 1});
     emit menu->aboutToShow();
     CHECK_FALSE(styles.bookStyleActions().at(0)->isChecked());
     styles.bookStyleActions().at(1)->trigger();
@@ -223,7 +223,7 @@ TEST_CASE("Text Style menu: the other styles of the text come after Code", "[gui
                                          "<p style=\"caption\">Picture</p><hr/></kml>"));
 
     // On a line no style is checked
-    book.setCursorPosition({2, 0});
+    book.setCursorPosition({.paragraph = 2, .offset = 0});
     emit menu->aboutToShow();
     for (const QAction* action : styles.bookStyleActions()) {
         CHECK_FALSE(action->isChecked());

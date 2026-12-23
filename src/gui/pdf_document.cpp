@@ -393,7 +393,7 @@ std::vector<PdfContentsEntry> PdfDocument::contents() const {
         FPDF_BOOKMARK bookmark;
         int level;
     };
-    std::vector<Next> next{{FPDFBookmark_GetFirstChild(document, nullptr), 0}};
+    std::vector<Next> next{{.bookmark = FPDFBookmark_GetFirstChild(document, nullptr), .level = 0}};
     std::set<FPDF_BOOKMARK> taken;
     while (!next.empty() && entries.size() < static_cast<std::size_t>(MAX_CONTENTS)) {
         const Next each = next.back();
@@ -409,9 +409,11 @@ std::vector<PdfContentsEntry> PdfDocument::contents() const {
         entry.page = destinationPage(document, bookmark);
         entry.level = each.level;
         entries.push_back(std::move(entry));
-        next.push_back({FPDFBookmark_GetNextSibling(document, bookmark), each.level});
+        next.push_back(
+            {.bookmark = FPDFBookmark_GetNextSibling(document, bookmark), .level = each.level});
         if (each.level + 1 < MAX_CONTENTS_LEVELS) {
-            next.push_back({FPDFBookmark_GetFirstChild(document, bookmark), each.level + 1});
+            next.push_back({.bookmark = FPDFBookmark_GetFirstChild(document, bookmark),
+                            .level = each.level + 1});
         }
     }
     return entries;

@@ -230,7 +230,7 @@ void KalahariTextDocumentLayout::layOutNoteBox(NoteBox& box, const QString& numb
             line.setLineWidth(lineWidth);
             line.setPosition(QPointF(metrics.leftMargin, y + lineTopInBox(line, metrics, empty)));
             const qreal height = lineBoxHeight(line, metrics, empty);
-            box.lines.push_back({p, y, height});
+            box.lines.push_back({.paragraph = p, .top = y, .height = height});
             y += height;
         }
         layout.endLayout();
@@ -404,7 +404,7 @@ std::optional<NoteRange> KalahariTextDocumentLayout::notePositionAt(const QPoint
     }
     const NoteBox& box = noteBox(*index);
     if (box.lines.empty() || area->firstLine >= box.lines.size()) {
-        return NoteRange{area->id, 0, 0};
+        return NoteRange{.id = area->id, .start = 0, .length = 0};
     }
 
     // The line under the point, the character nearest to it in that line
@@ -422,7 +422,7 @@ std::optional<NoteRange> KalahariTextDocumentLayout::notePositionAt(const QPoint
     const QTextLine textLine = shown.layout->lineAt(static_cast<int>(line - first));
     const int cursor = textLine.isValid() ? textLine.xToCursor(point.x()) : shown.textStart;
     const int offset = std::clamp(cursor - shown.textStart, 0, shown.length);
-    return NoteRange{area->id, shown.noteStart + offset, 0};
+    return NoteRange{.id = area->id, .start = shown.noteStart + offset, .length = 0};
 }
 
 std::optional<QRectF> KalahariTextDocumentLayout::noteRangeRect(const NoteRange& range) const {
@@ -619,7 +619,7 @@ qreal KalahariTextDocumentLayout::placeEndnotes(qreal top) const {
             const qreal height = box.lines[line].height;
             const qreal placed = firstPlaced ? flowLineTop(y, height) : y;
             firstPlaced = true;
-            m_endnoteLines.push_back({index, line, placed});
+            m_endnoteLines.push_back({.note = index, .line = line, .top = placed});
             y = placed + box.advance(line);
         }
     }

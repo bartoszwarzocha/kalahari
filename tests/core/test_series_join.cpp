@@ -146,7 +146,11 @@ QHash<QString, QByteArray> filesIn(const QString& folder) {
 DictionaryName nameOf(const char* text, const QString& card) {
     DictionaryName name;
     name.card = card;
-    name.variants.append({QString::fromUtf8(text), {}, {}, {}, false});
+    name.variants.append({.text = QString::fromUtf8(text),
+                          .models = {},
+                          .forms = {},
+                          .edited = {},
+                          .automatic = false});
     return name;
 }
 
@@ -154,7 +158,8 @@ DictionaryName nameOf(const char* text, const QString& card) {
 ProjectElement elementOf(const char* id, const char* kindId, const char* title) {
     ProjectElement element;
     element.id = QString::fromLatin1(id);
-    element.kind = KindReference{QStringLiteral("kalahari.base"), QString::fromLatin1(kindId)};
+    element.kind = KindReference{.packageId = QStringLiteral("kalahari.base"),
+                                 .kindId = QString::fromLatin1(kindId)};
     element.title = QString::fromUtf8(title);
     return element;
 }
@@ -163,7 +168,9 @@ ProjectElement elementOf(const char* id, const char* kindId, const char* title) 
 BookProject projectOf(const char* bookId) {
     BookProject project;
     project.id = QStringLiteral("project-") + QString::fromLatin1(bookId);
-    project.type = kalahari::core::ProjectType{QStringLiteral("kalahari.novel"), QString(), {}};
+    project.type = kalahari::core::ProjectType{.id = QStringLiteral("kalahari.novel"),
+                                               .version = QString(),
+                                               .extra = {}};
     ProjectBook book;
     book.id = QString::fromLatin1(bookId);
     book.title = QString::fromLatin1(bookId);
@@ -191,8 +198,9 @@ TEST_CASE("Series: a volume taken out is a book of its own, with what it has of 
     REQUIRE_FALSE(anna.isEmpty());
 
     // The second volume, current, with its chapter, a description, a version and its goals
-    const QString second =
-        pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
+    const QString second = pm.addBook(NewBook{.title = QStringLiteral("Wydmy"),
+                                              .author = QStringLiteral("Ewa Lis"),
+                                              .language = QString()});
     REQUIRE_FALSE(second.isEmpty());
     REQUIRE(pm.setCurrentBook(second));
     const QString dunesChapter = pm.book()->mainElements.first().id;
@@ -433,8 +441,9 @@ TEST_CASE("Series: a volume taken out and deleted joins back with the same Works
                               .language = "pl", .typeId = "kalahari.novel"}));
     const QString anna =
         pm.addElement(base("character"), QStringLiteral("Anna"), BookPlace::Workshop);
-    const QString second =
-        pm.addBook(NewBook{QStringLiteral("Wydmy"), QStringLiteral("Ewa Lis"), QString()});
+    const QString second = pm.addBook(NewBook{.title = QStringLiteral("Wydmy"),
+                                              .author = QStringLiteral("Ewa Lis"),
+                                              .language = QString()});
     REQUIRE(pm.setCurrentBook(second));
     const QString chapter = pm.book()->mainElements.first().id;
     REQUIRE(pm.setLinks(anna, QStringList{chapter}));
@@ -466,38 +475,66 @@ TEST_CASE("Series: a book joined brings its relations between cards, its styles 
           "[core][series][join]") {
     BookProject series = projectOf("sand");
     series.workshop.elements << elementOf("anna", "character", "Anna");
-    series.workshop.relations << OwnRelation{QStringLiteral("own-1"),
-                                             QStringLiteral("kalahari.base:character"),
-                                             QStringLiteral("kalahari.base:character"),
-                                             QStringLiteral("siostra"), QStringLiteral("own-1"),
-                                             {}};
-    series.paragraphStyles << kalahari::core::BookParagraphStyle{
-        QStringLiteral("letter"), QStringLiteral("List"), {}, {}, {}, {}};
+    series.workshop.relations << OwnRelation{.id = QStringLiteral("own-1"),
+                                             .kind = QStringLiteral("kalahari.base:character"),
+                                             .otherKind = QStringLiteral("kalahari.base:character"),
+                                             .name = QStringLiteral("siostra"),
+                                             .inverse = QStringLiteral("own-1"),
+                                             .extra = {}};
+    series.paragraphStyles << kalahari::core::BookParagraphStyle{.id = QStringLiteral("letter"),
+                                                                 .name = QStringLiteral("List"),
+                                                                 .baseStyle = {},
+                                                                 .nextStyle = {},
+                                                                 .properties = {},
+                                                                 .extra = {}};
 
     BookProject book = projectOf("dunes");
     ProjectElement chapter = elementOf("chapter", "chapter", "Rozdział 1");
-    chapter.links << ElementLink{QStringLiteral("anna2"), {}, 0, {}, {}, {}};
+    chapter.links << ElementLink{.to = QStringLiteral("anna2"),
+                                 .role = {},
+                                 .paragraph = 0,
+                                 .excerpt = {},
+                                 .note = {},
+                                 .extra = {}};
     book.books.first().mainElements << chapter;
     const ProjectElement bookAnna = elementOf("anna2", "character", "ANNA ");
     ProjectElement ola = elementOf("ola", "character", "Ola");
-    ola.links << ElementLink{QStringLiteral("anna2"), QStringLiteral("own-1"), 0, {}, {}, {}};
+    ola.links << ElementLink{.to = QStringLiteral("anna2"),
+                             .role = QStringLiteral("own-1"),
+                             .paragraph = 0,
+                             .excerpt = {},
+                             .note = {},
+                             .extra = {}};
     ola.card.values.insert(QStringLiteral("friend"), QStringLiteral("anna2"));
     CardPortrait portrait;
     portrait.image = QStringLiteral("anna2");
     ola.card.portraits << portrait;
     book.workshop.elements << bookAnna << ola;
     // "Mentor" and its inverse, under the ids the series has for others
-    book.workshop.relations
-        << OwnRelation{QStringLiteral("own-1"), QStringLiteral("kalahari.base:character"),
-                       QStringLiteral("kalahari.base:character"), QStringLiteral("mentor"),
-                       QStringLiteral("own-2"), {}}
-        << OwnRelation{QStringLiteral("own-2"), QStringLiteral("kalahari.base:character"),
-                       QStringLiteral("kalahari.base:character"), QStringLiteral("uczeń"),
-                       QStringLiteral("own-1"), {}};
-    book.paragraphStyles << kalahari::core::BookParagraphStyle{
-        QStringLiteral("letter"), QStringLiteral("Letter"), {}, {}, {}, {}}
-                         << kalahari::core::BookParagraphStyle{
-                                QStringLiteral("song"), QStringLiteral("Piosenka"), {}, {}, {}, {}};
+    book.workshop.relations << OwnRelation{.id = QStringLiteral("own-1"),
+                                           .kind = QStringLiteral("kalahari.base:character"),
+                                           .otherKind = QStringLiteral("kalahari.base:character"),
+                                           .name = QStringLiteral("mentor"),
+                                           .inverse = QStringLiteral("own-2"),
+                                           .extra = {}}
+                            << OwnRelation{.id = QStringLiteral("own-2"),
+                                           .kind = QStringLiteral("kalahari.base:character"),
+                                           .otherKind = QStringLiteral("kalahari.base:character"),
+                                           .name = QStringLiteral("uczeń"),
+                                           .inverse = QStringLiteral("own-1"),
+                                           .extra = {}};
+    book.paragraphStyles << kalahari::core::BookParagraphStyle{.id = QStringLiteral("letter"),
+                                                               .name = QStringLiteral("Letter"),
+                                                               .baseStyle = {},
+                                                               .nextStyle = {},
+                                                               .properties = {},
+                                                               .extra = {}}
+                         << kalahari::core::BookParagraphStyle{.id = QStringLiteral("song"),
+                                                               .name = QStringLiteral("Piosenka"),
+                                                               .baseStyle = {},
+                                                               .nextStyle = {},
+                                                               .properties = {},
+                                                               .extra = {}};
     book.workshop.cardFields.insert(QStringLiteral("kalahari.base:item"), {});
 
     const auto isCard = [](const ProjectElement& element) {

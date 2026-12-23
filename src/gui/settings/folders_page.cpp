@@ -62,11 +62,12 @@ FoldersPage::FoldersPage(QWidget* parent)
 
     QFormLayout* backups = addGroup(tr("Database Backups"));
     //: In Polish: Kopie:
-    m_backupPlace = addChoice(backups, tr("Backups:"),
-                              {{tr("In the .backups folder of each book"), false, QString()},
-                               //: In Polish: We wspólnym folderze wszystkich książek
-                               {tr("In one folder for all books"), true, QString()}},
-                              std::string());
+    m_backupPlace = addChoice(
+        backups, tr("Backups:"),
+        {{.text = tr("In the .backups folder of each book"), .value = false, .note = QString()},
+         //: In Polish: We wspólnym folderze wszystkich książek
+         {.text = tr("In one folder for all books"), .value = true, .note = QString()}},
+        std::string());
     m_backupPlace->setObjectName(QStringLiteral("backupsPlace"));
     // Its longest choice does not widen the page in the narrowest window, also where the
     // style draws the lists wider (macOS)
@@ -106,7 +107,7 @@ FoldersPage::FoldersPage(QWidget* parent)
     backupFolder.store = [&settings](const json& value) {
         settings.set<json>(core::BackupManager::FOLDER_SETTING, value);
     };
-    m_folders.push_back({m_backupFolder, &bindCustom(std::move(backupFolder))});
+    m_folders.push_back({.field = m_backupFolder, .binding = &bindCustom(std::move(backupFolder))});
 
     auto* count = new QSpinBox();
     count->setObjectName(QStringLiteral("backupCount"));
@@ -151,7 +152,7 @@ void FoldersPage::addFolder(QFormLayout* form, const QString& label, const char*
         field->setFolder(folder.trimmed().isEmpty() ? field->defaultFolder() : folder);
     };
     binding.store = [&settings, key](const json& value) { settings.set<json>(key, value); };
-    m_folders.push_back({field, &bindCustom(std::move(binding))});
+    m_folders.push_back({.field = field, .binding = &bindCustom(std::move(binding))});
 }
 
 std::vector<std::string> FoldersPage::apply() {
@@ -170,9 +171,9 @@ SettingsPage::Problem FoldersPage::problem() const {
         }
         const QString reason = checked.field->problem();
         if (!reason.isEmpty()) {
-            return {tr("The folder '%1' cannot be used. %2")
+            return {.text = tr("The folder '%1' cannot be used. %2")
                         .arg(QDir::toNativeSeparators(checked.field->folder()), reason),
-                    checked.field->lineEdit()};
+                    .field = checked.field->lineEdit()};
         }
     }
     return {};

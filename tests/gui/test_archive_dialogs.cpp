@@ -181,7 +181,7 @@ QString novelArchive(const QTemporaryDir& dir) {
 core::ProjectElement element(const QString& packageId, const QString& kindId, int number) {
     core::ProjectElement made;
     made.id = QStringLiteral("%1_%2").arg(kindId).arg(number);
-    made.kind = {packageId, kindId};
+    made.kind = {.packageId = packageId, .kindId = kindId};
     made.title = QStringLiteral("%1 %2").arg(kindId).arg(number);
     return made;
 }
@@ -263,9 +263,12 @@ TEST_CASE("Export Project Archive: the folder and the name of the archive",
           "[gui][dialogs][archive]") {
     QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
-    ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 0}, folder,
-                               [](const QString&, bool, bool, const ArchiveDialog::Progress&,
-                                  core::ArchiveProblem*) { return true; });
+    ExportArchiveDialog dialog(
+        {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
+        folder,
+        [](const QString&, bool, bool, const ArchiveDialog::Progress&, core::ArchiveProblem*) {
+            return true;
+        });
 
     CHECK(dialog.windowTitle() == QStringLiteral("Export Project Archive"));
     CHECK(dialog.acceptButton()->text() == QStringLiteral("Export"));
@@ -342,12 +345,15 @@ TEST_CASE("Export Project Archive: the files that are not ready and the unsaved 
           "[gui][dialogs][archive]") {
     QTemporaryDir dir;
     const ExportArchiveDialog::Book book{
-        QStringLiteral("Travels"),
-        {{QStringLiteral("Chapter 2"), QStringLiteral("draft"), QStringLiteral("template.chapter")},
-         {QStringLiteral("Epilogue"), QStringLiteral("revision"),
-          QStringLiteral("template.chapter")}},
-        true,
-        0};
+        .title = QStringLiteral("Travels"),
+        .unready = {{.title = QStringLiteral("Chapter 2"),
+                     .status = QStringLiteral("draft"),
+                     .iconId = QStringLiteral("template.chapter")},
+                    {.title = QStringLiteral("Epilogue"),
+                     .status = QStringLiteral("revision"),
+                     .iconId = QStringLiteral("template.chapter")}},
+        .unsavedChanges = true,
+        .backups = 0};
     ExportArchiveDialog dialog(book, dir.path(),
                                [](const QString&, bool, bool, const ArchiveDialog::Progress&,
                                   core::ArchiveProblem*) { return true; });
@@ -376,7 +382,8 @@ TEST_CASE("Export Project Archive: the progress and the result in the window",
     bool succeeds = true;
     ExportArchiveDialog* shown = nullptr;
     ExportArchiveDialog dialog(
-        {QStringLiteral("Travels"), {}, false, 0}, folder,
+        {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
+        folder,
         [&](const QString& archive, bool, bool, const ArchiveDialog::Progress& progress,
             core::ArchiveProblem* problem) {
             written << archive;
@@ -472,17 +479,17 @@ TEST_CASE("Export Project Archive: why the archive could not be saved",
     QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
     Kind failure = Kind::Other;
-    ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 0}, folder,
-                               [&failure](const QString&, bool, bool,
-                                          const ArchiveDialog::Progress&,
-                                          core::ArchiveProblem* problem) {
-                                   problem->kind = failure;
-                                   if (failure != Kind::ChangesNotSaved) {
-                                       problem->lines.append(
-                                           QStringLiteral("Travels.klh.zip: what went wrong"));
-                                   }
-                                   return false;
-                               });
+    ExportArchiveDialog dialog(
+        {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
+        folder,
+        [&failure](const QString&, bool, bool, const ArchiveDialog::Progress&,
+                   core::ArchiveProblem* problem) {
+            problem->kind = failure;
+            if (failure != Kind::ChangesNotSaved) {
+                problem->lines.append(QStringLiteral("Travels.klh.zip: what went wrong"));
+            }
+            return false;
+        });
     const QList<std::pair<Kind, QString>> reasons{
         {Kind::ChangesNotSaved,
          QStringLiteral("Some changes in the book could not be saved. Check the log for "
@@ -514,14 +521,16 @@ TEST_CASE("Export Project Archive: a changed field takes away the failure of the
           "[gui][dialogs][archive]") {
     QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Archives"));
-    ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 2}, folder,
-                               [](const QString&, bool, bool, const ArchiveDialog::Progress&,
-                                  core::ArchiveProblem* problem) {
-                                   problem->kind = core::ArchiveProblem::Kind::DiskFull;
-                                   problem->lines.append(QStringLiteral(
-                                       "Travels.klh.zip: Write error: No space left on device"));
-                                   return false;
-                               });
+    ExportArchiveDialog dialog(
+        {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 2},
+        folder,
+        [](const QString&, bool, bool, const ArchiveDialog::Progress&,
+           core::ArchiveProblem* problem) {
+            problem->kind = core::ArchiveProblem::Kind::DiskFull;
+            problem->lines.append(
+                QStringLiteral("Travels.klh.zip: Write error: No space left on device"));
+            return false;
+        });
     dialog.show();
     const QString hint = QStringLiteral("The progress and the result will show here.");
     dialog.accept();
@@ -555,10 +564,12 @@ TEST_CASE("Export Project Archive: the window grows for the result", "[gui][dial
     // A long path: the sentence of the result takes more than one line
     const QString folder = QDir(dir.path()).filePath(
         QStringLiteral("The archives of the books of the writer/The archives of this year"));
-    ExportArchiveDialog::Book book{QStringLiteral("Travels"), {}, false, 0};
+    ExportArchiveDialog::Book book{
+        .title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0};
     for (int i = 1; i <= 4; ++i) {
-        book.unready.append({QStringLiteral("Chapter %1").arg(i), QStringLiteral("draft"),
-                             QStringLiteral("template.chapter")});
+        book.unready.append({.title = QStringLiteral("Chapter %1").arg(i),
+                             .status = QStringLiteral("draft"),
+                             .iconId = QStringLiteral("template.chapter")});
     }
     ExportArchiveDialog dialog(book, folder,
                                [](const QString& archive, bool, bool,
@@ -603,9 +614,12 @@ TEST_CASE("Export Project Archive: the window that grew shows the whole result",
     // window that grew for the result: beside the bar the sentence of the result took more
     // lines, and Show in Folder stayed out of view
     QTemporaryDir dir;
-    ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 0}, dir.path(),
-                               [](const QString&, bool, bool, const ArchiveDialog::Progress&,
-                                  core::ArchiveProblem*) { return true; });
+    ExportArchiveDialog dialog(
+        {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
+        dir.path(),
+        [](const QString&, bool, bool, const ArchiveDialog::Progress&, core::ArchiveProblem*) {
+            return true;
+        });
     // A long name of short words: the sentence of the result takes a few lines, and more
     // beside the bar
     QString name;
@@ -650,10 +664,12 @@ TEST_CASE("Export Project Archive: in a low window the progress and the result a
     // A long path: the sentence of the result takes more than one line
     const QString folder = QDir(dir.path()).filePath(
         QStringLiteral("The archives of the books of the writer/The archives of this year"));
-    ExportArchiveDialog::Book book{QStringLiteral("Travels"), {}, false, 0};
+    ExportArchiveDialog::Book book{
+        .title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0};
     for (int i = 1; i <= 4; ++i) {
-        book.unready.append({QStringLiteral("Chapter %1").arg(i), QStringLiteral("draft"),
-                             QStringLiteral("template.chapter")});
+        book.unready.append({.title = QStringLiteral("Chapter %1").arg(i),
+                             .status = QStringLiteral("draft"),
+                             .iconId = QStringLiteral("template.chapter")});
     }
     bool succeeds = true;
     // On macOS the progress bar is drawn a few pixels past its room in the layout, where the
@@ -754,10 +770,12 @@ TEST_CASE("Export Project Archive: a window that cannot grow for its content sta
     // loop, as long as it was lower than its content (a small screen): the program never
     // rested while the window was open
     QTemporaryDir dir;
-    ExportArchiveDialog::Book book{QStringLiteral("Travels"), {}, false, 0};
+    ExportArchiveDialog::Book book{
+        .title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0};
     for (int i = 1; i <= 4; ++i) {
-        book.unready.append({QStringLiteral("Chapter %1").arg(i), QStringLiteral("draft"),
-                             QStringLiteral("template.chapter")});
+        book.unready.append({.title = QStringLiteral("Chapter %1").arg(i),
+                             .status = QStringLiteral("draft"),
+                             .iconId = QStringLiteral("template.chapter")});
     }
     ExportArchiveDialog dialog(book, dir.path(),
                                [](const QString& archive, bool, bool,
@@ -795,9 +813,12 @@ TEST_CASE("Export Project Archive: a line under a field is as high as its senten
           "[gui][dialogs][archive]") {
     QTemporaryDir dir;
     writeFile(QDir(dir.path()).filePath(QStringLiteral("Travels.klh.zip")), "old");
-    ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 0}, dir.path(),
-                               [](const QString&, bool, bool, const ArchiveDialog::Progress&,
-                                  core::ArchiveProblem*) { return true; });
+    ExportArchiveDialog dialog(
+        {.title = QStringLiteral("Travels"), .unready = {}, .unsavedChanges = false, .backups = 0},
+        dir.path(),
+        [](const QString&, bool, bool, const ArchiveDialog::Progress&, core::ArchiveProblem*) {
+            return true;
+        });
     dialog.show();
     settle();
 
@@ -844,8 +865,11 @@ TEST_CASE("Export Project Archive: the backups of the database go when the write
     };
 
     SECTION("A book with backups") {
-        ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 3}, dir.path(),
-                                   exporter);
+        ExportArchiveDialog dialog({.title = QStringLiteral("Travels"),
+                                    .unready = {},
+                                    .unsavedChanges = false,
+                                    .backups = 3},
+                                   dir.path(), exporter);
         CHECK(dialog.backupsBox()->text() == QStringLiteral("Include the database backups (3)"));
         CHECK(dialog.backupsBox()->isEnabled());
         CHECK_FALSE(dialog.backupsBox()->isChecked());
@@ -867,8 +891,11 @@ TEST_CASE("Export Project Archive: the backups of the database go when the write
     }
 
     SECTION("A book without backups") {
-        ExportArchiveDialog dialog({QStringLiteral("Travels"), {}, false, 0}, dir.path(),
-                                   exporter);
+        ExportArchiveDialog dialog({.title = QStringLiteral("Travels"),
+                                    .unready = {},
+                                    .unsavedChanges = false,
+                                    .backups = 0},
+                                   dir.path(), exporter);
         CHECK(dialog.backupsBox()->text() == QStringLiteral("Include the database backups (0)"));
         CHECK_FALSE(dialog.backupsBox()->isEnabled());
         CHECK(dialog.backupsNote() == QStringLiteral("The book has no backups of its database "
@@ -1240,7 +1267,7 @@ TEST_CASE("Import Project Archive: the open book, the progress and the result",
         builtInTypes(), place,
         [&](const QString& file, const QString& folder, bool open,
             const ArchiveDialog::Progress& progress, core::ArchiveProblem* problem) {
-            calls.append({file, folder, open});
+            calls.append({.archive = file, .folder = folder, .open = open});
             progress(50);
             CHECK(shown->progressBar()->value() == 50);
             CHECK_FALSE(shown->acceptButton()->isEnabled());

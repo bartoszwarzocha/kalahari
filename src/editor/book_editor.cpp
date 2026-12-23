@@ -146,11 +146,11 @@ void invalidateParagraphCounts(const QTextDocument* doc, int from, int charsAdde
 
 BookEditor::BookEditor(QWidget* parent)
     : QWidget(parent)
-    , m_cursorPosition{0, 0}
+    , m_cursorPosition{.paragraph = 0, .offset = 0}
     , m_selection{}
-    , m_selectionAnchor{0, 0}
+    , m_selectionAnchor{.paragraph = 0, .offset = 0}
     , m_lastClickPos(0.0, 0.0)
-    , m_preeditStart{0, 0}
+    , m_preeditStart{.paragraph = 0, .offset = 0}
     // The QTextDocument is created by fromKml(), or empty by the first edit
     , m_textBuffer(nullptr)
 {
@@ -660,7 +660,7 @@ int BookEditor::calculateAbsolutePosition(const CursorPosition& pos) const
 CursorPosition BookEditor::calculateCursorPosition(int absolutePos) const
 {
     if (m_textBuffer == nullptr || m_textBuffer->blockCount() == 0 || absolutePos <= 0) {
-        return CursorPosition{0, 0};
+        return CursorPosition{.paragraph = 0, .offset = 0};
     }
 
     int remaining = absolutePos;
@@ -671,7 +671,7 @@ CursorPosition BookEditor::calculateCursorPosition(int absolutePos) const
 
         if (remaining <= paraLen) {
             // Position is within this paragraph
-            return CursorPosition{i, remaining};
+            return CursorPosition{.paragraph = i, .offset = remaining};
         }
 
         remaining -= paraLen;
@@ -679,13 +679,14 @@ CursorPosition BookEditor::calculateCursorPosition(int absolutePos) const
 
         if (remaining < 0) {
             // Position was at the newline between paragraphs
-            return CursorPosition{i, paraLen};
+            return CursorPosition{.paragraph = i, .offset = paraLen};
         }
     }
 
     // Position is beyond document end - return end of last paragraph
     const int lastPara = paraCount - 1;
-    return CursorPosition{lastPara, paragraphLength(m_textBuffer.get(), lastPara)};
+    return CursorPosition{.paragraph = lastPara,
+                          .offset = paragraphLength(m_textBuffer.get(), lastPara)};
 }
 
 QString BookEditor::toKml() const
@@ -758,7 +759,7 @@ bool BookEditor::fromKml(const QString& kml)
     // The text gets a new document. The selection goes while the old one is there (the
     // cursor is drawn from it), and the pointers to it are cleared BEFORE it is destroyed,
     // so none is left dangling.
-    m_cursorPosition = {0, 0};
+    m_cursorPosition = {.paragraph = 0, .offset = 0};
     clearSelection();
     stopScrollAnimation();  // it would take the new text to a place in the old one
     if (m_renderPipeline) {
@@ -774,7 +775,7 @@ bool BookEditor::fromKml(const QString& kml)
     dropGrammarRequests();  // their places are in the old document
     m_textBuffer.reset();
     m_pageMoves.clear();  // Page Up/Down start anew in the new text
-    m_pageMoveCursor = {-1, -1};
+    m_pageMoveCursor = {.paragraph = -1, .offset = -1};
     m_pendingFormat = QTextCharFormat();  // it was given for the old text
     m_learnableChange.reset();            // a change of the old text
 
@@ -841,7 +842,9 @@ void BookEditor::replaceWithKml(const QString& kml)
     QTextCursor cursor(m_textBuffer.get());
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
     // with the tab guides of the new text, before it is laid out
     if (const std::vector<double> before = tabGuidesOf(*m_textBuffer);
         before != content.tabGuides()) {
@@ -860,7 +863,7 @@ void BookEditor::replaceWithKml(const QString& kml)
     syncParagraphMarks();
 
     m_pageMoves.clear();  // Page Up/Down start anew in the new text
-    m_pageMoveCursor = {-1, -1};
+    m_pageMoveCursor = {.paragraph = -1, .offset = -1};
     m_pendingFormat = QTextCharFormat();  // it was given for the old text
     clearSelection();
     m_cursorPosition = validateCursorPosition(m_cursorPosition);

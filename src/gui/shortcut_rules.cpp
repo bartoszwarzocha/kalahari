@@ -359,7 +359,7 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
         tabs.title = tr("Fixed: tabs");
         const QKeyCombination nextTab = keyWith(CTRL, Qt::Key_Tab);
         const QKeyCombination previousTab = keyWith(CTRL | SHIFT, Qt::Key_Tab);
-        FixedKeys switching{tr("Next / previous tab"), {nextTab, previousTab}, NONE, {}, {}, {}};
+        FixedKeys switching{.label = tr("Next / previous tab"), .keys = {nextTab, previousTab}};
         switching.keyReasons = {tr("%1 goes to the next tab.").arg(keysText(nextTab)),
                                 tr("%1 goes back to the previous tab.").arg(keysText(previousTab))};
         tabs.rows.push_back(std::move(switching));
@@ -375,7 +375,7 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     const Qt::KeyboardModifiers toggle = mac ? (CTRL | ALT) : ALT;
     FixedKeyGroup find;
     find.title = tr("Fixed: the find bar");
-    FixedKeys matches{tr("Next / previous match"), {}, NONE, {}, {}, {}};
+    FixedKeys matches{.label = tr("Next / previous match")};
     for (const QKeyCombination enter : enterKeys(NONE)) {
         matches.keys.append(enter);
         matches.keyReasons.append(
@@ -387,8 +387,9 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
             tr("In the find bar %1 goes to the previous match.").arg(keysText(enter)));
     }
     find.rows.push_back(std::move(matches));
-    find.rows.push_back({tr("Replace (in the replace field)"), enterKeys(NONE), NONE, {},
-                         tr("In the replace field %1 replaces the match."), {}});
+    find.rows.push_back({.label = tr("Replace (in the replace field)"),
+                         .keys = enterKeys(NONE),
+                         .reason = tr("In the replace field %1 replaces the match.")});
     const QString turnsOn = tr("In the find bar %1 turns on “%2”.");
     // In the order of FindReplaceBar::optionKeys()
     const std::array<std::pair<QString, Qt::Key>, 4> options{
@@ -400,11 +401,13 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
          {tr("All forms"), Qt::Key_M}}};
     for (const auto& [label, key] : options) {
         const QKeyCombination optionKeys = keyWith(toggle, key);
-        find.rows.push_back(
-            {label, {optionKeys}, NONE, {}, turnsOn.arg(keysText(optionKeys), label), {}});
+        find.rows.push_back({.label = label,
+                             .keys = {optionKeys},
+                             .reason = turnsOn.arg(keysText(optionKeys), label)});
     }
-    find.rows.push_back(
-        {tr("Close the bar"), {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, escapeReason, {}});
+    find.rows.push_back({.label = tr("Close the bar"),
+                         .keys = {keyWith(NONE, Qt::Key_Escape)},
+                         .reason = escapeReason});
     groups.push_back(std::move(find));
 
     // The frames an annotation and a note are written in (AnnotationFrame, NoteFrame)
@@ -413,33 +416,32 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     frame.title = tr("Fixed: the annotation and note frames");
     // Insert > Page Break has Ctrl+Enter in the text, as in Word and LibreOffice: the frame
     // keeps it for its own text
-    frame.rows.push_back({tr("Keep the text"), enterKeys(CTRL), NONE, {},
-                          tr("In the annotation and note frames %1 keeps the text."),
-                          "insert.pageBreak"});
+    frame.rows.push_back({.label = tr("Keep the text"),
+                          .keys = enterKeys(CTRL),
+                          .reason = tr("In the annotation and note frames %1 keeps the text."),
+                          .allowedFor = "insert.pageBreak"});
     frame.rows.push_back(
-        {tr("Discard"), {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, escapeReason, {}});
+        {.label = tr("Discard"), .keys = {keyWith(NONE, Qt::Key_Escape)}, .reason = escapeReason});
     groups.push_back(std::move(frame));
 
     // The list of the Annotations panel takes its keys only while it has the keys
     FixedKeyGroup annotations;
     annotations.title = tr("Fixed: the Annotations panel");
     annotations.local = true;
-    annotations.rows.push_back({tr("Choose an annotation"),
-                                {keyWith(NONE, Qt::Key_Up), keyWith(NONE, Qt::Key_Down),
-                                 keyWith(NONE, Qt::Key_Home), keyWith(NONE, Qt::Key_End)},
-                                NONE, {}, {}, {}});
+    annotations.rows.push_back({.label = tr("Choose an annotation"),
+                                .keys = {keyWith(NONE, Qt::Key_Up), keyWith(NONE, Qt::Key_Down),
+                                         keyWith(NONE, Qt::Key_Home), keyWith(NONE, Qt::Key_End)}});
     QList<QKeyCombination> editKeys = enterKeys(NONE);
     editKeys.append(keyWith(NONE, Qt::Key_F2));
-    annotations.rows.push_back({tr("Edit"), editKeys, NONE, {}, {}, {}});
+    annotations.rows.push_back({.label = tr("Edit"), .keys = editKeys});
     annotations.rows.push_back(
-        {tr("Done / resolved"), {keyWith(NONE, Qt::Key_Space)}, NONE, {}, {}, {}});
+        {.label = tr("Done / resolved"), .keys = {keyWith(NONE, Qt::Key_Space)}});
     annotations.rows.push_back(
-        {tr("Delete the annotation"), {keyWith(NONE, Qt::Key_Delete)}, NONE, {}, {}, {}});
-    annotations.rows.push_back({tr("The annotation's menu"),
-                                {keyWith(NONE, Qt::Key_Menu), keyWith(SHIFT, Qt::Key_F10)},
-                                NONE, {}, {}, {}});
+        {.label = tr("Delete the annotation"), .keys = {keyWith(NONE, Qt::Key_Delete)}});
+    annotations.rows.push_back({.label = tr("The annotation's menu"),
+                                .keys = {keyWith(NONE, Qt::Key_Menu), keyWith(SHIFT, Qt::Key_F10)}});
     annotations.rows.push_back(
-        {tr("Back to the text"), {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, {}, {}});
+        {.label = tr("Back to the text"), .keys = {keyWith(NONE, Qt::Key_Escape)}});
     groups.push_back(std::move(annotations));
 
     // The list of quick insert (editor/quick_insert_controller.h) takes its keys only while
@@ -447,15 +449,15 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     FixedKeyGroup quickInsert;
     quickInsert.title = tr("Fixed: the quick insert list");
     quickInsert.local = true;
-    quickInsert.rows.push_back({tr("Choose an item"),
-                                {keyWith(NONE, Qt::Key_Up), keyWith(NONE, Qt::Key_Down),
-                                 keyWith(NONE, Qt::Key_PageUp), keyWith(NONE, Qt::Key_PageDown)},
-                                NONE, {}, {}, {}});
+    quickInsert.rows.push_back(
+        {.label = tr("Choose an item"),
+         .keys = {keyWith(NONE, Qt::Key_Up), keyWith(NONE, Qt::Key_Down),
+                  keyWith(NONE, Qt::Key_PageUp), keyWith(NONE, Qt::Key_PageDown)}});
     QList<QKeyCombination> insertKeys = enterKeys(NONE);
     insertKeys.append(keyWith(NONE, Qt::Key_Tab));
-    quickInsert.rows.push_back({tr("Insert the item"), insertKeys, NONE, {}, {}, {}});
+    quickInsert.rows.push_back({.label = tr("Insert the item"), .keys = insertKeys});
     quickInsert.rows.push_back(
-        {tr("Close the list"), {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, {}, {}});
+        {.label = tr("Close the list"), .keys = {keyWith(NONE, Qt::Key_Escape)}});
     groups.push_back(std::move(quickInsert));
 
     // The selected image of the text (editor/book_editor.h) takes its keys only while it is
@@ -465,17 +467,17 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     image.title = tr("Fixed: an image in the text");
     image.local = true;
     //: In Polish: Większy / mniejszy (zaznaczony obraz)
-    image.rows.push_back({tr("Larger / smaller (the selected image)"),
-                          {keyWith(CTRL, Qt::Key_BracketRight), keyWith(CTRL, Qt::Key_BracketLeft)},
-                          NONE, {}, {}, {}});
+    image.rows.push_back(
+        {.label = tr("Larger / smaller (the selected image)"),
+         .keys = {keyWith(CTRL, Qt::Key_BracketRight), keyWith(CTRL, Qt::Key_BracketLeft)}});
     //: In Polish: Powrót do tekstu (zaznaczony obraz)
-    image.rows.push_back({tr("Back to the text (the selected image)"),
-                          {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, {}, {}});
+    image.rows.push_back({.label = tr("Back to the text (the selected image)"),
+                          .keys = {keyWith(NONE, Qt::Key_Escape)}});
     //: In Polish: Przytnij (przycinanie w tekście)
-    image.rows.push_back({tr("Crop (cropping in the text)"), enterKeys(NONE), NONE, {}, {}, {}});
+    image.rows.push_back({.label = tr("Crop (cropping in the text)"), .keys = enterKeys(NONE)});
     //: In Polish: Zostaw bez zmian (przycinanie w tekście)
-    image.rows.push_back({tr("Leave as it was (cropping in the text)"),
-                          {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, {}, {}});
+    image.rows.push_back({.label = tr("Leave as it was (cropping in the text)"),
+                          .keys = {keyWith(NONE, Qt::Key_Escape)}});
     groups.push_back(std::move(image));
 
     // The lists of the Repetitions panel (panels/repetitions_panel.h) take their keys only
@@ -485,28 +487,26 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     repetitions.title = tr("Fixed: the Repetitions panel");
     repetitions.local = true;
     //: In Polish: Wybierz kartę albo słowo
-    repetitions.rows.push_back({tr("Choose a card or a word"),
-                                {keyWith(NONE, Qt::Key_Up), keyWith(NONE, Qt::Key_Down),
-                                 keyWith(NONE, Qt::Key_Home), keyWith(NONE, Qt::Key_End)},
-                                NONE, {}, {}, {}});
+    repetitions.rows.push_back({.label = tr("Choose a card or a word"),
+                                .keys = {keyWith(NONE, Qt::Key_Up), keyWith(NONE, Qt::Key_Down),
+                                         keyWith(NONE, Qt::Key_Home), keyWith(NONE, Qt::Key_End)}});
     //: In Polish: Przejdź do słów w tekście
     repetitions.rows.push_back(
-        {tr("Go to the words in the text"), enterKeys(NONE), NONE, {}, {}, {}});
+        {.label = tr("Go to the words in the text"), .keys = enterKeys(NONE)});
     //: In Polish: Pomijaj słowo karty
     repetitions.rows.push_back(
-        {tr("Skip the word of the card"), {keyWith(NONE, Qt::Key_Delete)}, NONE, {}, {}, {}});
+        {.label = tr("Skip the word of the card"), .keys = {keyWith(NONE, Qt::Key_Delete)}});
     //: In Polish: Menu karty
-    repetitions.rows.push_back({tr("The card's menu"),
-                                {keyWith(NONE, Qt::Key_Menu), keyWith(SHIFT, Qt::Key_F10)},
-                                NONE, {}, {}, {}});
+    repetitions.rows.push_back({.label = tr("The card's menu"),
+                                .keys = {keyWith(NONE, Qt::Key_Menu), keyWith(SHIFT, Qt::Key_F10)}});
     if (!mac) {
         //: In Polish: Przełącz karty „Blisko siebie” i „Najczęstsze”
         repetitions.rows.push_back(
-            {tr("Switch the pages Close Together and Most Frequent"),
-             {keyWith(CTRL, Qt::Key_Tab), keyWith(CTRL | SHIFT, Qt::Key_Tab)}, NONE, {}, {}, {}});
+            {.label = tr("Switch the pages Close Together and Most Frequent"),
+             .keys = {keyWith(CTRL, Qt::Key_Tab), keyWith(CTRL | SHIFT, Qt::Key_Tab)}});
     }
     repetitions.rows.push_back(
-        {tr("Back to the text"), {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, {}, {}});
+        {.label = tr("Back to the text"), .keys = {keyWith(NONE, Qt::Key_Escape)}});
     groups.push_back(std::move(repetitions));
 
     // The tree of the Navigator takes its keys only while it has the keys: F2 elsewhere shows
@@ -516,18 +516,17 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     navigator.local = true;
     QList<QKeyCombination> addKeys{keyWith(NONE, Qt::Key_Insert)};
     addKeys.append(enterKeys(CTRL | SHIFT));
-    navigator.rows.push_back({tr("Add... on the node"), addKeys, NONE, {}, {}, {}});
-    navigator.rows.push_back({tr("Open the element"), enterKeys(NONE), NONE, {}, {}, {}});
+    navigator.rows.push_back({.label = tr("Add... on the node"), .keys = addKeys});
+    navigator.rows.push_back({.label = tr("Open the element"), .keys = enterKeys(NONE)});
+    navigator.rows.push_back({.label = tr("Rename the node"), .keys = {keyWith(NONE, Qt::Key_F2)}});
     navigator.rows.push_back(
-        {tr("Rename the node"), {keyWith(NONE, Qt::Key_F2)}, NONE, {}, {}, {}});
-    navigator.rows.push_back(
-        {tr("Delete the element"), {keyWith(NONE, Qt::Key_Delete)}, NONE, {}, {}, {}});
+        {.label = tr("Delete the element"), .keys = {keyWith(NONE, Qt::Key_Delete)}});
     groups.push_back(std::move(navigator));
 
     FixedKeyGroup distractionFree;
     distractionFree.title = tr("Fixed: Distraction-Free");
     distractionFree.rows.push_back(
-        {tr("Exit"), {keyWith(NONE, Qt::Key_Escape)}, NONE, {}, escapeReason, {}});
+        {.label = tr("Exit"), .keys = {keyWith(NONE, Qt::Key_Escape)}, .reason = escapeReason});
     groups.push_back(std::move(distractionFree));
 
     // The access keys of the menus (Windows, Linux): Alt with the letter underlined in a
@@ -536,10 +535,11 @@ std::vector<FixedKeyGroup> ShortcutRules::textGroups() const {
     if (!mac) {
         FixedKeyGroup menus;
         menus.title = tr("Fixed: the menus");
-        FixedKeys accessKeys{tr("Open a menu (underlined letter)"), {}, NONE, {},
-                             tr("%1 is kept for the menus: Alt with a letter opens the menu "
-                                "with that letter underlined in its name."),
-                             {}};
+        FixedKeys accessKeys{.label = tr("Open a menu (underlined letter)"),
+                             .keys = {},
+                             .reason = tr(
+                                 "%1 is kept for the menus: Alt with a letter opens the menu "
+                                 "with that letter underlined in its name.")};
         for (int key = Qt::Key_A; key <= Qt::Key_Z; ++key) {
             accessKeys.keys.append(keyWith(ALT, static_cast<Qt::Key>(key)));
         }
@@ -561,7 +561,7 @@ FixedKeyGroup ShortcutRules::systemGroup() const {
     // text Tab types a tab character (the keys of the text, textGroups())
     const QKeyCombination nextField = keyWith(NONE, Qt::Key_Tab);
     const QKeyCombination previousField = keyWith(SHIFT, Qt::Key_Tab);
-    FixedKeys fields{tr("Field by field"), {nextField, previousField}, NONE, {}, {}, {}};
+    FixedKeys fields{.label = tr("Field by field"), .keys = {nextField, previousField}};
     fields.keyReasons = {
         fixedKeyReason(tr("%1 goes to the next field; in the text it types a tab character.")
                            .arg(keysText(nextField))),
@@ -572,116 +572,137 @@ FixedKeyGroup ShortcutRules::systemGroup() const {
     case ShortcutPlatform::Windows: {
         system.title = tr("Fixed: the Windows system");
         system.rows.push_back(
-            {tr("Close the window (also the Exit command)"), {keyWith(ALT, Qt::Key_F4)}, NONE, {},
-             tr("%1 closes the window in Windows, so only the Exit command can have it."),
-             "file.exit"});
+            {.label = tr("Close the window (also the Exit command)"),
+             .keys = {keyWith(ALT, Qt::Key_F4)},
+             .reason = tr("%1 closes the window in Windows, so only the Exit command can have it."),
+             .allowedFor = "file.exit"});
         system.rows.push_back(
-            {tr("Switch windows"),
-             {keyWith(ALT, Qt::Key_Tab), keyWith(ALT | SHIFT, Qt::Key_Tab),
-              keyWith(ALT, Qt::Key_Escape), keyWith(ALT | SHIFT, Qt::Key_Escape)},
-             NONE, {}, switchReason, {}});
-        system.rows.push_back({tr("Window menu"), {keyWith(ALT, Qt::Key_Space)}, NONE, {},
-                               tr("%1 opens the window menu of the system."), {}});
+            {.label = tr("Switch windows"),
+             .keys = {keyWith(ALT, Qt::Key_Tab), keyWith(ALT | SHIFT, Qt::Key_Tab),
+                      keyWith(ALT, Qt::Key_Escape), keyWith(ALT | SHIFT, Qt::Key_Escape)},
+             .reason = switchReason});
+        system.rows.push_back({.label = tr("Window menu"),
+                               .keys = {keyWith(ALT, Qt::Key_Space)},
+                               .reason = tr("%1 opens the window menu of the system.")});
         // The Windows key alone opens it too: the list names it, a shortcut cannot be it
-        FixedKeys start{tr("Start menu"), {keyWith(CTRL, Qt::Key_Escape)}, NONE, {},
-                        tr("%1 opens the Start menu."), {}};
+        FixedKeys start{.label = tr("Start menu"),
+                        .keys = {keyWith(CTRL, Qt::Key_Escape)},
+                        .reason = tr("%1 opens the Start menu.")};
         start.summary = tr("Win") + QStringLiteral(", ") + keysText(start.keys.first());
         system.rows.push_back(std::move(start));
-        system.rows.push_back({tr("Task Manager"), {keyWith(CTRL | SHIFT, Qt::Key_Escape)}, NONE,
-                               {}, tr("%1 opens the Task Manager."), {}});
-        FixedKeys windowsKey{tr("Windows key"), {}, META, tr("Win+…"),
-                             tr("%1: the Windows key belongs to the system: the program will "
-                                "not get it."),
-                             {}};
+        system.rows.push_back({.label = tr("Task Manager"),
+                               .keys = {keyWith(CTRL | SHIFT, Qt::Key_Escape)},
+                               .reason = tr("%1 opens the Task Manager.")});
+        FixedKeys windowsKey{.label = tr("Windows key"),
+                             .keys = {},
+                             .anyKeyWith = META,
+                             .anyKeyText = tr("Win+…"),
+                             .reason = tr(
+                                 "%1: the Windows key belongs to the system: the program will "
+                                 "not get it.")};
         windowsKey.brief = tr("the Windows key");
         system.rows.push_back(std::move(windowsKey));
-        FixedKeys altGr{tr("Polish letters (AltGr)"), {}, CTRL | ALT, tr("Ctrl+Alt+…"),
-                        tr("In Windows Ctrl+Alt is the AltGr key, with which ą, ć, ę… are typed. "
-                           "A shortcut with Ctrl+Alt would type a letter or not work. Choose a "
-                           "shortcut without Ctrl+Alt."),
-                        {}};
+        FixedKeys altGr{.label = tr("Polish letters (AltGr)"),
+                        .keys = {},
+                        .anyKeyWith = CTRL | ALT,
+                        .anyKeyText = tr("Ctrl+Alt+…"),
+                        .reason = tr(
+                            "In Windows Ctrl+Alt is the AltGr key, with which ą, ć, ę… are typed. "
+                            "A shortcut with Ctrl+Alt would type a letter or not work. Choose a "
+                            "shortcut without Ctrl+Alt.")};
         altGr.brief = tr("Ctrl+Alt is AltGr");
         system.rows.push_back(std::move(altGr));
-        system.rows.push_back({tr("Screenshot"),
-                               {keyWith(NONE, Qt::Key_Print), keyWith(ALT, Qt::Key_Print)}, NONE,
-                               {}, tr("%1 takes a screenshot in the system."), {}});
+        system.rows.push_back({.label = tr("Screenshot"),
+                               .keys = {keyWith(NONE, Qt::Key_Print), keyWith(ALT, Qt::Key_Print)},
+                               .reason = tr("%1 takes a screenshot in the system.")});
         system.rows.push_back(std::move(fields));
         break;
     }
     case ShortcutPlatform::Linux: {
         system.title = tr("Fixed: the Linux desktop");
         system.rows.push_back(
-            {tr("Close the window (also the Exit command)"), {keyWith(ALT, Qt::Key_F4)}, NONE, {},
-             tr("%1 closes the window on the Linux desktops, so only the Exit command can have "
-                "it."),
-             "file.exit"});
+            {.label = tr("Close the window (also the Exit command)"),
+             .keys = {keyWith(ALT, Qt::Key_F4)},
+             .reason = tr(
+                 "%1 closes the window on the Linux desktops, so only the Exit command can have "
+                 "it."),
+             .allowedFor = "file.exit"});
         system.rows.push_back(
-            {tr("Switch windows"), {keyWith(ALT, Qt::Key_Tab), keyWith(ALT | SHIFT, Qt::Key_Tab)},
-             NONE, {}, switchReason, {}});
-        system.rows.push_back({tr("Window menu"), {keyWith(ALT, Qt::Key_Space)}, NONE, {},
-                               tr("%1 opens the window menu of the desktop."), {}});
-        FixedKeys superKey{tr("Super key"), {}, META, tr("Super+…"),
-                           tr("%1: the Super key belongs to the desktop: the program will not "
-                              "get it."),
-                           {}};
+            {.label = tr("Switch windows"),
+             .keys = {keyWith(ALT, Qt::Key_Tab), keyWith(ALT | SHIFT, Qt::Key_Tab)},
+             .reason = switchReason});
+        system.rows.push_back({.label = tr("Window menu"),
+                               .keys = {keyWith(ALT, Qt::Key_Space)},
+                               .reason = tr("%1 opens the window menu of the desktop.")});
+        FixedKeys superKey{.label = tr("Super key"),
+                           .keys = {},
+                           .anyKeyWith = META,
+                           .anyKeyText = tr("Super+…"),
+                           .reason = tr(
+                               "%1: the Super key belongs to the desktop: the program will not "
+                               "get it.")};
         superKey.brief = tr("the Super key");
         system.rows.push_back(std::move(superKey));
-        FixedKeys desktopKeys{tr("Desktop keys (Ctrl+Alt)"), {}, CTRL | ALT, tr("Ctrl+Alt+…"),
-                              tr("The Linux desktops take keys with Ctrl+Alt for themselves (the "
-                                 "terminal, the workspaces, the consoles), and in Windows "
-                                 "Ctrl+Alt is the AltGr key, with which ą, ć, ę… are typed. "
-                                 "Choose a shortcut without Ctrl+Alt."),
-                              {}};
+        FixedKeys desktopKeys{.label = tr("Desktop keys (Ctrl+Alt)"),
+                              .keys = {},
+                              .anyKeyWith = CTRL | ALT,
+                              .anyKeyText = tr("Ctrl+Alt+…"),
+                              .reason = tr(
+                                  "The Linux desktops take keys with Ctrl+Alt for themselves (the "
+                                  "terminal, the workspaces, the consoles), and in Windows "
+                                  "Ctrl+Alt is the AltGr key, with which ą, ć, ę… are typed. "
+                                  "Choose a shortcut without Ctrl+Alt.")};
         desktopKeys.brief = tr("Ctrl+Alt belongs to the desktop");
         system.rows.push_back(std::move(desktopKeys));
-        system.rows.push_back({tr("Screenshot"),
-                               {keyWith(NONE, Qt::Key_Print), keyWith(ALT, Qt::Key_Print)}, NONE,
-                               {}, tr("%1 takes a screenshot on the desktop."), {}});
+        system.rows.push_back({.label = tr("Screenshot"),
+                               .keys = {keyWith(NONE, Qt::Key_Print), keyWith(ALT, Qt::Key_Print)},
+                               .reason = tr("%1 takes a screenshot on the desktop.")});
         system.rows.push_back(std::move(fields));
         break;
     }
     case ShortcutPlatform::MacOS:
         system.title = tr("Fixed: the macOS system");
         system.rows = {
-            {tr("Quit (also the Exit command)"), {keyWith(CTRL, Qt::Key_Q)}, NONE, {},
-             tr("%1 quits programs in macOS, so only the Exit command can have it."), "file.exit"},
-            {tr("Switch programs"),
-             {keyWith(CTRL, Qt::Key_Tab), keyWith(CTRL | SHIFT, Qt::Key_Tab)},
-             NONE,
-             {},
-             tr("%1 switches the programs of the system: it does not reach the program."),
-             {}},
-            {tr("Hide Kalahari / the other programs"),
-             {keyWith(CTRL, Qt::Key_H), keyWith(CTRL | ALT, Qt::Key_H)}, NONE, {},
-             tr("%1 hides programs in macOS."), {}},
-            {tr("Force Quit"), {keyWith(CTRL | ALT, Qt::Key_Escape)}, NONE, {},
-             tr("%1 opens Force Quit Applications."), {}},
-            {tr("Spotlight and input sources"),
-             {keyWith(CTRL, Qt::Key_Space), keyWith(CTRL | ALT, Qt::Key_Space),
-              keyWith(META, Qt::Key_Space), keyWith(META | ALT, Qt::Key_Space)},
-             NONE, {}, tr("%1 opens Spotlight or switches the input source."), {}},
-            {tr("Mission Control and Spaces"),
-             {keyWith(META, Qt::Key_Up), keyWith(META, Qt::Key_Down), keyWith(META, Qt::Key_Left),
-              keyWith(META, Qt::Key_Right)},
-             NONE, {}, tr("%1 belongs to Mission Control: it does not reach the program."), {}},
-            {tr("Keyboard navigation"),
-             {keyWith(META, Qt::Key_F1), keyWith(META, Qt::Key_F2), keyWith(META, Qt::Key_F3),
-              keyWith(META, Qt::Key_F4), keyWith(META, Qt::Key_F5), keyWith(META, Qt::Key_F6),
-              keyWith(META, Qt::Key_F7), keyWith(META, Qt::Key_F8)},
-             NONE,
-             {},
-             tr("%1 moves the keys to the menu bar, the Dock or the windows of macOS."),
-             {}},
+            {.label = tr("Quit (also the Exit command)"),
+             .keys = {keyWith(CTRL, Qt::Key_Q)},
+             .reason = tr("%1 quits programs in macOS, so only the Exit command can have it."),
+             .allowedFor = "file.exit"},
+            {.label = tr("Switch programs"),
+             .keys = {keyWith(CTRL, Qt::Key_Tab), keyWith(CTRL | SHIFT, Qt::Key_Tab)},
+             .reason = tr(
+                 "%1 switches the programs of the system: it does not reach the program.")},
+            {.label = tr("Hide Kalahari / the other programs"),
+             .keys = {keyWith(CTRL, Qt::Key_H), keyWith(CTRL | ALT, Qt::Key_H)},
+             .reason = tr("%1 hides programs in macOS.")},
+            {.label = tr("Force Quit"),
+             .keys = {keyWith(CTRL | ALT, Qt::Key_Escape)},
+             .reason = tr("%1 opens Force Quit Applications.")},
+            {.label = tr("Spotlight and input sources"),
+             .keys = {keyWith(CTRL, Qt::Key_Space), keyWith(CTRL | ALT, Qt::Key_Space),
+                      keyWith(META, Qt::Key_Space), keyWith(META | ALT, Qt::Key_Space)},
+             .reason = tr("%1 opens Spotlight or switches the input source.")},
+            {.label = tr("Mission Control and Spaces"),
+             .keys = {keyWith(META, Qt::Key_Up), keyWith(META, Qt::Key_Down),
+                      keyWith(META, Qt::Key_Left), keyWith(META, Qt::Key_Right)},
+             .reason = tr("%1 belongs to Mission Control: it does not reach the program.")},
+            {.label = tr("Keyboard navigation"),
+             .keys = {keyWith(META, Qt::Key_F1), keyWith(META, Qt::Key_F2),
+                      keyWith(META, Qt::Key_F3), keyWith(META, Qt::Key_F4),
+                      keyWith(META, Qt::Key_F5), keyWith(META, Qt::Key_F6),
+                      keyWith(META, Qt::Key_F7), keyWith(META, Qt::Key_F8)},
+             .reason = tr("%1 moves the keys to the menu bar, the Dock or the windows of macOS.")},
             // Cmd+Shift+3 comes as Cmd+# from a press without the key's code (keysOf())
-            {tr("Screenshots"),
-             {keyWith(CTRL | SHIFT, Qt::Key_3), keyWith(CTRL | SHIFT, Qt::Key_4),
-              keyWith(CTRL | SHIFT, Qt::Key_5), keyWith(CTRL, Qt::Key_NumberSign),
-              keyWith(CTRL, Qt::Key_Dollar), keyWith(CTRL, Qt::Key_Percent)},
-             NONE, {}, tr("%1 takes a screenshot in macOS."), {}},
-            {tr("Settings"), {keyWith(CTRL, Qt::Key_Comma)}, NONE, {},
-             tr("%1 opens the settings of programs in macOS, so only the Settings command can "
-                "have it."),
-             "edit.settings"},
+            {.label = tr("Screenshots"),
+             .keys = {keyWith(CTRL | SHIFT, Qt::Key_3), keyWith(CTRL | SHIFT, Qt::Key_4),
+                      keyWith(CTRL | SHIFT, Qt::Key_5), keyWith(CTRL, Qt::Key_NumberSign),
+                      keyWith(CTRL, Qt::Key_Dollar), keyWith(CTRL, Qt::Key_Percent)},
+             .reason = tr("%1 takes a screenshot in macOS.")},
+            {.label = tr("Settings"),
+             .keys = {keyWith(CTRL, Qt::Key_Comma)},
+             .reason = tr(
+                 "%1 opens the settings of programs in macOS, so only the Settings command can "
+                 "have it."),
+             .allowedFor = "edit.settings"},
         };
         system.rows.push_back(std::move(fields));
         break;
@@ -856,7 +877,7 @@ KeyCheck ShortcutRules::check(QKeyCombination pressed, const std::string& comman
     const QKeyCombination keys = withoutKeypad(pressed);
 
     if (const QString typing = typingReason(keys); !typing.isEmpty()) {
-        return {KeyCheck::Result::Refused, typing, tr("types text")};
+        return {.result = KeyCheck::Result::Refused, .reason = typing, .brief = tr("types text")};
     }
 
     // What the keys do first: in the text, in the bars and frames, then in the system
@@ -870,7 +891,7 @@ KeyCheck ShortcutRules::check(QKeyCombination pressed, const std::string& comman
     }
 
     if (const QString warning = desktopWarning(keys); !warning.isEmpty()) {
-        return {KeyCheck::Result::Warning, warning};
+        return {.result = KeyCheck::Result::Warning, .reason = warning};
     }
     return {};
 }

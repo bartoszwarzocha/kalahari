@@ -252,7 +252,7 @@ QList<Token> tokensOf(const QString& text) {
     };
     if (size > 0 && text.at(0).isSpace()) {  // whitespace at the start
         i = spaceFrom(0);
-        tokens.append({text.left(i), QString()});
+        tokens.append({.text = text.left(i), .space = QString()});
     }
     while (i < size) {
         const QChar c = text.at(i);
@@ -265,7 +265,7 @@ QList<Token> tokensOf(const QString& text) {
             ++next;  // one character outside the basic plane
         }
         const qsizetype spaceEnd = spaceFrom(next);
-        tokens.append({text.mid(i, next - i), text.mid(next, spaceEnd - next)});
+        tokens.append({.text = text.mid(i, next - i), .space = text.mid(next, spaceEnd - next)});
         i = spaceEnd;
     }
     return tokens;
@@ -308,7 +308,7 @@ void append(QList<DiffPiece>& pieces, DiffPiece::Kind kind, const QString& text)
     if (!pieces.isEmpty() && pieces.last().kind == kind) {
         pieces.last().text += text;
     } else {
-        pieces.append({kind, text});
+        pieces.append({.kind = kind, .text = text});
     }
 }
 

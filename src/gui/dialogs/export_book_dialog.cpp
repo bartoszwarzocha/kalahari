@@ -585,14 +585,22 @@ QList<ExportBookDialog::Format> ExportBookDialog::formats()
 {
     QList<Format> list = {
         //: A format of the list of the window of the export. In Polish: Dokument Worda (.docx)
-        {QString::fromLatin1(DOCX_ID), tr("Word document (.docx)"), QStringLiteral(".docx")},
+        {.id = QString::fromLatin1(DOCX_ID),
+         .name = tr("Word document (.docx)"),
+         .extension = QStringLiteral(".docx")},
         //: A format of the list of the window of the export. In Polish: Dokument PDF (.pdf)
-        {QString::fromLatin1(PDF_ID), tr("PDF document (.pdf)"), QStringLiteral(".pdf")},
+        {.id = QString::fromLatin1(PDF_ID),
+         .name = tr("PDF document (.pdf)"),
+         .extension = QStringLiteral(".pdf")},
         //: A format of the list of the window of the export. In Polish: Markdown (.md)
-        {QString::fromLatin1(MARKDOWN_ID), tr("Markdown (.md)"), QStringLiteral(".md")},
+        {.id = QString::fromLatin1(MARKDOWN_ID),
+         .name = tr("Markdown (.md)"),
+         .extension = QStringLiteral(".md")},
         //: A format of the list of the window of the export. In Polish: Książka elektroniczna
         //: EPUB (.epub)
-        {QString::fromLatin1(EPUB_ID), tr("EPUB e-book (.epub)"), QStringLiteral(".epub")}};
+        {.id = QString::fromLatin1(EPUB_ID),
+         .name = tr("EPUB e-book (.epub)"),
+         .extension = QStringLiteral(".epub")}};
     for (const auto& exporter :
          core::ExtensionPointRegistry::getInstance().getPluginsOfType<core::IExporter>()) {
         std::vector<core::ExportFormatInfo> infos;
@@ -613,7 +621,9 @@ QList<ExportBookDialog::Format> ExportBookDialog::formats()
             if (id.isEmpty() || name.isEmpty() || info.extension.empty() || listed) {
                 continue;
             }
-            list.append({id, QStringLiteral("%1 (%2)").arg(name, extension), extension});
+            list.append({.id = id,
+                         .name = QStringLiteral("%1 (%2)").arg(name, extension),
+                         .extension = extension});
         }
     }
     return list;

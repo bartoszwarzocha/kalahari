@@ -288,7 +288,8 @@ bool MindMap::connect(const QString& from, const QString& to, const QString& lab
     if (connectionOf(from, to) >= 0) {
         return false;
     }
-    m_connections.append(MindMapConnection{from, to, label, QJsonObject()});
+    m_connections.append(
+        MindMapConnection{.from = from, .to = to, .label = label, .extra = QJsonObject()});
     return true;
 }
 

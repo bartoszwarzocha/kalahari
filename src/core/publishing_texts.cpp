@@ -578,7 +578,8 @@ QList<PublishingSetPart> PublishingTexts::resolveSet(const BookProject& project,
                                                      const PublishingSet& set) {
     QList<PublishingSetPart> resolved;
     for (const QString& part : set.parts()) {
-        PublishingSetPart each{part, {}, set.includes(part), false};
+        PublishingSetPart each{
+            .part = part, .elementId = {}, .on = set.includes(part), .picked = false};
         const QString pick = set.picks.value(part);
         const QList<const ProjectElement*> versions = versionsOf(project, part, &book);
         const bool pickIsVersion =

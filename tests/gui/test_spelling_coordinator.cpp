@@ -405,7 +405,7 @@ TEST_CASE("Spelling coordinator: a document outside the book is checked in the d
         CHECK(wavyWords(*noteEditor, 0) == QStringList{QStringLiteral("mistakke")});
         QAction* next = registry.getAction(std::string("tools.nextMisspelling"));
         REQUIRE(next != nullptr);
-        note->getBookEditor()->setCursorPosition({0, 0});
+        note->getBookEditor()->setCursorPosition({.paragraph = 0, .offset = 0});
         const QStringList texts = kalahari::test::runPopupMenu([next]() { next->trigger(); });
         CHECK(noteEditor->selectedText() == QStringLiteral("mistakke"));
         CHECK(texts.contains(QStringLiteral("mistake")));
@@ -607,7 +607,7 @@ TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next
         REQUIRE(checksWith(coordinator, QStringLiteral("en_US")));
         CHECK(action->isEnabled());
         editor::BookEditor* bookEditor = panel->getBookEditor();
-        bookEditor->setCursorPosition({0, 0});
+        bookEditor->setCursorPosition({.paragraph = 0, .offset = 0});
 
         // The word is selected and its menu offers what to put in its place
         QStringList texts = kalahari::test::runPopupMenu([action]() { action->trigger(); });
@@ -638,7 +638,7 @@ TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next
             bookEditor->setGrammarCheckService(&grammar);
             bookEditor->fromKml(kmlOf({QStringLiteral("The kat is here.")}));
             REQUIRE(waitUntil([bookEditor]() { return hasGrammarWave(*bookEditor); }, 20000));
-            bookEditor->setCursorPosition({0, 0});
+            bookEditor->setCursorPosition({.paragraph = 0, .offset = 0});
             texts = kalahari::test::runPopupMenu([action]() { action->trigger(); });
             CHECK(bookEditor->selectedText() == QStringLiteral("kat"));
             CHECK(texts.contains(QStringLiteral("&Ignore This Rule")));
@@ -672,7 +672,7 @@ TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next
 
         SECTION("F7 in the menu of a word goes on to the next word and opens its menu") {
             bookEditor->fromKml(kmlOf({QStringLiteral("One mistakke and anothr.")}));
-            bookEditor->setCursorPosition({0, 0});
+            bookEditor->setCursorPosition({.paragraph = 0, .offset = 0});
             const kalahari::test::PopupMenuKey f7(Qt::Key_F7);
             action->trigger();
             REQUIRE(waitUntil([&f7]() { return f7.menusShown() == 2; }));

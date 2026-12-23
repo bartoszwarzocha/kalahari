@@ -167,7 +167,8 @@ protected:
     struct Choice {
         QString text;    ///< In the list
         QVariant value;  ///< The value of the setting (the item data)
-        QString note;    ///< Under the list while it is the chosen one: what it means
+        QString note = {};  ///< Under the list while it is the chosen one: what it means (none:
+                            ///< no note)
     };
 
     /// @brief Add a list of choices to a form, with the note of the chosen one under it, in

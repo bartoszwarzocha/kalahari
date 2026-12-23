@@ -149,10 +149,10 @@ void NavigatorPage::createAdding()
 {
     QFormLayout* menus = addGroup(tr("Node Menus"));
     addChoice(menus, tr("Add commands:"),
-              {{tr("\"Add...\" and a command for each kind"), QLatin1String(NAMED),
-                tr("\"Add Chapter...\", \"Add Part...\" and the like.")},
-               {tr("Only \"Add...\""), QLatin1String(SINGLE),
-                tr("The kind is chosen in the Add Element window.")}},
+              {{.text = tr("\"Add...\" and a command for each kind"), .value = QLatin1String(NAMED),
+                .note = tr("\"Add Chapter...\", \"Add Part...\" and the like.")},
+               {.text = tr("Only \"Add...\""), .value = QLatin1String(SINGLE),
+                .note = tr("The kind is chosen in the Add Element window.")}},
               NavigatorPanel::ADD_COMMANDS_SETTING)
         ->setObjectName(QStringLiteral("navigatorAddCommands"));
     addNote(menus, tr("Applies to the menu the right mouse button opens on a node of the "
@@ -163,13 +163,17 @@ void NavigatorPage::createAdding()
     QFormLayout* window = addGroup(tr("Add Element Window"));
     QComboBox* addWindow = addChoice(
         window, tr("Choice at the top of the window:"),
-        {{tr("Sections and the Workshop"), QLatin1String(SECTIONS),
-          tr("The window shows one group at a time, first the one of the node chosen in the "
-             "Navigator.")},
-         {tr("The book and the Workshop"), QLatin1String(BOOK),
-          tr("All kinds of the book at once.")},
-         {tr("No choice"), QLatin1String(PLACE),
-          tr("Only the kinds of the place the window is opened on.")}},
+        {{.text = tr("Sections and the Workshop"),
+          .value = QLatin1String(SECTIONS),
+          .note = tr(
+              "The window shows one group at a time, first the one of the node chosen in the "
+              "Navigator.")},
+         {.text = tr("The book and the Workshop"),
+          .value = QLatin1String(BOOK),
+          .note = tr("All kinds of the book at once.")},
+         {.text = tr("No choice"),
+          .value = QLatin1String(PLACE),
+          .note = tr("Only the kinds of the place the window is opened on.")}},
         std::string());
     addWindow->setObjectName(QStringLiteral("navigatorAddWindow"));
     bindChoice(addWindow, NavigatorPanel::ADD_WINDOW_SETTING, SECTIONS);
@@ -182,21 +186,26 @@ void NavigatorPage::createAdding()
         //: The choice of the group Dropped and Pasted. In Polish: Dodawane:
         tr("Added:"),
         //: In Polish: Od razu, z powiązaniem
-        {{tr("At once, linked"), QLatin1String(LINK),
+        {{.text = tr("At once, linked"),
+          .value = QLatin1String(LINK),
           //: In Polish: Materiał dochodzi bez okna. Upuszczony albo wklejony na rozdział, część
           //: albo sekcję od razu się z nimi wiąże.
-          tr("The material is added without a window. Dropped or pasted on a chapter, a part "
-             "or a section, it is linked with it at once.")},
+          .note = tr(
+              "The material is added without a window. Dropped or pasted on a chapter, a part "
+              "or a section, it is linked with it at once.")},
          //: In Polish: Od razu
-         {tr("At once"), QLatin1String(ADD),
+         {.text = tr("At once"),
+          .value = QLatin1String(ADD),
           //: In Polish: Materiał dochodzi bez okna, zawsze bez powiązań.
-          tr("The material is added without a window, always without links.")},
+          .note = tr("The material is added without a window, always without links.")},
          //: In Polish: W oknie „Dodaj element”
-         {tr("In the Add Element window"), QLatin1String(WINDOW),
+         {.text = tr("In the Add Element window"),
+          .value = QLatin1String(WINDOW),
           //: In Polish: Okno otwiera się wypełnione plikiem, adresem albo obrazem; materiał
           //: dodaje dopiero „Dodaj”.
-          tr("The window opens filled with the file, the address or the picture; Add adds the "
-             "material.")}},
+          .note = tr(
+              "The window opens filled with the file, the address or the picture; Add adds the "
+              "material.")}},
         std::string());
     quick->setObjectName(QStringLiteral("navigatorQuickMaterials"));
     bindChoice(quick, NavigatorPanel::QUICK_MATERIALS_SETTING, LINK);
@@ -219,17 +228,21 @@ void NavigatorPage::createLists()
         //: In Polish: W Nawigatorze:
         tr("In the Navigator:"),
         //: In Polish: Typy z liczbą materiałów
-        {{tr("Kinds with their numbers of materials"), QLatin1String(TYPES),
+        {{.text = tr("Kinds with their numbers of materials"),
+          .value = QLatin1String(TYPES),
           //: In Polish: Lista typu otwiera się na karcie na środku okna: tabela z wyszukiwaniem,
           //: filtrami i sortowaniem.
-          tr("The list of a kind opens on a tab in the middle of the window: a table with a "
-             "search, filters and sorting.")},
+          .note = tr(
+              "The list of a kind opens on a tab in the middle of the window: a table with a "
+              "search, filters and sorting.")},
          //: In Polish: Typy z listą do rozwinięcia
-         {tr("Kinds with a list to expand"), QLatin1String(EXPAND),
+         {.text = tr("Kinds with a list to expand"),
+          .value = QLatin1String(EXPAND),
           //: In Polish: Pod każdym typem są także jego materiały, na początku zwinięte; lista
           //: typu otwiera się na karcie jak wyżej.
-          tr("Each kind also has its materials under it, collapsed at first; its list opens on "
-             "a tab as above.")}},
+          .note = tr(
+              "Each kind also has its materials under it, collapsed at first; its list opens on "
+              "a tab as above.")}},
         std::string());
     tree->setObjectName(QStringLiteral("navigatorMaterialsTree"));
     bindChoice(tree, NavigatorPanel::MATERIALS_TREE_SETTING, TYPES);
@@ -240,17 +253,21 @@ void NavigatorPage::createLists()
         //: In Polish: Typ kliknięty w Nawigatorze:
         tr("A kind clicked in the Navigator:"),
         //: In Polish: Otwiera własną kartę
-        {{tr("Opens a tab of its own"), QLatin1String(OWN),
+        {{.text = tr("Opens a tab of its own"),
+          .value = QLatin1String(OWN),
           //: In Polish: Każdy typ ma swoją kartę, która pamięta zaznaczenie, wyszukiwanie i
           //: filtry. Ponowne kliknięcie przenosi ją na wierzch.
-          tr("Each kind has its tab, which keeps what is chosen, the search and the filters. "
-             "Clicked again, it brings its tab to the front.")},
+          .note = tr(
+              "Each kind has its tab, which keeps what is chosen, the search and the filters. "
+              "Clicked again, it brings its tab to the front.")},
          //: In Polish: Zmienia typ na jednej karcie
-         {tr("Changes the kind on one tab"), QLatin1String(ONE),
+         {.text = tr("Changes the kind on one tab"),
+          .value = QLatin1String(ONE),
           //: In Polish: Jedna karta list pokazuje typ kliknięty ostatnio i pamięta zaznaczenie,
           //: wyszukiwanie i filtry każdego typu.
-          tr("One tab of the lists shows the kind clicked last, and keeps what is chosen, the "
-             "search and the filters of each kind.")}},
+          .note = tr(
+              "One tab of the lists shows the kind clicked last, and keeps what is chosen, the "
+              "search and the filters of each kind.")}},
         std::string());
     tabs->setObjectName(QStringLiteral("navigatorMaterialsTabs"));
     bindChoice(tabs, MaterialList::TABS_SETTING, OWN);
@@ -357,15 +374,18 @@ void NavigatorPage::createCover()
     // The texts of the cover: the unit of their lengths and the targets of their kinds
     //: The group of Settings > Navigator of the materials of the cover. In Polish: Okładka
     QFormLayout* cover = addGroup(tr("Cover"));
-    m_coverUnit = addChoice(cover,
-                            //: In Polish: &Długość liczona w:
-                            tr("&Length counted in:"),
-                            //: The unit of the lengths of the texts of the cover. In Polish:
-                            //: znakach ze spacjami
-                            {{tr("characters with spaces"), QLatin1String(CHARACTERS), QString()},
-                             //: In Polish: słowach
-                             {tr("words"), QLatin1String(WORDS), QString()}},
-                            std::string());
+    m_coverUnit = addChoice(
+        cover,
+        //: In Polish: &Długość liczona w:
+        tr("&Length counted in:"),
+        //: The unit of the lengths of the texts of the cover. In Polish:
+        //: znakach ze spacjami
+        {{.text = tr("characters with spaces"),
+          .value = QLatin1String(CHARACTERS),
+          .note = QString()},
+         //: In Polish: słowach
+         {.text = tr("words"), .value = QLatin1String(WORDS), .note = QString()}},
+        std::string());
     m_coverUnit->setObjectName(QStringLiteral("navigatorCoverUnit"));
 
     Binding unit;

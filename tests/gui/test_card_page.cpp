@@ -897,7 +897,8 @@ TEST_CASE("Card: the portrait is a picture of the materials, from a file, or the
     const QPixmap tall = gui::CardPage::portraitOf(
         pm, [&pm, &face]() {
             core::ProjectElement element = *pm.findElement(face);
-            element.card.portraits = {core::CardPortrait{face, QString(), QString(), {}, {}}};
+            element.card.portraits = {core::CardPortrait{
+                .image = face, .label = QString(), .style = QString(), .avatar = {}, .extra = {}}};
             return element;
         }(),
         side, 1.0);

@@ -53,7 +53,7 @@ constexpr const char* HISTORY_COMMAND = "file.versionHistory";
 /// Place @p position of @p document as a paragraph and a character in it
 editor::CursorPosition placeOf(const QTextDocument& document, int position) {
     const QTextBlock block = document.findBlock(position);
-    return {block.blockNumber(), position - block.position()};
+    return {.paragraph = block.blockNumber(), .offset = position - block.position()};
 }
 
 /// The words of the kind of element @p elementId ("chapter")
@@ -320,7 +320,7 @@ bool VersionsCoordinator::insertFragment(EditorPanel* editor, const core::Chapte
 
     // The fragment inserted, selected: the cursor is at its end
     if (const QTextDocument* document = text->textDocument()) {
-        text->setSelection({placeOf(*document, start), text->cursorPosition()});
+        text->setSelection({.start = placeOf(*document, start), .end = text->cursorPosition()});
     }
     text->ensureCursorVisible();
     text->setFocus();

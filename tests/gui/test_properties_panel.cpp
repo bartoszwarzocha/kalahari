@@ -149,7 +149,9 @@ TEST_CASE("Properties panel: the counts of the editor in front, as the status ba
     CHECK(labelText(panel, "editorReadingTime") == QStringLiteral("1 min"));
 
     SECTION("a selection: its counts") {
-        bookEditor->setSelection({{0, 4}, {2, 2}});  // "two three", the empty paragraph, "Fo"
+        bookEditor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4},
+             .end = {.paragraph = 2, .offset = 2}});  // "two three", the empty paragraph, "Fo"
         waitForPanel();
         CHECK(labelText(panel, "editorWordCount") == QStringLiteral("3"));
         CHECK(labelText(panel, "editorCharCount") == QStringLiteral("11"));

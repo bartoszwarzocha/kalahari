@@ -138,13 +138,48 @@ ExportBookDialog::Book sampleBook() {
     ExportBookDialog::Book book;
     book.title = QStringLiteral("Wind over the Oasis");
     book.rows = {
-        Row{QString(), QStringLiteral("Front Matter"), QString(), QString(), 0, false},
-        Row{QStringLiteral("d"), QStringLiteral("Dedication"), QStringLiteral("final"), QString(), 1, true},
-        Row{QString(), QStringLiteral("Body"), QString(), QString(), 0, false},
-        Row{QStringLiteral("p"), QStringLiteral("Part One"), QString(), QString(), 1, false},
-        Row{QStringLiteral("c1"), QStringLiteral("The Caravan"), QStringLiteral("final"), QString(), 2, true},
-        Row{QStringLiteral("c2"), QStringLiteral("The Well"), QStringLiteral("draft"), QString(), 2, true},
-        Row{QStringLiteral("e"), QStringLiteral("Epilogue"), QStringLiteral("revision"), QString(), 1, true},
+        Row{.id = QString(),
+            .title = QStringLiteral("Front Matter"),
+            .status = QString(),
+            .iconId = QString(),
+            .level = 0,
+            .leaf = false},
+        Row{.id = QStringLiteral("d"),
+            .title = QStringLiteral("Dedication"),
+            .status = QStringLiteral("final"),
+            .iconId = QString(),
+            .level = 1,
+            .leaf = true},
+        Row{.id = QString(),
+            .title = QStringLiteral("Body"),
+            .status = QString(),
+            .iconId = QString(),
+            .level = 0,
+            .leaf = false},
+        Row{.id = QStringLiteral("p"),
+            .title = QStringLiteral("Part One"),
+            .status = QString(),
+            .iconId = QString(),
+            .level = 1,
+            .leaf = false},
+        Row{.id = QStringLiteral("c1"),
+            .title = QStringLiteral("The Caravan"),
+            .status = QStringLiteral("final"),
+            .iconId = QString(),
+            .level = 2,
+            .leaf = true},
+        Row{.id = QStringLiteral("c2"),
+            .title = QStringLiteral("The Well"),
+            .status = QStringLiteral("draft"),
+            .iconId = QString(),
+            .level = 2,
+            .leaf = true},
+        Row{.id = QStringLiteral("e"),
+            .title = QStringLiteral("Epilogue"),
+            .status = QStringLiteral("revision"),
+            .iconId = QString(),
+            .level = 1,
+            .leaf = true},
     };
     book.frontTitle = QStringLiteral("The Well");
     book.frontId = QStringLiteral("c2");
@@ -196,9 +231,11 @@ public:
     void onInit() override {}
     void onActivate() override {}
     [[nodiscard]] std::vector<core::ExportFormatInfo> getFormats() const override {
-        return {{"odt", "OpenDocument text", "odt"}, {"txt", "Plain text", "txt"},
-                {"docx", "Another Word", "docx"}, {"pdf", "Another PDF", "pdf"},
-                {"", "No id", "x"}};
+        return {{.id = "odt", .name = "OpenDocument text", .extension = "odt"},
+                {.id = "txt", .name = "Plain text", .extension = "txt"},
+                {.id = "docx", .name = "Another Word", .extension = "docx"},
+                {.id = "pdf", .name = "Another PDF", .extension = "pdf"},
+                {.id = "", .name = "No id", .extension = "x"}};
     }
     QWidget* createOptionsPage(const std::string& format, QWidget* parent) override {
         if (format != "odt") {
@@ -521,9 +558,12 @@ TEST_CASE("Export Book: the tabs of each format, the window whole on a small scr
     // A book of more texts than the list shows, with a long title of the text in front
     ExportBookDialog::Book book = sampleBook();
     for (int i = 0; i < 30; ++i) {
-        book.rows.append(ExportBookDialog::Row{QStringLiteral("x%1").arg(i),
-                                               QStringLiteral("Chapter %1").arg(i + 3),
-                                               QStringLiteral("draft"), QString(), 2, true});
+        book.rows.append(ExportBookDialog::Row{.id = QStringLiteral("x%1").arg(i),
+                                               .title = QStringLiteral("Chapter %1").arg(i + 3),
+                                               .status = QStringLiteral("draft"),
+                                               .iconId = QString(),
+                                               .level = 2,
+                                               .leaf = true});
     }
     book.frontTitle = QStringLiteral("The Well, where the caravan waited three days for the wind");
     // With the set for a publisher beside the whole book and the chosen texts
@@ -981,8 +1021,9 @@ ExportBookDialog::Book seriesBook() {
     book.isbn = QStringLiteral("978-3-16-148410-0");
     book.setTitle = QStringLiteral("Wind over the Oasis – set for the publisher");
     book.setParts = 3;
-    book.volumes = {{QStringLiteral("v1"), QStringLiteral("Volume 1: Wind over the Oasis")},
-                    {QStringLiteral("v2"), QStringLiteral("Volume 2: Dunes")}};
+    book.volumes = {{.id = QStringLiteral("v1"),
+                     .name = QStringLiteral("Volume 1: Wind over the Oasis")},
+                    {.id = QStringLiteral("v2"), .name = QStringLiteral("Volume 2: Dunes")}};
     book.volume = QStringLiteral("v1");
     return book;
 }
@@ -996,10 +1037,18 @@ ExportBookDialog::Book dunesBook() {
     book.author = QStringLiteral("Ewa Las");
     book.language = QStringLiteral("Polish");
     book.publisher = QStringLiteral("Sand Press");
-    book.rows = {Row{QStringLiteral("d1"), QStringLiteral("The Ridge"), QStringLiteral("draft"),
-                     QString(), 0, true},
-                 Row{QStringLiteral("d2"), QStringLiteral("The Hollow"), QStringLiteral("final"),
-                     QString(), 0, true}};
+    book.rows = {Row{.id = QStringLiteral("d1"),
+                     .title = QStringLiteral("The Ridge"),
+                     .status = QStringLiteral("draft"),
+                     .iconId = QString(),
+                     .level = 0,
+                     .leaf = true},
+                 Row{.id = QStringLiteral("d2"),
+                     .title = QStringLiteral("The Hollow"),
+                     .status = QStringLiteral("final"),
+                     .iconId = QString(),
+                     .level = 0,
+                     .leaf = true}};
     book.frontTitle = QStringLiteral("The Well");
     book.frontId = QStringLiteral("c2");
     book.volumes = seriesBook().volumes;
@@ -1094,13 +1143,17 @@ TEST_CASE("Export Book: a series, the keys and the window whole on a small scree
     const QTemporaryDir dir;
     ExportBookDialog::Book book = seriesBook();
     for (int i = 0; i < 30; ++i) {
-        book.rows.append(ExportBookDialog::Row{QStringLiteral("x%1").arg(i),
-                                               QStringLiteral("Chapter %1").arg(i + 3),
-                                               QStringLiteral("draft"), QString(), 2, true});
+        book.rows.append(ExportBookDialog::Row{.id = QStringLiteral("x%1").arg(i),
+                                               .title = QStringLiteral("Chapter %1").arg(i + 3),
+                                               .status = QStringLiteral("draft"),
+                                               .iconId = QString(),
+                                               .level = 2,
+                                               .leaf = true});
     }
-    book.volumes.append({QStringLiteral("v3"),
-                         QStringLiteral("Volume 3: The Long Road Through the Great Sand Sea "
-                                        "and Back Again")});
+    book.volumes.append(
+        {.id = QStringLiteral("v3"),
+         .name = QStringLiteral("Volume 3: The Long Road Through the Great Sand Sea "
+                                "and Back Again")});
     // The label of the list Volume
     const auto volumeLabel = [](const ExportBookDialog& dialog) {
         const QList<QLabel*> labels = dialog.findChildren<QLabel*>();

@@ -333,7 +333,7 @@ QStringList ElementPlacePicker::warnings() const
     // The part of the book with the element at its place
     core::ProjectElement placed;
     placed.id = PLACED_ID;
-    placed.kind = {m_kind.package->id, m_kind.kind->id};
+    placed.kind = {.packageId = m_kind.package->id, .kindId = m_kind.kind->id};
     placed.title = m_title;
     placed.elements = m_inside;
     QList<core::ProjectElement> after = section->elements;

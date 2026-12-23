@@ -393,7 +393,7 @@ TEST_CASE("Find in Book: a match goes to its place in the text, in a note's text
 
     // The text changed since: not there
     text.clearSelection();
-    text.setCursorPosition({0, 0});
+    text.setCursorPosition({.paragraph = 0, .offset = 0});
     text.insertText(QStringLiteral("Wielka "));
     CHECK_FALSE(text.goToSearchMatch(matches.at(0)));
     CHECK_FALSE(text.goToSearchMatch(SearchMatch{}));
@@ -528,7 +528,7 @@ TEST_CASE("Find in Book: all the texts of the book, open or not, in the order of
     window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
     editor::BookEditor* storm = openText(window, book.storm);
     REQUIRE(storm != nullptr);
-    storm->setCursorPosition({0, 0});
+    storm->setCursorPosition({.paragraph = 0, .offset = 0});
     storm->insertText(QStringLiteral("Storm! "));
 
     search.find(QStringLiteral("storm"));
@@ -613,7 +613,7 @@ TEST_CASE("Find in Book: going to a match, and the matches following the changes
 
     // An open text changed: its matches a moment later, the others as they were
     stormText->clearSelection();
-    stormText->setCursorPosition({0, 0});
+    stormText->setCursorPosition({.paragraph = 0, .offset = 0});
     stormText->insertText(QStringLiteral("Storm, storm! "));
     CHECK(test::waitUntil([&search]() {
         return search.foundTexts().contains(QStringLiteral("The Storm 5"));
@@ -625,7 +625,7 @@ TEST_CASE("Find in Book: going to a match, and the matches following the changes
 
     // Changed again, and a match chosen before its matches follow: they follow at once, the
     // match with the same index chosen
-    stormText->setCursorPosition({0, 0});
+    stormText->setCursorPosition({.paragraph = 0, .offset = 0});
     stormText->insertText(QStringLiteral("Calm. "));
     CHECK(search.coordinator.goToMatch(search.indexOf(book.storm), 1, true));
     CHECK(stormText->selectedText() == QStringLiteral("storm"));
@@ -674,7 +674,7 @@ TEST_CASE("Find in Book: the numbers of the notes the matches are in follow the 
     editor::BookEditor* foreword = openText(window, book.foreword);
     REQUIRE(foreword != nullptr);
     search.noteContext.footnotesBefore = 1;
-    foreword->setCursorPosition({0, 0});
+    foreword->setCursorPosition({.paragraph = 0, .offset = 0});
     foreword->insertText(QStringLiteral("Calm. "));
     CHECK(test::waitUntil([&]() { return noteOfStorm() == QStringLiteral("footnote 2"); }));
 
@@ -699,7 +699,8 @@ TEST_CASE("Find in Book: Edit > Find in Book takes the selection, else the find 
     search.keys = storm;
 
     // The text selected
-    storm->setSelection({{0, 4}, {0, 9}});
+    storm->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
     search.coordinator.findInBook();
     search.coordinator.finishSearch();
     CHECK(search.panel.searchText() == QStringLiteral("storm"));
@@ -817,7 +818,7 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     // Again, and the open text written in: the change is final
     CHECK(search.coordinator.replaceAllInBook() == 6);
     REQUIRE(search.coordinator.canUndo());
-    storm->setCursorPosition({0, 0});
+    storm->setCursorPosition({.paragraph = 0, .offset = 0});
     storm->insertText(QStringLiteral("x"));
     CHECK_FALSE(search.coordinator.canUndo());
     CHECK_FALSE(search.coordinator.undo());
@@ -939,7 +940,7 @@ TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book 
     REQUIRE(search.coordinator.canUndo());
 
     // The text it did not change, written in: its Undo is its own again
-    still->setCursorPosition({0, 0});
+    still->setCursorPosition({.paragraph = 0, .offset = 0});
     still->insertText(QStringLiteral("x"));
     CHECK_FALSE(search.coordinator.undoesFor(*still));
     still->undoCommand();
@@ -948,7 +949,7 @@ TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book 
     CHECK(search.coordinator.undoesFor(*storm));
 
     // A text it changed, written in: the change is final, its Undo is its own
-    storm->setCursorPosition({0, 0});
+    storm->setCursorPosition({.paragraph = 0, .offset = 0});
     storm->insertText(QStringLiteral("y"));
     CHECK_FALSE(search.coordinator.canUndo());
     CHECK_FALSE(search.coordinator.undoesFor(*storm));
@@ -1107,18 +1108,21 @@ TEST_CASE("Search panel: the keys, the options, and the tree kept as it was",
     CHECK_FALSE(test::waitUntil([&searches]() { return searches > 5; }, 500));
 
     // The texts: chosen and folded as they were after a refresh
-    const gui::SearchPanelHit hit{QStringLiteral("The storm came."), 4, 5, QString()};
-    panel.setTexts({{QStringLiteral("a"), QStringLiteral("One"), 2, {hit, hit}},
-                    {QStringLiteral("b"), QStringLiteral("Two"), 1, {hit}}});
+    const gui::SearchPanelHit hit{
+        .context = QStringLiteral("The storm came."), .start = 4, .length = 5, .note = QString()};
+    panel.setTexts(
+        {{.key = QStringLiteral("a"), .title = QStringLiteral("One"), .count = 2, .hits = {hit, hit}},
+         {.key = QStringLiteral("b"), .title = QStringLiteral("Two"), .count = 1, .hits = {hit}}});
     QTreeWidget* tree = panel.tree();
     REQUIRE(tree->topLevelItemCount() == 2);
     CHECK(tree->topLevelItem(0)->isExpanded());
-    panel.setCurrentHit({0, 1});
+    panel.setCurrentHit({.text = 0, .hit = 1});
     CHECK(chosen == 0);
     tree->topLevelItem(1)->setExpanded(false);
-    panel.setTexts({{QStringLiteral("c"), QStringLiteral("New"), 1, {hit}},
-                    {QStringLiteral("a"), QStringLiteral("One"), 2, {hit, hit}},
-                    {QStringLiteral("b"), QStringLiteral("Two"), 1, {hit}}});
+    panel.setTexts(
+        {{.key = QStringLiteral("c"), .title = QStringLiteral("New"), .count = 1, .hits = {hit}},
+         {.key = QStringLiteral("a"), .title = QStringLiteral("One"), .count = 2, .hits = {hit, hit}},
+         {.key = QStringLiteral("b"), .title = QStringLiteral("Two"), .count = 1, .hits = {hit}}});
     CHECK(panel.currentHit() == SearchPanel::HitIndex{1, 1});
     CHECK(tree->topLevelItem(0)->isExpanded());
     CHECK_FALSE(tree->topLevelItem(2)->isExpanded());

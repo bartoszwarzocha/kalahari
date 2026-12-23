@@ -107,7 +107,7 @@ PartOfDay namedPartAtEnd(const QString& text) {
             const qsizetype at = text.size() - word.size();
             if (at > 0 && text.endsWith(word) && (found.at < 0 || at < found.at) &&
                 before.match(text.left(at)).hasMatch()) {
-                found = PartOfDay{part, 0, at};
+                found = PartOfDay{.part = part, .minutes = 0, .at = at};
             }
         }
     }
@@ -123,7 +123,9 @@ PartOfDay clockAtEnd(const QString& text) {
     if (!match.hasMatch() || hours > 23 || minutes > 59) {
         return PartOfDay{};
     }
-    return PartOfDay{StoryTime::Part::Clock, hours * 60 + minutes, match.capturedStart() + 1};
+    return PartOfDay{.part = StoryTime::Part::Clock,
+                     .minutes = hours * 60 + minutes,
+                     .at = match.capturedStart() + 1};
 }
 
 /// Take the part of the day off the end of @p text
@@ -204,11 +206,15 @@ std::optional<DateParts> dayAndMonth(const QString& text) {
     static const QRegularExpression monthFirst(QStringLiteral("^([a-z.]+)\\s+(\\d{1,2})$"));
     QRegularExpressionMatch match = dayFirst.match(text);
     if (match.hasMatch() && monthOf(match.captured(2)) > 0) {
-        return DateParts{match.captured(1).toInt(), monthOf(match.captured(2)), std::nullopt};
+        return DateParts{.day = match.captured(1).toInt(),
+                         .month = monthOf(match.captured(2)),
+                         .year = std::nullopt};
     }
     match = monthFirst.match(text);
     if (match.hasMatch() && monthOf(match.captured(1)) > 0) {
-        return DateParts{match.captured(2).toInt(), monthOf(match.captured(1)), std::nullopt};
+        return DateParts{.day = match.captured(2).toInt(),
+                         .month = monthOf(match.captured(1)),
+                         .year = std::nullopt};
     }
     return std::nullopt;
 }
@@ -219,11 +225,13 @@ std::optional<DateParts> dateWithoutYear(const QString& text) {
     static const QRegularExpression numbers(QStringLiteral("^(\\d{1,2})\\.(\\d{1,2})\\.?$"));
     QRegularExpressionMatch match = dayOnly.match(text);
     if (match.hasMatch()) {
-        return DateParts{match.captured(1).toInt(), 0, std::nullopt};
+        return DateParts{.day = match.captured(1).toInt(), .month = 0, .year = std::nullopt};
     }
     match = numbers.match(text);
     if (match.hasMatch()) {
-        return DateParts{match.captured(1).toInt(), match.captured(2).toInt(), std::nullopt};
+        return DateParts{.day = match.captured(1).toInt(),
+                         .month = match.captured(2).toInt(),
+                         .year = std::nullopt};
     }
     return dayAndMonth(text);
 }
@@ -239,12 +247,14 @@ std::optional<DateParts> dateInNumbers(const QString& text, Era era) {
         if (!year) {
             return std::nullopt;
         }
-        return DateParts{match.captured(1).toInt(), match.captured(2).toInt(), year};
+        return DateParts{.day = match.captured(1).toInt(),
+                         .month = match.captured(2).toInt(),
+                         .year = year};
     }
     match = iso.match(text);
     if (match.hasMatch() && era != Era::BeforeCommon) {
-        return DateParts{match.captured(3).toInt(), match.captured(2).toInt(),
-                         match.captured(1).toInt()};
+        return DateParts{.day = match.captured(3).toInt(), .month = match.captured(2).toInt(),
+                         .year = match.captured(1).toInt()};
     }
     return std::nullopt;
 }
@@ -255,7 +265,7 @@ std::optional<DateParts> wholeDate(const QString& text, Era era) {
         return numbers;
     }
     if (std::optional<int> year = yearOf(text, era)) {
-        return DateParts{0, 0, year};
+        return DateParts{.day = 0, .month = 0, .year = year};
     }
     const qsizetype space = text.lastIndexOf(QLatin1Char(' '));
     if (space <= 0) {
@@ -273,7 +283,7 @@ std::optional<DateParts> wholeDate(const QString& text, Era era) {
     static const QRegularExpression in(QStringLiteral("^(?:w|in)\\s+"));
     const int month = monthOf(QString(rest).remove(in));
     if (month > 0 && !rest.contains(QRegularExpression(QStringLiteral("\\d")))) {
-        return DateParts{0, month, year};
+        return DateParts{.day = 0, .month = month, .year = year};
     }
     std::optional<DateParts> parts = dayAndMonth(rest);
     if (parts) {
@@ -293,8 +303,8 @@ std::optional<qint64> julianDayOf(const DateParts& parts) {
     if (!parts.year) {
         return std::nullopt;
     }
-    const CalendarDay day{*parts.year, parts.month > 0 ? parts.month : 1,
-                          parts.day > 0 ? parts.day : 1};
+    const CalendarDay day{.year = *parts.year, .month = parts.month > 0 ? parts.month : 1,
+                          .day = parts.day > 0 ? parts.day : 1};
     return day.julianDay();
 }
 

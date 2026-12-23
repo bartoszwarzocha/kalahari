@@ -1514,7 +1514,8 @@ TEST_CASE("Navigator commands: an element moves to the place chosen in the Move 
     }
 
     SECTION("Dragged into the part, and out of it to the start of the body") {
-        emit navigator.panel->elementMovedTo(chapterId, {core::BookPlace::Main, partId, 0});
+        emit navigator.panel->elementMovedTo(
+            chapterId, {.place = core::BookPlace::Main, .groupId = partId, .index = 0});
         CHECK(titles(novel.book().mainElements) == "Part I, Epilogue");
         CHECK(titles(novel.book().mainElements.first().elements) == "Chapter 2, Chapter 1");
         CHECK(titles(novel.savedBook().mainElements.first().elements) == "Chapter 2, Chapter 1");
@@ -1523,7 +1524,8 @@ TEST_CASE("Navigator commands: an element moves to the place chosen in the Move 
         CHECK(navigator.statusBar->currentMessage() ==
               QStringLiteral("Chapter moved: Chapter 2"));
 
-        emit navigator.panel->elementMovedTo(chapterId, {core::BookPlace::Main, QString(), 0});
+        emit navigator.panel->elementMovedTo(
+            chapterId, {.place = core::BookPlace::Main, .groupId = QString(), .index = 0});
         CHECK(titles(novel.book().mainElements) == "Chapter 2, Part I, Epilogue");
         CHECK(titles(novel.savedBook().mainElements) == "Chapter 2, Part I, Epilogue");
     }
@@ -1535,7 +1537,8 @@ TEST_CASE("Navigator commands: an element moves to the place chosen in the Move 
             QStringLiteral("Title Page"), core::BookPlace::Front);
         core::ProjectElement unknown;
         unknown.id = QStringLiteral("arc");
-        unknown.kind = {QStringLiteral("acme.thriller"), QStringLiteral("arc")};
+        unknown.kind = {.packageId = QStringLiteral("acme.thriller"),
+                        .kindId = QStringLiteral("arc")};
         unknown.title = QStringLiteral("Arc");
         pm.project()->elementsIn(core::BookPlace::Main).append(unknown);
         navigator.coordinator.refreshNavigator();
@@ -1555,7 +1558,8 @@ TEST_CASE("Navigator commands: an element moves to the place chosen in the Move 
         // A title page in the body, from an older package: the front matter is its only place
         core::ProjectElement stray;
         stray.id = QStringLiteral("stray");
-        stray.kind = {QStringLiteral("kalahari.base"), QStringLiteral("title_page")};
+        stray.kind = {.packageId = QStringLiteral("kalahari.base"),
+                      .kindId = QStringLiteral("title_page")};
         stray.title = QStringLiteral("Title Page");
         pm.project()->elementsIn(core::BookPlace::Main).append(stray);
         navigator.coordinator.refreshNavigator();
@@ -2439,7 +2443,8 @@ TEST_CASE("Navigator menu: Move Up and Move Down take an element out of its part
         pm.addElement(pm.partKind(), QStringLiteral("Part I"), core::BookPlace::Main);
     REQUIRE_FALSE(partId.isEmpty());
     navigator.coordinator.refreshNavigator();
-    emit navigator.panel->elementMovedTo(chapterId, {core::BookPlace::Main, partId, 0});
+    emit navigator.panel->elementMovedTo(
+        chapterId, {.place = core::BookPlace::Main, .groupId = partId, .index = 0});
     REQUIRE(titles(novel.book().mainElements) == "Part I");
     for (const char* command :
          {"Move...", "Move to Start", "Move Up", "Move Down", "Move to End"}) {
@@ -2459,7 +2464,8 @@ TEST_CASE("Navigator menu: Move Up and Move Down take an element out of its part
     CHECK(titles(novel.savedBook().mainElements) == "Chapter 1, Part I");
     CHECK(navigator.current() == chapterId);
 
-    emit navigator.panel->elementMovedTo(chapterId, {core::BookPlace::Main, partId, 0});
+    emit navigator.panel->elementMovedTo(
+        chapterId, {.place = core::BookPlace::Main, .groupId = partId, .index = 0});
     REQUIRE(titles(novel.book().mainElements) == "Part I");
     CHECK(navigator.chooseInMenu(chapterId, QStringLiteral("Move Down")));
     CHECK(titles(novel.book().mainElements) == "Part I, Chapter 1");
@@ -2477,7 +2483,7 @@ TEST_CASE("Navigator menu: Move Up and Move Down take an element out of its part
     // section where it cannot be, and back down
     core::ProjectElement toc;
     toc.id = QStringLiteral("toc");
-    toc.kind = {QStringLiteral("kalahari.base"), QStringLiteral("toc")};
+    toc.kind = {.packageId = QStringLiteral("kalahari.base"), .kindId = QStringLiteral("toc")};
     toc.title = QStringLiteral("Contents");
     pm.project()->elementsIn(core::BookPlace::Back).append(toc);
     navigator.coordinator.refreshNavigator();
@@ -3316,15 +3322,21 @@ TEST_CASE("Navigator: Rename and Properties of a menu have the icons of their co
         QIcon icon;
     };
     const QList<Command> commands{
-        {navigator.item(chapterId), QStringLiteral("Rename..."), rename},
-        {navigator.item(chapterId), QStringLiteral("Properties..."), panel},
-        {navigator.item(partId), QStringLiteral("Rename..."), rename},
-        {navigator.item(partId), QStringLiteral("Properties..."), panel},
-        {navigator.section(QStringLiteral("section_body")), QStringLiteral("Rename..."), rename},
-        {navigator.section(QStringLiteral("workshop")), QStringLiteral("Rename..."), rename},
-        {navigator.bookItem(), QStringLiteral("Rename..."), rename},
-        {navigator.bookItem(), QStringLiteral("Book Properties..."), book},
-        {navigator.projectItem(), QStringLiteral("Project Properties..."), panel},
+        {.node = navigator.item(chapterId), .text = QStringLiteral("Rename..."), .icon = rename},
+        {.node = navigator.item(chapterId), .text = QStringLiteral("Properties..."), .icon = panel},
+        {.node = navigator.item(partId), .text = QStringLiteral("Rename..."), .icon = rename},
+        {.node = navigator.item(partId), .text = QStringLiteral("Properties..."), .icon = panel},
+        {.node = navigator.section(QStringLiteral("section_body")),
+         .text = QStringLiteral("Rename..."),
+         .icon = rename},
+        {.node = navigator.section(QStringLiteral("workshop")),
+         .text = QStringLiteral("Rename..."),
+         .icon = rename},
+        {.node = navigator.bookItem(), .text = QStringLiteral("Rename..."), .icon = rename},
+        {.node = navigator.bookItem(), .text = QStringLiteral("Book Properties..."), .icon = book},
+        {.node = navigator.projectItem(),
+         .text = QStringLiteral("Project Properties..."),
+         .icon = panel},
     };
     for (const Command& command : commands) {
         REQUIRE(command.node != nullptr);

@@ -543,8 +543,8 @@ void StyleDialog::editParagraph() {
     shown.firstLineIndent = number("firstLineIndent");
     shown.spaceBefore = number("spaceBefore");
     shown.spaceAfter = number("spaceAfter");
-    shown.lineSpacing =
-        editor::LineSpacing{editor::LineSpacingRule::Multiple, number("lineHeight")};
+    shown.lineSpacing = editor::LineSpacing{.rule = editor::LineSpacingRule::Multiple,
+                                            .value = number("lineHeight")};
     shown.widowControl = flag("widowControl");
     shown.keepWithNext = flag("keepWithNext");
     shown.keepTogether = flag("keepTogether");

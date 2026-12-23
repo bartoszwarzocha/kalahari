@@ -40,7 +40,7 @@ int calculateAbsolutePosition(const QTextDocument* document, const CursorPositio
 CursorPosition absoluteToCursorPosition(const QTextDocument* document, int absolutePos)
 {
     if (!document) {
-        return CursorPosition{0, 0};
+        return CursorPosition{.paragraph = 0, .offset = 0};
     }
 
     QTextBlock block = document->findBlock(absolutePos);
@@ -48,14 +48,14 @@ CursorPosition absoluteToCursorPosition(const QTextDocument* document, int absol
         // Clamp to end of document
         QTextBlock lastBlock = document->lastBlock();
         return CursorPosition{
-            lastBlock.blockNumber(),
-            lastBlock.length() - 1  // -1 for block separator
+            .paragraph = lastBlock.blockNumber(),
+            .offset = lastBlock.length() - 1  // -1 for block separator
         };
     }
 
     return CursorPosition{
-        block.blockNumber(),
-        absolutePos - block.position()
+        .paragraph = block.blockNumber(),
+        .offset = absolutePos - block.position()
     };
 }
 

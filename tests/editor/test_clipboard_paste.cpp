@@ -572,7 +572,7 @@ TEST_CASE("Paste: Settings > Editor > Writing gives the editors the mode",
 TEST_CASE("Paste: text of another program in the editor, in each mode", "[editor][paste]") {
     auto editor = editorWith(kml("<p><i>xy</i></p>"));
     CHECK(editor->pasteMode() == PasteMode::Merge);
-    editor->setCursorPosition({0, 1});  // x|y, in italic text
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});  // x|y, in italic text
     QMimeData pasted;
     pasted.setText(QStringLiteral("A B"));
     pasted.setHtml(QStringLiteral("<p><span style=\"font-family: Arial\">A</span> <b>B</b></p>"));
@@ -614,7 +614,7 @@ TEST_CASE("Paste: text of another program in the editor, in each mode", "[editor
 TEST_CASE("Paste: the pastes of the Edit menu in each mode, whatever Paste does",
           "[editor][paste][clipboard]") {
     auto editor = editorWith(kml("<p><i>xy</i></p>"));
-    editor->setCursorPosition({0, 1});  // x|y, in italic text
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});  // x|y, in italic text
     const auto copy = [](const QString& text, const QString& html, const QByteArray& own = {}) {
         auto* data = new QMimeData();
         data->setText(text);
@@ -665,7 +665,7 @@ TEST_CASE("Paste: the pastes of the Edit menu in each mode, whatever Paste does"
 TEST_CASE("Paste: headings, quotes, lines and breaks of another program in the editor",
           "[editor][paste][objects]") {
     auto editor = editorWith(kml("<p>ab</p><p></p>"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     QMimeData pasted;
     pasted.setText(QStringLiteral("Title\nQuote\nBefore\nAfter"));
     pasted.setHtml(QStringLiteral(
@@ -692,7 +692,7 @@ TEST_CASE("Paste: headings, quotes, lines and breaks of another program in the e
 TEST_CASE("Paste: a format given for the text typed next goes on merged text",
           "[editor][paste]") {
     auto editor = editorWith(kml("<p>x </p>"));
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     editor->toggleBold();  // no selection, outside a word: for the text typed next
     QMimeData pasted;
     pasted.setText(QStringLiteral("A"));
@@ -824,7 +824,8 @@ TEST_CASE("Copy: a list for other programs, with the numbers the editor shows",
                    "<ul><li>Coat</li><li>Torch</li></ul>")));
 
     // A part of a list goes on from the number of its first item
-    editor->setSelection({{2, 0}, {4, 5}});
+    editor->setSelection(
+        {.start = {.paragraph = 2, .offset = 0}, .end = {.paragraph = 4, .offset = 5}});
     copied = editor->createMimeDataFromSelection();
     REQUIRE(copied);
     CHECK(utf8(copied->text()) == utf8(QStringLiteral("2. Two\nMore of two\n7. Seven")));

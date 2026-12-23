@@ -541,8 +541,11 @@ TEST_CASE("Import: the texts and parts of a document", "[import][split]") {
     }
 
     SECTION("The kinds of the titles") {
-        const std::vector<KindTitle> kinds{{QStringLiteral("prologue"), {QStringLiteral("Prolog"), QStringLiteral("Prologue")}},
-                                           {QStringLiteral("acknowledgments"), {QStringLiteral("Podziękowania")}}};
+        const std::vector<KindTitle> kinds{{.kind = QStringLiteral("prologue"),
+                                            .titles = {QStringLiteral("Prolog"),
+                                                       QStringLiteral("Prologue")}},
+                                           {.kind = QStringLiteral("acknowledgments"),
+                                            .titles = {QStringLiteral("Podziękowania")}}};
         CHECK(kindOfTitle(QStringLiteral("Prolog"), kinds) == QStringLiteral("prologue"));
         CHECK(kindOfTitle(QStringLiteral("  prolog. Noc nad miastem"), kinds) == QStringLiteral("prologue"));
         CHECK(kindOfTitle(QStringLiteral("PROLOGUE"), kinds) == QStringLiteral("prologue"));
@@ -1563,7 +1566,8 @@ TEST_CASE("Import: Markdown", "[import][markdown]") {
     CHECK(blocks[14].headingLevel == 4);
     const SplitOptions split = suggestedSplit(read);
     CHECK(split.textLevel == 2);  // one heading of the first level: the book's title
-    const std::vector<ImportPiece> pieces = splitDocument(read, {SplitMode::Headings, 0, 1, true});
+    const std::vector<ImportPiece> pieces = splitDocument(
+        read, {.mode = SplitMode::Headings, .partLevel = 0, .textLevel = 1, .headingAsTitle = true});
     REQUIRE(pieces.size() == 1);
     ImportKmlOptions options;
     options.bookStyles = novelStyles();

@@ -512,7 +512,7 @@ KindRef BookTypeRegistry::findKind(const BookTypePackage& package,
     }
     for (const BookTypePackage* candidate : lineage(*owner)) {
         if (const ElementKind* kind = candidate->ownKind(reference->kindId)) {
-            return {candidate, kind};
+            return {.package = candidate, .kind = kind};
         }
     }
     return {};
@@ -612,7 +612,7 @@ QList<KindRef> BookTypeRegistry::allKinds() const {
     for (const auto& package : m_packages) {
         for (const ElementKind* kind : ownKindOrder(*package)) {
             if (!kind->retired) {
-                kinds.append({package.get(), kind});
+                kinds.append({.package = package.get(), .kind = kind});
             }
         }
     }

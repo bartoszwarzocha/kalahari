@@ -74,12 +74,12 @@ struct NumberTile {
     const char* name;
 };
 constexpr std::array<NumberTile, 6> NUMBER_TILES = {{
-    {ListNumberFormat::Decimal, ".", "1. 2. 3."},
-    {ListNumberFormat::Decimal, ")", "1) 2) 3)"},
-    {ListNumberFormat::LowerAlpha, ")", "a) b) c)"},
-    {ListNumberFormat::UpperAlpha, ".", "A. B. C."},
-    {ListNumberFormat::LowerRoman, ".", "i. ii. iii."},
-    {ListNumberFormat::UpperRoman, ".", "I. II. III."},
+    {.format = ListNumberFormat::Decimal, .suffix = ".", .name = "1. 2. 3."},
+    {.format = ListNumberFormat::Decimal, .suffix = ")", .name = "1) 2) 3)"},
+    {.format = ListNumberFormat::LowerAlpha, .suffix = ")", .name = "a) b) c)"},
+    {.format = ListNumberFormat::UpperAlpha, .suffix = ".", .name = "A. B. C."},
+    {.format = ListNumberFormat::LowerRoman, .suffix = ".", .name = "i. ii. iii."},
+    {.format = ListNumberFormat::UpperRoman, .suffix = ".", .name = "I. II. III."},
 }};
 
 /// @brief The bullets offered on the tab Bullets, with their names
@@ -351,7 +351,9 @@ void ListPreview::showLevels(const ListDefinition& definition)
 
 void ListPreview::showItem(const ListLevel& level, int number)
 {
-    m_rows = {{editor::listMarkerText(level, number), previewTexts(true).at(4), level}};
+    m_rows = {{.mark = editor::listMarkerText(level, number),
+               .text = previewTexts(true).at(4),
+               .level = level}};
     updateGeometry();
     update();
 }

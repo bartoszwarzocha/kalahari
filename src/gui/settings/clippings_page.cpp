@@ -93,26 +93,29 @@ EditorClippingsPage::EditorClippingsPage(CommandRegistry& commands, QWidget* par
     // Cutting: at once or with the small window; without a selection
     //: A group of Settings > Editor > Clippings. In Polish: Wycinanie
     QFormLayout* cutting = addGroup(tr("Cutting"));
-    addList(cutting,
-            //: Followed by what Edit > Cut to Clippings does. In Polish: &Polecenie:
-            tr("&The command:"), Clippings::CUT_SETTING,
-            //: In Polish: wycina od razu / Tytuł to pierwsze słowa fragmentu; można go zmienić
-            //: później, jak tytuł każdego tekstu (F2 w Nawigatorze).
-            {{tr("cuts at once"), QLatin1String(Clippings::CUT_AT_ONCE),
-              tr("The title is the first words of the fragment; it can be changed later, as "
-                 "that of any text (F2 in the Navigator).")},
-             //: In Polish: najpierw otwiera małe okno / Z tytułem i notatką wycinka.
-             {tr("first opens a small window"), QLatin1String(Clippings::CUT_WITH_WINDOW),
-              tr("With the title and a note of the clipping.")}},
-            "clippingsCut");
+    addList(
+        cutting,
+        //: Followed by what Edit > Cut to Clippings does. In Polish: &Polecenie:
+        tr("&The command:"), Clippings::CUT_SETTING,
+        //: In Polish: wycina od razu / Tytuł to pierwsze słowa fragmentu; można go zmienić
+        //: później, jak tytuł każdego tekstu (F2 w Nawigatorze).
+        {{.text = tr("cuts at once"),
+          .value = QLatin1String(Clippings::CUT_AT_ONCE),
+          .note = tr("The title is the first words of the fragment; it can be changed later, as "
+                     "that of any text (F2 in the Navigator).")},
+         //: In Polish: najpierw otwiera małe okno / Z tytułem i notatką wycinka.
+         {.text = tr("first opens a small window"),
+          .value = QLatin1String(Clippings::CUT_WITH_WINDOW),
+          .note = tr("With the title and a note of the clipping.")}},
+        "clippingsCut");
     addList(cutting,
             //: Followed by what the command does. In Polish: &Bez zaznaczenia polecenie:
             tr("&Without a selection the command:"), Clippings::NO_SELECTION_SETTING,
             //: In Polish: wycina akapit z kursorem
-            {{tr("cuts the paragraph with the cursor"),
-              QLatin1String(Clippings::NO_SELECTION_PARAGRAPH), {}},
+            {{.text = tr("cuts the paragraph with the cursor"),
+              .value = QLatin1String(Clippings::NO_SELECTION_PARAGRAPH)},
              //: In Polish: jest nieaktywne
-             {tr("is greyed out"), QLatin1String(Clippings::NO_SELECTION_NOTHING), {}}},
+             {.text = tr("is greyed out"), .value = QLatin1String(Clippings::NO_SELECTION_NOTHING)}},
             "clippingsNoSelection");
 
     // Inserting: the window or the list; the clipping inserted
@@ -123,23 +126,27 @@ EditorClippingsPage::EditorClippingsPage(CommandRegistry& commands, QWidget* par
             //: &otwiera:
             tr("The command &opens:"), Clippings::INSERT_SETTING,
             //: In Polish: okno z listą i podglądem
-            {{tr("a window with the list and the preview"),
-              QLatin1String(Clippings::INSERT_WINDOW), {}},
+            {{.text = tr("a window with the list and the preview"),
+              .value = QLatin1String(Clippings::INSERT_WINDOW)},
              //: In Polish: listę przy kursorze / Jak szybkie wstawianie, bez podglądu.
-             {tr("a list at the cursor"), QLatin1String(Clippings::INSERT_LIST),
-              tr("As quick insert does, without the preview.")}},
+             {.text = tr("a list at the cursor"),
+              .value = QLatin1String(Clippings::INSERT_LIST),
+              .note = tr("As quick insert does, without the preview.")}},
             "clippingsInsert");
-    addList(inserting,
-            //: Followed by what happens to it. In Polish: Wstawiony &wycinek:
-            tr("A clipping &inserted:"), Clippings::AFTER_INSERT_SETTING,
-            //: In Polish: zostaje w Warsztacie / Oznaczony jako wstawiony.
-            {{tr("stays in the Workshop"), QLatin1String(Clippings::AFTER_INSERT_KEEP),
-              tr("Marked as inserted.")},
-             //: In Polish: znika z Warsztatu / Cofnięcie usuwa wstawiony tekst, a wycinek wraca
-             //: do Warsztatu.
-             {tr("goes from the Workshop"), QLatin1String(Clippings::AFTER_INSERT_REMOVE),
-              tr("Undo takes the insertion back, and the clipping is in the Workshop again.")}},
-            "clippingsAfterInsert");
+    addList(
+        inserting,
+        //: Followed by what happens to it. In Polish: Wstawiony &wycinek:
+        tr("A clipping &inserted:"), Clippings::AFTER_INSERT_SETTING,
+        //: In Polish: zostaje w Warsztacie / Oznaczony jako wstawiony.
+        {{.text = tr("stays in the Workshop"),
+          .value = QLatin1String(Clippings::AFTER_INSERT_KEEP),
+          .note = tr("Marked as inserted.")},
+         //: In Polish: znika z Warsztatu / Cofnięcie usuwa wstawiony tekst, a wycinek wraca
+         //: do Warsztatu.
+         {.text = tr("goes from the Workshop"),
+          .value = QLatin1String(Clippings::AFTER_INSERT_REMOVE),
+          .note = tr("Undo takes the insertion back, and the clipping is in the Workshop again.")}},
+        "clippingsAfterInsert");
 
     // In the text: the scissors beside the paragraphs clippings were cut from
     //: A group of Settings > Editor > Clippings. In Polish: W tekście

@@ -133,7 +133,7 @@ void LogPanel::applyThemeColors() {
 
 void LogPanel::appendLog(int level, const QString& message) {
     // Store in buffer (always, regardless of filter or visibility)
-    LogEntry entry{level, message};
+    LogEntry entry{.level = level, .message = message};
     m_logBuffer.push_back(entry);
 
     // Trim buffer if exceeds max size

@@ -209,8 +209,9 @@ private:
 PluginBook oneTextBook() {
     PluginBook book;
     book.title = "Book";
-    book.items.push_back({"part", "p1", "Part One", "", ""});
-    book.items.push_back({"text", "t1", "One", "abc", "<kml/>"});
+    book.items.push_back({.kind = "part", .id = "p1", .title = "Part One", .text = "", .kml = ""});
+    book.items.push_back(
+        {.kind = "text", .id = "t1", .title = "One", .text = "abc", .kml = "<kml/>"});
     return book;
 }
 

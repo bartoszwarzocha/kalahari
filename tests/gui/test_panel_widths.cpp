@@ -105,27 +105,30 @@ struct SidePanel {
 
 const std::vector<SidePanel>& sidePanels() {
     static const std::vector<SidePanel> panels = {
-        {"Annotations",
-         [] {
-             // With the to-do buttons, as in the program
-             auto* panel = new AnnotationsPanel(kalahari::test::commands());
-             panel->setTodoActions(new QAction(QStringLiteral("Previous To-Do"), panel),
-                                   new QAction(QStringLiteral("Next To-Do"), panel));
-             return panel;
-         }},
-        {"Assistant", [] { return new AssistantPanel(); }},
-        {"Log", [] { return new LogPanel(); }},
-        {"Navigator", [] { return new NavigatorPanel(kalahari::test::book()); }},
-        {.name="Notifications",
-         .create=[] {
-             // With a notification: the list and its buttons, not the sentence of an empty one
-             auto* panel = new NotificationsPanel();
-             panel->addNotification({.title=QStringLiteral("Statistics and Goals"),
-                                     .text=QStringLiteral("Daily goal reached: 1,000 of 1,000 words.")});
-             return panel;
-         }},
-        {"Properties", [] { return new PropertiesPanel(kalahari::test::book()); }},
-        {"Search", [] { return new SearchPanel(); }},
+        {.name = "Annotations",
+         .create =
+             [] {
+                 // With the to-do buttons, as in the program
+                 auto* panel = new AnnotationsPanel(kalahari::test::commands());
+                 panel->setTodoActions(new QAction(QStringLiteral("Previous To-Do"), panel),
+                                       new QAction(QStringLiteral("Next To-Do"), panel));
+                 return panel;
+             }},
+        {.name = "Assistant", .create = [] { return new AssistantPanel(); }},
+        {.name = "Log", .create = [] { return new LogPanel(); }},
+        {.name = "Navigator", .create = [] { return new NavigatorPanel(kalahari::test::book()); }},
+        {.name = "Notifications",
+         .create =
+             [] {
+                 // With a notification: the list and its buttons, not the sentence of an empty one
+                 auto* panel = new NotificationsPanel();
+                 panel->addNotification(
+                     {.title = QStringLiteral("Statistics and Goals"),
+                      .text = QStringLiteral("Daily goal reached: 1,000 of 1,000 words.")});
+                 return panel;
+             }},
+        {.name = "Properties", .create = [] { return new PropertiesPanel(kalahari::test::book()); }},
+        {.name = "Search", .create = [] { return new SearchPanel(); }},
     };
     return panels;
 }

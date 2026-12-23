@@ -52,7 +52,7 @@ TEST_CASE("Integration: Full document workflow", "[integration][editor]") {
         editor.fromKml("<p>Hello World</p>");
 
         // Edit via editor
-        editor.setCursorPosition({0, 5}); // After "Hello"
+        editor.setCursorPosition({.paragraph = 0, .offset = 5}); // After "Hello"
         editor.insertText(" Beautiful");
 
         // Verify via BookEditor API
@@ -77,7 +77,7 @@ TEST_CASE("Integration: Undo/Redo chain", "[integration][editor][undo]") {
 
     SECTION("multiple operations with undo/redo") {
         // Type some text
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         editor.insertText("A");
         editor.insertText("B");
         editor.insertText("C");
@@ -100,14 +100,14 @@ TEST_CASE("Integration: Undo/Redo chain", "[integration][editor][undo]") {
     }
 
     SECTION("undo after delete") {
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         editor.insertText("Hello");
 
         // Clear undo stack for clean test
         editor.clearUndoStack();
 
         // Delete character
-        editor.setCursorPosition({0, 5});
+        editor.setCursorPosition({.paragraph = 0, .offset = 5});
         editor.deleteBackward();
 
         REQUIRE(editor.paragraphPlainText(0) == "Hell");
@@ -118,12 +118,12 @@ TEST_CASE("Integration: Undo/Redo chain", "[integration][editor][undo]") {
     }
 
     SECTION("undo paragraph split") {
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         editor.insertText("First line");
         editor.clearUndoStack();
 
         // Split paragraph (Enter)
-        editor.setCursorPosition({0, 5});
+        editor.setCursorPosition({.paragraph = 0, .offset = 5});
         editor.insertNewline();
 
         REQUIRE(editor.paragraphCount() == 2);
@@ -196,7 +196,7 @@ TEST_CASE("Integration: View mode switching", "[integration][editor][view_modes]
     }
 
     SECTION("cursor position preserved across view mode changes") {
-        CursorPosition pos{2, 5};
+        CursorPosition pos{.paragraph = 2, .offset = 5};
         editor.setCursorPosition(pos);
 
         // Change view mode
@@ -222,7 +222,7 @@ TEST_CASE("Integration: Complex editing scenarios", "[integration][editor]") {
         REQUIRE(editor.paragraphCount() == 3);
 
         // Delete at start of paragraph 2 (merge with paragraph 1)
-        editor.setCursorPosition({1, 0});
+        editor.setCursorPosition({.paragraph = 1, .offset = 0});
         editor.deleteBackward();
 
         REQUIRE(editor.paragraphCount() == 2);
@@ -233,7 +233,8 @@ TEST_CASE("Integration: Complex editing scenarios", "[integration][editor]") {
         editor.fromKml("<p>First</p>\n<p>Second</p>\n<p>Third</p>\n");
 
         // Select from middle of first to middle of third
-        editor.setSelection({{0, 2}, {2, 3}});
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 2}, .end = {.paragraph = 2, .offset = 3}});
 
         // Delete selection
         editor.deleteSelectedText();

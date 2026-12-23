@@ -580,7 +580,11 @@ std::optional<editor::ImageCaption> CaptionCoordinator::askNewImageCaption(
     editor::BookEditor& editor) {
     // As the Settings say for new images: a numbered caption of their label, or none
     const QString label = settingsNewImageOptions().captionLabel;
-    editor::ImageCaption caption{!label.isEmpty(), true, label, QString(), false};
+    editor::ImageCaption caption{.shown = !label.isEmpty(),
+                                 .numbered = true,
+                                 .label = label,
+                                 .text = QString(),
+                                 .above = false};
     if (!core::SettingsManager::getInstance().get<bool>(IMAGE_ASK_CAPTION_KEY, true)) {
         return caption;
     }

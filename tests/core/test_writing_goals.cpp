@@ -54,9 +54,15 @@ TEST_CASE("Writing goals: the goals of a book as the setting keeps them", "[core
     goals.targetWords = 90000;
     goals.deadline = day(2027, 1, 31);
     goals.dailyGoalFromDeadline = true;
-    goals.deadlines = {{"Wersja dla wydawnictwa", day(2027, 1, 31), {}, 90000},
-                       {"Rozdziały 1–10 dla redaktorki", day(2026, 11, 30), "part-1", 40000},
-                       {"Bez daty", {}, {}, 0}};
+    goals.deadlines = {{.name = "Wersja dla wydawnictwa",
+                        .date = day(2027, 1, 31),
+                        .elementId = {},
+                        .targetWords = 90000},
+                       {.name = "Rozdziały 1–10 dla redaktorki",
+                        .date = day(2026, 11, 30),
+                        .elementId = "part-1",
+                        .targetWords = 40000},
+                       {.name = "Bez daty", .date = {}, .elementId = {}, .targetWords = 0}};
     goals.sortDeadlines();
     REQUIRE(goals.deadlines[0].name == "Rozdziały 1–10 dla redaktorki");
     REQUIRE(goals.deadlines[2].name == "Bez daty");

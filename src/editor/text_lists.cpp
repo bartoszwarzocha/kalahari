@@ -38,8 +38,19 @@ struct RomanNumeral {
     const char* lower;
 };
 constexpr std::array<RomanNumeral, 13> ROMAN_NUMERALS = {{
-    {1000, "m"}, {900, "cm"}, {500, "d"}, {400, "cd"}, {100, "c"}, {90, "xc"}, {50, "l"},
-    {40, "xl"}, {10, "x"}, {9, "ix"}, {5, "v"}, {4, "iv"}, {1, "i"},
+    {.value = 1000, .lower = "m"},
+    {.value = 900, .lower = "cm"},
+    {.value = 500, .lower = "d"},
+    {.value = 400, .lower = "cd"},
+    {.value = 100, .lower = "c"},
+    {.value = 90, .lower = "xc"},
+    {.value = 50, .lower = "l"},
+    {.value = 40, .lower = "xl"},
+    {.value = 10, .lower = "x"},
+    {.value = 9, .lower = "ix"},
+    {.value = 5, .lower = "v"},
+    {.value = 4, .lower = "iv"},
+    {.value = 1, .lower = "i"},
 }};
 
 /// Separators of the definition's text: of the levels and of the parts of a level
@@ -64,12 +75,12 @@ struct BulletName {
     char16_t bullet;
 };
 constexpr std::array<BulletName, 6> BULLET_NAMES = {{
-    {"disc", BULLET_DISC},
-    {"circle", BULLET_CIRCLE},
-    {"square", BULLET_SQUARE},
-    {"dash", BULLET_DASH},
-    {"check", BULLET_CHECK},
-    {"arrow", BULLET_ARROW},
+    {.name = "disc", .bullet = BULLET_DISC},
+    {.name = "circle", .bullet = BULLET_CIRCLE},
+    {.name = "square", .bullet = BULLET_SQUARE},
+    {.name = "dash", .bullet = BULLET_DASH},
+    {.name = "check", .bullet = BULLET_CHECK},
+    {.name = "arrow", .bullet = BULLET_ARROW},
 }};
 
 /// Code of a number format in the definition's text and in <ol type="...">

@@ -476,8 +476,10 @@ bool BookEditor::hoverAnnotationCard(const QPointF& point)
             const bool dark = m_annotationCards.colors().paper.lightness() < DARK_LIGHTNESS;
             fill.setAlphaF(dark ? FRAGMENT_FILL_DARK : FRAGMENT_FILL_LIGHT);
             fragment = EditorRenderPipeline::FragmentHighlight{
-                calculateCursorPosition(place->start), calculateCursorPosition(place->end), fill,
-                kind};
+                .start = calculateCursorPosition(place->start),
+                .end = calculateCursorPosition(place->end),
+                .fill = fill,
+                .line = kind};
         }
         m_renderPipeline->setFragmentHighlight(fragment);
     }

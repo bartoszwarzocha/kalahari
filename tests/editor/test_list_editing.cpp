@@ -65,7 +65,8 @@ TEST_CASE("Lists: Numbering and Bullets make the paragraphs a list and take them
           "[editor][lists]") {
     const QString kml = QStringLiteral("<kml><p>One</p><p>Two</p><p>Three</p></kml>");
     auto editor = editorWith(kml);
-    editor->setSelection({{0, 1}, {2, 1}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 1}, .end = {.paragraph = 2, .offset = 1}});
 
     editor->toggleList(ListKind::Numbered);
     CHECK(editor->toKml() ==
@@ -99,7 +100,7 @@ TEST_CASE("Lists: a paragraph right before or after a list of the kind joins it"
           "[editor][lists]") {
     auto editor = editorWith(
         QStringLiteral("<kml><ol><li>One</li><li>Two</li></ol><p>Three</p><p>Apart</p></kml>"));
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     editor->toggleList(ListKind::Numbered);
     CHECK(editor->toKml() == QStringLiteral(
                                  "<kml><ol><li>One</li><li>Two</li><li>Three</li></ol>"
@@ -107,7 +108,7 @@ TEST_CASE("Lists: a paragraph right before or after a list of the kind joins it"
     CHECK(itemOf(*editor, 2)->id == itemOf(*editor, 0)->id);
 
     // Bullets: a new list, not the numbered one
-    editor->setCursorPosition({3, 0});
+    editor->setCursorPosition({.paragraph = 3, .offset = 0});
     editor->toggleList(ListKind::Bulleted);
     CHECK(markersOf(*editor).back() == QString(QChar(BULLET_DISC)));
     CHECK(itemOf(*editor, 3)->id != itemOf(*editor, 0)->id);
@@ -117,7 +118,7 @@ TEST_CASE("Lists: Enter starts the next item, in an empty item it goes a level u
           "[editor][lists]") {
     auto editor = editorWith(QStringLiteral("<kml><ol><li>One<ol type=\"a\" suffix=\")\">"
                                             "<li>One a</li></ol></li></ol></kml>"));
-    editor->setCursorPosition({1, 5});
+    editor->setCursorPosition({.paragraph = 1, .offset = 5});
     press(*editor, Qt::Key_Return);
     type(*editor, QStringLiteral("One b"));
     CHECK(markersOf(*editor) ==
@@ -142,14 +143,14 @@ TEST_CASE("Lists: the item after Enter does not keep the number of its own", "[e
     auto editor = editorWith(QStringLiteral(
         "<kml><ol><li>One</li><li value=\"5\">Five</li></ol><p page-break-before=\"true\">"
         "Page</p></kml>"));
-    editor->setCursorPosition({1, 4});
+    editor->setCursorPosition({.paragraph = 1, .offset = 4});
     press(*editor, Qt::Key_Return);
     type(*editor, QStringLiteral("Six"));
     CHECK(markersOf(*editor)[2] == QStringLiteral("6."));
     CHECK_FALSE(itemOf(*editor, 2)->value.has_value());
 
     // A paragraph split in two: the new one does not start a page
-    editor->setCursorPosition({3, 2});
+    editor->setCursorPosition({.paragraph = 3, .offset = 2});
     press(*editor, Qt::Key_Return);
     CHECK(editor->toKml().endsWith(
         QStringLiteral("<p page-break-before=\"true\">Pa</p><p>ge</p></kml>")));
@@ -159,7 +160,7 @@ TEST_CASE("Lists: Backspace at the start of an item takes its number, then the i
           "[editor][lists]") {
     const QString kml = QStringLiteral("<kml><ul><li>One</li><li>Two</li></ul></kml>");
     auto editor = editorWith(kml);
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     press(*editor, Qt::Key_Backspace);
     CHECK(editor->toKml() ==
           QStringLiteral("<kml><ul><li>One</li><li numbered=\"false\">Two</li></ul></kml>"));
@@ -171,7 +172,7 @@ TEST_CASE("Lists: Backspace at the start of an item takes its number, then the i
 
     // The first item of the text too
     editor->fromKml(kml);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     press(*editor, Qt::Key_Backspace);
     CHECK_FALSE(itemOf(*editor, 0)->numbered);
 }
@@ -180,7 +181,7 @@ TEST_CASE("Lists: Tab and Shift+Tab at the start of an item change its level",
           "[editor][lists]") {
     auto editor = editorWith(
         QStringLiteral("<kml><ol><li>One</li><li>Two</li><li>Three</li></ol><p>Text</p></kml>"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     press(*editor, Qt::Key_Tab);
     CHECK(itemOf(*editor, 1)->level == 1);
     CHECK(markersOf(*editor)[1] == QStringLiteral("a)"));
@@ -192,7 +193,8 @@ TEST_CASE("Lists: Tab and Shift+Tab at the start of an item change its level",
     CHECK(itemOf(*editor, 1)->level == 0);
 
     // A selection of items: all of them
-    editor->setSelection({{1, 1}, {2, 2}});
+    editor->setSelection(
+        {.start = {.paragraph = 1, .offset = 1}, .end = {.paragraph = 2, .offset = 2}});
     press(*editor, Qt::Key_Tab);
     CHECK(itemOf(*editor, 1)->level == 1);
     CHECK(itemOf(*editor, 2)->level == 1);
@@ -200,17 +202,17 @@ TEST_CASE("Lists: Tab and Shift+Tab at the start of an item change its level",
     CHECK(editor->plainText() == QStringLiteral("One\nTwo\nThree\nText"));
 
     // Inside an item, or outside a list, Tab is not the list's
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     press(*editor, Qt::Key_Tab);
     CHECK(itemOf(*editor, 0)->level == 0);
-    editor->setCursorPosition({3, 0});
+    editor->setCursorPosition({.paragraph = 3, .offset = 0});
     press(*editor, Qt::Key_Tab);
     CHECK(editor->toKml().endsWith(QStringLiteral("<p>Text</p></kml>")));
 }
 
 TEST_CASE("Lists: Increase and Decrease Indent", "[editor][lists][indent]") {
     auto editor = editorWith(QStringLiteral("<kml><p>Text</p><ul><li>Item</li></ul></kml>"));
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
     // A paragraph outside a list: a step of 1.25 cm at a time, never past the edge
     editor->increaseIndent();
@@ -225,7 +227,7 @@ TEST_CASE("Lists: Increase and Decrease Indent", "[editor][lists][indent]") {
     CHECK(editor->shownParagraphFormat().leftIndent.value_or(-1) == 0.0);
 
     // A list item: a level down and up
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     editor->increaseIndent();
     CHECK(itemOf(*editor, 1)->level == 1);
     CHECK(markersOf(*editor)[1] == QString(QChar(BULLET_CIRCLE)));
@@ -245,7 +247,7 @@ TEST_CASE("Lists: Restart at 1, Continue Numbering and Set Numbering Value",
         "<ol><li>New one</li><li>New two</li></ol></kml>"));
 
     // Restart: the item gets the first number, the next ones go on from it
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     editor->restartNumbering();
     CHECK(markersOf(*editor)[1] == QStringLiteral("1."));
     CHECK(markersOf(*editor)[2] == QStringLiteral("2."));
@@ -255,7 +257,7 @@ TEST_CASE("Lists: Restart at 1, Continue Numbering and Set Numbering Value",
     CHECK_FALSE(editor->canContinueNumbering());
 
     // The first item of the second list: Continue Numbering joins it with the list before it
-    editor->setCursorPosition({4, 0});
+    editor->setCursorPosition({.paragraph = 4, .offset = 0});
     CHECK(editor->canContinueNumbering());
     editor->continueNumbering();
     CHECK(markersOf(*editor)[4] == QStringLiteral("4."));
@@ -281,7 +283,7 @@ TEST_CASE("Lists: Bullets and Numbering gives the lists of the selected paragrap
           "[editor][lists]") {
     auto editor = editorWith(QStringLiteral(
         "<kml><ol><li>One</li><li>Two</li></ol><p>Text</p></kml>"));
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     ListDefinition roman = ListDefinition::numbered();
     roman.levels[0].format = ListNumberFormat::UpperRoman;
     editor->applyListDefinition(roman);
@@ -290,7 +292,8 @@ TEST_CASE("Lists: Bullets and Numbering gives the lists of the selected paragrap
           QStringLiteral("<kml><ol type=\"I\"><li>One</li><li>Two</li></ol><p>Text</p></kml>"));
 
     // A paragraph outside a list joins the first list of the selection
-    editor->setSelection({{1, 0}, {2, 2}});
+    editor->setSelection(
+        {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 2, .offset = 2}});
     editor->applyListDefinition(ListDefinition::bulleted());
     CHECK(markersOf(*editor) == std::vector<QString>{QString(QChar(BULLET_DISC)),
                                                      QString(QChar(BULLET_DISC)),
@@ -322,7 +325,7 @@ TEST_CASE("Lists: autocorrect makes \"* \" and \"1. \" starting a paragraph a li
 
     // Not in the middle of a paragraph, nor with the option off
     editor->fromKml(kmlOf({QStringLiteral("Text")}));
-    editor->setCursorPosition({0, 4});
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});
     type(*editor, QStringLiteral(" 1. "));
     CHECK(editor->toKml() == QStringLiteral("<kml><p>Text 1. </p></kml>"));
     AutoCorrectOptions options;
@@ -336,7 +339,7 @@ TEST_CASE("Lists: autocorrect makes \"* \" and \"1. \" starting a paragraph a li
 TEST_CASE("Lists: the context menu of an item", "[editor][lists][menu]") {
     auto editor = editorWith(
         QStringLiteral("<kml><ol><li>One</li><li>Two</li></ol><ul><li>Bullet</li></ul></kml>"));
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
 
     QStringList texts;
     {
@@ -369,7 +372,7 @@ TEST_CASE("Lists: the context menu of an item", "[editor][lists][menu]") {
 
     // A bulleted item has no numbering
     texts.clear();
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     {
         PopupMenuReader reader(texts, QString());
         editor->showContextMenuAtCursor();

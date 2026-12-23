@@ -84,7 +84,7 @@ void addReplacement(const QString& from, const QString& to)
         found->to = to;
         found->enabled = true;
     } else {
-        entries.push_back({word, to, true});
+        entries.push_back({.from = word, .to = to, .enabled = true});
     }
     setReplacementEntries(entries);
 }

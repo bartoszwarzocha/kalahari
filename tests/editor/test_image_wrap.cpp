@@ -431,7 +431,7 @@ TEST_CASE("Image wrap: Image > Wrap Text is one undo step, new images take the s
     options.wrap = ImageWrap::TopBottom;
     editor->setNewImageOptions(options);
     editor->clearSelection();
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     REQUIRE(editor->insertImageFile(file));
     REQUIRE(editor->selectedImage());
     CHECK(imageAt(document, *editor->selectedImage())->wrap == ImageWrap::TopBottom);

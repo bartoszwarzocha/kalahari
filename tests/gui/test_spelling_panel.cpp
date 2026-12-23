@@ -1292,7 +1292,7 @@ TEST_CASE("Spelling panel: the misspelled words of the text in front, selected i
     CHECK(editor->cursorPosition().paragraph == 2);
 
     // A click on an issue in the text selects its card
-    editor->setCursorPosition({2, 6});  // in "errorz"
+    editor->setCursorPosition({.paragraph = 2, .offset = 6});  // in "errorz"
     CHECK(desk.panel->selectedKey() == issues.at(1).key);
 
     // The settings of the panel
@@ -1638,7 +1638,7 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
     REQUIRE(waitUntil([editor]() { return editor->textIssues().size() == 2; },
                       DICTIONARY_WAIT_MS));
     editor->setFocus();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     REQUIRE(waitUntil([editor]() { return editor->hasFocus(); }));
 
     SECTION("a closed panel opens for the issue and takes the keys; Esc gives them back") {
@@ -1694,7 +1694,7 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
         editor->setFocus();
         REQUIRE(waitUntil([editor]() { return editor->hasFocus(); }));
         editor->clearSelection();
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         press(editor, Qt::Key_X, Qt::NoModifier, QStringLiteral("x"));
         CHECK(paragraphText(*editor, 1) == QStringLiteral("xTwo errorz there."));
         QApplication::processEvents();
@@ -1715,7 +1715,7 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
         editor->setFocus();
         REQUIRE(waitUntil([editor]() { return editor->hasFocus(); }));
         editor->clearSelection();
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         press(editor, Qt::Key_X, Qt::NoModifier, QStringLiteral("x"));
         kalahari::test::runEventLoop(200);  // the issues listed again meanwhile
         CHECK(desk.dock->isHidden());

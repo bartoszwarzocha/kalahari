@@ -154,13 +154,13 @@ void PlotBoardPage::addViewGroup() {
     //: The view a new tab of the plot board opens on. In Polish: Otwieraj na:
     addChoices(view, tr("Open on:"), PlotBoard::START_VIEW_SETTING,
                {//: In Polish: tablicy
-                {tr("the board"), QLatin1String(PlotBoard::VIEW_BOARD), {}},
+                {.text = tr("the board"), .value = QLatin1String(PlotBoard::VIEW_BOARD)},
                 //: In Polish: konspekcie
-                {tr("the outline"), QLatin1String(PlotBoard::VIEW_OUTLINE), {}},
+                {.text = tr("the outline"), .value = QLatin1String(PlotBoard::VIEW_OUTLINE)},
                 //: The view of the scenes in the order of the story. In Polish: chronologii
-                {.text=tr("the chronology"), .value=QLatin1String(PlotBoard::VIEW_CHRONOLOGY), .note={}},
+                {.text = tr("the chronology"), .value = QLatin1String(PlotBoard::VIEW_CHRONOLOGY)},
                 //: In Polish: ostatnio używanym
-                {tr("the view used last"), QLatin1String(PlotBoard::START_LAST), {}}});
+                {.text = tr("the view used last"), .value = QLatin1String(PlotBoard::START_LAST)}});
     //: The note under the view a tab opens on. In Polish: Książka > Plan książki otwiera
     //: tablicę, a Książka > Konspekt konspekt; tak otwiera się karta z Planu książki w
     //: Warsztacie i z polecenia „Pokaż w planie książki” w Nawigatorze.
@@ -170,17 +170,17 @@ void PlotBoardPage::addViewGroup() {
     //: In Polish: Układ tablicy:
     addChoices(view, tr("Layout of the board:"), PlotBoard::LAYOUT_SETTING,
                {//: The parts side by side. In Polish: kolumny
-                {tr("columns"), QLatin1String(PlotBoard::LAYOUT_COLUMNS), {}},
+                {.text = tr("columns"), .value = QLatin1String(PlotBoard::LAYOUT_COLUMNS)},
                 //: The cards in rows. In Polish: siatka
-                {tr("grid"), QLatin1String(PlotBoard::LAYOUT_GRID), {}}});
+                {.text = tr("grid"), .value = QLatin1String(PlotBoard::LAYOUT_GRID)}});
     //: In Polish: Rozmiar kart:
     addChoices(view, tr("Size of the cards:"), PlotBoard::SIZE_SETTING,
                {//: In Polish: małe
-                {tr("small"), QLatin1String(PlotBoard::SIZE_SMALL), {}},
+                {.text = tr("small"), .value = QLatin1String(PlotBoard::SIZE_SMALL)},
                 //: In Polish: średnie
-                {tr("medium"), QLatin1String(PlotBoard::SIZE_MEDIUM), {}},
+                {.text = tr("medium"), .value = QLatin1String(PlotBoard::SIZE_MEDIUM)},
                 //: In Polish: duże
-                {tr("large"), QLatin1String(PlotBoard::SIZE_LARGE), {}}});
+                {.text = tr("large"), .value = QLatin1String(PlotBoard::SIZE_LARGE)}});
     //: What the plot board shows besides the main section. In Polish: Pokazuj na tablicy:
     addChecks(view, tr("Show on the board:"),
               {//: In Polish: sekcję początkową i końcową (tylko podgląd)
@@ -256,27 +256,30 @@ void PlotBoardPage::addColorsGroup() {
     //: In Polish: Koloruj karty:
     addChoices(colors, tr("Color the cards:"), PlotBoard::COLOR_SETTING,
                {//: In Polish: według stanu
-                {tr("by state"), QLatin1String(PlotBoard::COLOR_STATUS), {}},
+                {.text = tr("by state"), .value = QLatin1String(PlotBoard::COLOR_STATUS)},
                 //: In Polish: według punktu widzenia
-                {tr("by point of view"), QLatin1String(PlotBoard::COLOR_POV), {}},
+                {.text = tr("by point of view"), .value = QLatin1String(PlotBoard::COLOR_POV)},
                 //: In Polish: własnym kolorem karty
-                {tr("by the own color of the card"), QLatin1String(PlotBoard::COLOR_OWN), {}},
+                {.text = tr("by the own color of the card"),
+                 .value = QLatin1String(PlotBoard::COLOR_OWN)},
                 //: In Polish: bez kolorów
-                {tr("without colors"), QLatin1String(PlotBoard::COLOR_NONE), {}}});
+                {.text = tr("without colors"), .value = QLatin1String(PlotBoard::COLOR_NONE)}});
     //: Where the color of a card is. In Polish: Kolor na karcie:
     addChoices(colors, tr("Color on the card:"), PlotBoard::COLOR_PLACE_SETTING,
                {//: In Polish: pasek u góry
-                {tr("a strip at the top"), QLatin1String(PlotBoard::COLOR_STRIP), {}},
+                {.text = tr("a strip at the top"), .value = QLatin1String(PlotBoard::COLOR_STRIP)},
                 //: In Polish: tło karty
-                {tr("the background of the card"), QLatin1String(PlotBoard::COLOR_TINT), {}}});
+                {.text = tr("the background of the card"),
+                 .value = QLatin1String(PlotBoard::COLOR_TINT)}});
     //: What is under the cards. In Polish: Tło tablicy:
     addChoices(colors, tr("Background of the board:"), PlotBoard::BACKGROUND_SETTING,
                {//: In Polish: kolor motywu
-                {tr("the color of the theme"), QLatin1String(PlotBoard::BACKGROUND_THEME), {}},
+                {.text = tr("the color of the theme"),
+                 .value = QLatin1String(PlotBoard::BACKGROUND_THEME)},
                 //: In Polish: korek
-                {tr("cork"), QLatin1String(PlotBoard::BACKGROUND_CORK), {}},
+                {.text = tr("cork"), .value = QLatin1String(PlotBoard::BACKGROUND_CORK)},
                 //: In Polish: własny kolor
-                {tr("own color"), QLatin1String(PlotBoard::BACKGROUND_OWN), {}}});
+                {.text = tr("own color"), .value = QLatin1String(PlotBoard::BACKGROUND_OWN)}});
     //: In Polish: Kolory stanów tekstów, scen w planie i własne kolory kart. Każdy motyw ma
     //: swoje kolory: to są kolory bieżącego motywu.
     addNote(colors, tr("The colors of the states of the texts, of the scenes in the plan and "
@@ -341,11 +344,11 @@ void PlotBoardPage::addNumbersGroup() {
     //: In Polish: Po przestawieniu rozdziałów:
     addChoices(numbers, tr("After the chapters are rearranged:"), PlotBoard::RENUMBER_SETTING,
                {//: In Polish: zaproponuj na pasku
-                {tr("offer it on the bar"), QLatin1String(PlotBoard::RENUMBER_ASK), {}},
+                {.text = tr("offer it on the bar"), .value = QLatin1String(PlotBoard::RENUMBER_ASK)},
                 //: In Polish: ponumeruj od razu
-                {tr("renumber at once"), QLatin1String(PlotBoard::RENUMBER_AUTO), {}},
+                {.text = tr("renumber at once"), .value = QLatin1String(PlotBoard::RENUMBER_AUTO)},
                 //: In Polish: nie zmieniaj
-                {tr("do not change"), QLatin1String(PlotBoard::RENUMBER_NEVER), {}}});
+                {.text = tr("do not change"), .value = QLatin1String(PlotBoard::RENUMBER_NEVER)}});
     //: In Polish: Dotyczy tytułów nadanych przez program („Rozdział 3”, także z dalszym ciągiem,
     //: np. „Rozdział 3. Burza”); zmienia się tylko numer.
     addFieldNote(numbers, tr("For the titles the program gave (\"Chapter 3\", also with more, "

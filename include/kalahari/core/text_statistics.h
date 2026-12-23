@@ -63,9 +63,10 @@ struct WordTally {
     /// @brief The tally of the text whose counts under @p rules are @p counts
     static WordTally of(const TextCounts& counts, const WordCountRules& rules) {
         const int textWords = counts.words - (rules.notesAreWords ? counts.noteWords : 0);
-        return {textWords - (rules.dashesAreWords ? counts.dashes : 0), counts.dashes,
-                counts.noteWords - (rules.dashesAreWords ? counts.noteDashes : 0),
-                counts.noteDashes};
+        return {.words = textWords - (rules.dashesAreWords ? counts.dashes : 0),
+                .dashes = counts.dashes,
+                .noteWords = counts.noteWords - (rules.dashesAreWords ? counts.noteDashes : 0),
+                .noteDashes = counts.noteDashes};
     }
 
     bool operator==(const WordTally&) const = default;

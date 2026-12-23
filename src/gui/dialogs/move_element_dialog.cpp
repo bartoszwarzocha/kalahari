@@ -49,8 +49,10 @@ QList<PickerSection> sectionsOf(const core::BookProject& project, qsizetype inde
     QList<PickerSection> sections;
     for (const core::BookPlace place : core::BOOK_SECTIONS) {
         // A book without sections has no rows of its parts
-        sections.append({place, book.partsLayer ? book.sectionName(place) : QString(),
-                         SectionWords::forPart(&book, place), project.elementsIn(place, index)});
+        sections.append({.place = place,
+                         .name = book.partsLayer ? book.sectionName(place) : QString(),
+                         .words = SectionWords::forPart(&book, place),
+                         .elements = project.elementsIn(place, index)});
     }
     return sections;
 }
@@ -91,8 +93,8 @@ MoveElementDialog::Book MoveElementDialog::openBook(const core::ProjectManager& 
     // The volumes of a series: the element's own one without it, the others as they are
     for (qsizetype i = 0; project->books.size() > 1 && i < project->books.size(); ++i) {
         const core::ProjectBook& volume = project->books.at(i);
-        book.volumes.append({volume.id, NavigatorPanel::volumeName(volume, i),
-                             i == index ? book.sections : sectionsOf(*project, i)});
+        book.volumes.append({.id = volume.id, .name = NavigatorPanel::volumeName(volume, i),
+                             .sections = i == index ? book.sections : sectionsOf(*project, i)});
     }
     book.volume = index;
     return book;
@@ -222,8 +224,8 @@ void MoveElementDialog::showVolume(int index)
                                    });
     if (kind && main != m_shown.cend()) {
         const core::ElementPlace added{
-            core::BookPlace::Main, QString(),
-            core::BookProject::newIndexIn(*m_registry, main->elements, kind)};
+            .place = core::BookPlace::Main, .groupId = QString(),
+            .index = core::BookProject::newIndexIn(*m_registry, main->elements, kind)};
         if (m_picker->canBeAt(added)) {
             m_picker->setPlace(added);
         }

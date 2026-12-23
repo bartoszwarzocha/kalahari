@@ -78,7 +78,7 @@ std::vector<TextLink> linksOf(const BookEditor& editor, int paragraph) {
 
 /// A point on the character at @p offset of the first paragraph
 QPointF pointOn(BookEditor& editor, int offset) {
-    editor.setCursorPosition({0, offset});
+    editor.setCursorPosition({.paragraph = 0, .offset = offset});
     const QRect caret = editor.inputMethodQuery(Qt::ImCursorRectangle).toRect();
     return QPointF(caret.center()) + QPointF(3.0, 0.0);
 }
@@ -158,23 +158,23 @@ TEST_CASE("Links: the addresses the program keeps and opens", "[editor][links]")
 TEST_CASE("Links: text typed after a link is not a part of it, inside it is",
           "[editor][links]") {
     auto editor = editorWith(kml("<p>A <a href=\"https://example.com\">link</a> here</p>"));
-    editor->setCursorPosition({0, 6});  // after "link"
+    editor->setCursorPosition({.paragraph = 0, .offset = 6});  // after "link"
     type(*editor, QStringLiteral("s"));
     CHECK(utf8(editor->toKml()) ==
           utf8(kml("<p>A <a href=\"https://example.com\">link</a>s here</p>")));
 
-    editor->setCursorPosition({0, 2});  // before "link"
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});  // before "link"
     type(*editor, QStringLiteral("x"));
     CHECK(utf8(editor->toKml()) ==
           utf8(kml("<p>A x<a href=\"https://example.com\">link</a>s here</p>")));
 
-    editor->setCursorPosition({0, 4});  // l|ink
+    editor->setCursorPosition({.paragraph = 0, .offset = 4});  // l|ink
     type(*editor, QStringLiteral("o"));
     CHECK(utf8(editor->toKml()) ==
           utf8(kml("<p>A x<a href=\"https://example.com\">loink</a>s here</p>")));
 
     // Enter after it: the new paragraph is not a link either
-    editor->setCursorPosition({0, 8});
+    editor->setCursorPosition({.paragraph = 0, .offset = 8});
     press(*editor, Qt::Key_Return);
     type(*editor, QStringLiteral("y"));
     CHECK(linksOf(*editor, 1).empty());
@@ -187,20 +187,23 @@ TEST_CASE("Links: what Insert > Link changes at the cursor", "[editor][links]") 
     SECTION("On a link, at its end too: the link") {
         for (const int offset : {4, 5, 7}) {
             INFO(offset);
-            editor->setCursorPosition({0, offset});
+            editor->setCursorPosition({.paragraph = 0, .offset = offset});
             const LinkTarget target = editor->linkTarget();
             CHECK(target == LinkTarget{4, 7, QStringLiteral("two"), PAGE, true, true});
         }
         // A selection inside it
-        editor->setSelection({{0, 5}, {0, 6}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 5}, .end = {.paragraph = 0, .offset = 6}});
         CHECK(editor->linkTarget().existing);
     }
 
     SECTION("A selection: its text becomes the link") {
-        editor->setSelection({{0, 0}, {0, 3}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 3}});
         CHECK(editor->linkTarget() == LinkTarget{0, 3, QStringLiteral("One"), {}, false, true});
         // Over paragraphs: its text stays as it is
-        editor->setSelection({{0, 8}, {1, 2}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 8}, .end = {.paragraph = 1, .offset = 2}});
         const LinkTarget over = editor->linkTarget();
         CHECK(over.text == QStringLiteral("three Fo"));
         CHECK_FALSE(over.textEditable);
@@ -208,7 +211,7 @@ TEST_CASE("Links: what Insert > Link changes at the cursor", "[editor][links]") 
     }
 
     SECTION("Elsewhere: a new link at the cursor") {
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         CHECK(editor->linkTarget() == LinkTarget{2, 2, {}, {}, false, true});
     }
 }
@@ -217,7 +220,7 @@ TEST_CASE("Links: Insert > Link makes, edits and removes them as one undo step e
           "[editor][links]") {
     SECTION("At the cursor: the text, or the address as written, in the format typed there") {
         auto editor = editorWith(kml("<p><b>Ab</b></p>"));
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         REQUIRE(editor->setLink(editor->linkTarget(), QStringLiteral("page"),
                                 QStringLiteral("www.example.com")));
         CHECK(utf8(editor->toKml()) ==
@@ -231,7 +234,7 @@ TEST_CASE("Links: Insert > Link makes, edits and removes them as one undo step e
         CHECK(linksOf(*editor, 0).size() == 1);
 
         editor->fromKml(kml("<p>Ab</p>"));
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         REQUIRE(editor->setLink(editor->linkTarget(), QString(), QStringLiteral(" jan@example.com")));
         CHECK(utf8(editor->toKml()) ==
               utf8(kml("<p>Ab<a href=\"mailto:jan@example.com\">jan@example.com</a></p>")));
@@ -239,7 +242,8 @@ TEST_CASE("Links: Insert > Link makes, edits and removes them as one undo step e
 
     SECTION("A selection whose text stays keeps its formatting") {
         auto editor = editorWith(kml("<p>One <i>two</i> three</p>"));
-        editor->setSelection({{0, 0}, {0, 7}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 7}});
         const LinkTarget target = editor->linkTarget();
         REQUIRE(editor->setLink(target, target.text, PAGE));
         CHECK(utf8(editor->toKml()) ==
@@ -253,7 +257,8 @@ TEST_CASE("Links: Insert > Link makes, edits and removes them as one undo step e
 
     SECTION("A new text in place of the selection, in the format of its first character") {
         auto editor = editorWith(kml("<p>One <i>two</i> three</p>"));
-        editor->setSelection({{0, 4}, {0, 7}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
         REQUIRE(editor->setLink(editor->linkTarget(), QStringLiteral("2"), PAGE));
         CHECK(utf8(editor->toKml()) ==
               utf8(kml("<p>One <a href=\"https://example.com\"><i>2</i></a> three</p>")));
@@ -271,25 +276,25 @@ TEST_CASE("Links: Insert > Link makes, edits and removes them as one undo step e
 
     SECTION("A link edited: its address, its text; removed, its text stays") {
         auto editor = editorWith(kml("<p>A <a href=\"https://example.com\"><b>link</b></a>.</p>"));
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         REQUIRE(editor->setLink(editor->linkTarget(), QStringLiteral("link"),
                                 QStringLiteral("https://kalahari.example")));
         CHECK(utf8(editor->toKml()) ==
               utf8(kml("<p>A <a href=\"https://kalahari.example\"><b>link</b></a>.</p>")));
 
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         REQUIRE(editor->setLink(editor->linkTarget(), QStringLiteral("page"),
                                 QStringLiteral("https://kalahari.example")));
         CHECK(utf8(editor->toKml()) ==
               utf8(kml("<p>A <a href=\"https://kalahari.example\"><b>page</b></a>.</p>")));
 
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         REQUIRE(editor->removeLink(editor->linkTarget()));
         CHECK(utf8(editor->toKml()) == utf8(kml("<p>A <b>page</b>.</p>")));
         editor->undo();
         CHECK(linksOf(*editor, 0).size() == 1);
         // Nothing to remove: no step
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK_FALSE(editor->removeLink(editor->linkTarget()));
     }
 
@@ -308,7 +313,7 @@ TEST_CASE("Links: Insert > Link makes, edits and removes them as one undo step e
 TEST_CASE("Links: the context menu of a link, Ctrl+click and the link under the mouse",
           "[editor][links][menu][clipboard]") {
     auto editor = editorWith(kml("<p>A <a href=\"https://example.com\">link</a> here</p>"));
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
     QStringList texts;
     {
         PopupMenuReader reader(texts, QString());
@@ -350,7 +355,7 @@ TEST_CASE("Links: the context menu of a link, Ctrl+click and the link under the 
     editor->undo();
 
     // Not on a link: none of them
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     texts.clear();
     {
         PopupMenuReader reader(texts, QString());
@@ -363,7 +368,7 @@ TEST_CASE("Links: the context menu of a link, Ctrl+click and the link under the 
     REQUIRE(editor->linkAt(onLink).has_value());
     CHECK(editor->linkAt(onLink)->address == PAGE);
     CHECK_FALSE(editor->linkAt(pointOn(*editor, 0)).has_value());
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     click(*editor, onLink, Qt::ControlModifier);
     CHECK(opened.size() == 2);
     CHECK(editor->cursorPosition() == CursorPosition{0, 0});  // the cursor stays
@@ -400,7 +405,7 @@ TEST_CASE("Links: the clipboard keeps them", "[editor][links][paste]") {
 
     // Copied and pasted in Kalahari: the link with its text
     editor->clearSelection();
-    editor->setCursorPosition({0, 7});
+    editor->setCursorPosition({.paragraph = 0, .offset = 7});
     editor->insertFromMimeData(copied.get());
     CHECK(utf8(editor->toKml()) ==
           utf8(kml("<p>A <a href=\"https://example.com\">link</a>.A <a href=\"https://example.com\">"
@@ -489,7 +494,7 @@ TEST_CASE("Autocorrect: an Internet address typed in the text becomes a link",
     SECTION("A link the writer made stays as it is") {
         auto editor = editorWith(kml("<p><a href=\"https://kalahari.example\">www.example.com</a></p>"));
         editor->setAutoCorrect(options);
-        editor->setCursorPosition({0, 15});
+        editor->setCursorPosition({.paragraph = 0, .offset = 15});
         type(*editor, QStringLiteral(" "));
         REQUIRE(linksOf(*editor, 0).size() == 1);
         CHECK(linksOf(*editor, 0).front().address == QStringLiteral("https://kalahari.example"));

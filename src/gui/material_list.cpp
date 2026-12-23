@@ -39,7 +39,7 @@ using json = nlohmann::json;
 
 /// The column @p id with @p title, shown at first or not
 MaterialColumn column(const char* id, const QString& title, bool shown = true) {
-    return {QString::fromLatin1(id), title, shown, true};
+    return {.id = QString::fromLatin1(id), .title = title, .shown = shown, .sortable = true};
 }
 
 /// Whether the Materials list elements of @p kind: a kind of the resources of the Workshop, but
@@ -388,7 +388,10 @@ QList<MaterialColumn> MaterialList::columnsOf(const core::ProjectManager& book,
                 << column(STATUS, tr("Status")) << column(MODIFIED, modified)
                 << column(LINKS, links);
     } else if (kindId == QLatin1String(core::MaterialKinds::COVER)) {
-        columns << MaterialColumn{QString::fromLatin1(THUMBNAIL), QString(), true, false}
+        columns << MaterialColumn{.id = QString::fromLatin1(THUMBNAIL),
+                                  .title = QString(),
+                                  .shown = true,
+                                  .sortable = false}
                 //: What a material of the cover is: a description, a tagline... In Polish:
                 //: Rodzaj
                 << column(COVER_PART, tr("Kind"))
@@ -402,7 +405,8 @@ QList<MaterialColumn> MaterialList::columnsOf(const core::ProjectManager& book,
                 //: Chosen for the cover, a draft, rejected. In Polish: Stan
                 << column(COVER_STATE, tr("State"))
                 //: The length of a text, the size of a picture. In Polish: Długość
-                << column(COVER_LENGTH, tr("Length")) << column(TITLE, title, false)
+                << column(COVER_LENGTH, tr("Length"))
+                << column(TITLE, title, false)
                 //: Where an opinion comes from. In Polish: Źródło
                 << column(COVER_SOURCE, tr("Source"), false)
                 //: The date of an opinion or a design. In Polish: Data
@@ -421,14 +425,18 @@ QList<MaterialColumn> MaterialList::columnsOf(const core::ProjectManager& book,
         columns << column(TITLE, title) << column(SITE, tr("Site")) << column(LINKS, links)
                 << column(ADDRESS, address, false) << column(DESCRIPTION, description, false);
     } else if (kindId == QLatin1String(core::MaterialKinds::PICTURE)) {
-        columns << MaterialColumn{QString::fromLatin1(THUMBNAIL), QString(), true, false}
-                << column(TITLE, title) << column(FORMAT, format)
+        columns << MaterialColumn{.id = QString::fromLatin1(THUMBNAIL),
+                                  .title = QString(),
+                                  .shown = true,
+                                  .sortable = false}
+                << column(TITLE, title)
+                << column(FORMAT, format)
                 //: The size of a picture in pixels. In Polish: Wymiary
                 << column(DIMENSIONS, tr("Dimensions"))
                 //: Where a picture comes from: the disk, the web. In Polish: Pochodzenie
-                << column(ORIGIN, tr("Origin")) << column(LINKS, links)
-                << column(SIZE, size, false) << column(FILE, file, false)
-                << column(ADDRESS, address, false) << column(DESCRIPTION, description, false);
+                << column(ORIGIN, tr("Origin")) << column(LINKS, links) << column(SIZE, size, false)
+                << column(FILE, file, false) << column(ADDRESS, address, false)
+                << column(DESCRIPTION, description, false);
     } else if (kindId == QLatin1String(core::MaterialKinds::DOCUMENT)) {
         //: The kind of a document: PDF, text, spreadsheet... In Polish: Rodzaj
         columns << column(TITLE, title) << column(DOCUMENT_KIND, tr("Kind"))
@@ -478,7 +486,10 @@ void MaterialList::appendFieldColumns(QList<MaterialColumn>& columns,
         return QString::localeAwareCompare(a, b) < 0;
     });
     for (const QString& field : fields) {
-        columns << MaterialColumn{QString::fromLatin1(FIELD_PREFIX) + field, field, false, true};
+        columns << MaterialColumn{.id = QString::fromLatin1(FIELD_PREFIX) + field,
+                                  .title = field,
+                                  .shown = false,
+                                  .sortable = true};
     }
 }
 

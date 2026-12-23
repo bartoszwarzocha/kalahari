@@ -266,7 +266,7 @@ void BookPages::place() {
         // page before it is left empty when needed; or on the next page
         if (!item.goesOn && index > 0 && m_book.textsOnNewPage && m_book.page.mirrored &&
             waitsForItsSide(item.source->start, start)) {
-            m_pages.push_back(Page{{}, true});
+            m_pages.push_back(Page{.parts = {}, .blank = true});
             ++start;
         }
         if (item.spread()) {

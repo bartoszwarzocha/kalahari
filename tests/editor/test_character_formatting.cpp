@@ -62,7 +62,8 @@ void type(BookEditor& editor, const QString& text) {
 TEST_CASE("Character formatting: superscript and subscript toggle, one takes the other off",
           "[editor][format]") {
     auto editor = editorWith(QStringLiteral("<p>E mc2 H2O</p>"));
-    editor->setSelection({{0, 4}, {0, 5}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 5}});
 
     editor->toggleSuperscript();
     CHECK(kmlOf(*editor) == kml(QStringLiteral("<p>E mc<sup>2</sup> H2O</p>")));
@@ -79,7 +80,7 @@ TEST_CASE("Character formatting: superscript and subscript toggle, one takes the
 
     SECTION("For the text typed next, toggled off it is normal again") {
         editor->clearSelection();
-        editor->setCursorPosition({0, 9});
+        editor->setCursorPosition({.paragraph = 0, .offset = 9});
         editor->toggleSubscript();
         type(*editor, QStringLiteral("2"));
         editor->toggleSuperscript();
@@ -94,7 +95,8 @@ TEST_CASE("Character formatting: superscript and subscript toggle, one takes the
 TEST_CASE("Character formatting: small and all capitals show the letters, the text stays",
           "[editor][format]") {
     auto editor = editorWith(QStringLiteral("<p>Rome in 44 BC</p>"));
-    editor->setSelection({{0, 11}, {0, 13}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 11}, .end = {.paragraph = 0, .offset = 13}});
     editor->toggleSmallCaps();
     CHECK(kmlOf(*editor) == kml(QStringLiteral("<p>Rome in 44 <span caps=\"small\">BC</span></p>")));
     CHECK(editor->isSmallCaps());
@@ -107,7 +109,7 @@ TEST_CASE("Character formatting: small and all capitals show the letters, the te
 
     // The word with the cursor
     editor->clearSelection();
-    editor->setCursorPosition({0, 2});
+    editor->setCursorPosition({.paragraph = 0, .offset = 2});
     editor->toggleAllCaps();
     CHECK(kmlOf(*editor) ==
           kml(QStringLiteral("<p><span caps=\"all\">Rome</span> in 44 <span caps=\"all\">BC</span></p>")));
@@ -127,7 +129,8 @@ TEST_CASE("Character formatting: Format > Font shows what all of the selection h
         "<p><b font=\"Georgia\" size=\"14\" color=\"#aa0000\" caps=\"small\" spacing=\"1.5\">One</b>"
         "<b font=\"Georgia\" size=\"14\" color=\"#0000aa\" bg=\"#ffff00\">Two</b></p>"));
 
-    editor->setSelection({{0, 0}, {0, 3}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 3}});
     const CharacterFormat one = editor->shownCharacterFormat();
     CHECK(one.family == QStringLiteral("Georgia"));
     CHECK(one.size == 14.0);
@@ -140,7 +143,8 @@ TEST_CASE("Character formatting: Format > Font shows what all of the selection h
     CHECK(one.highlight == QColor());
 
     // A part not the same everywhere has no value
-    editor->setSelection({{0, 0}, {0, 6}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 6}});
     const CharacterFormat both = editor->shownCharacterFormat();
     CHECK(both.family == QStringLiteral("Georgia"));
     CHECK(both.bold == true);
@@ -151,7 +155,7 @@ TEST_CASE("Character formatting: Format > Font shows what all of the selection h
 
     // Without a selection: the text typed at the cursor, the editor's font where it has none
     auto plain = editorWith(QStringLiteral("<p>Plain</p>"));
-    plain->setCursorPosition({0, 5});
+    plain->setCursorPosition({.paragraph = 0, .offset = 5});
     const CharacterFormat typed = plain->shownCharacterFormat();
     CHECK(typed.family == plain->currentFontFamily());
     CHECK(typed.size.has_value());
@@ -163,7 +167,8 @@ TEST_CASE("Character formatting: Format > Font gives the parts it has, in one st
           "[editor][format]") {
     const std::string original = kml(QStringLiteral("<p>A <span color=\"#aa0000\">red</span> word</p>"));
     auto editor = editorWith(QStringLiteral("<p>A <span color=\"#aa0000\">red</span> word</p>"));
-    editor->setSelection({{0, 2}, {0, 10}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 2}, .end = {.paragraph = 0, .offset = 10}});
 
     CharacterFormat changes;
     changes.family = QStringLiteral("Georgia");
@@ -195,7 +200,7 @@ TEST_CASE("Character formatting: Format > Font gives the parts it has, in one st
 
 TEST_CASE("Character formatting: a color for the text typed next", "[editor][format]") {
     auto editor = editorWith(QStringLiteral("<p><span color=\"#aa0000\">Red</span></p>"));
-    editor->setCursorPosition({0, 3});
+    editor->setCursorPosition({.paragraph = 0, .offset = 3});
 
     CharacterFormat automatic;
     automatic.color = QColor();
@@ -254,7 +259,7 @@ TEST_CASE("Character formatting: Change Case keeps the formats and annotations, 
 
     SECTION("Without a selection, the word with the cursor") {
         editor->clearSelection();
-        editor->setCursorPosition({1, 7});
+        editor->setCursorPosition({.paragraph = 1, .offset = 7});
         editor->changeCase(CaseChange::Lower);
         CHECK(editor->plainText().endsWith(QStringLiteral("jumps over")));
     }
@@ -270,20 +275,21 @@ TEST_CASE("Character formatting: Paste Formatting puts the copied formatting in 
     auto editor = editorWith(QStringLiteral(
         "<p align=\"center\" space-after=\"18\"><b color=\"#aa0000\">Red</b> source</p>"
         "<p><i>Plain</i> target</p><p>Whole paragraph</p>"));
-    editor->setCursorPosition({0, 1});
+    editor->setCursorPosition({.paragraph = 0, .offset = 1});
     editor->copyFormatting();
     REQUIRE(BookEditor::hasCopiedFormatting());
 
     // The word with the cursor: its italic goes, it gets bold and red; its paragraph stays
     editor->clearSelection();
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     editor->pasteFormatting();
     CHECK(kmlOf(*editor) ==
           kml(QStringLiteral("<p align=\"center\" space-after=\"18\"><b color=\"#aa0000\">Red</b> source</p>"
                              "<p><b color=\"#aa0000\">Plain</b> target</p><p>Whole paragraph</p>")));
 
     // A paragraph the selection holds whole also gets the paragraph formatting
-    editor->setSelection({{2, 0}, {2, 15}});
+    editor->setSelection(
+        {.start = {.paragraph = 2, .offset = 0}, .end = {.paragraph = 2, .offset = 15}});
     editor->pasteFormatting();
     CHECK(kmlOf(*editor) ==
           kml(QStringLiteral("<p align=\"center\" space-after=\"18\"><b color=\"#aa0000\">Red</b> source</p>"
@@ -350,7 +356,7 @@ TEST_CASE("Character formatting: Clear Formatting takes off the capitals, the sp
 
     SECTION("For the text typed next, the capitals and the spacing are off") {
         auto typed = editorWith(QStringLiteral("<p><span caps=\"all\" spacing=\"2\">Caps</span></p>"));
-        typed->setCursorPosition({0, 4});
+        typed->setCursorPosition({.paragraph = 0, .offset = 4});
         typed->clearFormatting();
         type(*typed, QStringLiteral(" low"));
         CHECK(kmlOf(*typed) ==

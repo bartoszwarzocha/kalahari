@@ -118,7 +118,7 @@ QList<Tile> tilesOf(const QWidget& palette, const QString& name) {
         if (box->accessibleName() != name) {
             continue;
         }
-        Tile tile{box->parentWidget(), box, nullptr};
+        Tile tile{.tile = box->parentWidget(), .box = box, .now = nullptr};
         for (QCheckBox* now : tile.tile->findChildren<QCheckBox*>()) {
             if (now->text() == QStringLiteral("Create now")) {
                 tile.now = now;
@@ -589,23 +589,24 @@ TEST_CASE("User project: the groups have the names of the sections of the book, 
     const KindPalette& palette = *dialog.palette();
 
     dialog.setBook(QStringLiteral("Pustynia"), QStringLiteral("pl"),
-                   BookSections{true, QStringLiteral("matter"), {}});
+                   BookSections{.shown = true, .set = QStringLiteral("matter"), .names = {}});
     CHECK(palette.groupName(BookPlace::Front) == QStringLiteral("Strony początkowe"));
     CHECK(palette.groupName(BookPlace::Main) == QStringLiteral("Tekst główny"));
     CHECK(palette.groupName(BookPlace::Back) == QStringLiteral("Strony końcowe"));
 
     // The writer's own names; an empty one is the name of the first set
     dialog.setBook(QStringLiteral("Pustynia"), QStringLiteral("pl"),
-                   BookSections{true, QString::fromLatin1(core::ProjectBook::CUSTOM_SECTIONS),
-                                {QStringLiteral("Początek"), QStringLiteral("Opowieść"),
-                                 QString()}});
+                   BookSections{.shown = true,
+                                .set = QString::fromLatin1(core::ProjectBook::CUSTOM_SECTIONS),
+                                .names = {QStringLiteral("Początek"), QStringLiteral("Opowieść"),
+                                          QString()}});
     CHECK(palette.groupName(BookPlace::Front) == QStringLiteral("Początek"));
     CHECK(palette.groupName(BookPlace::Main) == QStringLiteral("Opowieść"));
     CHECK(palette.groupName(BookPlace::Back) == QStringLiteral("Sekcja końcowa"));
 
     // Sections the Navigator does not show
     dialog.setBook(QStringLiteral("Desert"), QStringLiteral("en"),
-                   BookSections{false, QStringLiteral("matter"), {}});
+                   BookSections{.shown = false, .set = QStringLiteral("matter"), .names = {}});
     CHECK(palette.groupName(BookPlace::Front) == QStringLiteral("Beginning of the Book"));
     CHECK(palette.groupName(BookPlace::Main) == QStringLiteral("Content"));
     CHECK(palette.groupName(BookPlace::Back) == QStringLiteral("End of the Book"));
@@ -734,10 +735,10 @@ TEST_CASE("New Book: with a book open, the new book is created without opening i
     SECTION("Without opening") {
         QStringList asked;
         const QList<Step> steps{
-            {is<NewItemDialog>, newNovel},
+            {.is = is<NewItemDialog>, .act = newNovel},
             // Cancel of the question returns to the New Book window, with the data
-            {is<MessageDialog>,
-             [&asked](QDialog& dialog) {
+            {.is = is<MessageDialog>,
+             .act = [&asked](QDialog& dialog) {
                  asked << test::textsOf(dialog);
                  auto& question = static_cast<MessageDialog&>(dialog);
                  CHECK(buttonText(question.acceptButton()) ==
@@ -746,12 +747,12 @@ TEST_CASE("New Book: with a book open, the new book is created without opening i
                        QStringLiteral("Create Without Opening"));
                  later(question.cancelButton());
              }},
-            {is<NewItemDialog>,
-             [](QDialog& dialog) {
+            {.is = is<NewItemDialog>,
+             .act = [](QDialog& dialog) {
                  CHECK(fieldText(titleField(dialog)) == QStringLiteral("Second"));
                  later(createButton(dialog));
              }},
-            {is<MessageDialog>, [](QDialog& dialog) {
+            {.is = is<MessageDialog>, .act = [](QDialog& dialog) {
                  later(static_cast<MessageDialog&>(dialog).alternativeButton());
              }}};
         CHECK(doing([&window] { window.documents.onNewProject(); }, steps, unexpected) ==
@@ -784,8 +785,8 @@ TEST_CASE("New Book: with a book open, the new book is created without opening i
     }
 
     SECTION("In the place of the open one") {
-        const QList<Step> steps{{is<NewItemDialog>, newNovel},
-                                {is<MessageDialog>, [](QDialog& dialog) {
+        const QList<Step> steps{{.is = is<NewItemDialog>, .act = newNovel},
+                                {.is = is<MessageDialog>, .act = [](QDialog& dialog) {
                                      later(static_cast<MessageDialog&>(dialog).acceptButton());
                                  }}};
         CHECK(doing([&window] { window.documents.onNewProject(); }, steps, unexpected) ==
@@ -875,14 +876,14 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
     // Back returns to the New Book window, which keeps the data; the window of the kinds keeps
     // the choice
     const QList<Step> steps{
-        {is<NewItemDialog>,
-         [&folder](QDialog& dialog) {
+        {.is = is<NewItemDialog>,
+         .act = [&folder](QDialog& dialog) {
              fillNewBook(dialog, "template.empty", QStringLiteral("Desert"), folder.path());
              CHECK(buttonText(createButton(dialog)) == QStringLiteral("Next"));
              later(createButton(dialog));
          }},
-        {is<UserProjectDialog>,
-         [](QDialog& dialog) {
+        {.is = is<UserProjectDialog>,
+         .act = [](QDialog& dialog) {
              auto& kinds = static_cast<UserProjectDialog&>(dialog);
              CHECK(showsText(kinds, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
              clickLink(kinds, QStringLiteral("Uncheck All"));
@@ -895,8 +896,8 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
              }
              later(kinds.backButton());
          }},
-        {is<NewItemDialog>,
-         [](QDialog& dialog) {
+        {.is = is<NewItemDialog>,
+         .act = [](QDialog& dialog) {
              QLineEdit* title = titleField(dialog);
              CHECK(fieldText(title) == QStringLiteral("Desert"));
              if (title) {
@@ -904,7 +905,7 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
              }
              later(createButton(dialog));
          }},
-        {is<UserProjectDialog>, [](QDialog& dialog) {
+        {.is = is<UserProjectDialog>, .act = [](QDialog& dialog) {
              auto& kinds = static_cast<UserProjectDialog&>(dialog);
              CHECK(showsText(kinds, QStringLiteral("Kinds of Elements of the Book \"Oasis\"")));
              CHECK(idsOf(kinds.palette()->choice().kinds) == "chapter, prologue");
@@ -946,21 +947,25 @@ TEST_CASE("New Book: with a book open, the window of the kinds of a user project
     // Next asks nothing: the question comes in the window of the kinds, and its Cancel returns
     // there
     const QList<Step> steps{
-        {is<NewItemDialog>,
-         [&folder](QDialog& dialog) {
-             fillNewBook(dialog, "template.empty", QStringLiteral("Desert"), folder.path());
-             later(createButton(dialog));
-         }},
-        {is<UserProjectDialog>,
-         [](QDialog& dialog) { later(static_cast<UserProjectDialog&>(dialog).acceptButton()); }},
-        {is<MessageDialog>,
-         [&asked](QDialog& dialog) {
-             asked << test::textsOf(dialog);
-             later(static_cast<MessageDialog&>(dialog).cancelButton());
-         }},
-        {is<UserProjectDialog>,
-         [](QDialog& dialog) { later(static_cast<UserProjectDialog&>(dialog).skipButton()); }},
-        {is<MessageDialog>, [](QDialog& dialog) {
+        {.is = is<NewItemDialog>,
+         .act =
+             [&folder](QDialog& dialog) {
+                 fillNewBook(dialog, "template.empty", QStringLiteral("Desert"), folder.path());
+                 later(createButton(dialog));
+             }},
+        {.is = is<UserProjectDialog>,
+         .act =
+             [](QDialog& dialog) { later(static_cast<UserProjectDialog&>(dialog).acceptButton()); }},
+        {.is = is<MessageDialog>,
+         .act =
+             [&asked](QDialog& dialog) {
+                 asked << test::textsOf(dialog);
+                 later(static_cast<MessageDialog&>(dialog).cancelButton());
+             }},
+        {.is = is<UserProjectDialog>,
+         .act =
+             [](QDialog& dialog) { later(static_cast<UserProjectDialog&>(dialog).skipButton()); }},
+        {.is = is<MessageDialog>, .act = [](QDialog& dialog) {
              later(static_cast<MessageDialog&>(dialog).alternativeButton());
          }}};
     CHECK(doing([&window] { window.documents.onNewProject(); }, steps, unexpected) ==

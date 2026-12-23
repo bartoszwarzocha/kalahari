@@ -149,7 +149,7 @@ CommandCallbacks callbacksOf(EditCoordinator& coordinator) {
 
 /// The place of a character of the text's first paragraph, for a click (the cursor goes there)
 QPoint placeOf(editor::BookEditor& book, int offset) {
-    book.setCursorPosition({0, offset});
+    book.setCursorPosition({.paragraph = 0, .offset = offset});
     return book.inputMethodQuery(Qt::ImCursorRectangle).toRect().center();
 }
 
@@ -327,7 +327,8 @@ TEST_CASE("Edit commands: Delete removes the selection, as one step of the undo 
         test::resizeWidget(book, QSize(600, 400));
         book.fromKml(test::kmlOf({QStringLiteral("One two")}));
         CHECK_FALSE(coordinator.canDo(Edit::Delete, &book));
-        book.setSelection({{0, 3}, {0, 7}});
+        book.setSelection(
+            {.start = {.paragraph = 0, .offset = 3}, .end = {.paragraph = 0, .offset = 7}});
         CHECK(coordinator.execute(Edit::Delete, &book));
         CHECK(book.plainText() == QStringLiteral("One"));
         CHECK(coordinator.execute(Edit::Undo, &book));
@@ -375,7 +376,8 @@ TEST_CASE("Edit commands: the book's text", "[gui][edit][clipboard]") {
     QGuiApplication::clipboard()->setText(QStringLiteral("Pasted"));
     CHECK(possibleOn(coordinator, &book) == "Paste SelectAll");
 
-    book.setSelection({{0, 0}, {0, 3}});
+    book.setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 3}});
     CHECK(possibleOn(coordinator, &book) == "Cut Copy Paste Delete SelectAll");
     CHECK(coordinator.execute(Edit::Cut, &book));
     CHECK(book.plainText() == QStringLiteral(" two"));
@@ -423,7 +425,7 @@ TEST_CASE("Edit commands: in the find bar and in the Annotations panel, Undo and
     editor::BookEditor book;
     test::resizeWidget(book, QSize(600, 400));
     book.fromKml(test::kmlOf({QStringLiteral("One two")}));
-    book.setCursorPosition({0, 7});
+    book.setCursorPosition({.paragraph = 0, .offset = 7});
     book.insertText(QStringLiteral(" three"));
     QGuiApplication::clipboard()->setText(QStringLiteral("Pasted"));
 
@@ -587,7 +589,7 @@ TEST_CASE("Edit commands: the keys work on the element with the cursor", "[gui][
 
     // The book: they work on its text
     REQUIRE(takesKeys(book));
-    book->setCursorPosition({0, 7});
+    book->setCursorPosition({.paragraph = 0, .offset = 7});
     CHECK(enabledCommands() == "Paste SelectAll");
     press(book, Qt::Key_V, Qt::ControlModifier);
     CHECK(book->plainText() == QStringLiteral("One twoLog line"));
@@ -670,14 +672,15 @@ TEST_CASE("Edit commands: the commands of the book's text work only with the key
     CHECK(coordinator.textWithKeys() == book);
     CHECK(selectWord->isEnabled());
     CHECK(pageBreak->isEnabled());
-    book->setCursorPosition({0, 3});
+    book->setCursorPosition({.paragraph = 0, .offset = 3});
     press(book, Qt::Key_Return, Qt::ControlModifier);
     CHECK(book->toKml().contains(QStringLiteral("<p>One</p><page-break/><p> two</p>")));
     press(book, Qt::Key_Enter, Qt::ControlModifier | Qt::KeypadModifier);
     CHECK(book->toKml().count(QStringLiteral("<page-break/>")) == 2);
 
     // Delete is the text's key, also while Edit > Delete can delete the selection
-    book->setSelection({{0, 0}, {0, 2}});
+    book->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 2}});
     REQUIRE(deleting->isEnabled());
     press(book, Qt::Key_Delete);
     CHECK(deletes == 0);
@@ -716,7 +719,10 @@ TEST_CASE("Edit commands: the text's context menu gives them to its text with th
     QAction* copy = registry.getAction(QStringLiteral("edit.copy"));
     QAction* paste = registry.getAction(QStringLiteral("edit.paste"));
     QAction* selectAll = registry.getAction(QStringLiteral("edit.selectAll"));
-    book->setContextMenuEditActions({cut, copy, paste, selectAll});  // as the editor panel does
+    book->setContextMenuEditActions({.cut = cut,
+                                     .copy = copy,
+                                     .paste = paste,
+                                     .selectAll = selectAll});  // as the editor panel does
     coordinator.connectCommands();
     QGuiApplication::clipboard()->clear();
     activate(window);
@@ -729,7 +735,8 @@ TEST_CASE("Edit commands: the text's context menu gives them to its text with th
     // them at a press of any button to a widget that takes them at a click)
     REQUIRE(takesKeys(field));
     REQUIRE(takesKeys(book));
-    book->setSelection({{0, 4}, {0, 7}});  // "two"
+    book->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});  // "two"
 
     // The commands of the Edit menu, with their icons and keys: Paste is greyed out, as
     // there, with nothing to paste

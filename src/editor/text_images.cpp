@@ -76,7 +76,10 @@ ImageCrop normalizedCrop(const ImageCrop& crop)
     const auto side = [](double value) {
         return std::isfinite(value) ? std::clamp(value, 0.0, MAX_IMAGE_CROP) : 0.0;
     };
-    ImageCrop clamped{side(crop.left), side(crop.top), side(crop.right), side(crop.bottom)};
+    ImageCrop clamped{.left = side(crop.left),
+                      .top = side(crop.top),
+                      .right = side(crop.right),
+                      .bottom = side(crop.bottom)};
     const auto pair = [](double& first, double& second) {
         const double both = first + second;
         if (both > MAX_IMAGE_CROP) {
@@ -192,10 +195,10 @@ std::optional<ImageProperties> imageOf(const QTextFormat& format)
     image.rotation = format.intProperty(IMAGE_ROTATION_PROPERTY);
     image.flipHorizontal = format.boolProperty(IMAGE_FLIP_HORIZONTAL_PROPERTY);
     image.flipVertical = format.boolProperty(IMAGE_FLIP_VERTICAL_PROPERTY);
-    image.crop = ImageCrop{format.doubleProperty(IMAGE_CROP_LEFT_PROPERTY),
-                           format.doubleProperty(IMAGE_CROP_TOP_PROPERTY),
-                           format.doubleProperty(IMAGE_CROP_RIGHT_PROPERTY),
-                           format.doubleProperty(IMAGE_CROP_BOTTOM_PROPERTY)};
+    image.crop = ImageCrop{.left = format.doubleProperty(IMAGE_CROP_LEFT_PROPERTY),
+                           .top = format.doubleProperty(IMAGE_CROP_TOP_PROPERTY),
+                           .right = format.doubleProperty(IMAGE_CROP_RIGHT_PROPERTY),
+                           .bottom = format.doubleProperty(IMAGE_CROP_BOTTOM_PROPERTY)};
     image.filter = static_cast<ImageFilter>(format.intProperty(IMAGE_FILTER_PROPERTY));
     image.brightness = format.intProperty(IMAGE_BRIGHTNESS_PROPERTY);
     image.contrast = format.intProperty(IMAGE_CONTRAST_PROPERTY);
@@ -452,7 +455,7 @@ std::array<double, 4> sidesOf(const ImageCrop& crop)
 
 ImageCrop cropOf(const std::array<double, 4>& sides)
 {
-    return ImageCrop{sides[3], sides[0], sides[1], sides[2]};
+    return ImageCrop{.left = sides[3], .top = sides[0], .right = sides[1], .bottom = sides[2]};
 }
 
 }  // namespace

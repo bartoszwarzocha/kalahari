@@ -200,9 +200,11 @@ QList<EarnedBadge> badgesFromJson(const QJsonArray& array)
         if (!kind || level < 0 || level >= BADGE_LEVELS) {
             continue;
         }
-        badges.append({*kind, level,
-                       QDate::fromString(object.value(QStringLiteral("date")).toString(), DAY_FORMAT),
-                       QString()});
+        badges.append(
+            {.kind = *kind,
+             .level = level,
+             .date = QDate::fromString(object.value(QStringLiteral("date")).toString(), DAY_FORMAT),
+             .scope = QString()});
     }
     return badges;
 }

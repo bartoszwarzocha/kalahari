@@ -75,7 +75,7 @@ QList<CardFieldChoice> readChoices(const QJsonValue& value) {
         const QString id = object.value(QStringLiteral("id")).toString();
         const QString name = object.value(QStringLiteral("name")).toString().trimmed();
         if (!id.isEmpty() && !name.isEmpty()) {
-            choices << CardFieldChoice{id, LocalizedText::plain(name)};
+            choices << CardFieldChoice{.id = id, .name = LocalizedText::plain(name)};
         }
     }
     return choices;

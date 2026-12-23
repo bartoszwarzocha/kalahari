@@ -290,9 +290,9 @@ QList<EarnedBadge> WritingJournal::badges() const
         if (!kind || level < 0 || level >= BADGE_LEVELS) {
             continue;
         }
-        badges.append({*kind, level,
-                       QDate::fromString(query.value(3).toString(), JOURNAL_DAY_FORMAT),
-                       query.value(0).toString()});
+        badges.append({.kind = *kind, .level = level,
+                       .date = QDate::fromString(query.value(3).toString(), JOURNAL_DAY_FORMAT),
+                       .scope = query.value(0).toString()});
     }
     return badges;
 }

@@ -463,9 +463,11 @@ QWidget* EditorAutoCorrectPage::createCapitalsTab()
     };
     auto* abbreviations = new QStackedWidget();
     for (const LanguageList& languageList :
-         {LanguageList{"pl", tr("Abbreviations, Polish"), tr("e.g. godz.")},
-          LanguageList{"en", tr("Abbreviations, English and other languages"),
-                       tr("e.g. Mr.")}}) {
+         {LanguageList{
+              .code = "pl", .name = tr("Abbreviations, Polish"), .example = tr("e.g. godz.")},
+          LanguageList{.code = "en",
+                       .name = tr("Abbreviations, English and other languages"),
+                       .example = tr("e.g. Mr.")}}) {
         auto* list = new WordListEditor(languageList.name, languageList.example);
         abbreviations->addWidget(list);
         std::string key = std::string("editor.autoCorrect.abbreviations.") + languageList.code;
@@ -681,9 +683,9 @@ std::vector<ReplacementEntry> EditorAutoCorrectPage::shownPairs() const
     std::vector<ReplacementEntry> pairs;
     pairs.reserve(static_cast<std::size_t>(m_pairs->rowCount()));
     for (int row = 0; row < m_pairs->rowCount(); ++row) {
-        pairs.push_back({m_pairs->item(row, WORD_COLUMN)->text().trimmed(),
-                         m_pairs->item(row, REPLACEMENT_COLUMN)->text(),
-                         m_pairs->item(row, ON_COLUMN)->checkState() == Qt::Checked});
+        pairs.push_back({.from = m_pairs->item(row, WORD_COLUMN)->text().trimmed(),
+                         .to = m_pairs->item(row, REPLACEMENT_COLUMN)->text(),
+                         .enabled = m_pairs->item(row, ON_COLUMN)->checkState() == Qt::Checked});
     }
     return pairs;
 }
@@ -739,7 +741,7 @@ void EditorAutoCorrectPage::addPair()
         m_pairs->item(row, ON_COLUMN)->setCheckState(Qt::Checked);
         updateSource(row);
     } else {
-        appendPair({word, replacement, true});
+        appendPair({.from = word, .to = replacement, .enabled = true});
         row = m_pairs->rowCount() - 1;
     }
     m_fillingPairs = false;

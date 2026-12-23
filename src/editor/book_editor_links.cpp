@@ -77,12 +77,12 @@ LinkTarget BookEditor::linkTarget() const
     }
     const QTextDocument& document = *m_textBuffer;
     const auto ofLink = [&document](const TextLink& link) {
-        return LinkTarget{link.from,
-                          link.to,
-                          lineOf(document, link.from, link.to),
-                          link.address,
-                          true,
-                          isLineOfText(document, link.from, link.to)};
+        return LinkTarget{.from = link.from,
+                          .to = link.to,
+                          .text = lineOf(document, link.from, link.to),
+                          .address = link.address,
+                          .existing = true,
+                          .textEditable = isLineOfText(document, link.from, link.to)};
     };
 
     if (hasSelection()) {
@@ -130,7 +130,7 @@ bool BookEditor::setLink(const LinkTarget& target, const QString& text, const QS
 
     // One undo step: undone, it brings back the cursor and the selection it was made with;
     // redone, the cursor after the link
-    const StepCursor before{m_cursorPosition, m_selection};
+    const StepCursor before{.cursor = m_cursorPosition, .selection = m_selection};
     QTextCursor cursor(document);
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(
@@ -139,8 +139,8 @@ bool BookEditor::setLink(const LinkTarget& target, const QString& text, const QS
     if (keepsText) {
         // The text keeps its formatting; only the link changes, also in the pieces of other
         // formats
-        const SelectionRange range{absoluteToCursorPosition(document, from),
-                                   absoluteToCursorPosition(document, to)};
+        const SelectionRange range{.start = absoluteToCursorPosition(document, from),
+                                   .end = absoluteToCursorPosition(document, to)};
         for (const FormatPiece& piece :
              changedFormatPieces(range, [&linkAddress](QTextCharFormat& format) {
                  setLinkAddress(format, linkAddress);
@@ -178,7 +178,7 @@ bool BookEditor::setLink(const LinkTarget& target, const QString& text, const QS
     }
     const CursorPosition after = absoluteToCursorPosition(document, end);
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{after, {}}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = after, .selection = {}}] { m_stepCursor = state; }));
     cursor.endEditBlock();
     m_learnableChange.reset();
 
@@ -199,8 +199,8 @@ bool BookEditor::removeLink(const LinkTarget& target)
     QTextDocument* document = m_textBuffer.get();
     const int last = document->characterCount() - 1;
     const SelectionRange range{
-        absoluteToCursorPosition(document, std::clamp(target.from, 0, last)),
-        absoluteToCursorPosition(document, std::clamp(target.to, 0, last))};
+        .start = absoluteToCursorPosition(document, std::clamp(target.from, 0, last)),
+        .end = absoluteToCursorPosition(document, std::clamp(target.to, 0, last))};
     const std::vector<FormatPiece> pieces =
         changedFormatPieces(range, [](QTextCharFormat& format) { setLinkAddress(format, {}); });
     if (pieces.empty()) {
@@ -241,7 +241,7 @@ bool BookEditor::autoLinkTyped(const QTextBlock& block, int end)
 
     // An undo step of its own, apart from the text typed before and after it: undone right
     // after, the address stays as typed
-    const StepCursor typed{m_cursorPosition, {}};
+    const StepCursor typed{.cursor = m_cursorPosition, .selection = {}};
     QTextCursor cursor(m_textBuffer.get());
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem([this, typed] { m_stepCursor = typed; }));

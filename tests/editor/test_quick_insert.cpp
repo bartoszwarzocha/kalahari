@@ -31,8 +31,13 @@ using namespace kalahari::test;
 namespace {
 
 QuickInsertItem card(const QString& name) {
-    return {QuickInsertSource::Card, name, name, QStringLiteral("character"),
-            QStringLiteral("Characters"), QString(), {}};
+    return {.source = QuickInsertSource::Card,
+            .name = name,
+            .text = name,
+            .detail = QStringLiteral("character"),
+            .group = QStringLiteral("Characters"),
+            .owner = QString(),
+            .forms = {}};
 }
 
 QuickInsertItem fragment(const QString& name, const QString& text) {
@@ -183,7 +188,7 @@ TEST_CASE("Quick insert: pairs of marks leave the cursor between them", "[editor
 TEST_CASE("Quick insert: @ at the start of a word opens the cards, the letters narrow them",
           "[editor][quickinsert]") {
     Fixture f({QStringLiteral("zapytał ")});
-    f.editor->setCursorPosition({0, 8});
+    f.editor->setCursorPosition({.paragraph = 0, .offset = 8});
 
     f.type(QStringLiteral("@"));
     REQUIRE(f.quick->isOpen());
@@ -282,7 +287,7 @@ TEST_CASE("Quick insert: nothing found shows so, and the next letter closes the 
 TEST_CASE("Quick insert: the command opens the list with everything at the cursor",
           "[editor][quickinsert]") {
     Fixture f({QStringLiteral("Wtedy ")});
-    f.editor->setCursorPosition({0, 6});
+    f.editor->setCursorPosition({.paragraph = 0, .offset = 6});
     f.quick->openAtCursor();
     REQUIRE(f.quick->isOpen());
     CHECK(f.shown().size() == f.cards.size() + f.fragments.size());
@@ -336,7 +341,7 @@ TEST_CASE("Quick insert: the text loses the focus or is closed with the list ope
 TEST_CASE("Quick insert: a read-only text opens no list", "[editor][quickinsert]") {
     Fixture f({QStringLiteral("Tekst ")});
     f.editor->setReadOnly(true);
-    f.editor->setCursorPosition({0, 6});
+    f.editor->setCursorPosition({.paragraph = 0, .offset = 6});
     f.type(QStringLiteral("@"));
     f.quick->openAtCursor();
     CHECK_FALSE(f.quick->isOpen());

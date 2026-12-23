@@ -343,7 +343,8 @@ core::PaletteChoice KindPalette::choice() const
     for (const Group& group : m_groups) {
         for (const KindTile* tile : group.tiles) {
             if (tile->createsNow()) {
-                choice.elements.append(core::StartElement{tile->kind(), tile->place()});
+                choice.elements.append(
+                    core::StartElement{.kind = tile->kind(), .place = tile->place()});
             }
         }
     }

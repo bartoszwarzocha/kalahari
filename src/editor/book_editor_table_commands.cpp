@@ -156,8 +156,11 @@ std::optional<TableCellRange> BookEditor::tableCells() const
     if (!cell.isValid()) {
         return std::nullopt;
     }
-    return TableCellRange{table, cell.row(), cell.row() + cell.rowSpan() - 1, cell.column(),
-                          cell.column() + cell.columnSpan() - 1};
+    return TableCellRange{.table = table,
+                          .firstRow = cell.row(),
+                          .lastRow = cell.row() + cell.rowSpan() - 1,
+                          .firstColumn = cell.column(),
+                          .lastColumn = cell.column() + cell.columnSpan() - 1};
 }
 
 void BookEditor::beginTableStep(QTextCursor& cursor)
@@ -166,7 +169,9 @@ void BookEditor::beginTableStep(QTextCursor& cursor)
     m_pendingFormat = QTextCharFormat();
     cursor.beginEditBlock();
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
 }
 
 void BookEditor::endTableStep(QTextCursor& cursor, int position, int anchor)
@@ -176,10 +181,11 @@ void BookEditor::endTableStep(QTextCursor& cursor, int position, int anchor)
     anchor = anchor < 0 ? position : std::clamp(anchor, 0, end);
     const CursorPosition at = calculateCursorPosition(position);
     const CursorPosition from = calculateCursorPosition(anchor);
-    const SelectionRange selection =
-        anchor != position ? SelectionRange{from, at}.normalized() : SelectionRange{};
+    const SelectionRange selection = anchor != position
+                                         ? SelectionRange{.start = from, .end = at}.normalized()
+                                         : SelectionRange{};
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{at, selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = at, .selection = selection}] { m_stepCursor = state; }));
     cursor.endEditBlock();
 
     clearSelection();
@@ -187,7 +193,7 @@ void BookEditor::endTableStep(QTextCursor& cursor, int position, int anchor)
     m_cursorPosition = at;
     if (anchor != position) {
         m_selectionAnchor = from;
-        setSelection({from, at});
+        setSelection({.start = from, .end = at});
     }
     if (m_renderPipeline) {
         m_renderPipeline->markAllDirty();
@@ -329,7 +335,7 @@ void BookEditor::selectTablePart(TablePart part)
     m_selectionAnchor = anchor;
     m_cursorPosition = position;
     if (anchor != position) {
-        setSelection({anchor, position});
+        setSelection({.start = anchor, .end = position});
     }
     syncPipelineCursor();
     ensureCursorVisible();

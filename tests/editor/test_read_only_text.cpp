@@ -51,7 +51,7 @@ TEST_CASE("Read-only text: nothing changes it, and each change says it was refus
     QObject::connect(editor.get(), &BookEditor::changeRefused, [&refused]() { ++refused; });
 
     SECTION("typing and deleting") {
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->typeText(QStringLiteral("x"));
         editor->insertText(QStringLiteral("y"));
         editor->insertNewline();
@@ -66,7 +66,8 @@ TEST_CASE("Read-only text: nothing changes it, and each change says it was refus
 
     SECTION("cutting, deleting and pasting a selection") {
         QGuiApplication::clipboard()->setText(QStringLiteral("Pasted"));
-        editor->setSelection({{0, 0}, {0, 3}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 3}});
         editor->cut();
         CHECK_FALSE(editor->deleteSelectedText());
         editor->paste();
@@ -80,7 +81,8 @@ TEST_CASE("Read-only text: nothing changes it, and each change says it was refus
     }
 
     SECTION("the formats, the alignments and the font") {
-        editor->setSelection({{0, 4}, {0, 9}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
         editor->toggleBold();
         editor->toggleItalic();
         editor->toggleUnderline();
@@ -93,7 +95,8 @@ TEST_CASE("Read-only text: nothing changes it, and each change says it was refus
     }
 
     SECTION("the annotations") {
-        editor->setSelection({{1, 4}, {1, 8}});
+        editor->setSelection(
+            {.start = {.paragraph = 1, .offset = 4}, .end = {.paragraph = 1, .offset = 8}});
         CHECK(editor->addAnnotation(AnnotationKind::Todo, QStringLiteral("Check"), QString())
                   .id.isEmpty());
         CHECK(editor->addAnnotation(0, 0, AnnotationKind::Note, QStringLiteral("Mine"), QString())
@@ -111,7 +114,7 @@ TEST_CASE("Read-only text: nothing changes it, and each change says it was refus
 
     SECTION("undo and redo of what was done before") {
         editor->setReadOnly(false);
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->typeText(QStringLiteral("So "));
         const QString typed = editor->toKml();
         REQUIRE(editor->canUndo());
@@ -128,7 +131,7 @@ TEST_CASE("Read-only text: nothing changes it, and each change says it was refus
     SECTION("changed again once it may be changed") {
         editor->setReadOnly(false);
         CHECK_FALSE(editor->isReadOnly());
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         editor->typeText(QStringLiteral("So "));
         CHECK(editor->plainText().startsWith(QStringLiteral("So The quick")));
         CHECK(refused == 0);
@@ -143,7 +146,8 @@ TEST_CASE("Read-only text: it is selected, copied and searched", "[editor][reado
     QObject::connect(editor.get(), &BookEditor::changeRefused, [&refused]() { ++refused; });
 
     // Selected and copied
-    editor->setSelection({{0, 4}, {0, 9}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
     QGuiApplication::clipboard()->clear();
     editor->copy();
     CHECK(QGuiApplication::clipboard()->text() == QStringLiteral("quick"));

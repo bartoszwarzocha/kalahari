@@ -230,13 +230,13 @@ public:
     {
         const QString xdgMime = QStandardPaths::findExecutable(QStringLiteral("xdg-mime"));
         if (xdgMime.isEmpty()) {
-            return {FileAssociation::State::Unknown, noXdgUtils()};
+            return {.state = FileAssociation::State::Unknown, .program = noXdgUtils()};
         }
         QProcess process;
         process.start(xdgMime, {QStringLiteral("query"), QStringLiteral("default"), type.mimeType});
         if (!process.waitForFinished(COMMAND_TIMEOUT_MS) || process.exitCode() != 0) {
-            return {FileAssociation::State::Unknown,
-                    QString::fromLocal8Bit(process.readAllStandardError()).trimmed()};
+            return {.state = FileAssociation::State::Unknown,
+                    .program = QString::fromLocal8Bit(process.readAllStandardError()).trimmed()};
         }
         const QString id =
             QString::fromLocal8Bit(process.readAllStandardOutput()).section(u'\n', 0, 0).trimmed();

@@ -167,8 +167,8 @@ bool addTexts(core::ProjectManager& book, const dialogs::ImportBookDialog::Choic
     ImportPlace place{.otherFiles = choice.target == Target::OtherFiles, .at = choice.place};
     if (choice.target == Target::NewBook) {
         clearNewBookStart(book, texts);
-        place.at = {core::BookPlace::Main, QString(),
-                    book.book() ? book.book()->mainElements.size() : 0};
+        place.at = {.place = core::BookPlace::Main, .groupId = QString(),
+                    .index = book.book() ? book.book()->mainElements.size() : 0};
     }
     countTexts(texts, &outcome.texts, &outcome.parts);
     if (place.otherFiles) {
@@ -344,9 +344,10 @@ dialogs::ImportBookDialog::Book BookImportCoordinator::dialogBook() const {
     for (const core::BookPlace place : core::BOOK_SECTIONS) {
         // A book without sections has no rows of its parts
         book.sections.append(
-            {place, projectBook->partsLayer ? projectBook->sectionName(place) : QString(),
-             SectionWords::forPart(projectBook, place),
-             project->elementsIn(place, pm.currentBookIndex())});
+            {.place = place,
+             .name = projectBook->partsLayer ? projectBook->sectionName(place) : QString(),
+             .words = SectionWords::forPart(projectBook, place),
+             .elements = project->elementsIn(place, pm.currentBookIndex())});
     }
     book.kinds = importKindsOf(pm);
     if (book.kinds.main) {

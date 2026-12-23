@@ -271,9 +271,9 @@ StatsBarPage::StatsBarPage(QWidget* parent)
                  "and hide it too."));
     //: The look of the statistics bar. In Polish: &Wygląd:
     addChoice(bar, tr("&Look:"),
-              {{tr("Graph"), QStringLiteral("graph"), {}},
+              {{.text = tr("Graph"), .value = QStringLiteral("graph")},
                //: In Polish: Jeden wiersz
-               {tr("One line"), QStringLiteral("line"), {}}},
+               {.text = tr("One line"), .value = QStringLiteral("line")}},
               "stats.bar.mode")
         ->setObjectName(QStringLiteral("statsBarLook"));
     addFieldNote(bar, tr("The button in the top right corner of the bar switches it too."));
@@ -284,9 +284,9 @@ StatsBarPage::StatsBarPage(QWidget* parent)
     //: In Polish: T&eksty na wykresie:
     addChoice(bar, tr("Te&xts on the graph:"),
               //: In Polish: Po prawej
-              {{tr("On the right"), QStringLiteral("right"), {}},
+              {{.text = tr("On the right"), .value = QStringLiteral("right")},
                //: In Polish: Po lewej
-               {tr("On the left"), QStringLiteral("left"), {}}},
+               {.text = tr("On the left"), .value = QStringLiteral("left")}},
               "stats.bar.textSide")
         ->setObjectName(QStringLiteral("statsBarTextSide"));
     auto* shown = new QWidget();
@@ -418,10 +418,10 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
     QFormLayout* counting = addGroup(tr("What Counts toward the Goal"));
     //: What counts toward the goal. In Polish: &Liczone:
     QComboBox* goal = narrow(addChoice(counting, tr("&Counted:"),
-              {{tr("Words added: written minus deleted"), QStringLiteral("net"),
-                tr("When you delete a paragraph, the words of the day go down.")},
-               {tr("All the words written"), QStringLiteral("written"),
-                tr("Deleting does not lower the words of the day.")}},
+              {{.text = tr("Words added: written minus deleted"), .value = QStringLiteral("net"),
+                .note = tr("When you delete a paragraph, the words of the day go down.")},
+               {.text = tr("All the words written"), .value = QStringLiteral("written"),
+                .note = tr("Deleting does not lower the words of the day.")}},
               "stats.goalCounting"));
     goal->setObjectName(QStringLiteral("statsGoalCounting"));
     addClippingsOption(counting, goal);
@@ -430,12 +430,13 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
     //: The words of which books count toward the daily and the weekly goal. In Polish:
     //: &Słowa z:
     narrow(addChoice(books, tr("Words &from:"),
-              //: In Polish: Wszystkich książek
-              {{tr("All the books"), true,
-                tr("The goal is your habit of writing, not that of one book.")},
-               //: In Polish: Tylko otwartej książki
-               {tr("The open book only"), false, {}}},
-              "stats.dailyGoalAllBooks"))
+                     //: In Polish: Wszystkich książek
+                     {{.text = tr("All the books"),
+                       .value = true,
+                       .note = tr("The goal is your habit of writing, not that of one book.")},
+                      //: In Polish: Tylko otwartej książki
+                      {.text = tr("The open book only"), .value = false}},
+                     "stats.dailyGoalAllBooks"))
         ->setObjectName(QStringLiteral("statsDailyGoalBooks"));
 
     QFormLayout* pasted = addGroup(tr("Pasted Text"));
@@ -454,9 +455,9 @@ StatsCountingPage::StatsCountingPage(QWidget* parent)
     QComboBox* rule = narrow(addChoice(
         streak, tr("A day counts &when you:"),
         //: In Polish: napiszesz co najmniej tyle słów
-        {{tr("write at least so many words"), QStringLiteral("minimumWords"), {}},
+        {{.text = tr("write at least so many words"), .value = QStringLiteral("minimumWords")},
          //: In Polish: osiągniesz cel dzienny
-         {tr("reach the daily goal"), QStringLiteral("dailyGoal"), {}}},
+         {.text = tr("reach the daily goal"), .value = QStringLiteral("dailyGoal")}},
         "stats.streakRule"));
     rule->setObjectName(QStringLiteral("statsStreakRule"));
     auto* minimum = numberBox(1, 100000);

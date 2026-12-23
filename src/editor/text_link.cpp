@@ -74,7 +74,7 @@ std::vector<TextLink> linksIn(const QTextBlock& block)
         if (!links.empty() && links.back().to == from && links.back().address == address) {
             links.back().to = to;  // a link of fragments with different formats
         } else {
-            links.push_back({from, to, address});
+            links.push_back({.from = from, .to = to, .address = address});
         }
     }
     return links;

@@ -292,8 +292,8 @@ std::optional<FileDay> readFileDay(const QString& text) {
     if (!match.hasMatch()) {
         return std::nullopt;
     }
-    CalendarDay day{match.captured(1).toInt(), 1, 1};
-    FileDay result{0, StoryTime::Precision::Year};
+    CalendarDay day{.year = match.captured(1).toInt(), .month = 1, .day = 1};
+    FileDay result{.julianDay = 0, .precision = StoryTime::Precision::Year};
     if (match.hasCaptured(2)) {
         day.month = match.captured(2).toInt();
         result.precision = StoryTime::Precision::Month;
@@ -347,7 +347,7 @@ std::optional<qint64> CalendarDay::julianDay() const {
 CalendarDay CalendarDay::of(qint64 julianDay) {
     const QDate date = QDate::fromJulianDay(julianDay);
     const int year = date.year();
-    return CalendarDay{year < 0 ? year + 1 : year, date.month(), date.day()};
+    return CalendarDay{.year = year < 0 ? year + 1 : year, .month = date.month(), .day = date.day()};
 }
 
 // =============================================================================
@@ -423,7 +423,9 @@ StoryTime StoryTime::movedByDays(qint64 days) const {
     if (precision != Precision::Day) {
         // A month or a year starts on its first day; months in a row keep how many they are
         const CalendarDay day = CalendarDay::of(moved.first);
-        const CalendarDay start{day.year, precision == Precision::Year ? 1 : day.month, 1};
+        const CalendarDay start{.year = day.year,
+                                .month = precision == Precision::Year ? 1 : day.month,
+                                .day = 1};
         moved.first = start.julianDay().value_or(moved.first);
         moved.last = moved.first;
         if (const int count = months(); count > 1) {
@@ -441,7 +443,7 @@ StoryTime StoryTime::movedByMonths(int months) const {
         const int index = day.year * MONTHS + (day.month - 1) + months;
         const int year = index >= 0 ? index / MONTHS : (index - (MONTHS - 1)) / MONTHS;
         const int month = index - year * MONTHS + 1;
-        CalendarDay moved{year, month, day.day};
+        CalendarDay moved{.year = year, .month = month, .day = day.day};
         while (!moved.julianDay() && moved.day > 1) {
             --moved.day;
         }

@@ -148,8 +148,8 @@ void BookEditorAccessible::addSelection(int startOffset, int endOffset)
     fromAbsoluteOffset(endOffset, endPara, endChar);
 
     SelectionRange selection;
-    selection.start = CursorPosition{startPara, startChar};
-    selection.end = CursorPosition{endPara, endChar};
+    selection.start = CursorPosition{.paragraph = startPara, .offset = startChar};
+    selection.end = CursorPosition{.paragraph = endPara, .offset = endChar};
 
     editor->setSelection(selection);
 }
@@ -188,7 +188,7 @@ void BookEditorAccessible::setCursorPosition(int position)
     int paraIndex = 0, charOffset = 0;
     fromAbsoluteOffset(position, paraIndex, charOffset);
 
-    editor->setCursorPosition(CursorPosition{paraIndex, charOffset});
+    editor->setCursorPosition(CursorPosition{.paragraph = paraIndex, .offset = charOffset});
 }
 
 QString BookEditorAccessible::text(int startOffset, int endOffset) const
@@ -279,7 +279,7 @@ void BookEditorAccessible::scrollToSubstring(int startOffset, int /*endOffset*/)
     fromAbsoluteOffset(startOffset, paraIndex, charOffset);
 
     // Move cursor to position and ensure visible (Phase 11)
-    editor->setCursorPosition(CursorPosition{paraIndex, charOffset});
+    editor->setCursorPosition(CursorPosition{.paragraph = paraIndex, .offset = charOffset});
     editor->ensureCursorVisible();
     editor->update();
 }

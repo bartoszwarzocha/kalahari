@@ -175,7 +175,7 @@ TEST_CASE("Issues: the misspelled words and the grammar issues of a text, in its
     CHECK(issues[0].suggestions.isEmpty());
 
     SECTION("an edit before them moves them with the text at once") {
-        editor->setCursorPosition({3, 0});
+        editor->setCursorPosition({.paragraph = 3, .offset = 0});
         editor->insertText(QStringLiteral("Yes. "));
         const QStringList moved{"spelling 0:4 speling", "grammar 0:4 speling of",
                                 "grammar 0:15 a apple", "spelling 3:13 mistakke",
@@ -186,7 +186,7 @@ TEST_CASE("Issues: the misspelled words and the grammar issues of a text, in its
     }
 
     SECTION("an edit in one takes it off the list until its paragraph is checked again") {
-        editor->setCursorPosition({3, 12});
+        editor->setCursorPosition({.paragraph = 3, .offset = 12});
         editor->insertText(QStringLiteral("x"));
         CHECK(issueList(*editor) == QStringList{"spelling 0:4 speling", "grammar 0:4 speling of",
                                                 "grammar 0:15 a apple", "grammar 3:22 a apple"});
@@ -227,7 +227,7 @@ TEST_CASE("Issues: the editor tells when they change, once for the changes made 
         // The grammar of a paragraph changed otherwise than by typing is checked at once: its
         // answer is kept until the edits are told
         server.hold();
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->insertText(QStringLiteral("So "));
         editor->insertText(QStringLiteral("yes, "));
         CHECK(told == 0);  // told after the changes made together
@@ -260,7 +260,7 @@ TEST_CASE("Issues: the editor tells when they change, once for the changes made 
     }
 
     SECTION("not when nothing changed") {
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         runEventLoop(50);
         CHECK(told == 0);
     }
@@ -298,7 +298,7 @@ TEST_CASE("Issues: the editor tells how much of the text is checked", "[editor][
     CHECK(editor->checkProgress().grammarChecked == 3);
 
     // An edited paragraph is checked again
-    editor->setCursorPosition({3, 0});
+    editor->setCursorPosition({.paragraph = 3, .offset = 0});
     editor->insertText(QStringLiteral("And "));
     progress = editor->checkProgress();
     CHECK(progress.spellingChecked == 2);
@@ -343,7 +343,7 @@ TEST_CASE("Issues: the grammar of the whole text is checked when asked", "[edito
     }
 
     SECTION("on, in the middle of the text: the paragraphs before the view too") {
-        editor->setCursorPosition({100, 0});
+        editor->setCursorPosition({.paragraph = 100, .offset = 0});
         editor->ensureCursorVisible();
         editor->setWholeTextGrammar(true);
         REQUIRE(checked(*editor));
@@ -393,9 +393,9 @@ TEST_CASE("Issues: an issue of the list is selected in the text", "[editor][issu
     }
 
     SECTION("not when the text there is not the issue's any more") {
-        editor->setCursorPosition({0, 7});
+        editor->setCursorPosition({.paragraph = 0, .offset = 7});
         editor->insertText(QStringLiteral("l"));  // "spelling"
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK_FALSE(editor->selectIssue(issues[0]));
         CHECK_FALSE(editor->selectIssue(issues[1]));  // moved: the list has it elsewhere now
         CHECK_FALSE(editor->hasSelection());
@@ -483,7 +483,7 @@ TEST_CASE("Issues: a suggestion is put in the place of an issue, as one undo ste
     }
 
     SECTION("not when the text there is not the issue's any more") {
-        editor->setCursorPosition({0, 15});
+        editor->setCursorPosition({.paragraph = 0, .offset = 15});
         editor->insertText(QStringLiteral("x"));
         CHECK_FALSE(editor->replaceIssue(issues[1], QStringLiteral("an apple")));
         CHECK(editor->plainText() == QStringLiteral("The speling of xa apple."));
@@ -527,8 +527,8 @@ TEST_CASE("Issues: the waves have the colors of the editor's appearance, on each
     const auto paint = [&]() {
         waved->setAppearance(appearance);
         plain->setAppearance(appearance);
-        waved->setCursorPosition({0, 0});
-        plain->setCursorPosition({0, 0});
+        waved->setCursorPosition({.paragraph = 0, .offset = 0});
+        plain->setCursorPosition({.paragraph = 0, .offset = 0});
         wavedImage = editorImage(*waved);
         plainImage = editorImage(*plain);
     };
@@ -583,14 +583,16 @@ TEST_CASE("Repetitions: the repeated words marked with a background or a wave, t
     marked->setAppearance(appearance);
     plain->setAppearance(appearance);
     const auto image = [](BookEditor& editor) {
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         return editorImage(editor);
     };
     const QImage plainImage = image(*plain);
     const QRect firstRain = waveArea(*marked, 4, 8);
     const QRect fell = waveArea(*marked, 9, 13);
     const QRect secondRain = waveArea(*marked, 19, 23);
-    const std::vector<RepetitionMark> marks = {{0, 4, 4, false}, {0, 19, 4, true}};
+    const std::vector<RepetitionMark> marks = {
+        {.paragraph = 0, .start = 4, .length = 4, .current = false},
+        {.paragraph = 0, .start = 19, .length = 4, .current = true}};
 
     // A background: lighter than the color itself, and nothing on the words between; the
     // chosen word framed in the color

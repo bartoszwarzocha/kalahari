@@ -382,7 +382,7 @@ TEST_CASE("Stage0 layout: BookEditor paste of many paragraphs", "[editor][stage0
     BookEditor editor;
     resizeWidget(editor, QSize(600, 400));
     editor.fromKml(kmlOf({QStringLiteral("Intro.")}));
-    editor.setCursorPosition({0, 6});
+    editor.setCursorPosition({.paragraph = 0, .offset = 6});
     editor.insertText(QStringLiteral("\n") + longParagraphs(10).join(QLatin1Char('\n')));
 
     REQUIRE(editor.paragraphCount() == 11);
@@ -398,7 +398,8 @@ TEST_CASE("Stage0 layout: BookEditor undo of a large deletion", "[editor][stage0
     editor.fromKml(kmlOf(longParagraphs(20)));
     const QString before = editor.plainText();
 
-    editor.setSelection({{2, 0}, {16, 0}});
+    editor.setSelection(
+        {.start = {.paragraph = 2, .offset = 0}, .end = {.paragraph = 16, .offset = 0}});
     REQUIRE(editor.deleteSelectedText());
     editor.undo();
     REQUIRE(editor.plainText() == before);

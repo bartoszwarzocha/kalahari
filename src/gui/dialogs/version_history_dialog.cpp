@@ -462,7 +462,8 @@ void VersionHistoryDialog::setUpPreview() {
     connect(selectAll, &QAction::triggered, m_preview, &editor::BookEditor::selectAll);
     m_preview->addAction(copy);
     m_preview->addAction(selectAll);
-    m_preview->setContextMenuEditActions({nullptr, copy, nullptr, selectAll});
+    m_preview->setContextMenuEditActions(
+        {.cut = nullptr, .copy = copy, .paste = nullptr, .selectAll = selectAll});
 }
 
 // =============================================================================
@@ -696,7 +697,7 @@ void VersionHistoryDialog::showChange(int index) {
         const int length = std::max(
             0, std::min(range.end, block.position() + block.length() - 1) - range.start);
         m_preview->clearSelection();
-        m_preview->setCursorPosition({block.blockNumber(), offset});
+        m_preview->setCursorPosition({.paragraph = block.blockNumber(), .offset = offset});
         m_preview->scrollCursorLineTo(CHANGE_HEIGHT);
         m_preview->setSpokenWord(block.blockNumber(), offset, length);
     }
@@ -741,10 +742,12 @@ editor::ComparisonColors VersionHistoryDialog::comparisonColors() const {
     const QColor paper = appearance.colors.background(appearance.colorMode);
     const auto& themes = core::ThemeManager::getInstance();
     const bool optimize = themes.optimizesEditorColors();
-    return {shownColor(themes.editorColor(editor::DELETED_COLOR_KEY, QColor(0xc6, 0x28, 0x28)),
-                       paper, optimize),
-            shownColor(themes.editorColor(editor::ADDED_COLOR_KEY, QColor(0x2e, 0x7d, 0x32)),
-                       paper, optimize)};
+    return {.deleted = shownColor(themes.editorColor(editor::DELETED_COLOR_KEY,
+                                                     QColor(0xc6, 0x28, 0x28)),
+                                  paper, optimize),
+            .added = shownColor(themes.editorColor(editor::ADDED_COLOR_KEY,
+                                                   QColor(0x2e, 0x7d, 0x32)),
+                                paper, optimize)};
 }
 
 // =============================================================================

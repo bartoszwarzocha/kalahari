@@ -189,24 +189,44 @@ TEST_CASE("Writing awards: how far a challenge is", "[core][statistics][awards]"
     WritingStatistics goals;
     goals.setActivity(record());
 
-    WritingChallenge words{1, ChallengeKind::Words, 5000, QDate(2026, 11, 9), QDate(2026, 11, 15), {}};
+    WritingChallenge words{.id = 1,
+                           .kind = ChallengeKind::Words,
+                           .target = 5000,
+                           .start = QDate(2026, 11, 9),
+                           .end = QDate(2026, 11, 15),
+                           .done = {}};
     ChallengeProgress progress = challengeProgress(words, goals, TODAY);
     CHECK(progress.value == 3800);
     CHECK_FALSE(progress.done);
     CHECK_FALSE(progress.over);
     CHECK(progress.daysLeft == 4);
 
-    WritingChallenge inRow{2, ChallengeKind::DaysInRow, 30, QDate(2026, 11, 9), QDate(2026, 12, 8), {}};
+    WritingChallenge inRow{.id = 2,
+                           .kind = ChallengeKind::DaysInRow,
+                           .target = 30,
+                           .start = QDate(2026, 11, 9),
+                           .end = QDate(2026, 12, 8),
+                           .done = {}};
     // The run of seven days began before the challenge: only its days since then count
     CHECK(challengeProgress(inRow, goals, TODAY).value == 4);
 
-    WritingChallenge days{3, ChallengeKind::WritingDays, 5, QDate(2026, 11, 2), QDate(2026, 11, 8), {}};
+    WritingChallenge days{.id = 3,
+                          .kind = ChallengeKind::WritingDays,
+                          .target = 5,
+                          .start = QDate(2026, 11, 2),
+                          .end = QDate(2026, 11, 8),
+                          .done = {}};
     progress = challengeProgress(days, goals, TODAY);
     CHECK(progress.value == 5);
     CHECK(progress.done);
     CHECK(progress.daysLeft == 0);
 
-    WritingChallenge missed{4, ChallengeKind::Words, 10000, QDate(2026, 11, 2), QDate(2026, 11, 8), {}};
+    WritingChallenge missed{.id = 4,
+                            .kind = ChallengeKind::Words,
+                            .target = 10000,
+                            .start = QDate(2026, 11, 2),
+                            .end = QDate(2026, 11, 8),
+                            .done = {}};
     progress = challengeProgress(missed, goals, TODAY);
     CHECK(progress.over);
     CHECK(progress.daysLeft == 0);
@@ -221,8 +241,10 @@ TEST_CASE("Writing awards: the badges of a book as its project.db keeps them",
 {
     BookBadges badges;
     badges.since = QDate(2026, 10, 1);
-    badges.earned = {{BadgeKind::BookGoal, 1, QDate(2026, 11, 3), {}}};
-    badges.history = {{BadgeKind::ChaptersDone, 0, QDate(2026, 9, 3), {}}};
+    badges.earned = {
+        {.kind = BadgeKind::BookGoal, .level = 1, .date = QDate(2026, 11, 3), .scope = {}}};
+    badges.history = {
+        {.kind = BadgeKind::ChaptersDone, .level = 0, .date = QDate(2026, 9, 3), .scope = {}}};
     badges.keptDeadlines = {QStringLiteral("key")};
     CHECK(BookBadges::fromJson(badges.toJson()) == badges);
     CHECK(BookBadges::fromJson(QStringLiteral("not json")) == BookBadges{});
@@ -247,10 +269,18 @@ TEST_CASE("Writing awards: the journal keeps the badges, the goals of the days, 
         REQUIRE(journal.setDayGoals(QDate(2026, 11, 3), 1200, 6000));
         REQUIRE(journal.addFinishedBook(QStringLiteral("book-1"), QDate(2026, 11, 5)));
         REQUIRE(journal.addFinishedBook(QStringLiteral("book-1"), QDate(2026, 11, 6)));
-        const int first = journal.addChallenge(
-            {0, ChallengeKind::Words, 5000, QDate(2026, 11, 9), QDate(2026, 11, 15), {}});
-        const int second = journal.addChallenge(
-            {0, ChallengeKind::DaysInRow, 30, QDate(2026, 11, 9), QDate(2026, 12, 8), {}});
+        const int first = journal.addChallenge({.id = 0,
+                                                .kind = ChallengeKind::Words,
+                                                .target = 5000,
+                                                .start = QDate(2026, 11, 9),
+                                                .end = QDate(2026, 11, 15),
+                                                .done = {}});
+        const int second = journal.addChallenge({.id = 0,
+                                                 .kind = ChallengeKind::DaysInRow,
+                                                 .target = 30,
+                                                 .start = QDate(2026, 11, 9),
+                                                 .end = QDate(2026, 12, 8),
+                                                 .done = {}});
         REQUIRE(first > 0);
         REQUIRE(second > first);
         REQUIRE(journal.setChallengeDone(first, QDate(2026, 11, 14)));

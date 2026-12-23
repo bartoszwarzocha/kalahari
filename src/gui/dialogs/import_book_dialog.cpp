@@ -233,7 +233,7 @@ QList<ImportBookDialog::BookType> ImportBookDialog::bookTypes(
     QList<BookType> types;
     const QString language = programLanguage();
     for (const core::BookTypePackage* type : registry.bookTypes()) {
-        types.append({type->id, type->name.text(language)});
+        types.append({.id = type->id, .name = type->name.text(language)});
     }
     return types;
 }

@@ -427,13 +427,13 @@ TEST_CASE("KmlSerializer - Notes", "[editor][kml_serializer][footnotes]") {
         QTextCursor cursor(&doc);
         cursor.insertText("Text");
         QTextCharFormat note;
-        setFootnote(note, {QStringLiteral("f00a1b"), NoteKind::Footnote,
-                           QStringLiteral("A <i>note</i>")});
+        setFootnote(note, {.id = QStringLiteral("f00a1b"), .kind = NoteKind::Footnote,
+                           .content = QStringLiteral("A <i>note</i>")});
         cursor.insertText(QString(QChar::ObjectReplacementCharacter), note);
         cursor.insertText(" and");
         QTextCharFormat endnote;
-        setFootnote(endnote, {QStringLiteral("f00a1c"), NoteKind::Endnote,
-                              QStringLiteral("<p>One</p><p>Two</p>")});
+        setFootnote(endnote, {.id = QStringLiteral("f00a1c"), .kind = NoteKind::Endnote,
+                              .content = QStringLiteral("<p>One</p><p>Two</p>")});
         cursor.insertText(QString(QChar::ObjectReplacementCharacter), endnote);
 
         const QString kml = serializer.toKml(&doc);

@@ -264,7 +264,7 @@ TEST_CASE("Read-only book: the window reads it and exports it, and changes nothi
     editor::BookEditor* chapter = window.editor(0)->getBookEditor();
     CHECK(chapter->isReadOnly());
     CHECK(chapter->plainText() == QStringLiteral("Dark night"));
-    chapter->setCursorPosition({0, 0});
+    chapter->setCursorPosition({.paragraph = 0, .offset = 0});
     chapter->typeText(QStringLiteral("So "));
     CHECK(chapter->plainText() == QStringLiteral("Dark night"));
     CHECK_FALSE(window.navigator.isChapterDirty(novel.chapterId));

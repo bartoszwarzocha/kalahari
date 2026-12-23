@@ -313,7 +313,7 @@ void TimelineBookView::layoutChips(double top) {
                 x = PADDING;
                 y += height + CHIP_GAP;
             }
-            m_chips.append(Chip{event->id, QRectF(x, y, chipWidth, height)});
+            m_chips.append(Chip{.id = event->id, .rect = QRectF(x, y, chipWidth, height)});
             x += chipWidth + CHIP_GAP;
         }
         y += height + CHIP_GAP * 2;

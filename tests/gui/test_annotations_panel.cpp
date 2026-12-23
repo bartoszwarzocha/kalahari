@@ -498,9 +498,9 @@ TEST_CASE("Annotations panel: the hint of a chapter without annotations has the 
     };
 
     // A chapter of the open book in front
-    const core::KindWords chapter{{{QStringLiteral("singular"), QStringLiteral("chapter")},
+    const core::KindWords chapter{.forms = {{QStringLiteral("singular"), QStringLiteral("chapter")},
                                    {QStringLiteral("plural"), QStringLiteral("chapters")}},
-                                  core::Gender::Masculine};
+                                  .gender = core::Gender::Masculine};
 
     SECTION("The command's keys") {
         registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
@@ -963,8 +963,9 @@ TEST_CASE("Annotations frame: under its place within the text column, above it w
     QWidget editor;
     editor.resize(800, 600);
     auto* frame = new AnnotationFrame(kalahari::test::commands(), &editor);
-    AnnotationFrame::Placement placement{QRectF(200, 100, 1, 20), QRectF(100, 0, 600, 600),
-                                         QRectF()};
+    AnnotationFrame::Placement placement{.place = QRectF(200, 100, 1, 20),
+                                         .column = QRectF(100, 0, 600, 600),
+                                         .card = QRectF()};
     frame->setPlacement([&placement]() { return placement; });
 
     // Two thirds of the column wide, a little left of the place
@@ -995,8 +996,9 @@ TEST_CASE("Annotations frame: two thirds of the text column, however wide it is"
     QWidget editor;
     editor.resize(1900, 600);
     AnnotationFrame frame(kalahari::test::commands(), &editor);
-    AnnotationFrame::Placement placement{QRectF(200, 100, 1, 20), QRectF(100, 0, 1500, 600),
-                                         QRectF()};
+    AnnotationFrame::Placement placement{.place = QRectF(200, 100, 1, 20),
+                                         .column = QRectF(100, 0, 1500, 600),
+                                         .card = QRectF()};
     frame.setPlacement([&placement]() { return placement; });
     CHECK(frame.width() == 1000);
 
@@ -1024,8 +1026,9 @@ TEST_CASE("Annotations frame: who the annotation is by, on the right of its head
 
     frame->setAuthor(QStringLiteral(" Anna Nowak "));
     frame->setPlacement([]() {
-        return AnnotationFrame::Placement{QRectF(200, 100, 1, 20), QRectF(100, 0, 600, 600),
-                                         QRectF()};
+        return AnnotationFrame::Placement{.place = QRectF(200, 100, 1, 20),
+                                          .column = QRectF(100, 0, 600, 600),
+                                          .card = QRectF()};
     });
     frame->show();
     QApplication::processEvents();
@@ -1053,7 +1056,8 @@ TEST_CASE("Annotations: a new annotation is written in a frame and added with it
           "step",
           "[gui][annotations]") {
     Desk desk(test::kmlOf({QStringLiteral("One two three")}));
-    desk.editor().setSelection({{0, 4}, {0, 7}});
+    desk.editor().setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
 
     REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Todo));
     REQUIRE(desk.coordinator->isWriting());
@@ -1099,7 +1103,7 @@ TEST_CASE("Annotations: a new annotation is written in a frame and added with it
 
 TEST_CASE("Annotations: Esc drops what was written without a trace", "[gui][annotations]") {
     Desk desk(test::kmlOf({QStringLiteral("One two three")}));
-    desk.editor().setCursorPosition({0, 3});
+    desk.editor().setCursorPosition({.paragraph = 0, .offset = 3});
     desk.editor().insertText(QStringLiteral(","));
     REQUIRE(desk.editor().canUndo());
 
@@ -1123,7 +1127,7 @@ TEST_CASE("Annotations: the text of an annotation edited in its frame changes in
     REQUIRE(desk.panel.entries().size() == 1);
 
     // The writer typed in the text first
-    desk.editor().setCursorPosition({0, 7});
+    desk.editor().setCursorPosition({.paragraph = 0, .offset = 7});
     desk.editor().insertText(QStringLiteral(" three"));
 
     // Asked for in the panel (Enter on its card)
@@ -1239,7 +1243,7 @@ TEST_CASE("Annotations: what was written is kept before the document is saved or
     const QTextDocument* document = desk.editor().textDocument();
 
     SECTION("a new one with its text is added, and nothing changes afterwards") {
-        desk.editor().setCursorPosition({0, 7});
+        desk.editor().setCursorPosition({.paragraph = 0, .offset = 7});
         REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Note));
         desk.frameText()->setPlainText(QStringLiteral("Remember"));
         desk.coordinator->finishWriting();
@@ -1275,11 +1279,11 @@ TEST_CASE("Annotations: what was written is kept before the document is saved or
 TEST_CASE("Annotations: one frame at a time; the text of the open one is kept",
           "[gui][annotations]") {
     Desk desk(test::kmlOf({QStringLiteral("One two three")}));
-    desk.editor().setCursorPosition({0, 3});
+    desk.editor().setCursorPosition({.paragraph = 0, .offset = 3});
     REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Comment));
     desk.frameText()->setPlainText(QStringLiteral("First"));
 
-    desk.editor().setCursorPosition({0, 7});
+    desk.editor().setCursorPosition({.paragraph = 0, .offset = 7});
     REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Note));
     REQUIRE(desk.editor().annotations().size() == 1);
     CHECK(desk.editor().annotations().front().annotation.text == QStringLiteral("First"));
@@ -1330,7 +1334,8 @@ TEST_CASE("Annotations: a click anywhere else keeps what was written; the X of t
     }
 
     SECTION("its X: a new annotation is not added, as with Esc") {
-        desk.editor().setSelection({{0, 0}, {0, 3}});
+        desk.editor().setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 3}});
         REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Todo));
         desk.frameText()->setPlainText(QStringLiteral("Check"));
         auto* close = desk.coordinator->frame()->findChild<QToolButton*>(
@@ -1363,7 +1368,7 @@ TEST_CASE("Annotations: a click anywhere else keeps what was written; the X of t
     }
 
     SECTION("a new one left empty: nothing is added") {
-        desk.editor().setCursorPosition({0, 3});
+        desk.editor().setCursorPosition({.paragraph = 0, .offset = 3});
         REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Note));
         click(&desk.editor(), QPointF(5, 5));
         CHECK_FALSE(desk.coordinator->isWriting());
@@ -1376,7 +1381,7 @@ TEST_CASE("Annotations: a click on a mark opens its annotation; the cursor stays
           "[gui][annotations]") {
     Desk desk(kmlWith(record(QStringLiteral("t1"), QStringLiteral("todo"), QStringLiteral("Fix")),
                       {QStringLiteral("One <anchor ref=\"t1\">two</anchor> three")}));
-    desk.editor().setCursorPosition({0, 0});
+    desk.editor().setCursorPosition({.paragraph = 0, .offset = 0});
 
     emit desk.editor().annotationMarkClicked(QStringLiteral("t1"));
     REQUIRE(desk.coordinator->isWriting());
@@ -1438,7 +1443,7 @@ TEST_CASE("Annotations: the next and previous to-do, with their cards selected",
                           record(QStringLiteral("t2"), QStringLiteral("todo"), QStringLiteral("C")),
                       {QStringLiteral("One <anchor ref=\"t1\">two</anchor> three<anchor ref=\"c1\"/> "
                                       "<anchor ref=\"t2\">four</anchor>")}));
-    desk.editor().setCursorPosition({0, 0});
+    desk.editor().setCursorPosition({.paragraph = 0, .offset = 0});
 
     REQUIRE(desk.coordinator->goToNextTodo());
     CHECK(desk.panel.selectedKey() == desk.entry(QStringLiteral("t1")).key());
@@ -1624,7 +1629,7 @@ TEST_CASE("Annotations: those of a book open read-only are read, and their place
     CHECK(desk.editor().toKml() == kml);
 
     // Edited: no frame; the text shows its place, and the panel its card
-    desk.editor().setCursorPosition({1, 6});
+    desk.editor().setCursorPosition({.paragraph = 1, .offset = 6});
     CHECK_FALSE(desk.coordinator->editAnnotation(QString(), QStringLiteral("c1"), true));
     CHECK_FALSE(desk.coordinator->isWriting());
     CHECK(desk.coordinator->frame() == nullptr);
@@ -1669,7 +1674,7 @@ TEST_CASE("Annotations: F9 goes to the panel and back to the text", "[gui][annot
     dock->hide();
     editor::BookEditor* editor = document->getBookEditor();
     editor->setFocus();
-    editor->setCursorPosition({0, 16});  // in "four"
+    editor->setCursorPosition({.paragraph = 0, .offset = 16});  // in "four"
 
     // To the panel, with the card at the cursor selected; its outline shows the keys are there
     const QString note = annotationKey(QString(), QStringLiteral("n1"));
@@ -1723,7 +1728,8 @@ TEST_CASE("Annotations: the keys going elsewhere in the program close the frame,
     REQUIRE(test::waitUntil([&window] { return QApplication::activeWindow() == &window; }));
     editor::BookEditor* editor = document->getBookEditor();
     editor->setFocus();
-    editor->setSelection({{0, 4}, {0, 7}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
     REQUIRE(coordinator.addAnnotation(AnnotationKind::Comment));
     QTextEdit* text = coordinator.frame()->findChild<QTextEdit*>();
     REQUIRE(text->hasFocus());
@@ -1836,7 +1842,8 @@ TEST_CASE("Annotations: the frame shows who the annotation is by", "[gui][annota
                       {QStringLiteral("<anchor ref=\"c1\">One</anchor> two three")}));
 
     SECTION("a new one: by the author of the settings, as it is added") {
-        desk.editor().setSelection({{0, 4}, {0, 7}});
+        desk.editor().setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
         REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Note));
         CHECK(desk.coordinator->frame()->author() == QStringLiteral("Anna Nowak"));
         desk.frameText()->setPlainText(QStringLiteral("New"));
@@ -1851,7 +1858,8 @@ TEST_CASE("Annotations: the frame shows who the annotation is by", "[gui][annota
     }
     SECTION("a new one without the setting: by no one named, the frame and the card show none") {
         settings.set<std::string>("annotations.author", "");
-        desk.editor().setSelection({{0, 4}, {0, 7}});
+        desk.editor().setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
         REQUIRE(desk.coordinator->addAnnotation(AnnotationKind::Note));
         CHECK(desk.coordinator->frame()->author().isEmpty());
         desk.frameText()->setPlainText(QStringLiteral("Nameless"));

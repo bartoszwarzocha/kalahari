@@ -238,7 +238,12 @@ QList<ShownRelation> CardRelations::of(const QString& cardId) const {
     };
     for (const ElementLink& link : card.links) {
         if (isCardId(link.to)) {
-            shown << ShownRelation{link.to, link.role, link.note, card.id, link.to, link.role};
+            shown << ShownRelation{.otherId = link.to,
+                                   .relation = link.role,
+                                   .note = link.note,
+                                   .ownerId = card.id,
+                                   .linkTo = link.to,
+                                   .linkRole = link.role};
         }
     }
     // The links of the other cards with it, as their inverse relations
@@ -248,8 +253,12 @@ QList<ShownRelation> CardRelations::of(const QString& cardId) const {
                 continue;
             }
             const std::optional<RelationInfo> relation = find(link.role, kindOf(*other));
-            shown << ShownRelation{other->id, relation ? relation->inverse : link.role, link.note,
-                                   other->id, cardId, link.role};
+            shown << ShownRelation{.otherId = other->id,
+                                   .relation = relation ? relation->inverse : link.role,
+                                   .note = link.note,
+                                   .ownerId = other->id,
+                                   .linkTo = cardId,
+                                   .linkRole = link.role};
         }
     }
     return shown;
@@ -446,12 +455,22 @@ QString ownRelation(QList<OwnRelation>& relations, const QString& kind, const QS
         ++number;
         return id;
     };
-    OwnRelation relation{nextId(), kind, otherKind, forward, QString(), {}};
+    OwnRelation relation{.id = nextId(),
+                         .kind = kind,
+                         .otherKind = otherKind,
+                         .name = forward,
+                         .inverse = QString(),
+                         .extra = {}};
     const bool same = kind == otherKind && forward == backward;
     relation.inverse = same ? relation.id : nextId();
     relations << relation;
     if (!same) {
-        relations << OwnRelation{relation.inverse, otherKind, kind, backward, relation.id, {}};
+        relations << OwnRelation{.id = relation.inverse,
+                                 .kind = otherKind,
+                                 .otherKind = kind,
+                                 .name = backward,
+                                 .inverse = relation.id,
+                                 .extra = {}};
     }
     return relation.id;
 }

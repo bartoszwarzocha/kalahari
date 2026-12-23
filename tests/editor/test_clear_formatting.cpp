@@ -47,7 +47,8 @@ TEST_CASE("Clear Formatting: the selection loses the formatting given by hand, i
         "<span color=\"#aa0000\">red</span></p><p align=\"right\">Next <b>one</b></p>"
         "<p>Last <b>word</b></p></kml>");
     auto editor = editorWith(kml);
-    editor->setSelection({{0, 2}, {1, 6}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 2}, .end = {.paragraph = 1, .offset = 6}});
 
     editor->clearFormatting();
 
@@ -92,14 +93,14 @@ TEST_CASE("Clear Formatting: without a selection the word with the cursor, or th
     SECTION("inside a word: the word and the paragraph's alignment") {
         auto editor = editorWith(QStringLiteral(
             "<kml><p align=\"center\"><b>One</b> <i>two</i></p></kml>"));
-        editor->setCursorPosition({0, 1});
+        editor->setCursorPosition({.paragraph = 0, .offset = 1});
         editor->clearFormatting();
         CHECK(editor->toKml() == QStringLiteral("<kml><p>One <i>two</i></p></kml>"));
     }
 
     SECTION("after bold text: the text typed next is not bold, the text before stays") {
         auto editor = editorWith(QStringLiteral("<kml><p><b>One</b></p></kml>"));
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         REQUIRE(editor->isBold());
         editor->clearFormatting();
         CHECK_FALSE(editor->isBold());
@@ -109,7 +110,7 @@ TEST_CASE("Clear Formatting: without a selection the word with the cursor, or th
 
     SECTION("nothing to take off: no step of the undo history") {
         auto editor = editorWith(QStringLiteral("<kml><p>Plain</p></kml>"));
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         const bool couldUndo = editor->canUndo();
         editor->clearFormatting();
         CHECK(editor->canUndo() == couldUndo);

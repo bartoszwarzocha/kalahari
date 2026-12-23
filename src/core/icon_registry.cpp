@@ -38,15 +38,15 @@ using namespace kalahari::core;
 // and are used only in loadFromSettings() when settings file is missing or corrupted.
 
 const IconSizeConfig IconSizeConfig::DEFAULT_SIZES = {
-    24,  // toolbar
-    16,  // menu
-    20,  // panel
-    32,  // dialog
-    16,  // treeView
-    16,  // tabBar
-    16,  // statusBar
-    20,  // button
-    16   // comboBox
+    .toolbar = 24,  // toolbar
+    .menu = 16,  // menu
+    .panel = 20,  // panel
+    .dialog = 32,  // dialog
+    .treeView = 16,  // treeView
+    .tabBar = 16,  // tabBar
+    .statusBar = 16,  // statusBar
+    .button = 20,  // button
+    .comboBox = 16   // comboBox
 };
 
 // ============================================================================

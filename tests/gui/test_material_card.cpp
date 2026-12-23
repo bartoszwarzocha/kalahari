@@ -890,12 +890,12 @@ TEST_CASE("Link: each link has its role, its place in the text and a note",
         dialog->roleCombo()->findData(QString::fromLatin1(core::LinkRoles::SOURCE)));
     paragraph->setCurrentIndex(paragraph->findData(2));
     type(dialog->noteEdit(), QStringLiteral("Tau's fear"));
-    const core::ElementLink set{novel.chapterId,
-                                core::LinkRoles::SOURCE,
-                                2,
-                                core::LinkRoles::excerptOf(text.at(1)),
-                                QStringLiteral("Tau's fear"),
-                                {}};
+    const core::ElementLink set{.to = novel.chapterId,
+                                .role = core::LinkRoles::SOURCE,
+                                .paragraph = 2,
+                                .excerpt = core::LinkRoles::excerptOf(text.at(1)),
+                                .note = QStringLiteral("Tau's fear"),
+                                .extra = {}};
     CHECK(dialog->linkOf(novel.chapterId) == set);
 
     // Unchecked and checked again, or shown again, it keeps them
@@ -1008,8 +1008,12 @@ TEST_CASE("Paperclips: the paragraphs of an open chapter that materials are link
     const QString map = addMaterial(pm, source, QStringLiteral("Map"));
     const QString photo = addMaterial(pm, source, QStringLiteral("Photo"));
     const QString whole = addMaterial(pm, source, QStringLiteral("Sky"));
-    const core::ElementLink second{novel.chapterId, core::LinkRoles::ILLUSTRATION, 2,
-                                   core::LinkRoles::excerptOf(text.at(1)), {}, {}};
+    const core::ElementLink second{.to = novel.chapterId,
+                                   .role = core::LinkRoles::ILLUSTRATION,
+                                   .paragraph = 2,
+                                   .excerpt = core::LinkRoles::excerptOf(text.at(1)),
+                                   .note = {},
+                                   .extra = {}};
     REQUIRE(pm.setLinks(map, QList<core::ElementLink>{second}));
     REQUIRE(pm.setLinks(photo, QList<core::ElementLink>{second}));
     REQUIRE(pm.setLinks(whole, QStringList{novel.chapterId}));
@@ -1048,7 +1052,7 @@ TEST_CASE("Paperclips: the paragraphs of an open chapter that materials are link
 
     // A paragraph added before: the paperclip goes down with its paragraph at once, and stays
     // there when the chapter is saved and the link follows it
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
     QCoreApplication::sendEvent(editor, &enter);
     CHECK(editor->paragraphMarks().first().paragraph == 2);

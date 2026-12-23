@@ -134,12 +134,13 @@ TEST_CASE("Plugin archive: a file named to go outside the plugin's folder stops 
         std::string name;
     };
     const std::vector<Case> cases{
-        {"../", "../" + escaped},
-        {"dane/../../", "dane/../../" + escaped},
-        {"..\\", "..\\" + escaped},                     // "\" is a separator on Windows
-        {"absolute", utf8(outside.generic_u8string())},  // "/tmp/..." or "C:/Users/..."
-        {"\\", "\\" + escaped},                         // the root of the current drive
-        {"C:", otherDrive + escaped},                     // the current folder of that drive
+        {.label = "../", .name = "../" + escaped},
+        {.label = "dane/../../", .name = "dane/../../" + escaped},
+        {.label = "..\\", .name = "..\\" + escaped},  // "\" is a separator on Windows
+        {.label = "absolute",
+         .name = utf8(outside.generic_u8string())},     // "/tmp/..." or "C:/Users/..."
+        {.label = "\\", .name = "\\" + escaped},        // the root of the current drive
+        {.label = "C:", .name = otherDrive + escaped},  // the current folder of that drive
     };
 
     for (const Case& c : cases) {

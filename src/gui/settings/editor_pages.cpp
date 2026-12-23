@@ -1011,12 +1011,17 @@ EditorPagesPage::EditorPagesPage(Part part, QWidget* parent)
 }
 
 QComboBox* EditorPagesPage::addNumberingChoice(QFormLayout* numbers) {
-    QComboBox* const mode = addChoice(
-        numbers, tr("Number:"),
-        {{tr("None"), QLatin1String(editor::MARGIN_NUMBERING_NONE), QString()},
-         {tr("Lines"), QLatin1String(editor::MARGIN_NUMBERING_LINES), QString()},
-         {tr("Paragraphs"), QLatin1String(editor::MARGIN_NUMBERING_PARAGRAPHS), QString()}},
-        std::string());
+    QComboBox* const mode = addChoice(numbers, tr("Number:"),
+                                      {{.text = tr("None"),
+                                        .value = QLatin1String(editor::MARGIN_NUMBERING_NONE),
+                                        .note = QString()},
+                                       {.text = tr("Lines"),
+                                        .value = QLatin1String(editor::MARGIN_NUMBERING_LINES),
+                                        .note = QString()},
+                                       {.text = tr("Paragraphs"),
+                                        .value = QLatin1String(editor::MARGIN_NUMBERING_PARAGRAPHS),
+                                        .note = QString()}},
+                                      std::string());
     mode->setObjectName(QStringLiteral("marginNumbersMode"));
 
     auto& settings = core::SettingsManager::getInstance();

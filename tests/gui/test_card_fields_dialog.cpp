@@ -329,10 +329,10 @@ TEST_CASE("Card fields window: a field of the writer added, changed and taken ou
 TEST_CASE("Card fields window: the values of a list", "[gui][cards][card_fields]") {
     gui::registerAllIcons();
     const QList<core::CardFieldChoice> choices{
-        core::CardFieldChoice{QStringLiteral("c1"),
-                              core::LocalizedText::plain(QStringLiteral("elf"))},
-        core::CardFieldChoice{QStringLiteral("c2"),
-                              core::LocalizedText::plain(QStringLiteral("dwarf"))}};
+        core::CardFieldChoice{.id = QStringLiteral("c1"),
+                              .name = core::LocalizedText::plain(QStringLiteral("elf"))},
+        core::CardFieldChoice{.id = QStringLiteral("c2"),
+                              .name = core::LocalizedText::plain(QStringLiteral("dwarf"))}};
     CardChoicesDialog dialog(QStringLiteral("Race"), choices);
     REQUIRE(dialog.list()->count() == 2);
     CHECK(dialog.choices() == choices);

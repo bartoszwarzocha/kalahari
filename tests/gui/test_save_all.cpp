@@ -482,7 +482,7 @@ TEST_CASE("Save: a plain text file with formatting asks first, as it keeps the t
     SECTION("A line break: the tab shows the lines of the file, the cursor stays in its place") {
         editor::BookEditor* bookEditor = tab->getBookEditor();
         bookEditor->replaceWithKml(QStringLiteral("<kml><p>Notes of<br/>the night</p></kml>"));
-        bookEditor->setCursorPosition({0, 11});  // "th|e night"
+        bookEditor->setCursorPosition({.paragraph = 0, .offset = 11});  // "th|e night"
         CHECK(answering([&] { window.documents.onSaveDocument(); },
                         MessageDialog::Answer::Accept, said) == 1);
         CHECK(readText(notes) == "Notes of\nthe night");

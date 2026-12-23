@@ -148,7 +148,10 @@ QList<ContextPiece> contextPieces(const QStringList& paragraphs, const QList<Tex
             pieces.last().to = end;
         } else {
             const QString text = paragraphText(paragraphs, word.paragraph);
-            pieces.append({word.paragraph, contextStart(text, word.start - CONTEXT_CHARS), end, {}});
+            pieces.append({.paragraph = word.paragraph,
+                           .from = contextStart(text, word.start - CONTEXT_CHARS),
+                           .to = end,
+                           .words = {}});
         }
         pieces.last().words.append({word.start, word.length});
     }

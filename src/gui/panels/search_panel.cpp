@@ -469,7 +469,8 @@ std::optional<SearchPanel::HitIndex> SearchPanel::hitOf(const QTreeWidgetItem* i
     if (item == nullptr || item->parent() == nullptr) {
         return std::nullopt;
     }
-    return HitIndex{item->parent()->data(0, INDEX_ROLE).toInt(), item->data(0, INDEX_ROLE).toInt()};
+    return HitIndex{.text = item->parent()->data(0, INDEX_ROLE).toInt(),
+                    .hit = item->data(0, INDEX_ROLE).toInt()};
 }
 
 QTreeWidgetItem* SearchPanel::itemOf(const HitIndex& hit) const {

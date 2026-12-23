@@ -52,7 +52,9 @@ void addToMark(QList<editor::ParagraphMark>& marks, int number, const QString& i
         same->titles << element.title;
         return;
     }
-    editor::ParagraphMark mark{number - 1, {element.id}, {element.title}};
+    editor::ParagraphMark mark{.paragraph = number - 1,
+                               .ids = {element.id},
+                               .titles = {element.title}};
     mark.icon = icon;
     marks.append(mark);
 }

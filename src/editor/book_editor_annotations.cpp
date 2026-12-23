@@ -178,7 +178,7 @@ void BookEditor::anchorParagraphMarks(const QList<ParagraphMark>& marks)
     for (const ParagraphMark& mark : marks) {
         const QTextBlock block = m_textBuffer->findBlockByNumber(mark.paragraph);
         if (block.isValid()) {
-            m_paragraphMarks.push_back({QTextCursor(block), mark});
+            m_paragraphMarks.push_back({.anchor = QTextCursor(block), .mark = mark});
         }
     }
 }
@@ -365,7 +365,9 @@ void BookEditor::beginAnnotationStep(QTextCursor& step, bool joinPreviousStep)
         step.beginEditBlock();
     }
     m_textBuffer->appendUndoItem(new CallbackUndoItem(
-        [this, state = StepCursor{m_cursorPosition, m_selection}] { m_stepCursor = state; }));
+        [this, state = StepCursor{.cursor = m_cursorPosition, .selection = m_selection}] {
+            m_stepCursor = state;
+        }));
 }
 
 bool BookEditor::goToAnnotation(const QString& id)
@@ -385,7 +387,7 @@ bool BookEditor::goToAnnotation(const QString& id)
     setCursorPosition(end);
     if (start != end) {
         m_selectionAnchor = start;
-        setSelection({start, end});
+        setSelection({.start = start, .end = end});
     }
     ensureCursorVisible();
 

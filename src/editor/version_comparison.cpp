@@ -91,7 +91,7 @@ ComparisonRange VersionComparison::olderRange(int from, int to) const {
     }
     // The end of the last paragraph is the end of the document
     end = std::min(end, olderLength);
-    return end > start ? ComparisonRange{start, end} : ComparisonRange{};
+    return end > start ? ComparisonRange{.start = start, .end = end} : ComparisonRange{};
 }
 
 namespace {

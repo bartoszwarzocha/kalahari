@@ -79,8 +79,8 @@ QRectF caretAt(BookEditor& editor, const CursorPosition& position) {
 
 /// Area of a text range within one line: from the caret before it to the caret after it
 QRect rangeArea(BookEditor& editor, int paragraph, int start, int end) {
-    const QRectF first = caretAt(editor, {paragraph, start});
-    const QRectF last = caretAt(editor, {paragraph, end});
+    const QRectF first = caretAt(editor, {.paragraph = paragraph, .offset = start});
+    const QRectF last = caretAt(editor, {.paragraph = paragraph, .offset = end});
     return QRect(QPoint(static_cast<int>(first.right()) + 1, static_cast<int>(first.top())),
                  QPoint(static_cast<int>(last.left()) - 1, static_cast<int>(first.bottom())));
 }
@@ -118,7 +118,7 @@ int pixelsOtherThan(const QImage& image, QRgb color, const QRect& area) {
 
 /// The page's margin left of a paragraph's first line (40 pixels of the default inch)
 QRect marginOf(BookEditor& editor, int paragraph) {
-    const QRectF line = caretAt(editor, {paragraph, 0});
+    const QRectF line = caretAt(editor, {.paragraph = paragraph, .offset = 0});
     return QRect(QPoint(static_cast<int>(line.left()) - 40, static_cast<int>(line.top())),
                  QPoint(static_cast<int>(line.left()) - 2, static_cast<int>(line.bottom())));
 }
@@ -249,7 +249,7 @@ TEST_CASE("Stage5 highlights: annotations leave the text as it is, with a mark a
     CHECK(markBottom - markTop + 1 > 0.37 * lineHeight);
 
     SECTION("a click on a mark opens its annotation; the cursor stays") {
-        annotated->setCursorPosition({0, 2});
+        annotated->setCursorPosition({.paragraph = 0, .offset = 2});
         QStringList clicked;
         QObject::connect(annotated.get(), &BookEditor::annotationMarkClicked,
                          [&clicked](const QString& id) { clicked << id; });
@@ -315,14 +315,14 @@ TEST_CASE("Stage5 highlights: typed TODO and comment patterns are plain text",
     // Nothing in the margins or behind the lines (the icon and the tint across the column).
     // The paper from the page's top margin (the desk is around the page).
     const QImage image = editorImage(*editor);
-    const QRectF first = caretAt(*editor, {0, 0});
+    const QRectF first = caretAt(*editor, {.paragraph = 0, .offset = 0});
     const QRgb paper =
         image.pixel(static_cast<int>(first.left()), static_cast<int>(first.top()) - 10);
     for (int paragraph = 0; paragraph < 4; ++paragraph) {
         CHECK(pixelsOtherThan(image, paper, marginOf(*editor, paragraph)) == 0);
         const int length = static_cast<int>(editor->textDocument()
                                                 ->findBlockByNumber(paragraph).text().length());
-        const QRectF end = caretAt(*editor, {paragraph, length});
+        const QRectF end = caretAt(*editor, {.paragraph = paragraph, .offset = length});
         CHECK(pixelsOtherThan(image, paper,
                               QRect(QPoint(static_cast<int>(end.right()) + 2,
                                            static_cast<int>(end.top())),
@@ -385,10 +385,10 @@ TEST_CASE("Stage5 replace: the new content is one undo step", "[editor][stage5][
     const QString second = QStringLiteral(
         "<kml><p>Second <i>version</i></p><p align=\"right\">of the</p><p>chapter</p></kml>");
     auto editor = editorWith(first);
-    editor->setCursorPosition({1, 4});
+    editor->setCursorPosition({.paragraph = 1, .offset = 4});
     editor->insertText(QStringLiteral("just "));
     const QString edited = editor->toKml();
-    editor->setCursorPosition({1, 3});
+    editor->setCursorPosition({.paragraph = 1, .offset = 3});
 
     editor->replaceWithKml(second);
     CHECK(editor->toKml() == editorWith(second)->toKml());
@@ -411,8 +411,9 @@ TEST_CASE("Stage5 replace: the new content is one undo step", "[editor][stage5][
 TEST_CASE("Stage5 replace: the cursor stays within shorter content", "[editor][stage5][replace]") {
     auto editor = editorWith(kmlOf({QStringLiteral("One long paragraph"), QStringLiteral("Two"),
                                     QStringLiteral("Three paragraphs")}));
-    editor->setCursorPosition({2, 10});
-    editor->setSelection({{0, 4}, {2, 10}});
+    editor->setCursorPosition({.paragraph = 2, .offset = 10});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 2, .offset = 10}});
     REQUIRE(editor->hasSelection());
 
     editor->replaceWithKml(kmlOf({QStringLiteral("Short")}));
@@ -420,7 +421,7 @@ TEST_CASE("Stage5 replace: the cursor stays within shorter content", "[editor][s
     CHECK(editor->cursorPosition() == CursorPosition{0, 5});
     CHECK_FALSE(editor->hasSelection());
 
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->insertText(QStringLiteral("Very "));
     CHECK(editor->toKml() == kmlOf({QStringLiteral("Very Short")}));
 }
@@ -471,7 +472,7 @@ TEST_CASE("Stage5 focus: the paragraphs other than the cursor's are dimmed", "[e
     const QRect first = rangeArea(*editor, 0, 0, 5);
     const QRect second = rangeArea(*editor, 1, 0, 6);
     const QRect third = rangeArea(*editor, 2, 0, 5);
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     const QImage continuous = editorImage(*editor);
 
     editor->setFocusModeEnabled(true);
@@ -482,7 +483,7 @@ TEST_CASE("Stage5 focus: the paragraphs other than the cursor's are dimmed", "[e
     CHECK(differingPixels(continuous, focus, third) > 0);
 
     SECTION("the focus follows the cursor") {
-        editor->setCursorPosition({2, 0});
+        editor->setCursorPosition({.paragraph = 2, .offset = 0});
         const QImage moved = editorImage(*editor);
         CHECK(differingPixels(continuous, moved, second) > 0);
         CHECK(differingPixels(continuous, moved, third) == 0);
@@ -502,7 +503,7 @@ TEST_CASE("Stage5 focus: a toggle that keeps the pages of the page view", "[edit
     editor->setViewMode(ViewMode::Page);
     const QRect first = rangeArea(*editor, 0, 0, 5);
     const QRect second = rangeArea(*editor, 1, 0, 6);
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     const int pages = editor->totalPages();
     REQUIRE(pages >= 1);
     const QImage page = editorImage(*editor);
@@ -516,7 +517,7 @@ TEST_CASE("Stage5 focus: a toggle that keeps the pages of the page view", "[edit
     CHECK(editor->viewMode() == ViewMode::Page);
     CHECK(editor->totalPages() == pages);
     CHECK(rangeArea(*editor, 0, 0, 5) == first);
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     const QImage focus = editorImage(*editor);
     CHECK(differingPixels(page, focus, first) > 0);
     CHECK(differingPixels(page, focus, second) == 0);
@@ -531,7 +532,7 @@ TEST_CASE("Stage5 focus: the appearance turns Focus on", "[editor][stage5][focus
     // The settings reach the editor through its appearance (editor.focus.enabled)
     auto editor = editorWith(kmlOf({QStringLiteral("First paragraph"), QStringLiteral("Second paragraph")}));
     const QRect first = rangeArea(*editor, 0, 0, 5);
-    editor->setCursorPosition({1, 2});
+    editor->setCursorPosition({.paragraph = 1, .offset = 2});
     const QImage plain = editorImage(*editor);
 
     EditorAppearance appearance = editor->appearance();
@@ -735,7 +736,7 @@ TEST_CASE("Stage5 continuous view: one endless page, as wide as the pages and in
     editor->fromKml(kmlOf(longParagraphs(30)));
     const EditorAppearance& appearance = editor->appearance();
     const QRgb paper = appearance.colors.background(appearance.colorMode).rgb();
-    const QRectF first = caretAt(*editor, {0, 0});
+    const QRectF first = caretAt(*editor, {.paragraph = 0, .offset = 0});
     const int row = static_cast<int>(first.top()) - 10;  // in the page's top margin
     const int column = static_cast<int>(first.left());
 
@@ -805,7 +806,7 @@ TEST_CASE("Stage5 continuous view: a chapter shorter than a page is on a whole p
     editor->setZoomFactor(0.5);
     const EditorAppearance& appearance = editor->appearance();
     const QRgb paper = appearance.colors.background(appearance.colorMode).rgb();
-    const QRectF first = caretAt(*editor, {0, 0});
+    const QRectF first = caretAt(*editor, {.paragraph = 0, .offset = 0});
     const int row = static_cast<int>(first.top()) - 10;  // in the page's top margin
     const QImage continuous = editorImage(*editor);
     editor->setViewMode(ViewMode::Page);
@@ -914,7 +915,7 @@ TEST_CASE("Stage5 continuous view: switching views keeps the cursor's place on t
     // the margins and the gap around the break
     auto editor = editorWith(kmlOf(longParagraphs(60)));
     resizeWidget(*editor, QSize(600, 1600));
-    editor->setCursorPosition({40, 10});                       // at the bottom of the view
+    editor->setCursorPosition({.paragraph = 40, .offset = 10});  // at the bottom of the view
     editor->setScrollOffset(editor->scrollOffset() + 400.0);  // 400 pixels above it
     const double top = editor->inputMethodQuery(Qt::ImCursorRectangle).toRectF().top();
     REQUIRE(top > 1000.0);
@@ -994,13 +995,14 @@ TEST_CASE("Stage5 continuous view: a page wider than the view scrolls sideways t
 
     // The end of the first line, right of the view
     const QTextLine line = editor->textDocument()->firstBlock().layout()->lineAt(0);
-    const QRectF end = caretAt(*editor, {0, line.textStart() + line.textLength() - 1});
+    const QRectF end = caretAt(*editor, {.paragraph = 0,
+                                         .offset = line.textStart() + line.textLength() - 1});
     CHECK(sideways->value() > 0);
     CHECK(end.left() >= 0.0);
     CHECK(end.right() <= viewWidth);
 
     // And back to the start of the line
-    const QRectF start = caretAt(*editor, {0, 0});
+    const QRectF start = caretAt(*editor, {.paragraph = 0, .offset = 0});
     CHECK(start.left() >= 0.0);
     CHECK(start.right() <= viewWidth);
 }
@@ -1015,7 +1017,7 @@ TEST_CASE("Stage5 colors: the desk and the search's hits in the colors of the ap
     auto editor = std::make_unique<BookEditor>();
     resizeWidget(*editor, QSize(1000, 500));
     editor->fromKml(kmlOf({QStringLiteral("one word two word three")}));
-    const int row = static_cast<int>(caretAt(*editor, {0, 0}).center().y());
+    const int row = static_cast<int>(caretAt(*editor, {.paragraph = 0, .offset = 0}).center().y());
 
     EditorAppearance appearance = editor->appearance();
     appearance.colorMode = EditorColorMode::Light;
@@ -1034,7 +1036,9 @@ TEST_CASE("Stage5 colors: the desk and the search's hits in the colors of the ap
     }
 
     SECTION("the search's hits: translucent in the color of the appearance") {
-        editor->setSelection({{0, 4}, {0, 8}});  // the first "word", the current hit
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4},
+             .end = {.paragraph = 0, .offset = 8}});  // the first "word", the current hit
         editor->showFind();
         REQUIRE(editor->searchEngine()->totalMatchCount() == 2);
         // Where the text is with the bar shown (the areas leave no selection)

@@ -202,8 +202,8 @@ TEST_CASE("Paragraph marks: a paperclip in the left margin, in the color of the 
           QList<ParagraphMark>{markOf(1, {QStringLiteral("m1")}, {QStringLiteral("Map")})});
 
     // Left of the text, beside the middle of the first line of its paragraph
-    const QRectF line = caretAt(*marked, {1, 0});
-    caretAt(*marked, {3, 4});
+    const QRectF line = caretAt(*marked, {.paragraph = 1, .offset = 0});
+    caretAt(*marked, {.paragraph = 3, .offset = 4});
     plain->setCursorPosition(marked->cursorPosition());
     const QImage withMark = editorImage(*marked);
     const QRect mark = differingArea(withMark, editorImage(*plain));
@@ -268,10 +268,10 @@ TEST_CASE("Paragraph marks: a mark stays with its paragraph as the text is edite
 
     // A paragraph added before them, at the start of the text or at the start of the marked
     // paragraph: they go down with their text
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     press(*editor, Qt::Key_Return);
     CHECK(markedParagraphs(*editor) == (QList<int>{2, 3}));
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     press(*editor, Qt::Key_Return);
     CHECK(markedParagraphs(*editor) == (QList<int>{3, 4}));
     CHECK(editor->paragraphMarks().first().titles == QStringList{QStringLiteral("Map")});
@@ -283,7 +283,7 @@ TEST_CASE("Paragraph marks: a mark stays with its paragraph as the text is edite
 
     // A paragraph joined to the one before: its mark goes with its text; two marks on one
     // paragraph are one, naming the materials of both
-    editor->setCursorPosition({2, 0});
+    editor->setCursorPosition({.paragraph = 2, .offset = 0});
     press(*editor, Qt::Key_Backspace);
     REQUIRE(editor->paragraphMarks().size() == 1);
     const ParagraphMark joined = editor->paragraphMarks().first();
@@ -315,7 +315,7 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
                      [&chosen](const QString& id) { chosen << id; });
 
     // A click on the mark: a menu with the titles, a "&" shown as it is
-    const QRectF line = caretAt(*editor, {1, 0});
+    const QRectF line = caretAt(*editor, {.paragraph = 1, .offset = 0});
     editorImage(*editor);  // shown: the marks of the paragraphs in view are found
     QPointF point;
     for (int step = 1; line.left() - step > 0.0 && point.isNull(); ++step) {
@@ -334,7 +334,7 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
     chosen.clear();
     {
         SubmenuChooser chooser(QStringLiteral("Linked Mate&rials"), QStringLiteral("Map"));
-        editor->setCursorPosition({1, 3});
+        editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
         CHECK(chooser.texts ==
@@ -345,7 +345,7 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
     // Another paragraph has no such entry
     {
         SubmenuChooser chooser(QStringLiteral("Linked Mate&rials"), QString());
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
         CHECK(chooser.texts.isEmpty());
@@ -501,7 +501,9 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
           "[editor][marks][cards]") {
     auto editor = editorWith(TEXT);
     const auto cardMark = [](const char* id, const char* title, const char* icon) {
-        ParagraphMark mark{1, {QString::fromLatin1(id)}, {QString::fromLatin1(title)}};
+        ParagraphMark mark{.paragraph = 1,
+                           .ids = {QString::fromLatin1(id)},
+                           .titles = {QString::fromLatin1(title)}};
         mark.icon = QString::fromLatin1(icon);
         return mark;
     };
@@ -525,7 +527,7 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
     QStringList chosen;
     QObject::connect(editor.get(), &BookEditor::paragraphMarkClicked,
                      [&chosen](const QString& id) { chosen << id; });
-    const QRectF line = caretAt(*editor, {1, 0});
+    const QRectF line = caretAt(*editor, {.paragraph = 1, .offset = 0});
     editorImage(*editor);  // shown: the marks of the paragraphs in view are found
     QStringList found;
     QPointF item;
@@ -550,7 +552,7 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
     chosen.clear();
     {
         SubmenuChooser chooser(QStringLiteral("Linked Card&s"), QStringLiteral("Jan"));
-        editor->setCursorPosition({1, 3});
+        editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
         CHECK(chooser.texts == (QStringList{QStringLiteral("Anna"), QStringLiteral("Jan"),
@@ -559,7 +561,7 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
     CHECK(chosen == QStringList{QStringLiteral("c3")});
     {
         SubmenuChooser chooser(QStringLiteral("Linked Mate&rials"), QString());
-        editor->setCursorPosition({1, 3});
+        editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
         CHECK(chooser.texts == QStringList{QStringLiteral("Map")});

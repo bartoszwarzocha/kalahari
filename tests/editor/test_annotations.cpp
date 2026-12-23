@@ -151,7 +151,8 @@ TEST_CASE("Annotations: added on the selection, or on the cursor's place without
     const QString text = editor->plainText();
 
     SECTION("on a fragment, the selection stays") {
-        editor->setSelection({{0, 4}, {0, 9}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Comment, QStringLiteral("Why quick?"),
                                   QStringLiteral("Ann"));
@@ -171,7 +172,7 @@ TEST_CASE("Annotations: added on the selection, or on the cursor's place without
     }
 
     SECTION("on the cursor's place") {
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Todo, QStringLiteral("Check"), QString());
         CHECK(added.point);
@@ -179,7 +180,7 @@ TEST_CASE("Annotations: added on the selection, or on the cursor's place without
     }
 
     SECTION("on the start of a paragraph: on the paragraph itself") {
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Note, QStringLiteral("Mine"), QString());
         CHECK(places(*editor) == added.id + QStringLiteral(" @14"));
@@ -188,7 +189,8 @@ TEST_CASE("Annotations: added on the selection, or on the cursor's place without
     }
 
     SECTION("on a selection of a paragraph break only: on its place") {
-        editor->setSelection({{0, 13}, {1, 0}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 13}, .end = {.paragraph = 1, .offset = 0}});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Note, QStringLiteral("Break"), QString());
         CHECK(added.point);
@@ -196,7 +198,8 @@ TEST_CASE("Annotations: added on the selection, or on the cursor's place without
     }
 
     SECTION("on a fragment over two paragraphs; the second keeps a clean format of its own") {
-        editor->setSelection({{0, 10}, {1, 6}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 10}, .end = {.paragraph = 1, .offset = 6}});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Comment, QStringLiteral("Long"), QString());
         CHECK(places(*editor) == added.id + QStringLiteral(" 10-20"));
@@ -204,7 +207,8 @@ TEST_CASE("Annotations: added on the selection, or on the cursor's place without
     }
 
     SECTION("one undo step") {
-        editor->setSelection({{0, 4}, {0, 9}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
         editor->addAnnotation(AnnotationKind::Comment, QStringLiteral("Undone"), QString());
         editor->undo();
         CHECK(editor->annotations().empty());
@@ -263,29 +267,30 @@ TEST_CASE("Annotations: undone and redone, a step of them brings back its cursor
     REQUIRE(places(*editor) == QStringLiteral("c1 20-23"));
 
     SECTION("a change") {
-        editor->setCursorPosition({1, 9});
+        editor->setCursorPosition({.paragraph = 1, .offset = 9});
         Annotation comment = annotationOf(*editor, QStringLiteral("c1"));
         comment.text = QStringLiteral("New");
         REQUIRE(editor->updateAnnotation(comment));
 
-        editor->setCursorPosition({0, 2});  // the writer went on elsewhere
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});  // the writer went on elsewhere
         editor->undo();
         CHECK(annotationOf(*editor, QStringLiteral("c1")).text == QStringLiteral("Text"));
         CHECK(editor->cursorPosition() == CursorPosition{1, 9});
         CHECK_FALSE(editor->hasSelection());
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->redo();
         CHECK(annotationOf(*editor, QStringLiteral("c1")).text == QStringLiteral("New"));
         CHECK(editor->cursorPosition() == CursorPosition{1, 9});
     }
 
     SECTION("a new one with its text typed after it, in one step") {
-        editor->setSelection({{1, 8}, {1, 13}});
+        editor->setSelection(
+            {.start = {.paragraph = 1, .offset = 8}, .end = {.paragraph = 1, .offset = 13}});
         Annotation typed = editor->addAnnotation(AnnotationKind::Todo, QString(), QString());
         typed.text = QStringLiteral("Check");
         REQUIRE(editor->updateAnnotation(typed, true));
 
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->undo();
         CHECK(places(*editor) == QStringLiteral("c1 20-23"));
         CHECK(editor->selection().normalized().start == CursorPosition{1, 8});
@@ -293,9 +298,9 @@ TEST_CASE("Annotations: undone and redone, a step of them brings back its cursor
     }
 
     SECTION("a removal") {
-        editor->setCursorPosition({1, 2});
+        editor->setCursorPosition({.paragraph = 1, .offset = 2});
         REQUIRE(editor->removeAnnotation(QStringLiteral("c1")));
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         editor->undo();
         CHECK(places(*editor) == QStringLiteral("c1 20-23"));
         CHECK(editor->cursorPosition() == CursorPosition{1, 2});
@@ -303,7 +308,7 @@ TEST_CASE("Annotations: undone and redone, a step of them brings back its cursor
 
     SECTION("nothing to change, no step") {
         const QString text = editor->plainText();
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->insertText(QStringLiteral("x"));
         Annotation none;
         none.id = QStringLiteral("none");
@@ -335,7 +340,8 @@ TEST_CASE("Annotations: going to one, to the next and to the previous TODO",
     }
 
     SECTION("on a place the cursor goes there") {
-        editor->setSelection({{0, 0}, {0, 3}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 3}});
         REQUIRE(editor->goToAnnotation(QStringLiteral("c1")));
         CHECK_FALSE(editor->hasSelection());
         CHECK(editor->cursorPosition() == CursorPosition{0, 7});
@@ -343,7 +349,7 @@ TEST_CASE("Annotations: going to one, to the next and to the previous TODO",
     }
 
     SECTION("TODOs not done yet, in both directions") {
-        editor->setCursorPosition({0, 2});
+        editor->setCursorPosition({.paragraph = 0, .offset = 2});
         CHECK(editor->goToNextTodo() == QStringLiteral("t3"));  // past the comment and the TODO done
         CHECK(editor->cursorPosition() == CursorPosition{0, 23});
         CHECK(editor->goToNextTodo().isEmpty());
@@ -394,7 +400,7 @@ TEST_CASE("Annotations: a mark at the end of each open one, in the paragraph it 
                                                            Qt::ISODate)});
 
     SECTION("the mark follows the end of its fragment") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->insertText(QStringLiteral("X"));
         CHECK(marksOf(*editor, 0) == QStringLiteral("s 0, t1 8"));
     }
@@ -500,7 +506,8 @@ TEST_CASE("Annotations KML: read without the paragraphs of the chapter", "[edito
 TEST_CASE("Annotations KML: text of several lines and special characters survive",
           "[editor][annotations][kml]") {
     auto editor = editorWith(kmlOf({QStringLiteral("Text")}));
-    editor->setSelection({{0, 0}, {0, 4}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 4}});
     const Annotation added = editor->addAnnotation(
         AnnotationKind::Comment, QStringLiteral(" Line one\nLine \"two\" & <three> "),
         QStringLiteral("O'Brien & \"Co\""));
@@ -535,7 +542,8 @@ TEST_CASE("Annotations KML: a copied range holds the annotations anchored in it"
                                       QStringLiteral("<anchor ref=\"c\"/>Three")}));
 
     SECTION("part of a fragment") {
-        editor->setSelection({{0, 1}, {0, 5}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 1}, .end = {.paragraph = 0, .offset = 5}});
         const auto data = editor->createMimeDataFromSelection();
         REQUIRE(data);
         CHECK(kmlData(*data) == kmlWith(record(QStringLiteral("a")),
@@ -545,7 +553,8 @@ TEST_CASE("Annotations KML: a copied range holds the annotations anchored in it"
     }
 
     SECTION("a place at its end and the start of a paragraph; other programs get only the text") {
-        editor->setSelection({{0, 4}, {1, 2}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 1, .offset = 2}});
         const auto data = editor->createMimeDataFromSelection();
         REQUIRE(data);
         CHECK(kmlData(*data) == kmlWith(record(QStringLiteral("b"), QStringLiteral("todo")) +
@@ -573,14 +582,14 @@ TEST_CASE("Annotations KML: a place after a character of a surrogate pair takes 
     CHECK(cursor.charFormat() == high);  // both halves, one format
 
     SECTION("Backspace takes both halves, the place stays") {
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         editor->deleteBackward();
         CHECK(editor->plainText() == QStringLiteral("ab"));
         CHECK(places(*editor) == QStringLiteral("p @1"));
     }
 
     SECTION("an annotation added after the pair") {
-        editor->setCursorPosition({0, 3});
+        editor->setCursorPosition({.paragraph = 0, .offset = 3});
         const Annotation added =
             editor->addAnnotation(AnnotationKind::Note, QStringLiteral("x"), QString());
         CHECK(places(*editor) == QStringLiteral("p @3, ") + added.id + QStringLiteral(" @3"));
@@ -605,33 +614,33 @@ TEST_CASE("Annotations editing: text typed inside a fragment joins it, next to i
     REQUIRE(places(*editor) == QStringLiteral("a 4-9, p @13"));
 
     SECTION("inside") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         editor->insertText(QStringLiteral("X"));
         CHECK(editor->plainText() == QStringLiteral("The quXick fox"));
         CHECK(places(*editor) == QStringLiteral("a 4-10, p @14"));
     }
 
     SECTION("before its first character") {
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->insertText(QStringLiteral("X"));
         CHECK(places(*editor) == QStringLiteral("a 5-10, p @14"));
     }
 
     SECTION("after its last character") {
-        editor->setCursorPosition({0, 9});
+        editor->setCursorPosition({.paragraph = 0, .offset = 9});
         editor->insertText(QStringLiteral("X"));
         CHECK(places(*editor) == QStringLiteral("a 4-9, p @14"));
     }
 
     SECTION("at a place: the text goes after it") {
-        editor->setCursorPosition({0, 13});
+        editor->setCursorPosition({.paragraph = 0, .offset = 13});
         editor->insertText(QStringLiteral("X"));
         CHECK(editor->plainText() == QStringLiteral("The quick foxX"));
         CHECK(places(*editor) == QStringLiteral("a 4-9, p @13"));
     }
 
     SECTION("lines: new paragraphs of their own, the text inside the fragment") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         editor->insertText(QStringLiteral("1\n2"));
         // "The qu1" 0-7, the paragraph break 7, "2ick fox" 8-16
         CHECK(editor->plainText() == QStringLiteral("The qu1\n2ick fox"));
@@ -640,7 +649,7 @@ TEST_CASE("Annotations editing: text typed inside a fragment joins it, next to i
     }
 
     SECTION("typed text is one undo step") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         editor->insertText(QStringLiteral("X"));
         editor->insertText(QStringLiteral("Y"));
         editor->undo();
@@ -662,7 +671,7 @@ TEST_CASE("Annotations editing: deleted characters leave their annotations on th
     REQUIRE(places(*editor) == QStringLiteral("a 4-6, p @10, s @11"));
 
     SECTION("Backspace over a whole fragment") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         editor->deleteBackward();
         CHECK(places(*editor) == QStringLiteral("a 4-5, p @9, s @10"));
         editor->deleteBackward();
@@ -671,44 +680,44 @@ TEST_CASE("Annotations editing: deleted characters leave their annotations on th
     }
 
     SECTION("Delete over a whole fragment") {
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->deleteForward();
         editor->deleteForward();
         CHECK(places(*editor) == QStringLiteral("a @4, p @8, s @9"));
     }
 
     SECTION("Backspace or Delete on the character of a place") {
-        editor->setCursorPosition({0, 10});
+        editor->setCursorPosition({.paragraph = 0, .offset = 10});
         editor->deleteBackward();
         CHECK(places(*editor) == QStringLiteral("a 4-6, p @9, s @10"));
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         editor->deleteForward();
         CHECK(editor->plainText() == QStringLiteral("The ab f\nNext"));
         CHECK(places(*editor) == QStringLiteral("a 4-6, p @8, s @9"));
     }
 
     SECTION("Backspace joining paragraphs keeps the place of the paragraph start") {
-        editor->setCursorPosition({1, 0});
+        editor->setCursorPosition({.paragraph = 1, .offset = 0});
         editor->deleteBackward();
         CHECK(editor->plainText() == QStringLiteral("The ab foxNext"));
         CHECK(places(*editor) == QStringLiteral("a 4-6, p @10, s @10"));
     }
 
     SECTION("Delete joining paragraphs too") {
-        editor->setCursorPosition({0, 10});
+        editor->setCursorPosition({.paragraph = 0, .offset = 10});
         editor->deleteForward();
         CHECK(places(*editor) == QStringLiteral("a 4-6, p @10, s @10"));
     }
 
     SECTION("an annotation deleted with its character comes back with undo") {
-        editor->setCursorPosition({0, 10});
+        editor->setCursorPosition({.paragraph = 0, .offset = 10});
         editor->deleteBackward();
         editor->undo();
         CHECK(editor->toKml() == kml);
     }
 
     SECTION("deleting plain text is one undo step") {
-        editor->setCursorPosition({1, 4});
+        editor->setCursorPosition({.paragraph = 1, .offset = 4});
         editor->deleteBackward();
         editor->deleteBackward();
         CHECK(editor->plainText() == QStringLiteral("The ab fox\nNe"));
@@ -727,7 +736,8 @@ TEST_CASE("Annotations editing: a deleted selection leaves its annotations on it
     auto editor = editorWith(kml);
 
     SECTION("a whole fragment and a place") {
-        editor->setSelection({{0, 3}, {0, 10}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 3}, .end = {.paragraph = 0, .offset = 10}});
         REQUIRE(editor->deleteSelectedText());
         CHECK(editor->plainText() == QStringLiteral("The\nNext"));
         CHECK(places(*editor) == QStringLiteral("a @3, p @3, s @4"));
@@ -736,14 +746,16 @@ TEST_CASE("Annotations editing: a deleted selection leaves its annotations on it
     }
 
     SECTION("part of a fragment: it stays on the rest") {
-        editor->setSelection({{0, 5}, {0, 8}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 5}, .end = {.paragraph = 0, .offset = 8}});
         REQUIRE(editor->deleteSelectedText());
         CHECK(editor->plainText() == QStringLiteral("The aox\nNext"));
         CHECK(places(*editor) == QStringLiteral("a 4-5, p @7, s @8"));
     }
 
     SECTION("over the start of a paragraph with a place") {
-        editor->setSelection({{0, 8}, {1, 2}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 8}, .end = {.paragraph = 1, .offset = 2}});
         REQUIRE(editor->deleteSelectedText());
         CHECK(editor->plainText() == QStringLiteral("The ab fxt"));
         CHECK(places(*editor) == QStringLiteral("a 4-6, p @8, s @8"));
@@ -760,27 +772,31 @@ TEST_CASE("Annotations editing: text that replaces a selection", "[editor][annot
     REQUIRE(places(*editor) == QStringLiteral("a 4-15, p @19"));
 
     SECTION("inside a fragment joins it") {
-        editor->setSelection({{0, 10}, {0, 15}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 10}, .end = {.paragraph = 0, .offset = 15}});
         editor->insertText(QStringLiteral("red"));
         CHECK(editor->plainText() == QStringLiteral("The quick red fox"));
         CHECK(places(*editor) == QStringLiteral("a 4-13, p @17"));
     }
 
     SECTION("a whole fragment: the new text takes its place in it") {
-        editor->setSelection({{0, 4}, {0, 15}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 15}});
         editor->insertText(QStringLiteral("slow"));
         CHECK(places(*editor) == QStringLiteral("a 4-8, p @12"));
     }
 
     SECTION("over the end of a fragment and a place") {
-        editor->setSelection({{0, 12}, {0, 19}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 12}, .end = {.paragraph = 0, .offset = 19}});
         editor->insertText(QStringLiteral("X"));
         CHECK(editor->plainText() == QStringLiteral("The quick brX"));
         CHECK(places(*editor) == QStringLiteral("a 4-12, p @12"));
     }
 
     SECTION("one undo step") {
-        editor->setSelection({{0, 12}, {0, 19}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 12}, .end = {.paragraph = 0, .offset = 19}});
         editor->insertText(QStringLiteral("X"));
         editor->undo();
         CHECK(editor->toKml() == kml);
@@ -795,7 +811,7 @@ TEST_CASE("Annotations editing: a new paragraph does not take the annotations of
                                                      "<anchor ref=\"p\"/>")}));
 
     SECTION("inside a fragment: both paragraphs keep their part of it") {
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         editor->insertNewline();
         // "The qu" 0-6, the paragraph break 6, "ick fox" 7-14
         CHECK(places(*editor) == QStringLiteral("a 4-10, p @14"));
@@ -803,7 +819,7 @@ TEST_CASE("Annotations editing: a new paragraph does not take the annotations of
     }
 
     SECTION("at a place") {
-        editor->setCursorPosition({0, 13});
+        editor->setCursorPosition({.paragraph = 0, .offset = 13});
         editor->insertNewline();
         CHECK(editor->plainText() == QStringLiteral("The quick fox\n"));
         CHECK(places(*editor) == QStringLiteral("a 4-9, p @13"));
@@ -811,7 +827,8 @@ TEST_CASE("Annotations editing: a new paragraph does not take the annotations of
     }
 
     SECTION("over a selection with a place") {
-        editor->setSelection({{0, 10}, {0, 13}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 10}, .end = {.paragraph = 0, .offset = 13}});
         editor->insertNewline();
         CHECK(editor->plainText() == QStringLiteral("The quick \n"));
         CHECK(places(*editor) == QStringLiteral("a 4-9, p @10"));
@@ -831,10 +848,11 @@ TEST_CASE("Annotations editing: pasted and dropped text brings its annotations",
     REQUIRE(places(*editor) == QStringLiteral("a 4-9, p @13, s @14"));
 
     SECTION("a copy gets a new id") {
-        editor->setSelection({{0, 4}, {0, 9}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
         const auto data = editor->createMimeDataFromSelection();
         editor->clearSelection();
-        editor->setCursorPosition({1, 3});
+        editor->setCursorPosition({.paragraph = 1, .offset = 3});
         editor->insertFromMimeData(data.get());
         REQUIRE(editor->annotations().size() == 4);
         const Annotation copy = editor->annotations().back().annotation;
@@ -847,10 +865,11 @@ TEST_CASE("Annotations editing: pasted and dropped text brings its annotations",
     }
 
     SECTION("pasted into its own fragment, it joins it") {
-        editor->setSelection({{0, 5}, {0, 7}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 5}, .end = {.paragraph = 0, .offset = 7}});
         const auto data = editor->createMimeDataFromSelection();
         editor->clearSelection();
-        editor->setCursorPosition({0, 8});
+        editor->setCursorPosition({.paragraph = 0, .offset = 8});
         editor->insertFromMimeData(data.get());
         CHECK(editor->plainText() == QStringLiteral("The quicuik fox\nEnd"));
         CHECK(places(*editor) == QStringLiteral("a 4-11, p @15, s @16"));
@@ -859,16 +878,17 @@ TEST_CASE("Annotations editing: pasted and dropped text brings its annotations",
     SECTION("plain text pasted inside a fragment joins it") {
         QMimeData data;
         data.setText(QStringLiteral("XY"));
-        editor->setCursorPosition({0, 6});
+        editor->setCursorPosition({.paragraph = 0, .offset = 6});
         editor->insertFromMimeData(&data);
         CHECK(places(*editor) == QStringLiteral("a 4-11, p @15, s @16"));
     }
 
     SECTION("the place of a copied paragraph start goes to the place of the text") {
-        editor->setSelection({{1, 0}, {1, 3}});
+        editor->setSelection(
+            {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 1, .offset = 3}});
         const auto data = editor->createMimeDataFromSelection();
         editor->clearSelection();
-        editor->setCursorPosition({0, 4});
+        editor->setCursorPosition({.paragraph = 0, .offset = 4});
         editor->insertFromMimeData(data.get());
         // "The Endquick fox": the copy of the place before "End"
         REQUIRE(editor->annotations().size() == 4);
@@ -878,7 +898,8 @@ TEST_CASE("Annotations editing: pasted and dropped text brings its annotations",
     }
 
     SECTION("dropped text moves with them, as one undo step") {
-        editor->setSelection({{0, 4}, {0, 10}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 10}});
         const auto data = editor->createMimeDataFromSelection();
         REQUIRE(editor->dropMimeData(data.get(), {1, 3}, true));
         // "The fox" 0-7, the paragraph break 7, "Endquick " 8-17
@@ -912,7 +933,8 @@ TEST_CASE("Annotations editing: a plain text file takes none", "[editor][annotat
     const QString plainKml = editor->toKml();
 
     SECTION("no annotation is added to it") {
-        editor->setSelection({{0, 0}, {0, 5}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 5}});
         CHECK(editor->addAnnotation(AnnotationKind::Comment, QStringLiteral("Why?"), QString())
                   .id.isEmpty());
         CHECK(editor->addAnnotation(0, 0, AnnotationKind::Note, QStringLiteral("Mine"), QString())
@@ -923,7 +945,7 @@ TEST_CASE("Annotations editing: a plain text file takes none", "[editor][annotat
     }
 
     SECTION("pasted text comes without them") {
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->insertFromMimeData(data.get());
         CHECK(editor->plainText() == QStringLiteral("PlainThe quick fox\nEnd"));
         CHECK(editor->annotations().empty());
@@ -939,10 +961,11 @@ TEST_CASE("Annotations editing: a plain text file takes none", "[editor][annotat
     SECTION("allowed again, it takes them") {
         editor->setAnnotationsAllowed(true);
         CHECK(keepsAnnotations(*editor->textDocument()));
-        editor->setCursorPosition({0, 5});
+        editor->setCursorPosition({.paragraph = 0, .offset = 5});
         editor->insertFromMimeData(data.get());
         CHECK(editor->annotations().size() == 3);
-        editor->setSelection({{0, 0}, {0, 5}});
+        editor->setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 0, .offset = 5}});
         CHECK_FALSE(editor->addAnnotation(AnnotationKind::Todo, QStringLiteral("Check"), QString())
                         .id.isEmpty());
         CHECK(editor->annotations().size() == 4);
@@ -1000,13 +1023,14 @@ TEST_CASE("Annotations editing: cut text takes its annotations to the clipboard"
                                      {QStringLiteral("The <anchor ref=\"a\">quick</anchor> fox"
                                                      "<anchor ref=\"p\"/>"),
                                       QStringLiteral("End")}));
-    editor->setSelection({{0, 4}, {0, 10}});
+    editor->setSelection(
+        {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 10}});
     editor->cut();
     CHECK(editor->plainText() == QStringLiteral("The fox\nEnd"));
     CHECK(places(*editor) == QStringLiteral("p @7"));
 
     editor->clearSelection();
-    editor->setCursorPosition({1, 3});
+    editor->setCursorPosition({.paragraph = 1, .offset = 3});
     editor->paste();
     CHECK(editor->plainText() == QStringLiteral("The fox\nEndquick "));
     CHECK(places(*editor) == QStringLiteral("p @7, a 11-16"));  // the same annotation

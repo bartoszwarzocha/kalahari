@@ -810,7 +810,7 @@ TEST_CASE("Versions: a fragment of a version is inserted at the cursor and selec
     const core::ChapterVersion old = kept(w.novel.chapterId, QStringLiteral("Dark night."));
     gui::EditorPanel* panel = w.chapter(QStringLiteral("Bright day."));
     editor::BookEditor* text = panel->getBookEditor();
-    text->setCursorPosition({0, 7});  // after "Bright "
+    text->setCursorPosition({.paragraph = 0, .offset = 7});  // after "Bright "
 
     REQUIRE(w.versions.insertFragment(panel, old, kmlOf(QStringLiteral("dark "))));
     CHECK(textOf(panel) == QStringLiteral("Bright dark day."));

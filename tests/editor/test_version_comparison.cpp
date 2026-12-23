@@ -23,8 +23,8 @@ using namespace kalahari::test;
 
 namespace {
 
-const ComparisonColors kColors{QColor(QStringLiteral("#c62828")),
-                               QColor(QStringLiteral("#2e7d32"))};
+const ComparisonColors kColors{.deleted = QColor(QStringLiteral("#c62828")),
+                               .added = QColor(QStringLiteral("#2e7d32"))};
 
 /// An editor with text @p kml, as the window of the versions shows it
 std::unique_ptr<BookEditor> shown(const QString& kml) {

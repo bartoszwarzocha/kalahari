@@ -226,7 +226,7 @@ std::vector<Shortcut> shortcutsOf(DashboardPanel& dashboard) {
         auto* command = qobject_cast<QLabel*>(layout->itemAt(index + 1)->widget());
         REQUIRE(keys != nullptr);
         REQUIRE(command != nullptr);
-        shortcuts.push_back({keys, command});
+        shortcuts.push_back({.keys = keys, .command = command});
     }
     return shortcuts;
 }

@@ -131,8 +131,9 @@ TEST_CASE("BookEditor changing content", "[editor][book_editor]") {
 
     SECTION("A selection goes with the old content") {
         editor.fromKml(createTestKml(5));
-        editor.setCursorPosition({3, 9});
-        editor.setSelection({{3, 0}, {3, 9}});
+        editor.setCursorPosition({.paragraph = 3, .offset = 9});
+        editor.setSelection(
+            {.start = {.paragraph = 3, .offset = 0}, .end = {.paragraph = 3, .offset = 9}});
         REQUIRE(editor.hasSelection());
 
         editor.fromKml(createTestKml(2));
@@ -198,14 +199,14 @@ TEST_CASE("BookEditor cursor position", "[editor][book_editor]") {
     }
 
     SECTION("Set cursor position") {
-        editor.setCursorPosition({2, 5});
+        editor.setCursorPosition({.paragraph = 2, .offset = 5});
         CursorPosition pos = editor.cursorPosition();
         REQUIRE(pos.paragraph == 2);
         REQUIRE(pos.offset == 5);
     }
 
     SECTION("Cursor position clamped to valid range") {
-        editor.setCursorPosition({100, 1000});
+        editor.setCursorPosition({.paragraph = 100, .offset = 1000});
         CursorPosition pos = editor.cursorPosition();
         // Should be clamped to last paragraph
         REQUIRE(pos.paragraph < static_cast<int>(editor.paragraphCount()));
@@ -226,16 +227,16 @@ TEST_CASE("BookEditor selection", "[editor][book_editor]") {
 
     SECTION("Set selection") {
         SelectionRange sel;
-        sel.start = {0, 0};
-        sel.end = {0, 10};
+        sel.start = {.paragraph = 0, .offset = 0};
+        sel.end = {.paragraph = 0, .offset = 10};
         editor.setSelection(sel);
         REQUIRE(editor.hasSelection());
     }
 
     SECTION("Clear selection") {
         SelectionRange sel;
-        sel.start = {0, 0};
-        sel.end = {0, 10};
+        sel.start = {.paragraph = 0, .offset = 0};
+        sel.end = {.paragraph = 0, .offset = 10};
         editor.setSelection(sel);
         editor.clearSelection();
         REQUIRE_FALSE(editor.hasSelection());
@@ -244,8 +245,8 @@ TEST_CASE("BookEditor selection", "[editor][book_editor]") {
     SECTION("Get selected text") {
         editor.fromKml("<p>Hello World</p>");
         SelectionRange sel;
-        sel.start = {0, 0};
-        sel.end = {0, 5};
+        sel.start = {.paragraph = 0, .offset = 0};
+        sel.end = {.paragraph = 0, .offset = 5};
         editor.setSelection(sel);
         QString selected = editor.selectedText();
         REQUIRE(selected == "Hello");
@@ -309,7 +310,7 @@ TEST_CASE("BookEditor toolbar font change with no selection leaves global appear
     // unpersisted live change. See BookEditor::setSelectionFontFamily/Size.
     BookEditor editor;
     editor.fromKml("<p></p>");
-    editor.setCursorPosition({0, 0});
+    editor.setCursorPosition({.paragraph = 0, .offset = 0});
     editor.insertText("Z");  // forces edit mode on
     REQUIRE(editor.plainText().contains("Z"));  // edit took effect => edit mode active
     editor.clearSelection();
@@ -337,7 +338,7 @@ TEST_CASE("BookEditor text editing", "[editor][book_editor]") {
 
     SECTION("Insert text") {
         editor.fromKml("<p></p>");
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         editor.insertText("Hello");
         REQUIRE(editor.plainText().contains("Hello"));
     }
@@ -346,8 +347,8 @@ TEST_CASE("BookEditor text editing", "[editor][book_editor]") {
         editor.fromKml("<p>Hello World</p>");
         // Select "World"
         SelectionRange sel;
-        sel.start = {0, 6};
-        sel.end = {0, 11};
+        sel.start = {.paragraph = 0, .offset = 6};
+        sel.end = {.paragraph = 0, .offset = 11};
         editor.setSelection(sel);
         editor.deleteSelectedText();
         REQUIRE(editor.plainText() == "Hello ");
@@ -400,7 +401,7 @@ TEST_CASE("BookEditor is editable text for screen readers", "[editor][book_edito
     CHECK(text->characterCount() == editor.plainText().length());
 
     // After an edit the screen reader gets the new text, not the text read before
-    editor.setCursorPosition(CursorPosition{0, 0});
+    editor.setCursorPosition(CursorPosition{.paragraph = 0, .offset = 0});
     editor.insertText(QStringLiteral("X"));
     CHECK(text->text(0, 4) == QStringLiteral("XAla"));
     CHECK(text->characterCount() == editor.plainText().length());
@@ -412,7 +413,7 @@ TEST_CASE("BookEditor context menu offers Select All also without a selection",
     editor.fromKml(kalahari::test::kmlOf({QStringLiteral("First line."), QStringLiteral("Last.")}));
     editor.resize(400, 300);
     editor.show();
-    editor.setCursorPosition(CursorPosition{0, 3});
+    editor.setCursorPosition(CursorPosition{.paragraph = 0, .offset = 3});
     REQUIRE_FALSE(editor.hasSelection());
 
     // As in the program's text fields: the whole text is selected from the menu
@@ -471,7 +472,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     REQUIRE_FALSE(editor.isModified());
 
     SECTION("a letter typed and deleted") {
-        editor.setCursorPosition({1, 5});
+        editor.setCursorPosition({.paragraph = 1, .offset = 5});
         editor.insertText(QStringLiteral("x"));
         CHECK(editor.isModified());
         CHECK(said == std::vector<bool>{true});
@@ -483,33 +484,37 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     }
 
     SECTION("a sentence and a paragraph typed and deleted") {
-        const CursorPosition end{1, static_cast<int>(editor.paragraphPlainText(1).length())};
+        const CursorPosition end{.paragraph = 1,
+                                 .offset = static_cast<int>(editor.paragraphPlainText(1).length())};
         editor.setCursorPosition(end);
         editor.insertText(QStringLiteral(" Another sentence."));
         editor.insertNewline();
         editor.insertText(QStringLiteral("A paragraph of its own."));
         CHECK(editor.isModified());
 
-        editor.setSelection({end, editor.cursorPosition()});
+        editor.setSelection({.start = end, .end = editor.cursorPosition()});
         editor.deleteSelectedText();
         CHECK_FALSE(editor.isModified());
         CHECK(saysAtPause(false));
     }
 
     SECTION("another letter in place of one, then the first one again") {
-        editor.setSelection({{1, 0}, {1, 1}});
+        editor.setSelection(
+            {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 1, .offset = 1}});
         editor.insertText(QStringLiteral("Q"));
         CHECK(editor.isModified());
         CHECK(saysAtPause(true));
 
-        editor.setSelection({{1, 0}, {1, 1}});
+        editor.setSelection(
+            {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 1, .offset = 1}});
         editor.insertText(QStringLiteral("P"));
         CHECK_FALSE(editor.isModified());
         CHECK(saysAtPause(false));
     }
 
     SECTION("formatting given and taken back") {
-        editor.setSelection({{1, 0}, {1, 5}});
+        editor.setSelection(
+            {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 1, .offset = 5}});
         editor.toggleBold();
         CHECK(editor.isModified());
         CHECK(saysAtPause(true));
@@ -520,7 +525,8 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     }
 
     SECTION("an annotation added and removed") {
-        editor.setSelection({{1, 0}, {1, 5}});
+        editor.setSelection(
+            {.start = {.paragraph = 1, .offset = 0}, .end = {.paragraph = 1, .offset = 5}});
         const Annotation added =
             editor.addAnnotation(AnnotationKind::Comment, QStringLiteral("Why?"), QString());
         CHECK(editor.isModified());
@@ -553,7 +559,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     }
 
     SECTION("an edit undone and redone") {
-        editor.setCursorPosition({1, 5});
+        editor.setCursorPosition({.paragraph = 1, .offset = 5});
         editor.insertText(QStringLiteral("x"));
         editor.undo();
         CHECK_FALSE(editor.isModified());
@@ -564,7 +570,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     }
 
     SECTION("the content saved") {
-        editor.setCursorPosition({1, 5});
+        editor.setCursorPosition({.paragraph = 1, .offset = 5});
         editor.insertText(QStringLiteral("x"));
         editor.setUnmodified();
         CHECK_FALSE(editor.isModified());
@@ -584,7 +590,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     }
 
     SECTION("other content loaded") {
-        editor.setCursorPosition({1, 5});
+        editor.setCursorPosition({.paragraph = 1, .offset = 5});
         editor.insertText(QStringLiteral("x"));
         editor.fromKml(kalahari::test::kmlOf({QStringLiteral("Other text.")}));
         CHECK_FALSE(editor.isModified());
@@ -593,7 +599,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
 
     SECTION("a snapshot of the saved content restored") {
         const QString saved = editor.toKml();
-        editor.setCursorPosition({1, 5});
+        editor.setCursorPosition({.paragraph = 1, .offset = 5});
         editor.insertText(QStringLiteral("x"));
         editor.replaceWithKml(saved);
         CHECK_FALSE(editor.isModified());
@@ -601,7 +607,7 @@ TEST_CASE("BookEditor: the content is modified only when it differs from the sav
     }
 
     SECTION("the undo history cleared") {
-        editor.setCursorPosition({1, 5});
+        editor.setCursorPosition({.paragraph = 1, .offset = 5});
         editor.insertText(QStringLiteral("x"));
         editor.clearUndoStack();
         CHECK(editor.isModified());

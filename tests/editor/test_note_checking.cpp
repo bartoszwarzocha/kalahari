@@ -126,12 +126,13 @@ TEST_CASE("Notes: the search finds the texts of the notes, at their numbers",
     }
 
     SECTION("on from a range of a note's text the selected number stands for") {
-        engine.setOrigin(17, 18, NoteRange{QStringLiteral("f1"), 0, 5});
+        engine.setOrigin(17, 18, NoteRange{.id = QStringLiteral("f1"), .start = 0, .length = 5});
         CHECK(engine.currentMatchIndex() == 1);
-        engine.setOrigin(17, 18, NoteRange{QStringLiteral("f1"), 3, 4});  // not a match
+        engine.setOrigin(
+            17, 18, NoteRange{.id = QStringLiteral("f1"), .start = 3, .length = 4});  // not a match
         CHECK(engine.currentMatchIndex() == -1);
         CHECK(engine.nextMatch().noteOffset == 26);
-        engine.setOrigin(17, 18, NoteRange{QStringLiteral("f1"), 3, 4});
+        engine.setOrigin(17, 18, NoteRange{.id = QStringLiteral("f1"), .start = 3, .length = 4});
         CHECK(engine.previousMatch().noteOffset == 0);
         // The cursor before the number: the note's text after it; after the number: not
         engine.setOrigin(17, 17);
@@ -185,7 +186,7 @@ TEST_CASE("Notes: Find Next goes through the texts of the notes, shown selected"
     REQUIRE(bar != nullptr);
     bar->setSearchText(QStringLiteral("burza"));
     REQUIRE(editor->searchEngine()->totalMatchCount() == 5);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
 
     editor->findNext();
     CHECK(editor->selection().normalized().start == CursorPosition{0, 0});
@@ -212,12 +213,12 @@ TEST_CASE("Notes: Find Next goes through the texts of the notes, shown selected"
 
     // Elsewhere: the note's text is no longer selected
     editor->clearSelection();
-    editor->setCursorPosition({1, 0});
+    editor->setCursorPosition({.paragraph = 1, .offset = 0});
     CHECK_FALSE(editor->noteSelection().has_value());
 
     // Replace at the match Find Next went to: in the note
     editor->showFindReplace();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->findNext();
     editor->findNext();
     REQUIRE(editor->noteSelection().has_value());
@@ -236,7 +237,8 @@ TEST_CASE("Notes: the matches in a note's text are drawn in it",
     layout->layoutPendingBlocks();
 
     // The place of a match in the note's text, and the note's text under a point
-    const std::optional<QRectF> word = layout->noteRangeRect({QStringLiteral("f1"), 14, 6});
+    const std::optional<QRectF> word = layout->noteRangeRect(
+        {.id = QStringLiteral("f1"), .start = 14, .length = 6});
     REQUIRE(word.has_value());
     CHECK(word->width() > 0.0);
     const std::optional<NoteRange> at = layout->notePositionAt(word->center());
@@ -257,7 +259,7 @@ TEST_CASE("Notes: the matches in a note's text are drawn in it",
     bar->setSearchText(QStringLiteral("burzę"));
     const QImage matched = editor->grab(note).toImage();
     CHECK(matched != plain);
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     editor->findNext();
     REQUIRE(editor->noteSelection().has_value());
     const QImage current = editor->grab(note).toImage();
@@ -266,7 +268,7 @@ TEST_CASE("Notes: the matches in a note's text are drawn in it",
 
     // Gone elsewhere: the match without the selection
     editor->clearSelection();
-    editor->setCursorPosition({0, 0});
+    editor->setCursorPosition({.paragraph = 0, .offset = 0});
     CHECK_FALSE(editor->noteSelection().has_value());
     CHECK(editor->grab(note).toImage() != current);
 }
@@ -412,7 +414,7 @@ TEST_CASE("Notes: the misspelled words of the notes' texts, waved, listed and go
     CHECK(editor->grab(note).toImage() != plain);  // the waves under the words
 
     SECTION("Next Spelling or Grammar Issue: the notes' words, in the order of the text") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->noteSelection() == NoteRange{QStringLiteral("f1"), 2, 5});
         CHECK(editor->selection().normalized().start == CursorPosition{0, 9});
@@ -425,7 +427,7 @@ TEST_CASE("Notes: the misspelled words of the notes' texts, waved, listed and go
 
         // The cursor right after a note's number: its text is behind it
         editor->clearSelection();
-        editor->setCursorPosition({0, 10});
+        editor->setCursorPosition({.paragraph = 0, .offset = 10});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->noteSelection() == NoteRange{QStringLiteral("e1"), 6, 6});
     }
@@ -462,7 +464,7 @@ TEST_CASE("Notes: the misspelled words of the notes' texts, waved, listed and go
 
     SECTION("The context menu at a note's word: the words for it, put in the note") {
         // From the keyboard, at the word gone to
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         MenuSeen seen = contextMenu(*editor, std::nullopt, true);
         REQUIRE_FALSE(seen.chosen.isEmpty());
@@ -474,7 +476,7 @@ TEST_CASE("Notes: the misspelled words of the notes' texts, waved, listed and go
 
         // With the mouse, on a word of an endnote's second paragraph
         const std::optional<QPoint> word =
-            pointOverNoteText(*editor, {QStringLiteral("e1"), 6, 6});
+            pointOverNoteText(*editor, {.id = QStringLiteral("e1"), .start = 6, .length = 6});
         REQUIRE(word.has_value());
         seen = contextMenu(*editor, word, true);
         REQUIRE_FALSE(seen.chosen.isEmpty());
@@ -484,7 +486,7 @@ TEST_CASE("Notes: the misspelled words of the notes' texts, waved, listed and go
 
         // Elsewhere in a note's text: the note's menu alone
         const std::optional<QPoint> right =
-            pointOverNoteText(*editor, {QStringLiteral("e1"), 0, 5});
+            pointOverNoteText(*editor, {.id = QStringLiteral("e1"), .start = 0, .length = 5});
         REQUIRE(right.has_value());
         seen = contextMenu(*editor, right, false);
         CHECK_FALSE(seen.texts.contains(QStringLiteral("Ignore All")));
@@ -526,7 +528,7 @@ TEST_CASE("Notes: the grammar of the notes' texts, a paragraph at a time",
     CHECK(editor->checkProgress().grammarChecked == 2);
 
     SECTION("The context menu at the issue gone to: what is wrong, put right in the note") {
-        editor->setCursorPosition({0, 0});
+        editor->setCursorPosition({.paragraph = 0, .offset = 0});
         REQUIRE(editor->goToNextIssue() == BookEditor::IssueSearch::Found);
         CHECK(editor->noteSelection() == NoteRange{QStringLiteral("f1"), 7, 11});
         const MenuSeen seen = contextMenu(*editor, std::nullopt, true);

@@ -450,8 +450,8 @@ void BookEditor::replaceWord(int paraIndex, int startOffset, int endOffset, cons
 
     // Select the word to replace
     SelectionRange range;
-    range.start = CursorPosition{paraIndex, startOffset};
-    range.end = CursorPosition{paraIndex, endOffset};
+    range.start = CursorPosition{.paragraph = paraIndex, .offset = startOffset};
+    range.end = CursorPosition{.paragraph = paraIndex, .offset = endOffset};
     m_selection = range;
 
     // Replace the word, as one undo step; its annotations stay
@@ -585,9 +585,10 @@ bool BookEditor::selectIssue(const TextIssue& issue)
         return false;
     }
     if (issue.inNote()) {
-        return selectNoteRange({issue.noteId, issue.start, issue.length});
+        return selectNoteRange({.id = issue.noteId, .start = issue.start, .length = issue.length});
     }
-    selectRange({issue.paragraph, issue.start}, {issue.paragraph, issue.start + issue.length});
+    selectRange({.paragraph = issue.paragraph, .offset = issue.start},
+                {.paragraph = issue.paragraph, .offset = issue.start + issue.length});
     return true;
 }
 
@@ -597,7 +598,8 @@ bool BookEditor::replaceIssue(const TextIssue& issue, const QString& replacement
         return false;
     }
     if (issue.inNote()) {
-        return replaceInNote({issue.noteId, issue.start, issue.length}, replacement);
+        return replaceInNote({.id = issue.noteId, .start = issue.start, .length = issue.length},
+                             replacement);
     }
     replaceWord(issue.paragraph, issue.start, issue.start + issue.length, replacement);
     return true;
@@ -624,7 +626,7 @@ void BookEditor::selectRange(const CursorPosition& start, const CursorPosition& 
     clearSelection();
     setCursorPosition(end);
     m_selectionAnchor = start;
-    setSelection({start, end});
+    setSelection({.start = start, .end = end});
     ensureCursorVisible();
     update();
 }

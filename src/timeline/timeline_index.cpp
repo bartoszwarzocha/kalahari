@@ -57,9 +57,11 @@ TimelineIndex TimelineIndex::of(const core::ProjectManager& book) {
             for (const core::ProjectElement& element : elements) {
                 const QColor color(element.card.color);
                 if (element.kind.kindId == QLatin1String(CHARACTER_KIND)) {
-                    index.characters.append(Entry{element.id, element.title, color});
+                    index.characters.append(
+                        Entry{.id = element.id, .name = element.title, .color = color});
                 } else if (element.kind.kindId == QLatin1String(PLACE_KIND)) {
-                    index.places.append(Entry{element.id, element.title, color});
+                    index.places.append(
+                        Entry{.id = element.id, .name = element.title, .color = color});
                 }
                 addCards(element.elements);
             }
@@ -67,7 +69,8 @@ TimelineIndex TimelineIndex::of(const core::ProjectManager& book) {
     addCards(project->workshop.elements);
     for (const core::ProjectElement* element : project->readingOrder()) {
         if (core::ProjectManager::formOf(*element) == core::ElementForm::Text) {
-            index.chapters.append(Entry{element->id, element->title, QColor()});
+            index.chapters.append(
+                Entry{.id = element->id, .name = element->title, .color = QColor()});
         }
     }
     return index;

@@ -238,7 +238,7 @@ TableShape tableShapeOf(const QTextTable& table)
     for (int row = 0; row < shape.rows; ++row) {
         if (const TableRowProperties properties = rowPropertiesOf(table, row);
             properties != TableRowProperties{}) {
-            shape.rowFormats.push_back({row, properties});
+            shape.rowFormats.push_back({.row = row, .properties = properties});
         }
         addCellShapes(shape, table, row);
     }

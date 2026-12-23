@@ -324,7 +324,8 @@ void BookEditor::goToPage(int page)
                                                                    Qt::FuzzyHit);
     const QTextBlock block = m_textBuffer->findBlock(std::max(0, position));
     if (block.isValid()) {
-        setCursorPosition({block.blockNumber(), std::max(0, position - block.position())});
+        setCursorPosition(
+            {.paragraph = block.blockNumber(), .offset = std::max(0, position - block.position())});
     }
     // Sheet top at the top of the view (typewriter scrolling has put the cursor line at
     // its focus height instead)

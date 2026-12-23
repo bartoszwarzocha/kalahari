@@ -156,14 +156,14 @@ TEST_CASE("Stage1 word count: cached counts follow every kind of edit",
     };
 
     SECTION("typing within a paragraph") {
-        editor.setCursorPosition({0, 13});
+        editor.setCursorPosition({.paragraph = 0, .offset = 13});
         editor.insertText(QStringLiteral(" four"));
         CHECK(editor.wordCount() == 8);
         checkAgainstScratch();
     }
 
     SECTION("pasting several paragraphs") {
-        editor.setCursorPosition({1, 0});
+        editor.setCursorPosition({.paragraph = 1, .offset = 0});
         editor.insertText(QStringLiteral("New a\nNew b c\nNew d "));
         CHECK(editor.paragraphCount() == 5);
         CHECK(editor.wordCount() == 14);
@@ -172,7 +172,7 @@ TEST_CASE("Stage1 word count: cached counts follow every kind of edit",
     }
 
     SECTION("an empty paragraph is no paragraph of the counts") {
-        editor.setCursorPosition({0, 13});
+        editor.setCursorPosition({.paragraph = 0, .offset = 13});
         editor.insertText(QStringLiteral("\n"));
         CHECK(editor.paragraphCount() == 4);
         CHECK(editor.textCounts().paragraphs == 3);
@@ -185,7 +185,8 @@ TEST_CASE("Stage1 word count: cached counts follow every kind of edit",
     }
 
     SECTION("deleting across paragraphs merges them") {
-        editor.setSelection({{0, 4}, {2, 5}});  // "two three" ... "Last "
+        editor.setSelection({.start = {.paragraph = 0, .offset = 4},
+                             .end = {.paragraph = 2, .offset = 5}});  // "two three" ... "Last "
         REQUIRE(editor.deleteSelectedText());
         CHECK(editor.plainText() == QStringLiteral("One one"));
         CHECK(editor.wordCount() == 2);
@@ -193,7 +194,8 @@ TEST_CASE("Stage1 word count: cached counts follow every kind of edit",
     }
 
     SECTION("undo and redo") {
-        editor.setSelection({{0, 4}, {2, 5}});
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 2, .offset = 5}});
         REQUIRE(editor.deleteSelectedText());
         editor.undo();
         CHECK(editor.wordCount() == 7);
@@ -204,7 +206,8 @@ TEST_CASE("Stage1 word count: cached counts follow every kind of edit",
     }
 
     SECTION("joining two words removes one") {
-        editor.setSelection({{0, 3}, {0, 4}});  // the space in "One two"
+        editor.setSelection({.start = {.paragraph = 0, .offset = 3},
+                             .end = {.paragraph = 0, .offset = 4}});  // the space in "One two"
         REQUIRE(editor.deleteSelectedText());
         CHECK(editor.wordCount() == 6);
         checkAgainstScratch();
@@ -215,7 +218,7 @@ TEST_CASE("Stage1 word count: cached counts follow every kind of edit",
         editor.setWordCountRules(dashesAsWords());
         CHECK(editor.wordCount() == 9);
         checkAgainstScratch();
-        editor.setCursorPosition({1, 0});
+        editor.setCursorPosition({.paragraph = 1, .offset = 0});
         editor.insertText(QStringLiteral("– "));
         CHECK(editor.wordCount() == 10);
         checkAgainstScratch();
@@ -247,7 +250,8 @@ TEST_CASE("Stage1 word count: the counts of the selection", "[editor][stage1][st
     }
 
     SECTION("a part of a paragraph: a word cut by the selection is a word") {
-        editor.setSelection({{0, 2}, {0, 9}});  // "e two t"
+        editor.setSelection({.start = {.paragraph = 0, .offset = 2},
+                             .end = {.paragraph = 0, .offset = 9}});  // "e two t"
         const core::TextCounts counts = editor.selectionCounts();
         CHECK(counts.words == 3);
         CHECK(counts.characters == 7);
@@ -256,7 +260,9 @@ TEST_CASE("Stage1 word count: the counts of the selection", "[editor][stage1][st
     }
 
     SECTION("across paragraphs, without their ends") {
-        editor.setSelection({{0, 8}, {2, 4}});  // "three", the second paragraph, "Last"
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 8},
+             .end = {.paragraph = 2, .offset = 4}});  // "three", the second paragraph, "Last"
         const core::TextCounts counts = editor.selectionCounts();
         CHECK(counts.words == 4);
         CHECK(counts.characters == 5 + 19 + 4);
@@ -266,15 +272,18 @@ TEST_CASE("Stage1 word count: the counts of the selection", "[editor][stage1][st
 
     SECTION("a paragraph without any of its text selected is no paragraph of the selection") {
         // The end of the first paragraph, the second one, the start of the third
-        editor.setSelection({{0, 13}, {2, 0}});
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 13}, .end = {.paragraph = 2, .offset = 0}});
         CHECK(editor.selectionCounts().paragraphs == 1);
         // Only a space of a paragraph
-        editor.setSelection({{1, 5}, {1, 6}});  // the space after "Tak"
+        editor.setSelection({.start = {.paragraph = 1, .offset = 5},
+                             .end = {.paragraph = 1, .offset = 6}});  // the space after "Tak"
         CHECK(editor.selectionCounts().paragraphs == 0);
     }
 
     SECTION("selected backwards, the same counts") {
-        editor.setSelection({{2, 4}, {0, 8}});
+        editor.setSelection(
+            {.start = {.paragraph = 2, .offset = 4}, .end = {.paragraph = 0, .offset = 8}});
         CHECK(editor.selectionCounts().words == 4);
         CHECK(editor.selectionCounts().characters == 28);
     }
@@ -290,7 +299,8 @@ TEST_CASE("Stage1 word count: the counts of the selection", "[editor][stage1][st
     }
 
     SECTION("by the editor's rules of counting") {
-        editor.setSelection({{1, 0}, {1, 5}});  // "– Tak"
+        editor.setSelection({.start = {.paragraph = 1, .offset = 0},
+                             .end = {.paragraph = 1, .offset = 5}});  // "– Tak"
         CHECK(editor.selectionCounts().words == 1);
         editor.setWordCountRules(dashesAsWords());
         CHECK(editor.selectionCounts().words == 2);
@@ -479,7 +489,8 @@ TEST_CASE("Stage1 find and replace: replacing text is reported as a content chan
     }
 
     SECTION("Replace All") {
-        editor.setCursorPosition({1, 3});  // after the last "one", beyond the shorter "1"
+        editor.setCursorPosition(
+            {.paragraph = 1, .offset = 3});  // after the last "one", beyond the shorter "1"
         replaceAll->click();
         CHECK(editor.plainText() == QStringLiteral("1 two 1\n1"));
         CHECK(changes == 1);
@@ -492,7 +503,7 @@ TEST_CASE("Stage1 find and replace: replacing text is reported as a content chan
         // Regression: the matches kept their old positions, so Replace changed whatever
         // text had moved to where the selected occurrence used to be
         editor.clearSelection();
-        editor.setCursorPosition({0, 0});
+        editor.setCursorPosition({.paragraph = 0, .offset = 0});
         editor.insertText(QStringLiteral("Zero "));
         replace->click();  // selects an occurrence again ...
         replace->click();  // ... and replaces it
@@ -558,7 +569,7 @@ TEST_CASE("Stage1 KML: font settings and zoom are not saved into the chapter",
     // The zoom scales the painter, never the font
     CHECK(editor.textDocument()->defaultFont().pointSizeF() == Approx(17.0));
 
-    editor.setCursorPosition({1, 6});
+    editor.setCursorPosition({.paragraph = 1, .offset = 6});
     editor.insertText(QStringLiteral(" typed"));
     CHECK(editor.toKml() ==
           QStringLiteral("<kml><p>Plain <b>bold</b> text</p><p>Second typed</p></kml>"));
@@ -753,7 +764,7 @@ TEST_CASE("Stage1 cursor: a new text in an editor that showed another starts at 
         SKIP("the platform did not give the editor focus");
     }
     // At the end of the old text, the cursor blinking off
-    editor.setCursorPosition({29, 5});
+    editor.setCursorPosition({.paragraph = 29, .offset = 5});
     editor.ensureCursorVisible();
     runEventLoop(150);
     REQUIRE(editor.scrollOffset() > 0.0);

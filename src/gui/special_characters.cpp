@@ -48,519 +48,531 @@ struct Greek {
 // The names are those of Unicode, shorter where they are long, in sentence case
 
 const Named PUNCTUATION[] = {
-    {0x2014,  // —
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Em dash"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash dialogue")},
-    {0x2013,  // –
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "En dash"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash range")},
-    {0x2026,  // …
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ellipsis"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dots")},
-    {0x201E,  // „
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Low double opening quotation mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote")},
-    {0x201D,  // ”
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double closing quotation mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote")},
-    {0x201A,  // ‚
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Low single opening quotation mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote")},
-    {0x2019,  // ’
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Apostrophe"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "single closing quotation mark")},
-    {0x201C,  // “
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double opening quotation mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote English")},
-    {0x2018,  // ‘
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Single opening quotation mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote English")},
-    {0x00AB,  // «
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Opening guillemet"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
-    {0x00BB,  // »
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Closing guillemet"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
-    {0x2039,  // ‹
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Single opening guillemet"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
-    {0x203A,  // ›
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Single closing guillemet"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
-    {0x00B7,  // ·
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Middle dot"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "point")},
-    {0x2022,  // •
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Bullet"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "point list")},
-    {0x00A7,  // §
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Section sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "paragraph law")},
-    {0x00B6,  // ¶
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Pilcrow"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "paragraph mark")},
-    {0x2020,  // †
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dagger"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cross obelisk died")},
-    {0x2021,  // ‡
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double dagger"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cross")},
-    {0x00B0,  // °
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Degree sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "temperature angle")},
-    {0x2032,  // ′
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Prime"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "minute foot")},
-    {0x2033,  // ″
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double prime"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "second inch")},
-    {0x2030,  // ‰
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Per mille sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "thousand")},
-    {0x2116,  // №
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Numero sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "number")},
-    {0x00A9,  // ©
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Copyright sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "rights")},
-    {0x00AE,  // ®
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Registered sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "registered trademark")},
-    {0x2122,  // ™
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Trade mark sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "trademark")},
-    {0x00A1,  // ¡
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Inverted exclamation mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Spanish")},
-    {0x00BF,  // ¿
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Inverted question mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Spanish question")},
-    {0x203D,  // ‽
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Interrobang"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "question exclamation")},
-    {0x2042,  // ⁂
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Asterism"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "three asterisks scene break")},
-    {0x203B,  // ※
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Reference mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "note")},
+    {.code = 0x2014,  // —
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Em dash"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash dialogue")},
+    {.code = 0x2013,  // –
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "En dash"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash range")},
+    {.code = 0x2026,  // …
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ellipsis"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dots")},
+    {.code = 0x201E,  // „
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters",
+                               "Low double opening quotation mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote")},
+    {.code = 0x201D,  // ”
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double closing quotation mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote")},
+    {.code = 0x201A,  // ‚
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters",
+                               "Low single opening quotation mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote")},
+    {.code = 0x2019,  // ’
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Apostrophe"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters",
+                                "single closing quotation mark")},
+    {.code = 0x201C,  // “
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double opening quotation mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote English")},
+    {.code = 0x2018,  // ‘
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Single opening quotation mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote English")},
+    {.code = 0x00AB,  // «
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Opening guillemet"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
+    {.code = 0x00BB,  // »
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Closing guillemet"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
+    {.code = 0x2039,  // ‹
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Single opening guillemet"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
+    {.code = 0x203A,  // ›
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Single closing guillemet"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "quote French")},
+    {.code = 0x00B7,  // ·
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Middle dot"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "point")},
+    {.code = 0x2022,  // •
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Bullet"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "point list")},
+    {.code = 0x00A7,  // §
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Section sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "paragraph law")},
+    {.code = 0x00B6,  // ¶
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Pilcrow"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "paragraph mark")},
+    {.code = 0x2020,  // †
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dagger"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cross obelisk died")},
+    {.code = 0x2021,  // ‡
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double dagger"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cross")},
+    {.code = 0x00B0,  // °
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Degree sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "temperature angle")},
+    {.code = 0x2032,  // ′
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Prime"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "minute foot")},
+    {.code = 0x2033,  // ″
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Double prime"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "second inch")},
+    {.code = 0x2030,  // ‰
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Per mille sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "thousand")},
+    {.code = 0x2116,  // №
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Numero sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "number")},
+    {.code = 0x00A9,  // ©
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Copyright sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "rights")},
+    {.code = 0x00AE,  // ®
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Registered sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "registered trademark")},
+    {.code = 0x2122,  // ™
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Trade mark sign"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "trademark")},
+    {.code = 0x00A1,  // ¡
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Inverted exclamation mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Spanish")},
+    {.code = 0x00BF,  // ¿
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Inverted question mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Spanish question")},
+    {.code = 0x203D,  // ‽
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Interrobang"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "question exclamation")},
+    {.code = 0x2042,  // ⁂
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Asterism"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "three asterisks scene break")},
+    {.code = 0x203B,  // ※
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Reference mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "note")},
 };
 
 const Named SPACES[] = {
-    {0x00A0,  // U+00A0
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "No-break space"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "hard nbsp"),
-         "°"},
-    {0x202F,  // U+202F
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Narrow no-break space"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "thin hard"),
-         "NNBSP"},
-    {0x2009,  // U+2009
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Thin space"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "narrow"),
-         "THSP"},
-    {0x2002,  // U+2002
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "En space"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "wide"),
-         "ENSP"},
-    {0x2003,  // U+2003
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Em space"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "wide"),
-         "EMSP"},
-    {0x2011,  // ‑
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Non-breaking hyphen"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "hard dash")},
-    {0x00AD,  // U+00AD
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Optional hyphen"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "soft shy hyphenation"),
-         "¬"},
-    {0x2010,  // ‐
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Hyphen"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash")},
-    {0x200B,  // U+200B
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Zero width space"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "invisible break"),
-         "ZWSP"},
+    {.code = 0x00A0,  // U+00A0
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "No-break space"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "hard nbsp"),
+         .mark = "°"},
+    {.code = 0x202F,  // U+202F
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Narrow no-break space"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "thin hard"),
+         .mark = "NNBSP"},
+    {.code = 0x2009,  // U+2009
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Thin space"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "narrow"),
+         .mark = "THSP"},
+    {.code = 0x2002,  // U+2002
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "En space"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "wide"),
+         .mark = "ENSP"},
+    {.code = 0x2003,  // U+2003
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Em space"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "wide"),
+         .mark = "EMSP"},
+    {.code = 0x2011,  // ‑
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Non-breaking hyphen"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "hard dash")},
+    {.code = 0x00AD,  // U+00AD
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Optional hyphen"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "soft shy hyphenation"),
+         .mark = "¬"},
+    {.code = 0x2010,  // ‐
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Hyphen"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash")},
+    {.code = 0x200B,  // U+200B
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Zero width space"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "invisible break"),
+         .mark = "ZWSP"},
 };
 
 const Named ARROWS[] = {
-    {0x2190,  // ←
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards arrow"),
-         nullptr},
-    {0x2192,  // →
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Rightwards arrow"),
-         nullptr},
-    {0x2191,  // ↑
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Upwards arrow"),
-         nullptr},
-    {0x2193,  // ↓
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Downwards arrow"),
-         nullptr},
-    {0x2194,  // ↔
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Left right arrow"),
-         nullptr},
-    {0x2195,  // ↕
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Up down arrow"),
-         nullptr},
-    {0x21D0,  // ⇐
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards double arrow"),
-         nullptr},
-    {0x21D2,  // ⇒
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Rightwards double arrow"),
-         nullptr},
-    {0x21D4,  // ⇔
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Left right double arrow"),
-         nullptr},
-    {0x2196,  // ↖
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "North west arrow"),
-         nullptr},
-    {0x2197,  // ↗
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "North east arrow"),
-         nullptr},
-    {0x2198,  // ↘
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "South east arrow"),
-         nullptr},
-    {0x2199,  // ↙
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "South west arrow"),
-         nullptr},
-    {0x21A9,  // ↩
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards arrow with hook"),
-         nullptr},
-    {0x2794,  // ➔
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heavy rightwards arrow"),
-         nullptr},
+    {.code = 0x2190,  // ←
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards arrow"),
+         .words = nullptr},
+    {.code = 0x2192,  // →
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Rightwards arrow"),
+         .words = nullptr},
+    {.code = 0x2191,  // ↑
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Upwards arrow"),
+         .words = nullptr},
+    {.code = 0x2193,  // ↓
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Downwards arrow"),
+         .words = nullptr},
+    {.code = 0x2194,  // ↔
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Left right arrow"),
+         .words = nullptr},
+    {.code = 0x2195,  // ↕
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Up down arrow"),
+         .words = nullptr},
+    {.code = 0x21D0,  // ⇐
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards double arrow"),
+         .words = nullptr},
+    {.code = 0x21D2,  // ⇒
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Rightwards double arrow"),
+         .words = nullptr},
+    {.code = 0x21D4,  // ⇔
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Left right double arrow"),
+         .words = nullptr},
+    {.code = 0x2196,  // ↖
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "North west arrow"),
+         .words = nullptr},
+    {.code = 0x2197,  // ↗
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "North east arrow"),
+         .words = nullptr},
+    {.code = 0x2198,  // ↘
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "South east arrow"),
+         .words = nullptr},
+    {.code = 0x2199,  // ↙
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "South west arrow"),
+         .words = nullptr},
+    {.code = 0x21A9,  // ↩
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards arrow with hook"),
+         .words = nullptr},
+    {.code = 0x2794,  // ➔
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heavy rightwards arrow"),
+         .words = nullptr},
 };
 
 const Named MATHEMATICS[] = {
-    {0x00B1,  // ±
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Plus-minus sign"),
-         nullptr},
-    {0x00D7,  // ×
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Multiplication sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "times")},
-    {0x00F7,  // ÷
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Division sign"),
-         nullptr},
-    {0x2212,  // −
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Minus sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "subtraction")},
-    {0x2248,  // ≈
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Almost equal to"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "about")},
-    {0x2260,  // ≠
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Not equal to"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "unequal")},
-    {0x2264,  // ≤
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Less-than or equal to"),
-         nullptr},
-    {0x2265,  // ≥
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Greater-than or equal to"),
-         nullptr},
-    {0x221E,  // ∞
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Infinity"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "endless")},
-    {0x221A,  // √
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Square root"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "root")},
-    {0x2211,  // ∑
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Summation"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "sigma")},
-    {0x220F,  // ∏
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Product"),
-         nullptr},
-    {0x222B,  // ∫
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Integral"),
-         nullptr},
-    {0x2202,  // ∂
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Partial differential"),
-         nullptr},
-    {0x2206,  // ∆
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Increment"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "delta")},
-    {0x2207,  // ∇
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Nabla"),
-         nullptr},
-    {0x2208,  // ∈
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Element of"),
-         nullptr},
-    {0x2209,  // ∉
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Not an element of"),
-         nullptr},
-    {0x2229,  // ∩
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Intersection"),
-         nullptr},
-    {0x222A,  // ∪
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Union"),
-         nullptr},
-    {0x2282,  // ⊂
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Subset of"),
-         nullptr},
-    {0x2200,  // ∀
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "For all"),
-         nullptr},
-    {0x2203,  // ∃
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "There exists"),
-         nullptr},
-    {0x00AC,  // ¬
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Not sign"),
-         nullptr},
-    {0x2220,  // ∠
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Angle"),
-         nullptr},
-    {0x22A5,  // ⊥
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Perpendicular"),
-         nullptr},
-    {0x2225,  // ∥
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Parallel to"),
-         nullptr},
+    {.code = 0x00B1,  // ±
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Plus-minus sign"),
+         .words = nullptr},
+    {.code = 0x00D7,  // ×
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Multiplication sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "times")},
+    {.code = 0x00F7,  // ÷
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Division sign"),
+         .words = nullptr},
+    {.code = 0x2212,  // −
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Minus sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "subtraction")},
+    {.code = 0x2248,  // ≈
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Almost equal to"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "about")},
+    {.code = 0x2260,  // ≠
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Not equal to"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "unequal")},
+    {.code = 0x2264,  // ≤
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Less-than or equal to"),
+         .words = nullptr},
+    {.code = 0x2265,  // ≥
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Greater-than or equal to"),
+         .words = nullptr},
+    {.code = 0x221E,  // ∞
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Infinity"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "endless")},
+    {.code = 0x221A,  // √
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Square root"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "root")},
+    {.code = 0x2211,  // ∑
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Summation"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "sigma")},
+    {.code = 0x220F,  // ∏
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Product"),
+         .words = nullptr},
+    {.code = 0x222B,  // ∫
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Integral"),
+         .words = nullptr},
+    {.code = 0x2202,  // ∂
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Partial differential"),
+         .words = nullptr},
+    {.code = 0x2206,  // ∆
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Increment"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "delta")},
+    {.code = 0x2207,  // ∇
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Nabla"),
+         .words = nullptr},
+    {.code = 0x2208,  // ∈
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Element of"),
+         .words = nullptr},
+    {.code = 0x2209,  // ∉
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Not an element of"),
+         .words = nullptr},
+    {.code = 0x2229,  // ∩
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Intersection"),
+         .words = nullptr},
+    {.code = 0x222A,  // ∪
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Union"),
+         .words = nullptr},
+    {.code = 0x2282,  // ⊂
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Subset of"),
+         .words = nullptr},
+    {.code = 0x2200,  // ∀
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "For all"),
+         .words = nullptr},
+    {.code = 0x2203,  // ∃
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "There exists"),
+         .words = nullptr},
+    {.code = 0x00AC,  // ¬
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Not sign"),
+         .words = nullptr},
+    {.code = 0x2220,  // ∠
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Angle"),
+         .words = nullptr},
+    {.code = 0x22A5,  // ⊥
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Perpendicular"),
+         .words = nullptr},
+    {.code = 0x2225,  // ∥
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Parallel to"),
+         .words = nullptr},
 };
 
 const Named CURRENCIES[] = {
-    {0x20AC,  // €
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Euro sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x0024,  // $
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dollar sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x00A3,  // £
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Pound sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x00A5,  // ¥
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Yen sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x00A2,  // ¢
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Cent sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20BD,  // ₽
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ruble sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20B4,  // ₴
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Hryvnia sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20B9,  // ₹
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Indian rupee sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20A9,  // ₩
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Won sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20AA,  // ₪
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "New shekel sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20BA,  // ₺
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Turkish lira sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20A3,  // ₣
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "French franc sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x20BF,  // ₿
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Bitcoin sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-    {0x00A4,  // ¤
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Currency sign"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20AC,  // €
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Euro sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x0024,  // $
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dollar sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x00A3,  // £
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Pound sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x00A5,  // ¥
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Yen sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x00A2,  // ¢
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Cent sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20BD,  // ₽
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ruble sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20B4,  // ₴
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Hryvnia sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20B9,  // ₹
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Indian rupee sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20A9,  // ₩
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Won sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20AA,  // ₪
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "New shekel sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20BA,  // ₺
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Turkish lira sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20A3,  // ₣
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "French franc sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x20BF,  // ₿
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Bitcoin sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
+    {.code = 0x00A4,  // ¤
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Currency sign"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
 };
 
 const Named FRACTIONS[] = {
-    {0x00BD,  // ½
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One half"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction half")},
-    {0x2153,  // ⅓
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One third"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x2154,  // ⅔
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Two thirds"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x00BC,  // ¼
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One quarter"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction quarter")},
-    {0x00BE,  // ¾
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Three quarters"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x2155,  // ⅕
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One fifth"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x215B,  // ⅛
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One eighth"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x215C,  // ⅜
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Three eighths"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x215D,  // ⅝
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Five eighths"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-    {0x215E,  // ⅞
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Seven eighths"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x00BD,  // ½
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One half"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction half")},
+    {.code = 0x2153,  // ⅓
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One third"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x2154,  // ⅔
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Two thirds"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x00BC,  // ¼
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One quarter"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction quarter")},
+    {.code = 0x00BE,  // ¾
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Three quarters"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x2155,  // ⅕
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One fifth"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x215B,  // ⅛
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One eighth"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x215C,  // ⅜
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Three eighths"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x215D,  // ⅝
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Five eighths"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
+    {.code = 0x215E,  // ⅞
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Seven eighths"),
+         .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
 };
 
 const Named ORNAMENTS[] = {
-    {0x2766,  // ❦
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Floral heart"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron scene break")},
-    {0x2767,  // ❧
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Rotated floral heart"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron")},
-    {0x2619,  // ☙
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Reversed rotated floral heart"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron")},
-    {0x2756,  // ❖
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Diamond of four diamonds"),
-         nullptr},
-    {0x2731,  // ✱
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heavy asterisk"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "star")},
-    {0x2605,  // ★
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Black star"),
-         nullptr},
-    {0x2606,  // ☆
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "White star"),
-         nullptr},
-    {0x2660,  // ♠
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Spade suit"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card")},
-    {0x2663,  // ♣
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Club suit"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card")},
-    {0x2665,  // ♥
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heart suit"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card heart")},
-    {0x2666,  // ♦
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Diamond suit"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card")},
-    {0x266A,  // ♪
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Eighth note"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "music")},
-    {0x266B,  // ♫
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Beamed eighth notes"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "music")},
-    {0x2713,  // ✓
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Check mark"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "tick")},
-    {0x2717,  // ✗
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ballot X"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cross x")},
-    {0x2610,  // ☐
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ballot box"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "check box")},
-    {0x2611,  // ☑
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ballot box with check"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "check box")},
-    {0x271D,  // ✝
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Latin cross"),
-         nullptr},
-    {0x263C,  // ☼
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Sun"),
-         nullptr},
-    {0x263E,  // ☾
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Moon"),
-         nullptr},
-    {0x2709,  // ✉
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Envelope"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "letter mail")},
-    {0x260E,  // ☎
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Telephone"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "phone")},
-    {0x2702,  // ✂
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Scissors"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cut")},
-    {0x270D,  // ✍
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Writing hand"),
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "write")},
+    {.code = 0x2766,  // ❦
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Floral heart"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron scene break")},
+    {.code = 0x2767,  // ❧
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Rotated floral heart"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron")},
+    {.code = 0x2619,  // ☙
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Reversed rotated floral heart"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron")},
+    {.code = 0x2756,  // ❖
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Diamond of four diamonds"),
+     .words = nullptr},
+    {.code = 0x2731,  // ✱
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heavy asterisk"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "star")},
+    {.code = 0x2605,  // ★
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Black star"),
+     .words = nullptr},
+    {.code = 0x2606,  // ☆
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "White star"),
+     .words = nullptr},
+    {.code = 0x2660,  // ♠
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Spade suit"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card")},
+    {.code = 0x2663,  // ♣
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Club suit"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card")},
+    {.code = 0x2665,  // ♥
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heart suit"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card heart")},
+    {.code = 0x2666,  // ♦
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Diamond suit"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "card")},
+    {.code = 0x266A,  // ♪
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Eighth note"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "music")},
+    {.code = 0x266B,  // ♫
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Beamed eighth notes"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "music")},
+    {.code = 0x2713,  // ✓
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Check mark"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "tick")},
+    {.code = 0x2717,  // ✗
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ballot X"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cross x")},
+    {.code = 0x2610,  // ☐
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ballot box"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "check box")},
+    {.code = 0x2611,  // ☑
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ballot box with check"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "check box")},
+    {.code = 0x271D,  // ✝
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Latin cross"),
+     .words = nullptr},
+    {.code = 0x263C,  // ☼
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Sun"),
+     .words = nullptr},
+    {.code = 0x263E,  // ☾
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Moon"),
+     .words = nullptr},
+    {.code = 0x2709,  // ✉
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Envelope"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "letter mail")},
+    {.code = 0x260E,  // ☎
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Telephone"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "phone")},
+    {.code = 0x2702,  // ✂
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Scissors"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "cut")},
+    {.code = 0x270D,  // ✍
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Writing hand"),
+     .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "write")},
 };
 
 const Named OWN_LETTERS[] = {
-    {0x00E6,  // æ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature ae"),
-         nullptr},
-    {0x00C6,  // Æ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature AE"),
-         nullptr},
-    {0x0153,  // œ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature oe"),
-         nullptr},
-    {0x0152,  // Œ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature OE"),
-         nullptr},
-    {0x00F8,  // ø
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "o with stroke"),
-         nullptr},
-    {0x00D8,  // Ø
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "O with stroke"),
-         nullptr},
-    {0x0111,  // đ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "d with stroke"),
-         nullptr},
-    {0x0110,  // Đ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "D with stroke"),
-         nullptr},
-    {0x0142,  // ł
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "l with stroke"),
-         nullptr},
-    {0x0141,  // Ł
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "L with stroke"),
-         nullptr},
-    {0x00DF,  // ß
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Sharp s (eszett)"),
-         nullptr},
-    {0x00FE,  // þ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Thorn"),
-         nullptr},
-    {0x00DE,  // Þ
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Thorn (capital letter)"),
-         nullptr},
-    {0x00F0,  // ð
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Eth"),
-         nullptr},
-    {0x00D0,  // Ð
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Eth (capital letter)"),
-         nullptr},
-    {0x0131,  // ı
-         QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dotless i"),
-         nullptr},
+    {.code = 0x00E6,  // æ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature ae"),
+         .words = nullptr},
+    {.code = 0x00C6,  // Æ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature AE"),
+         .words = nullptr},
+    {.code = 0x0153,  // œ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature oe"),
+         .words = nullptr},
+    {.code = 0x0152,  // Œ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature OE"),
+         .words = nullptr},
+    {.code = 0x00F8,  // ø
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "o with stroke"),
+         .words = nullptr},
+    {.code = 0x00D8,  // Ø
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "O with stroke"),
+         .words = nullptr},
+    {.code = 0x0111,  // đ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "d with stroke"),
+         .words = nullptr},
+    {.code = 0x0110,  // Đ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "D with stroke"),
+         .words = nullptr},
+    {.code = 0x0142,  // ł
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "l with stroke"),
+         .words = nullptr},
+    {.code = 0x0141,  // Ł
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "L with stroke"),
+         .words = nullptr},
+    {.code = 0x00DF,  // ß
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Sharp s (eszett)"),
+         .words = nullptr},
+    {.code = 0x00FE,  // þ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Thorn"),
+         .words = nullptr},
+    {.code = 0x00DE,  // Þ
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Thorn (capital letter)"),
+         .words = nullptr},
+    {.code = 0x00F0,  // ð
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Eth"),
+         .words = nullptr},
+    {.code = 0x00D0,  // Ð
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Eth (capital letter)"),
+         .words = nullptr},
+    {.code = 0x0131,  // ı
+         .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dotless i"),
+         .words = nullptr},
 };
 
 const Mark MARKS[] = {
-    {0x0301, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with acute")},
-    {0x0300, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with grave")},
-    {0x0302, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with circumflex")},
-    {0x0308, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with diaeresis")},
-    {0x0303, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with tilde")},
-    {0x030A, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with ring above")},
-    {0x0304, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with macron")},
-    {0x0306, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with breve")},
-    {0x0328, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with ogonek")},
-    {0x0327, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with cedilla")},
-    {0x030C, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with caron")},
-    {0x0307, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with dot above")},
-    {0x030B, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with double acute")},
-    {0x0326, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with comma below")},
+    {.code = 0x0301, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with acute")},
+    {.code = 0x0300, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with grave")},
+    {.code = 0x0302,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with circumflex")},
+    {.code = 0x0308,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with diaeresis")},
+    {.code = 0x0303, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with tilde")},
+    {.code = 0x030A,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with ring above")},
+    {.code = 0x0304,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with macron")},
+    {.code = 0x0306, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with breve")},
+    {.code = 0x0328,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with ogonek")},
+    {.code = 0x0327,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with cedilla")},
+    {.code = 0x030C, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with caron")},
+    {.code = 0x0307,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with dot above")},
+    {.code = 0x030B,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with double acute")},
+    {.code = 0x0326,
+     .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with comma below")},
 };
 
 const Greek GREEK[] = {
-    {0x03B1, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "alpha")},  // α
-    {0x03B2, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "beta")},  // β
-    {0x03B3, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "gamma")},  // γ
-    {0x03B4, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "delta")},  // δ
-    {0x03B5, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "epsilon")},  // ε
-    {0x03B6, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "zeta")},  // ζ
-    {0x03B7, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "eta")},  // η
-    {0x03B8, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "theta")},  // θ
-    {0x03B9, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "iota")},  // ι
-    {0x03BA, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "kappa")},  // κ
-    {0x03BB, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "lambda")},  // λ
-    {0x03BC, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "mu")},  // μ
-    {0x03BD, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "nu")},  // ν
-    {0x03BE, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "xi")},  // ξ
-    {0x03BF, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "omicron")},  // ο
-    {0x03C0, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "pi")},  // π
-    {0x03C1, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "rho")},  // ρ
-    {0x03C3, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "sigma")},  // σ
-    {0x03C4, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "tau")},  // τ
-    {0x03C5, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "upsilon")},  // υ
-    {0x03C6, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "phi")},  // φ
-    {0x03C7, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "chi")},  // χ
-    {0x03C8, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "psi")},  // ψ
-    {0x03C9, QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "omega")},  // ω
+    {.code = 0x03B1, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "alpha")},  // α
+    {.code = 0x03B2, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "beta")},   // β
+    {.code = 0x03B3, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "gamma")},  // γ
+    {.code = 0x03B4, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "delta")},  // δ
+    {.code = 0x03B5, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "epsilon")},  // ε
+    {.code = 0x03B6, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "zeta")},    // ζ
+    {.code = 0x03B7, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "eta")},     // η
+    {.code = 0x03B8, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "theta")},   // θ
+    {.code = 0x03B9, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "iota")},    // ι
+    {.code = 0x03BA, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "kappa")},   // κ
+    {.code = 0x03BB, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "lambda")},  // λ
+    {.code = 0x03BC, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "mu")},      // μ
+    {.code = 0x03BD, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "nu")},      // ν
+    {.code = 0x03BE, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "xi")},      // ξ
+    {.code = 0x03BF, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "omicron")},  // ο
+    {.code = 0x03C0, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "pi")},     // π
+    {.code = 0x03C1, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "rho")},    // ρ
+    {.code = 0x03C3, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "sigma")},  // σ
+    {.code = 0x03C4, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "tau")},    // τ
+    {.code = 0x03C5, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "upsilon")},  // υ
+    {.code = 0x03C6, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "phi")},    // φ
+    {.code = 0x03C7, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "chi")},    // χ
+    {.code = 0x03C8, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "psi")},    // ψ
+    {.code = 0x03C9, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "omega")},  // ω
 };
 
 /// @brief The letters with accents of the European languages written in the Latin alphabet;
@@ -809,8 +821,12 @@ SpecialCharacter SpecialCharacters::character(char32_t code) const {
         return *found;
     }
     //: %1 is the code of a character, as U+2603
-    return {code, tr("Character %1").arg(codeText(code)),
-            QStringLiteral("Character %1").arg(codeText(code)), {}, {}, {}};
+    return {.code = code,
+            .name = tr("Character %1").arg(codeText(code)),
+            .englishName = QStringLiteral("Character %1").arg(codeText(code)),
+            .words = {},
+            .mark = {},
+            .group = {}};
 }
 
 QList<char32_t> SpecialCharacters::find(const QString& text) const {

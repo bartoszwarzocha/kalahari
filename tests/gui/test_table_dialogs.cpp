@@ -786,8 +786,9 @@ TEST_CASE("Editor panel: the windows of the Table menu change the text", "[gui][
     SECTION("Text to Table... and back") {
         BookEditor& editor = editorOf(
             panel, QStringLiteral("<kml><p>Name; Age</p><p>Adam; 2</p><p>After</p></kml>"));
-        editor.setCursorPosition({1, 3});
-        editor.setSelection({{0, 0}, {1, 3}});
+        editor.setCursorPosition({.paragraph = 1, .offset = 3});
+        editor.setSelection(
+            {.start = {.paragraph = 0, .offset = 0}, .end = {.paragraph = 1, .offset = 3}});
         answerNext<TextToTableDialog>([](TextToTableDialog& dialog) { dialog.acceptButton()->click(); });
         panel.showTextToTableDialog();
         // Qt keeps a paragraph before a table at the start
@@ -811,7 +812,7 @@ TEST_CASE("Editor panel: the windows of the Table menu change the text", "[gui][
                                   "<tr><td><p>Lucyna</p></td><td><p>10</p></td></tr>"
                                   "<tr><td><p>Adam</p></td><td><p>2</p></td></tr>"
                                   "</table><p>After</p></kml>"));
-        editor.setCursorPosition({5, 0});  // Adam
+        editor.setCursorPosition({.paragraph = 5, .offset = 0});  // Adam
         answerNext<SortDialog>([](SortDialog& dialog) { dialog.acceptButton()->click(); });
         panel.showSortDialog();
         CHECK(editor.toKml().toStdString() ==
@@ -819,7 +820,7 @@ TEST_CASE("Editor panel: the windows of the Table menu change the text", "[gui][
               "<tr><td><p>Adam</p></td><td><p>2</p></td></tr>"
               "<tr><td><p>Lucyna</p></td><td><p>10</p></td></tr></table><p>After</p></kml>");
 
-        editor.setCursorPosition({3, 0});  // Adam, now first
+        editor.setCursorPosition({.paragraph = 3, .offset = 0});  // Adam, now first
         answerNext<SplitCellsDialog>([](SplitCellsDialog& dialog) { dialog.acceptButton()->click(); });
         panel.showSplitCellsDialog();
         REQUIRE(editor.tablePropertiesData().has_value());
