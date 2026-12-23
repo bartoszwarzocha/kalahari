@@ -86,112 +86,55 @@ ImportRun runOf(ImportRun::Kind kind) {
     return run;
 }
 
+/// The numbers or the bullet of a level of a list, by the style of Qt's list
+void setNumberFormat(ListLevel& level, QTextListFormat::Style style) {
+    switch (style) {
+        case QTextListFormat::ListDisc:
+            level.format = ListNumberFormat::Bullet;
+            level.bullet = QString(QChar(BULLET_DISC));
+            break;
+        case QTextListFormat::ListCircle:
+            level.format = ListNumberFormat::Bullet;
+            level.bullet = QString(QChar(BULLET_CIRCLE));
+            break;
+        case QTextListFormat::ListSquare:
+            level.format = ListNumberFormat::Bullet;
+            level.bullet = QString(QChar(BULLET_SQUARE));
+            break;
+        case QTextListFormat::ListLowerAlpha:
+            level.format = ListNumberFormat::LowerAlpha;
+            break;
+        case QTextListFormat::ListUpperAlpha:
+            level.format = ListNumberFormat::UpperAlpha;
+            break;
+        case QTextListFormat::ListLowerRoman:
+            level.format = ListNumberFormat::LowerRoman;
+            break;
+        case QTextListFormat::ListUpperRoman:
+            level.format = ListNumberFormat::UpperRoman;
+            break;
+        default:
+            level.format = ListNumberFormat::Decimal;
+            break;
+    }
+}
 
-/// The reader of a document Qt made of Markdown
-class MarkdownWalker {
+/// The lists of a document Qt made of Markdown, as the lists of the document read: Qt's lists one
+/// after another are one list of the document, each of a level of it
+class MarkdownLists {
 public:
-    MarkdownWalker(ImportDocument& document, const QString& folder) : m_document(document), m_folder(folder) {}
+    explicit MarkdownLists(ImportDocument& document) : m_document(&document) {}
 
-    /// The blocks of a document, also those of the frames inside it; @p notes: the marks of the
-    /// notes are those of the document's
-    void walk(const QTextDocument& text, std::vector<ImportBlock>& blocks, bool inNote) {
-        // The frames being read, the innermost last, each at its next part
-        std::vector<QTextFrame::iterator> reading{text.rootFrame()->begin()};
-        while (!reading.empty()) {
-            if (reading.back().atEnd()) {
-                reading.pop_back();
-                continue;
-            }
-            const QTextFrame::iterator part = reading.back()++;
-            if (QTextFrame* child = part.currentFrame()) {
-                if (auto* table = qobject_cast<QTextTable*>(child)) {
-                    blocks.push_back(tableOf(*table, inNote));
-                    m_lastList = nullptr;
-                } else {
-                    reading.push_back(child->begin());
-                }
-            } else if (const QTextBlock block = part.currentBlock();
-                       block.isValid() && (block.length() > 1 || block.textList() != nullptr ||
-                                           block.blockFormat().hasProperty(QTextFormat::BlockTrailingHorizontalRulerWidth))) {
-                addBlock(block, blocks, inNote, false);  // an empty paragraph is Qt's, after a table
-            }
-        }
-    }
-
-    /// The note @p note is that of the next reference of the text
-    void addNoteOfReference(int note) { m_noteOfReference.push_back(note); }
-
-private:
-    ImportBlock tableOf(QTextTable& table, bool inNote) {
-        ImportBlock block;
-        block.kind = ImportBlock::Kind::Table;
-        auto result = std::make_shared<ImportTable>();
-        for (int r = 0; r < table.rows(); ++r) {
-            ImportRow row;
-            row.header = r == 0;  // a table of GitHub always has its header row
-            for (int c = 0; c < table.columns(); ++c) {
-                const QTextTableCell cell = table.cellAt(r, c);
-                if (cell.row() != r || cell.column() != c) {
-                    continue;
-                }
-                ImportCell importCell;
-                importCell.columnSpan = cell.columnSpan();
-                importCell.rowSpan = cell.rowSpan();
-                for (QTextFrame::iterator it = cell.begin(); !it.atEnd(); ++it) {
-                    if (it.currentBlock().isValid()) {
-                        addBlock(it.currentBlock(), importCell.blocks, inNote, r == 0);
-                    }
-                }
-                row.cells.push_back(std::move(importCell));
-            }
-            result->rows.push_back(std::move(row));
-        }
-        block.table = std::move(result);
-        return block;
-    }
-
-    void addBlock(const QTextBlock& block, std::vector<ImportBlock>& blocks, bool inNote, bool header) {
-        const QTextBlockFormat format = block.blockFormat();
-        if (format.hasProperty(QTextFormat::BlockTrailingHorizontalRulerWidth)) {
-            ImportBlock line;
-            line.kind = ImportBlock::Kind::HorizontalLine;
-            blocks.push_back(line);
-            m_lastList = nullptr;
-            return;
-        }
-        ImportBlock paragraph;
-        paragraph.style = paragraphStyleOf(format);
-        paragraph.headingLevel = std::max(0, format.headingLevel());
-        paragraph.align = alignmentOf(format);
-        readRuns(block, paragraph, inNote, header);
-
-        if (QTextList* list = block.textList(); list && !inNote) {
-            addListItem(*list, block, format, paragraph);
-        } else {
-            m_lastList = nullptr;
-        }
-
-        if (isSceneBreak(paragraph)) {
-            ImportBlock scene;
-            scene.kind = ImportBlock::Kind::SceneBreak;
-            blocks.push_back(scene);
-            return;
-        }
-        if (!inNote) {
-            ++m_used[paragraph.style];
-        }
-        blocks.push_back(std::move(paragraph));
-    }
-
-    void addListItem(QTextList& list, const QTextBlock& block, const QTextBlockFormat& format, ImportBlock& paragraph) {
+    /// @brief @p paragraph an item of @p list, of the format @p format of its block
+    void addItem(QTextList& list, const QTextBlockFormat& format, ImportBlock& paragraph) {
         const QTextListFormat listFormat = list.format();
         const int level = std::clamp(listFormat.indent() - 1, 0, LIST_LEVELS - 1);
         // The lists of Qt one after another are one list of the document, each of a level of
         // it; another list of a level that has one starts a new list
         const auto owner = m_levelOwners.find(level);
         if (!m_lastList || (owner != m_levelOwners.end() && owner->second != &list)) {
-            m_document.lists.push_back(ListDefinition::numbered());
-            m_currentList = static_cast<int>(m_document.lists.size()) - 1;
+            m_document->lists.push_back(ListDefinition::numbered());
+            m_currentList = static_cast<int>(m_document->lists.size()) - 1;
             m_levelLists.clear();
             m_levelOwners.clear();
         }
@@ -199,36 +142,8 @@ private:
         m_levelOwners[level] = &list;
         if (!m_levelLists.contains(&list)) {
             m_levelLists.insert(&list);
-            ListLevel& levelFormat = m_document.lists[static_cast<size_t>(m_currentList)].levels[static_cast<size_t>(level)];
-            switch (listFormat.style()) {
-                case QTextListFormat::ListDisc:
-                    levelFormat.format = ListNumberFormat::Bullet;
-                    levelFormat.bullet = QString(QChar(BULLET_DISC));
-                    break;
-                case QTextListFormat::ListCircle:
-                    levelFormat.format = ListNumberFormat::Bullet;
-                    levelFormat.bullet = QString(QChar(BULLET_CIRCLE));
-                    break;
-                case QTextListFormat::ListSquare:
-                    levelFormat.format = ListNumberFormat::Bullet;
-                    levelFormat.bullet = QString(QChar(BULLET_SQUARE));
-                    break;
-                case QTextListFormat::ListLowerAlpha:
-                    levelFormat.format = ListNumberFormat::LowerAlpha;
-                    break;
-                case QTextListFormat::ListUpperAlpha:
-                    levelFormat.format = ListNumberFormat::UpperAlpha;
-                    break;
-                case QTextListFormat::ListLowerRoman:
-                    levelFormat.format = ListNumberFormat::LowerRoman;
-                    break;
-                case QTextListFormat::ListUpperRoman:
-                    levelFormat.format = ListNumberFormat::UpperRoman;
-                    break;
-                default:
-                    levelFormat.format = ListNumberFormat::Decimal;
-                    break;
-            }
+            ListLevel& levelFormat = m_document->lists[static_cast<size_t>(m_currentList)].levels[static_cast<size_t>(level)];
+            setNumberFormat(levelFormat, listFormat.style());
             if (levelFormat.format != ListNumberFormat::Bullet) {
                 levelFormat.bullet.clear();
 #if QT_VERSION >= QT_VERSION_CHECK(6, 6, 0)
@@ -247,9 +162,29 @@ private:
                                                                                 : QStringLiteral("☐ ");
             paragraph.runs.insert(paragraph.runs.begin(), box);
         }
-        Q_UNUSED(block);
     }
 
+    /// @brief A block that is not an item: the next item starts a new list
+    void interrupt() { m_lastList = nullptr; }
+
+private:
+    ImportDocument* m_document;  ///< Not null: the document outlives its lists
+    const QTextList* m_lastList = nullptr;
+    int m_currentList = -1;
+    QSet<const QTextList*> m_levelLists;
+    std::map<int, const QTextList*> m_levelOwners;  ///< The list of Qt of each level
+};
+
+/// The runs of the paragraphs of a document Qt made of Markdown: their text and formats, what
+/// the marks in it say (underline, line breaks, tabs, notes) and their images
+class MarkdownRuns {
+public:
+    MarkdownRuns(ImportDocument& document, const QString& folder) : m_document(&document), m_folder(folder) {}
+
+    /// The note @p note is that of the next reference of the text
+    void addNoteOfReference(int note) { m_noteOfReference.push_back(note); }
+
+    /// @brief The runs of @p block in @p paragraph; @p header: of a header row of a table
     void readRuns(const QTextBlock& block, ImportBlock& paragraph, bool inNote, bool header) {
         for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
             const QTextFragment fragment = it.fragment();
@@ -267,6 +202,7 @@ private:
         }
     }
 
+private:
     /// The formatting of a fragment's text
     static ImportCharFormat lookOf(const QTextCharFormat& format, const ImportBlock& paragraph,
                                    bool header) {
@@ -374,8 +310,8 @@ private:
             }
             image.missing = image.data.isEmpty();
         }
-        const int index = static_cast<int>(m_document.images.size());
-        m_document.images.push_back(std::move(image));
+        const int index = static_cast<int>(m_document->images.size());
+        m_document->images.push_back(std::move(image));
         ImportRun run;
         run.kind = ImportRun::Kind::Image;
         run.index = index;
@@ -383,18 +319,115 @@ private:
         paragraph.runs.push_back(run);
     }
 
+    ImportDocument* m_document;          ///< Not null: the document outlives its runs
+    QString m_folder;                    ///< The folder of the images; empty: none read
+    bool m_underline = false;            ///< The text is between the marks of underline
+    std::vector<int> m_noteOfReference;  ///< The note of each reference of the text
+};
+
+/// The reader of a document Qt made of Markdown
+class MarkdownWalker {
 public:
-    QHash<QString, int> m_used;  ///< The paragraphs of each style
+    MarkdownWalker(ImportDocument& document, const QString& folder)
+        : m_lists(document), m_runs(document, folder) {}
+
+    /// The blocks of a document, also those of the frames inside it; @p notes: the marks of the
+    /// notes are those of the document's
+    void walk(const QTextDocument& text, std::vector<ImportBlock>& blocks, bool inNote) {
+        // The frames being read, the innermost last, each at its next part
+        std::vector<QTextFrame::iterator> reading{text.rootFrame()->begin()};
+        while (!reading.empty()) {
+            if (reading.back().atEnd()) {
+                reading.pop_back();
+                continue;
+            }
+            const QTextFrame::iterator part = reading.back()++;
+            if (QTextFrame* child = part.currentFrame()) {
+                if (auto* table = qobject_cast<QTextTable*>(child)) {
+                    blocks.push_back(tableOf(*table, inNote));
+                    m_lists.interrupt();
+                } else {
+                    reading.push_back(child->begin());
+                }
+            } else if (const QTextBlock block = part.currentBlock();
+                       block.isValid() && (block.length() > 1 || block.textList() != nullptr ||
+                                           block.blockFormat().hasProperty(QTextFormat::BlockTrailingHorizontalRulerWidth))) {
+                addBlock(block, blocks, inNote, false);  // an empty paragraph is Qt's, after a table
+            }
+        }
+    }
+
+    /// The note @p note is that of the next reference of the text
+    void addNoteOfReference(int note) { m_runs.addNoteOfReference(note); }
+
+    /// The paragraphs of each style
+    [[nodiscard]] const QHash<QString, int>& used() const { return m_used; }
 
 private:
-    std::vector<int> m_noteOfReference;  ///< The note of each reference of the text
-    ImportDocument& m_document;
-    QString m_folder;
-    bool m_underline = false;
-    const QTextList* m_lastList = nullptr;
-    int m_currentList = -1;
-    QSet<const QTextList*> m_levelLists;
-    std::map<int, const QTextList*> m_levelOwners;  ///< The list of Qt of each level
+    ImportBlock tableOf(QTextTable& table, bool inNote) {
+        ImportBlock block;
+        block.kind = ImportBlock::Kind::Table;
+        auto result = std::make_shared<ImportTable>();
+        for (int r = 0; r < table.rows(); ++r) {
+            ImportRow row;
+            row.header = r == 0;  // a table of GitHub always has its header row
+            for (int c = 0; c < table.columns(); ++c) {
+                const QTextTableCell cell = table.cellAt(r, c);
+                if (cell.row() != r || cell.column() != c) {
+                    continue;
+                }
+                ImportCell importCell;
+                importCell.columnSpan = cell.columnSpan();
+                importCell.rowSpan = cell.rowSpan();
+                for (QTextFrame::iterator it = cell.begin(); !it.atEnd(); ++it) {
+                    if (it.currentBlock().isValid()) {
+                        addBlock(it.currentBlock(), importCell.blocks, inNote, r == 0);
+                    }
+                }
+                row.cells.push_back(std::move(importCell));
+            }
+            result->rows.push_back(std::move(row));
+        }
+        block.table = std::move(result);
+        return block;
+    }
+
+    void addBlock(const QTextBlock& block, std::vector<ImportBlock>& blocks, bool inNote, bool header) {
+        const QTextBlockFormat format = block.blockFormat();
+        if (format.hasProperty(QTextFormat::BlockTrailingHorizontalRulerWidth)) {
+            ImportBlock line;
+            line.kind = ImportBlock::Kind::HorizontalLine;
+            blocks.push_back(line);
+            m_lists.interrupt();
+            return;
+        }
+        ImportBlock paragraph;
+        paragraph.style = paragraphStyleOf(format);
+        paragraph.headingLevel = std::max(0, format.headingLevel());
+        paragraph.align = alignmentOf(format);
+        m_runs.readRuns(block, paragraph, inNote, header);
+
+        if (QTextList* list = block.textList(); list && !inNote) {
+            m_lists.addItem(*list, format, paragraph);
+        } else {
+            m_lists.interrupt();
+        }
+
+        if (isSceneBreak(paragraph)) {
+            ImportBlock scene;
+            scene.kind = ImportBlock::Kind::SceneBreak;
+            blocks.push_back(scene);
+            return;
+        }
+        if (!inNote) {
+            ++m_used[paragraph.style];
+        }
+        blocks.push_back(std::move(paragraph));
+    }
+
+    MarkdownLists m_lists;
+    MarkdownRuns m_runs;
+    QHash<QString, int> m_used;  ///< The paragraphs of each style
 };
 
 }  // namespace
@@ -424,7 +457,7 @@ ImportDocument readMarkdown(const QString& text, const QString& folder) {
     textDocument.setMarkdown(markdown.text, QTextDocument::MarkdownDialectGitHub);
     walker.walk(textDocument, document.blocks, false);
 
-    document.styles = markdownStyles(walker.m_used);
+    document.styles = markdownStyles(walker.used());
     return document;
 }
 
