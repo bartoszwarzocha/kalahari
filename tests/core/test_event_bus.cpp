@@ -306,6 +306,7 @@ TEST_CASE("Thread-safety of event bus", "[event-bus][thread-safety]") {
         const int EVENTS_PER_THREAD = 20;
 
         std::vector<std::thread> threads;
+        threads.reserve(NUM_THREADS);
         for (int t = 0; t < NUM_THREADS; ++t) {
             threads.emplace_back([&bus]() {
                 const Event evt("concurrent:publish");

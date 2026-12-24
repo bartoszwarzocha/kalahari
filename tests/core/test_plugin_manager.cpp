@@ -25,6 +25,7 @@ TEST_CASE("PluginManager: Singleton pattern", "[plugin-manager]") {
 TEST_CASE("PluginManager: Thread safety", "[plugin-manager]") {
     constexpr size_t THREAD_COUNT = 10;
     std::vector<std::thread> threads;
+    threads.reserve(THREAD_COUNT);
     std::vector<PluginManager*> instances(THREAD_COUNT, nullptr);
 
     // Create 10 threads, each accessing getInstance() and writing its own slot

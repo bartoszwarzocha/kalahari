@@ -300,7 +300,7 @@ TEST_CASE("SettingsManager thread-safety", "[settings][threading]") {
         // Atomic counter for successful validations (Catch2 is NOT thread-safe!)
         std::atomic<int> valid_reads(0);
         std::vector<std::thread> threads;
-
+        threads.reserve(NUM_THREADS);
         for (int t = 0; t < NUM_THREADS; ++t) {
             threads.emplace_back([&settings, t, &valid_reads]() {
                 for (int i = 0; i < ITERATIONS; ++i) {

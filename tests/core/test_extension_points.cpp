@@ -229,7 +229,7 @@ TEST_CASE("Thread-safety of plugin registry", "[extension-points][thread-safety]
         constexpr std::size_t NUM_THREADS = 10;
         constexpr std::size_t PLUGINS_PER_THREAD = 10;
         std::vector<std::thread> threads;
-
+        threads.reserve(NUM_THREADS);
         for (std::size_t t = 0; t < NUM_THREADS; ++t) {
             threads.emplace_back([t, &registry]() {
                 for (std::size_t p = 0; p < PLUGINS_PER_THREAD; ++p) {

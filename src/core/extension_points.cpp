@@ -91,9 +91,9 @@ std::shared_ptr<IPlugin> ExtensionPointRegistry::getPlugin(const std::string& pl
 }
 
 std::vector<std::shared_ptr<IPlugin>> ExtensionPointRegistry::getAllPlugins() const {
-    std::vector<std::shared_ptr<IPlugin>> result;
     const std::lock_guard<std::mutex> lock(m_mutex);
-
+    std::vector<std::shared_ptr<IPlugin>> result;
+    result.reserve(m_plugins.size());
     for (const auto& [id, plugin] : m_plugins) {
         result.push_back(plugin);
     }
