@@ -31,6 +31,8 @@
 #include <fstream>
 #include <map>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace kalahari::test {
 
@@ -39,12 +41,17 @@ namespace {
 /// The settings of @p value under @p key, each of its objects opened to its values
 void flatten(const std::string& key, const nlohmann::json& value,
              std::map<std::string, nlohmann::json>& into) {
-    if (!value.is_object() || value.empty()) {
-        into[key] = value;
-        return;
-    }
-    for (const auto& [name, inner] : value.items()) {
-        flatten(key.empty() ? name : key + '.' + name, inner, into);
+    std::vector<std::pair<std::string, const nlohmann::json*>> waiting{{key, &value}};
+    while (!waiting.empty()) {
+        auto [name, inner] = std::move(waiting.back());
+        waiting.pop_back();
+        if (!inner->is_object() || inner->empty()) {
+            into[name] = *inner;
+            continue;
+        }
+        for (const auto& [part, setting] : inner->items()) {
+            waiting.emplace_back(name.empty() ? part : name + '.' + part, &setting);
+        }
     }
 }
 

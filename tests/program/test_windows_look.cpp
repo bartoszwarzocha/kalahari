@@ -76,6 +76,7 @@
 #include <functional>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -813,23 +814,40 @@ private:
     /// each item of that menu that opens more, in the menu opened again (a menu closes when
     /// its item is chosen), each item of the same menu once in the tour
     void runOpener(const Opener& opener, const QStringList& choice = {}) {
+        // The items still to choose, each with the key that marks it chosen; the next one last
+        std::vector<std::pair<QString, QStringList>> waiting;
+        const auto runTo = [this, &opener, &waiting](const QStringList& path) {
+            const QStringList items = itemsOpenedBy(opener, path);
+            const QString menu =
+                opener.from + QStringLiteral("/menu ") + items.join(QLatin1Char('|'));
+            for (const QString& item : std::views::reverse(items)) {
+                QStringList longer = path + QStringList{item};
+                waiting.emplace_back(menu + QLatin1Char('/') + longer.join(QLatin1Char('/')),
+                                     std::move(longer));
+            }
+        };
+        runTo(choice);
+        while (!waiting.empty()) {
+            auto [key, path] = std::move(waiting.back());
+            waiting.pop_back();
+            if (!m_pressed.contains(key)) {
+                m_pressed.insert(key);
+                runTo(path);
+            }
+        }
+    }
+
+    /// The items that open more of the menu that @p opener opens, after the tour ran
+    /// @p opener to the items @p choice of that menu
+    QStringList itemsOpenedBy(const Opener& opener, const QStringList& choice) {
         const QStringList keptChoice = std::exchange(m_choice, choice);
         const std::optional<QStringList> keptItems = std::exchange(m_menuItems, std::nullopt);
         const QString step = (QStringList{opener.name} + choice).join(QStringLiteral(" > "));
         INFO("The tour runs " << step.toStdString());
         const QList<kalahari::test::ShownWindow> shown = m_watch.run(step, opener.open);
         note(shown);
-        const QStringList items = std::exchange(m_menuItems, keptItems).value_or(QStringList());
         m_choice = keptChoice;
-        const QString menu = opener.from + QStringLiteral("/menu ") + items.join(QLatin1Char('|'));
-        for (const QString& item : items) {
-            const QStringList path = choice + QStringList{item};
-            const QString key = menu + QLatin1Char('/') + path.join(QLatin1Char('/'));
-            if (!m_pressed.contains(key)) {
-                m_pressed.insert(key);
-                runOpener(opener, path);
-            }
-        }
+        return std::exchange(m_menuItems, keptItems).value_or(QStringList());
     }
 
     /// A picture of @p window, which the tour came to by @p way, in the folder of the
