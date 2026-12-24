@@ -1,33 +1,18 @@
 # Roman numerals in one place
 
-**Status:** Draft
+**Status:** Approved
 **Author:** thread "Poprawić 12 160 uwag SonarQube" (step 2 of the plan of 2026-12-23), 2026-12-24
 **Mockup:** none
-**Review:** changes requested - review thread "Sprawdzić projekt wspólnej funkcji kolorów", 2026-12-24, [project thread](https://claude.ai/code/project/chan_01DwhKYSCXto9UcW9aFD3UW4?thread=cmsg_01DwhKYSCXto9UcW9aFD3UW4Ec7gUori3TRvCs1oMCNSyC). Checked on 0b89431a:
-- Confirmed: both copies have the same 13 numerals and the same loop and differ only in the
-  letter case (`book_type_package.cpp:63`, `text_lists.cpp:36-55/325-339`); the titles write
-  1 to 3999 in numerals and other numbers in digits (`book_type_package.cpp:332`); the lists
-  write up to `MAX_LIST_NUMBER` (32767, `text_lists.h:65`), so `romanNumeral()` must not stop
-  at 3999 - the design keeps that (4000 as "MMMM"); the reading of the lists takes a text that
-  `listNumberFromText()` has already put in small letters, gives none for an empty text, for 0
-  and for a text not written back the same, and stops adding above the bound - the same in the
-  design. `core` is the right module, the name and the form fit `core/`.
-- To change 1: a third copy of the same rule is not named. `romanValue()` in
-  `src/editor/rtf_reader_paragraphs.cpp:38` reads a Roman number (its own table of the seven
-  numerals, from the right) for the first number of an RTF list (`numberFrom()`, line 84). It
-  is more lenient than the lists: it takes "iiii" or "ic" and has no bound (the caller clamps to
-  `MAX_LIST_NUMBER`, line 91). Name it in section 3 and either use
-  `core::romanNumberOf(number, MAX_LIST_NUMBER)` there - and say what changes: a number not
-  written the usual way, or above 32767, then counts as letters, and add that to the tests of
-  the RTF reader - or say in section 10 why it keeps its own reading.
-- To change 2: section 5 should say that `listNumberText()` keeps its branch for numbers below
-  1 (it writes them in digits, `text_lists.cpp:327-329`), because `romanNumeral()` gives an
-  empty text for them; otherwise "0" and "-3" in a Roman list would become empty.
-- Name also, in the places left as they are: the pattern of a Roman number of the titles of
-  imported texts (`text_reader.cpp:148`, I to MMMCMXCIX), the page pattern of the PDF preview
-  (`pdf_preview_panel.cpp:278`) and the Roman months of the timelines
-  (`story_time_parse.cpp:57-69`, a table of words, not numbers); none of them writes or reads
-  a number with the numerals, so they stay.
+**Review:** approved - review thread "Sprawdzić projekt wspólnej funkcji kolorów", 2026-12-24, [project thread](https://claude.ai/code/project/chan_01DwhKYSCXto9UcW9aFD3UW4?thread=cmsg_01DwhKYSCXto9UcW9aFD3UW4Ec7gUori3TRvCs1oMCNSyC).
+First round (on 0b89431a): the two copies confirmed equal but for the letter case, and the
+range, 0, empty and wrong texts and the bound of the reading the same as in the code; asked
+for the RTF reader's `romanValue()`, the branch of `listNumberText()` below 1 and the
+patterns left as they are. Second round (on 8730195f): all three are in sections 3, 5 and 10.
+Checked: `romanValue()` (`rtf_reader_paragraphs.cpp:38`) adds and subtracts letters in any
+order and its caller cuts the start to `MAX_LIST_NUMBER` (line 91), so the program's strict
+reading would change what the import does ("iiii." would become letters); keeping it is right
+for a step that does not change the program, and its test stays (`test_rtf_reader.cpp:309`,
+"IV."). The checklist of `docs/design/README.md` is met.
 
 ## 1. Goal
 
