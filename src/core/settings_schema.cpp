@@ -5,6 +5,7 @@
 /// @file settings_schema.cpp
 /// @brief Default values of all application settings
 
+#include <kalahari/core/icon_registry.h>
 #include <kalahari/core/settings_schema.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/text_images.h>
@@ -37,6 +38,7 @@ constexpr int BIO_WORDS = 80;
 /// The window of the program: its size and panels, the look, the icons, the toolbars,
 /// the keys, the log and what opens at startup
 std::map<std::string, json> windowDefaults() {
+    const IconSizeConfig icons;
     return {
         // Main window
         {"window.width", 1280},
@@ -97,15 +99,15 @@ std::map<std::string, json> windowDefaults() {
         {"appearance.iconTheme", "twotone"},
 
         // Icons
-        {"icons.sizes.toolbar", 24},
-        {"icons.sizes.menu", 16},
-        {"icons.sizes.panel", 20},
-        {"icons.sizes.dialog", 32},
-        {"icons.sizes.treeView", 16},
-        {"icons.sizes.tabBar", 16},
-        {"icons.sizes.statusBar", 16},
-        {"icons.sizes.button", 20},
-        {"icons.sizes.comboBox", 16},
+        {"icons.sizes.toolbar", icons.toolbar},
+        {"icons.sizes.menu", icons.menu},
+        {"icons.sizes.panel", icons.panel},
+        {"icons.sizes.dialog", icons.dialog},
+        {"icons.sizes.treeView", icons.treeView},
+        {"icons.sizes.tabBar", icons.tabBar},
+        {"icons.sizes.statusBar", icons.statusBar},
+        {"icons.sizes.button", icons.button},
+        {"icons.sizes.comboBox", icons.comboBox},
 
         // Toolbars
         {"toolbars.locked", false},

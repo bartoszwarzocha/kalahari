@@ -44,27 +44,6 @@ constexpr int MIN_DARK_THEME_LIGHTNESS = 100;
 }  // namespace
 
 // ============================================================================
-// Static Constants
-// ============================================================================
-
-// Note: ThemeConfig::DEFAULT_LIGHT and DEFAULT_DARK removed.
-// Icon colors are now synchronized from ThemeManager at runtime.
-// Fallback values (#8f8f8f/#ebebeb) match ThemeManager Light defaults
-// and are used only in loadFromSettings() when settings file is missing or corrupted.
-
-const IconSizeConfig IconSizeConfig::DEFAULT_SIZES = {
-    .toolbar = 24,  // toolbar
-    .menu = 16,  // menu
-    .panel = 20,  // panel
-    .dialog = 32,  // dialog
-    .treeView = 16,  // treeView
-    .tabBar = 16,  // tabBar
-    .statusBar = 16,  // statusBar
-    .button = 20,  // button
-    .comboBox = 16   // comboBox
-};
-
-// ============================================================================
 // Singleton Instance
 // ============================================================================
 
@@ -466,7 +445,7 @@ void IconRegistry::setSizes(const IconSizeConfig& sizes) {
 }
 
 void IconRegistry::resetSizes() {
-    m_sizes = IconSizeConfig::DEFAULT_SIZES;
+    m_sizes = IconSizeConfig{};
 
     Logger::getInstance().info("IconRegistry: Icon sizes reset to defaults");
 

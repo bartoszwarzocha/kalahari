@@ -76,21 +76,26 @@ struct ThemeConfig {
 // ============================================================================
 
 /// @brief Icon size configuration for different UI contexts
+///
+/// Its sizes by default are those of the settings (icons.sizes.*: settings_schema.cpp takes
+/// them from here).
 struct IconSizeConfig {
-    int toolbar = 24;   ///< Toolbar icon size (px)
-    int menu = 16;      ///< Menu icon size (px)
-    int panel = 20;     ///< Panel caption icon size (px)
-    int dialog = 32;    ///< Dialog icon size (px)
+    static constexpr int SMALL = 16;        ///< Menus, trees, tabs, the status bar, combo boxes
+    static constexpr int MEDIUM = 20;       ///< Panel captions and buttons
+    static constexpr int LARGE = 24;        ///< Toolbars
+    static constexpr int EXTRA_LARGE = 32;  ///< Dialogs
+
+    int toolbar = LARGE;       ///< Toolbar icon size (px)
+    int menu = SMALL;          ///< Menu icon size (px)
+    int panel = MEDIUM;        ///< Panel caption icon size (px)
+    int dialog = EXTRA_LARGE;  ///< Dialog icon size (px)
 
     // Extended contexts (OpenSpec #00026)
-    int treeView = 20;  ///< TreeView/Navigator icon size (px)
-    int tabBar = 16;    ///< TabBar icon size (px)
-    int statusBar = 16; ///< StatusBar icon size (px)
-    int button = 20;    ///< Button icon size (px)
-    int comboBox = 16;  ///< ComboBox icon size (px)
-
-    /// @brief Default size configuration
-    static const IconSizeConfig DEFAULT_SIZES;
+    int treeView = SMALL;   ///< TreeView/Navigator icon size (px)
+    int tabBar = SMALL;     ///< TabBar icon size (px)
+    int statusBar = SMALL;  ///< StatusBar icon size (px)
+    int button = MEDIUM;    ///< Button icon size (px)
+    int comboBox = SMALL;   ///< ComboBox icon size (px)
 };
 
 // ============================================================================
@@ -339,7 +344,7 @@ private:
     ThemeConfig m_theme;
 
     /// @brief Current size configuration
-    IconSizeConfig m_sizes = IconSizeConfig::DEFAULT_SIZES;
+    IconSizeConfig m_sizes;
 
     /// @brief QIcon cache (cacheKey → QIcon)
     /// Cache key format: "{actionId}_{theme}_{primaryColor}_{secondaryColor}" (no size - QIcon works at any size)
