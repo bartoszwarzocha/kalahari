@@ -116,7 +116,11 @@ struct RenderColors {
     QColor bookRule{DEFAULT_BOOK_RULE_COLOR};  ///< Underline of a place breaking a book rule
 
     /// @brief Word being read aloud (background)
-    QColor spokenWord{0, 190, 170, 96};
+    QColor spokenWord = underTextColor(DEFAULT_SPOKEN_WORD_COLOR, SPOKEN_WORD_OPACITY);
+
+    /// @brief The sheets' shadow in the page view: opaque, drawn at PAGE_SHADOW_OPACITY and
+    /// fading away from the sheet
+    QColor pageShadow{DEFAULT_PAGE_SHADOW_COLOR};
 
     /// @brief Repeated words (the Repetitions panel): their wave and the frame of the chosen
     /// ones; their background is this color made translucent
@@ -169,7 +173,6 @@ struct PageModeConfig {
                         PageMarginsConfig::DEFAULT_MARGIN, PageMarginsConfig::DEFAULT_MARGIN};
     /// Gap between and around pages (pixels at 100%)
     double pageSpacing = PageLayout::DEFAULT_PAGE_GAP;
-    QColor pageShadow{0, 0, 0, 50};           ///< Page shadow color
     bool showPageBreaks = true;                ///< Draw page shadows
     bool showPageNumbers = true;               ///< Page numbers at the bottom centre (page view)
     int firstPageNumber = 1;                   ///< The number of page 1: its page in the book

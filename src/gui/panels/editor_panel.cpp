@@ -514,6 +514,11 @@ editor::EditorColors EditorPanel::themeColors() {
     result.currentSearchMatch = editor::underTextColor(
         themes.editorColor(editor::CURRENT_SEARCH_MATCH_COLOR_KEY, defaults.currentSearchMatch),
         editor::CURRENT_SEARCH_MATCH_OPACITY);
+    result.spokenWord = editor::underTextColor(
+        themes.editorColor(editor::SPOKEN_WORD_COLOR_KEY, defaults.spokenWord),
+        editor::SPOKEN_WORD_OPACITY);
+    // Opaque: the opacities are given where it is drawn
+    result.pageShadow = themes.editorColor(editor::PAGE_SHADOW_COLOR_KEY, defaults.pageShadow);
     // The annotations' marks, the waves under the misspelled
     // words and the grammar issues, and the marks of the repeated words: the theme's colors,
     // on each paper as "Optimize colors in themes" shows them

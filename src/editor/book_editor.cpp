@@ -78,6 +78,8 @@ RenderColors renderColorsFor(const EditorAppearance& appearance, EditorColorMode
     colors.selection = appearance.colors.selection;
     colors.searchHighlight = appearance.colors.searchMatch;
     colors.currentMatch = appearance.colors.currentSearchMatch;
+    colors.spokenWord = appearance.colors.spokenWord;
+    colors.pageShadow = appearance.colors.pageShadow;
     colors.inactiveText = appearance.colors.focusInactiveColor(mode);
     colors.formattingMarks = appearance.colors.formattingMarksColor(mode);
     colors.link = appearance.colors.linkColor(mode);

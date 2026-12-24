@@ -782,6 +782,16 @@ EditorColorsPage::EditorColorsPage(QWidget* parent)
     addThemeColor(both, tr("Current search hit"), editor::CURRENT_SEARCH_MATCH_COLOR_KEY);
     addRestoreColorsButton(both);
 
+    //: The group of Settings > Editor > Colors with the shadow of the sheets. In Polish: Cień
+    QFormLayout* shadow = addGroup(tr("Shadow"));
+    //: In Polish: Półprzezroczysty, wokół kartek w widoku stron i na bokach widoku w trybie
+    //: „Bez rozpraszania”.
+    addNote(shadow, tr("Drawn translucent: around the sheets in the page view, and at the "
+                       "sides of the view in Distraction-Free."));
+    //: In Polish: Cień kartek
+    addThemeColor(shadow, tr("Shadow of the sheets"), editor::PAGE_SHADOW_COLOR_KEY);
+    addRestoreColorsButton(shadow);
+
     // The bars of the kinds on the cards of the Footnotes panel
     //: The group of Settings > Editor > Colors with the colors of the Footnotes panel. In
     //: Polish: Panel „Przypisy”

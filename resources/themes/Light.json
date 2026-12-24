@@ -119,6 +119,8 @@
     "selection": "#4285F4",
     "searchMatch": "#FFD600",
     "currentSearchMatch": "#FF8C00",
+    "spokenWord": "#00BEAA",
+    "pageShadow": "#000000",
     "workshopPalette1": "#1D6FC4",
     "workshopPalette2": "#B45309",
     "workshopPalette3": "#00897B",

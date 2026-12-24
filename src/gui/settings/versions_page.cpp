@@ -11,6 +11,7 @@
 /// toolbars (ToolbarManager).
 
 #include "kalahari/core/chapter_versions.h"
+#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/version_comparison.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/settings/settings_page.h"
@@ -224,6 +225,9 @@ EditorVersionsPage::EditorVersionsPage(CommandRegistry& commands, QWidget* paren
     addThemeColor(colors, tr("Deleted text"), editor::DELETED_COLOR_KEY);
     //: Underlined: written later. In Polish: Dopisany tekst
     addThemeColor(colors, tr("Added text"), editor::ADDED_COLOR_KEY);
+    //: The background of the change the window shows, which Previous Change and Next Change
+    //: go through. In Polish: Bieżąca zmiana
+    addThemeColor(colors, tr("Current change"), editor::SPOKEN_WORD_COLOR_KEY);
     addOptimizeColorsCheckBox(colors);
     addRestoreColorsButton(colors);
 

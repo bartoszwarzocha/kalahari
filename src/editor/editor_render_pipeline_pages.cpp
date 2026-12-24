@@ -9,6 +9,7 @@
 #include <kalahari/editor/editor_render_pipeline.h>
 
 #include <kalahari/core/theme.h>
+#include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/render_context.h>
 #include <kalahari/editor/text_source_adapter.h>
 #include <kalahari/editor/view_modes.h>
@@ -286,8 +287,8 @@ void EditorRenderPipeline::renderSheet(QPainter* painter, const QRectF& sheet) c
     if (m_context.pageMode.showPageBreaks) {
         const QRectF shadowRect = sheet.translated(SHEET_SHADOW_OFFSET, SHEET_SHADOW_OFFSET);
         for (int i = 0; i < SHEET_SHADOW_PASSES; ++i) {
-            QColor shadow = m_context.pageMode.pageShadow;
-            shadow.setAlpha(shadow.alpha() / (i + 1));
+            QColor shadow = m_context.colors.pageShadow;
+            shadow.setAlpha(PAGE_SHADOW_OPACITY / (i + 1));
             const double expand = SHEET_SHADOW_BLUR * (i + 1) / SHEET_SHADOW_PASSES;
             painter->fillRect(shadowRect.adjusted(-expand, -expand, expand, expand), shadow);
         }

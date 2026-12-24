@@ -1007,7 +1007,8 @@ void BookEditor::paintDistractionFreeOverlay(QPainter& painter)
     const qreal middle = std::clamp(m_appearance.distractionFree.textWidth, 0.0, 1.0);
     const qreal sideWidth = view.width() * (1.0 - middle) / 2.0;
     if (sideWidth > 0.0) {
-        const QColor shade = m_appearance.colors.pageShadow;
+        QColor shade = m_appearance.colors.pageShadow;
+        shade.setAlpha(DISTRACTION_FREE_SHADE_OPACITY);
         QLinearGradient leftGradient(view.left(), 0.0, view.left() + sideWidth, 0.0);
         leftGradient.setColorAt(0.0, shade);
         leftGradient.setColorAt(1.0, Qt::transparent);

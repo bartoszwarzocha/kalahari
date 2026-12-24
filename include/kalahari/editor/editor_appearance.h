@@ -165,6 +165,12 @@ inline constexpr const char* SELECTION_COLOR_KEY = "selection";
 inline constexpr const char* SEARCH_MATCH_COLOR_KEY = "searchMatch";
 /// @brief The name of the color of the current search hit, drawn under the text on both papers
 inline constexpr const char* CURRENT_SEARCH_MATCH_COLOR_KEY = "currentSearchMatch";
+/// @brief The name of the color of the word read aloud, drawn under the text on both papers;
+/// Version History marks the change it shows with it (Settings > Versions)
+inline constexpr const char* SPOKEN_WORD_COLOR_KEY = "spokenWord";
+/// @brief The name of the color of the sheets' shadow in the page view, which darkens the sides
+/// of the view in Distraction-Free too
+inline constexpr const char* PAGE_SHADOW_COLOR_KEY = "pageShadow";
 
 /// @brief The selection until the theme gives its color (EditorColors): that of the themes' files
 inline constexpr QRgb DEFAULT_SELECTION_COLOR = qRgb(66, 133, 244);
@@ -172,6 +178,10 @@ inline constexpr QRgb DEFAULT_SELECTION_COLOR = qRgb(66, 133, 244);
 inline constexpr QRgb DEFAULT_SEARCH_MATCH_COLOR = qRgb(255, 214, 0);
 /// @brief The current search hit until the theme gives its color: that of the themes' files
 inline constexpr QRgb DEFAULT_CURRENT_SEARCH_MATCH_COLOR = qRgb(255, 140, 0);
+/// @brief The word read aloud until the theme gives its color: that of the themes' files
+inline constexpr QRgb DEFAULT_SPOKEN_WORD_COLOR = qRgb(0, 190, 170);
+/// @brief The sheets' shadow until the theme gives its color: that of the themes' files
+inline constexpr QRgb DEFAULT_PAGE_SHADOW_COLOR = qRgb(0, 0, 0);
 
 /// @brief How opaque the selection is drawn under the text (0-255): its color tints the light and
 /// the dark paper alike, and the text stays readable on it
@@ -180,6 +190,12 @@ inline constexpr int SELECTION_OPACITY = 80;
 inline constexpr int SEARCH_MATCH_OPACITY = 96;
 /// @brief How opaque the current search hit is drawn under the text (0-255)
 inline constexpr int CURRENT_SEARCH_MATCH_OPACITY = 140;
+/// @brief How opaque the word read aloud is drawn under the text (0-255)
+inline constexpr int SPOKEN_WORD_OPACITY = 96;
+/// @brief How opaque the sheets' shadow is at the sheet (0-255); it fades away from it
+inline constexpr int PAGE_SHADOW_OPACITY = 50;
+/// @brief How opaque the shadow is at the edges of the view in Distraction-Free (0-255)
+inline constexpr int DISTRACTION_FREE_SHADE_OPACITY = 60;
 
 /// @brief A color as it is drawn under the text: with an opacity of the ones above
 inline QColor underTextColor(QColor color, int opacity) {
@@ -204,7 +220,11 @@ struct EditorColors {
     /// The current hit
     QColor currentSearchMatch =
         underTextColor(DEFAULT_CURRENT_SEARCH_MATCH_COLOR, CURRENT_SEARCH_MATCH_OPACITY);
-    QColor pageShadow{0, 0, 0, 60};            ///< Shade of the view's sides in Distraction-Free
+    /// The word read aloud
+    QColor spokenWord = underTextColor(DEFAULT_SPOKEN_WORD_COLOR, SPOKEN_WORD_OPACITY);
+    /// The sheets' shadow, also at the sides of the view in Distraction-Free: opaque, drawn at
+    /// PAGE_SHADOW_OPACITY and DISTRACTION_FREE_SHADE_OPACITY
+    QColor pageShadow{DEFAULT_PAGE_SHADOW_COLOR};
 
     /// @brief The paper, its text and the desk around it
     struct ContinuousColors {
