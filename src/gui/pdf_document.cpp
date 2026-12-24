@@ -75,6 +75,8 @@ int readBlock(void* param, FPDF_DWORD position, unsigned char* buffer, FPDF_DWOR
     if (!file->seek(static_cast<qint64>(position))) {
         return 0;
     }
+    // PDFium's buffer holds unsigned char, QFile reads char
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     return file->read(reinterpret_cast<char*>(buffer), wanted) == wanted ? 1 : 0;
 }
 

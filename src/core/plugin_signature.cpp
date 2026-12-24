@@ -411,11 +411,10 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
     int outLen = 0;
     int tmpLen = 0;
 
-    if (EVP_DecodeUpdate(ctx,
-                         decoded.data(),
-                         &outLen,
-                         reinterpret_cast<const unsigned char*>(base64.data()),
-                         static_cast<int>(inputLen)) < 0) {
+    // OpenSSL reads the letters as unsigned char
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    const auto* letters = reinterpret_cast<const unsigned char*>(base64.data());
+    if (EVP_DecodeUpdate(ctx, decoded.data(), &outLen, letters, static_cast<int>(inputLen)) < 0) {
         EVP_ENCODE_CTX_free(ctx);
         return {};
     }

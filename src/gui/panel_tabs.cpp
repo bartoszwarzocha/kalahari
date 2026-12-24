@@ -229,6 +229,7 @@ QDockWidget* PanelTabs::dockOfTab(const QTabBar* bar, int index) const {
     // Qt 6.4 to 6.9); a tab of another dock, or other data, keeps Qt's tabs
     const auto key = qvariant_cast<quintptr>(bar->tabData(index));
     for (const Panel& panel : m_panels) {
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         if (!panel.dock.isNull() && reinterpret_cast<quintptr>(panel.dock.data()) == key) {
             return panel.dock.data();
         }

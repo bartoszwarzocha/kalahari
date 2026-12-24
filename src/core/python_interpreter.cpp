@@ -474,6 +474,8 @@ std::filesystem::path PythonInterpreter::detectPythonHome() {
     // /usr/lib/x86_64-linux-gnu/libpython3.11.so -> /usr (system Python) or
     // /opt/hostedtoolcache/Python/3.11.x/x64/lib/libpython3.11.so -> .../x64 (CI)
     Dl_info info{};
+    // dladdr() takes the address of the function as a pointer to data
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     if (dladdr(reinterpret_cast<void*>(&Py_Initialize), &info) != 0 && info.dli_fname != nullptr) {
         std::error_code ec;
         std::filesystem::path dir = std::filesystem::canonical(info.dli_fname, ec).parent_path();

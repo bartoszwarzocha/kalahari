@@ -64,7 +64,10 @@ bool turnOffOnX11() {
     using Flush = int (*)(Display*);
     constexpr int XLIB_VERSION = 6;  // libX11.so.6
     QLibrary xlib(QStringLiteral("X11"), XLIB_VERSION);
+    // QLibrary gives the functions of libX11 as QFunctionPointer
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     const auto lockModifiers = reinterpret_cast<LockModifiers>(xlib.resolve("XkbLockModifiers"));
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     const auto flush = reinterpret_cast<Flush>(xlib.resolve("XFlush"));
     if (lockModifiers == nullptr || flush == nullptr) {
         return false;
