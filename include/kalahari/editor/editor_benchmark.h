@@ -25,12 +25,12 @@ class BookEditor;
 /// @brief Result of a single benchmark run
 struct BenchmarkResult {
     QString name;              ///< Benchmark name
-    int iterations;            ///< Number of iterations
-    double totalMs;            ///< Total time in milliseconds
-    double avgMs;              ///< Average time per operation in ms
-    double opsPerSecond;       ///< Operations per second
-    double minMs;              ///< Minimum time for single op
-    double maxMs;              ///< Maximum time for single op
+    int iterations = 0;        ///< Number of iterations
+    double totalMs = 0.0;      ///< Total time in milliseconds
+    double avgMs = 0.0;        ///< Average time per operation in ms
+    double opsPerSecond = 0.0; ///< Operations per second
+    double minMs = 0.0;        ///< Minimum time for single op
+    double maxMs = 0.0;        ///< Maximum time for single op
 
     /// @brief Format result as string
     [[nodiscard]] QString toString() const;

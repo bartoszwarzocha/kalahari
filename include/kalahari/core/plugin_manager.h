@@ -57,7 +57,7 @@ struct PluginMetadata {
 /// @brief Runtime instance of a loaded plugin
 struct PluginInstance {
     std::string id;                                 ///< Plugin ID
-    PluginState state;                              ///< Current lifecycle state
+    PluginState state = PluginState::Discovered;    ///< Current lifecycle state
     PluginManifest manifest;                        ///< Plugin manifest
     std::unique_ptr<PluginArchive> archive;         ///< Extracted archive (RAII)
     std::shared_ptr<py::object> module;             ///< Imported Python module

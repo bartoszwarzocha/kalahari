@@ -34,9 +34,9 @@ namespace {
 /// @brief The colors when a theme file has none (those of the Light and the Dark theme); the
 /// colors with a share of the theme's color follow that color instead
 struct DefaultColor {
-    const char* key;
-    const char* light;
-    const char* dark;
+    const char* key = nullptr;
+    const char* light = nullptr;
+    const char* dark = nullptr;
     /// How much of the theme's color (the first color of the icons) the color has over the
     /// background of the graphs; 0: a color of its own
     double themeShare = 0.0;

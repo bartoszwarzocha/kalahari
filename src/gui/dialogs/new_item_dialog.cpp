@@ -104,7 +104,6 @@ NewItemDialog::NewItemDialog(NewItemMode mode, QWidget* parent)
 
     // Initialize result structure
     m_result.mode = m_mode;
-    m_result.createSubfolder = true;
 
     setupUI();
     createConnections();

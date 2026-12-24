@@ -66,12 +66,12 @@ class ToolbarManager {
 public:
     /// @brief Toolbar configuration descriptor
     struct ToolbarConfig {
-        std::string id;                  ///< Unique toolbar ID ("file", "edit")
-        std::string label;               ///< Display label, with its access key in the
-                                         ///< menus ("&File Toolbar")
-        Qt::ToolBarArea defaultArea;     ///< Default dock area (Qt::TopToolBarArea)
-        bool defaultVisible;             ///< Default visibility (true)
-        std::vector<std::string> commandIds; ///< Command IDs to show in toolbar
+        std::string id;                                     ///< Unique toolbar ID ("file", "edit")
+        std::string label;                                  ///< Display label, with its access
+                                                            ///< key in the menus ("&File Toolbar")
+        Qt::ToolBarArea defaultArea = Qt::TopToolBarArea;   ///< Default dock area
+        bool defaultVisible = true;                         ///< Default visibility
+        std::vector<std::string> commandIds;                ///< Command IDs to show in toolbar
 
         /// @brief Its name in the menus, translated, with its access key ("&Edit Toolbar")
         [[nodiscard]] QString menuText() const;

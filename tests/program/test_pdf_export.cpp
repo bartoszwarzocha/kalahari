@@ -287,7 +287,7 @@ struct PdfMark {
     QLatin1StringView text;   ///< The letters
     QLatin1StringView after;  ///< The letters right before them
     QLatin1StringView name;   ///< The formatting, for a finding
-    Drawn drawn;              ///< Whether the letters are drawn so
+    Drawn drawn = nullptr;    ///< Whether the letters are drawn so
 };
 
 /// The formatting the chapter gives its letters (export_samples.h richKml())

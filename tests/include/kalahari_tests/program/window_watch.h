@@ -106,8 +106,8 @@ private:
     /// showed it
     struct Watched {
         QPointer<QWidget> window;
-        qsizetype depth;
-        qsizetype shown;  ///< In m_shown
+        qsizetype depth = 0;
+        qsizetype shown = 0;  ///< In m_shown
     };
 
     Visitor m_visitor;

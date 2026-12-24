@@ -43,13 +43,13 @@ enum class TagType {
 ///
 /// Contains all the information needed to display and navigate to a tag.
 struct DetectedTag {
-    TagType type;           ///< Type of the tag (TODO, FIX, etc.)
-    int paragraphIndex;     ///< Paragraph containing the tag
-    int startPos;           ///< Position in paragraph text where tag starts
-    int length;             ///< Length of the tag keyword (e.g., "TODO" = 4)
-    QString keyword;        ///< The tag keyword ("TODO", "FIX", etc.)
-    QString content;        ///< Text after the tag (the description)
-    int lineNumber;         ///< Line number for display purposes (1-based)
+    TagType type = TagType::Todo;  ///< Type of the tag (TODO, FIX, etc.)
+    int paragraphIndex = 0;        ///< Paragraph containing the tag
+    int startPos = 0;              ///< Position in paragraph text where tag starts
+    int length = 0;                ///< Length of the tag keyword (e.g., "TODO" = 4)
+    QString keyword;               ///< The tag keyword ("TODO", "FIX", etc.)
+    QString content;               ///< Text after the tag (the description)
+    int lineNumber = 0;            ///< Line number for display purposes (1-based)
 
     /// @brief Default constructor
     DetectedTag() = default;

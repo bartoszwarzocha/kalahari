@@ -51,13 +51,15 @@ enum class NewItemMode {
 /// Contains all information needed to create the selected item type.
 /// For File mode, author/language/location fields are empty.
 struct NewItemResult {
-    NewItemMode mode;        ///< Dialog mode (Project or File)
+    /// Dialog mode (Project or File)
+    NewItemMode mode = NewItemMode::Project;
     QString templateId;      ///< Selected template ID (e.g., "template.novel")
     QString title;           ///< Project title or file name
     QString author;          ///< Author (project mode only)
     QString language;        ///< Language code (project mode only, e.g., "en")
     QString location;        ///< Project folder path (project mode only)
-    bool createSubfolder;    ///< Create subfolder with project name (project mode only)
+    /// Create subfolder with project name (project mode only)
+    bool createSubfolder = true;
     /// Whether the Navigator shows the sections of the book, and their names (project mode
     /// only)
     std::optional<kalahari::core::BookSections> sections;

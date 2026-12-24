@@ -3881,8 +3881,8 @@ private:
     /// @brief A piece of text with the format it gets; of an empty paragraph, the format
     ///        typed text gets there (its block's character format)
     struct FormatPiece {
-        int from;
-        int to;
+        int from = 0;
+        int to = 0;
         QTextCharFormat format;
         bool emptyParagraph = false;
     };

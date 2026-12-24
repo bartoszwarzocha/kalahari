@@ -84,7 +84,7 @@ private:
     QCheckBox* m_roundedCheckBox = nullptr;
     QCheckBox* m_outlinedCheckBox = nullptr;
     QLineEdit* m_sourceUrlEdit = nullptr;
-    QComboBox* m_themeCombo;
+    QComboBox* m_themeCombo = nullptr;
     QProgressBar* m_progressBar = nullptr;
     QLabel* m_statusLabel = nullptr;
     QTextEdit* m_errorDisplay = nullptr;
