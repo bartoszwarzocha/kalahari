@@ -75,9 +75,16 @@ private:
 
     // -------------------------------------------------------------------------
     // The content
+    //
+    // The reading goes down Word's XML, which nests content in content: a table in a cell,
+    // a text box in a shape in a run, a note; a link and a change are kept and restored on
+    // the way back. The functions of this descent call each other: an explicit stack would
+    // be a call stack made by hand and harder to read, so each of them is marked for
+    // misc-no-recursion (docs/QUALITY_GATE.md).
     // -------------------------------------------------------------------------
 
     /// The blocks of the body, of a cell, of a note or of a text box
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readContent(const Node& node, std::vector<ImportBlock>& blocks) {
         for (const Node& child : node.children) {
             if (child.is("p"_L1)) {
@@ -100,6 +107,7 @@ private:
     }
 
     /// A content control: Word's table of contents is left out, any other is its content
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readStructuredBlock(const Node& node, std::vector<ImportBlock>& blocks) {
         if (const Node* properties = node.child("sdtPr"_L1)) {
             if (const Node* gallery = properties->find("docPartGallery"_L1)) {
@@ -128,6 +136,7 @@ private:
     // Paragraphs
     // -------------------------------------------------------------------------
 
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readParagraph(const Node& node, std::vector<ImportBlock>& blocks, bool inNote = false) {
         const ParagraphProperties properties =
             paragraphPropertiesOf(node.child("pPr"_L1), m_styles.defaultStyle());
@@ -172,6 +181,7 @@ private:
     }
 
     /// The fields of a paragraph left out with it, kept in step
+    // NOLINTNEXTLINE(misc-no-recursion)
     void skipFieldsOf(const Node& node) {
         ParagraphState state;
         std::vector<ImportBlock> scratch;
@@ -185,6 +195,7 @@ private:
     // -------------------------------------------------------------------------
 
     /// The inline content of a paragraph, a link, a field, a change...
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readInline(const Node& node, ParagraphState& state) {
         for (const Node& child : node.children) {
             if (child.is("r"_L1)) {
@@ -213,6 +224,7 @@ private:
         }
     }
 
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readRun(const Node& node, ParagraphState& state) {
         const RunLook look = m_styles.runLookOf(node.child("rPr"_L1));
         m_document.trackedChanges += look.trackedChanges;
@@ -239,6 +251,7 @@ private:
     // Notes
     // -------------------------------------------------------------------------
 
+    // NOLINTNEXTLINE(misc-no-recursion)
     int noteOf(bool endnote, const QString& id) {
         const Node* node = (endnote ? m_endnotes : m_footnotes).noteOf(id);
         if (node == nullptr) {
@@ -263,6 +276,7 @@ private:
     // Images and drawings
     // -------------------------------------------------------------------------
 
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readDrawing(const Node& node, ParagraphState& state, const ImportCharFormat& format) {
         if (m_runs.skippingResult() || m_runs.inInstruction()) {
             return;
@@ -289,6 +303,7 @@ private:
     }
 
     /// A VML picture: its image, or a shape with its text boxes
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readPicture(const Node& node, ParagraphState& state, const ImportCharFormat& format) {
         if (m_runs.skippingResult() || m_runs.inInstruction() || state.inNote) {
             return;
@@ -303,6 +318,7 @@ private:
     }
 
     /// A shape: its text boxes' paragraphs after the paragraph
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readShape(const Node& node, ParagraphState& state) {
         const std::vector<const Node*> boxes = textBoxesOf(node);
         if (boxes.empty()) {
@@ -327,6 +343,7 @@ private:
     // Tables
     // -------------------------------------------------------------------------
 
+    // NOLINTNEXTLINE(misc-no-recursion)
     void readTable(const Node& node, std::vector<ImportBlock>& blocks) {
         TableBuilder table(node);
         for (const Node* rowNode : tableRowsOf(node)) {
