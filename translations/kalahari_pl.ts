@@ -11199,6 +11199,14 @@ Zapisanie {kind:genitive} zachowa tylko ten tekst. Aby pozostawić plik bez zmia
     </message>
 </context>
 <context>
+    <name>kalahari::gui::LineWidthBox</name>
+    <message>
+        <source>%1 pt</source>
+        <extracomment>The width of a border&apos;s line, in points: &quot;0.5 pt&quot;. In Polish: %1 pt</extracomment>
+        <translation>%1 pt</translation>
+    </message>
+</context>
+<context>
     <name>kalahari::gui::LogPanel</name>
     <message>
         <source>[%1] Log panel initialized</source>
@@ -21169,11 +21177,6 @@ In Polish: Powiadomienia</extracomment>
 <context>
     <name>kalahari::gui::dialogs::ImagePropertiesDialog</name>
     <message>
-        <source>%1 pt</source>
-        <extracomment>The width of the line of an image&apos;s border, in points: &quot;0.5 pt&quot;. In Polish: %1 pt</extracomment>
-        <translation>%1 pt</translation>
-    </message>
-    <message>
         <source>Image Properties</source>
         <extracomment>In Polish: Właściwości obrazu</extracomment>
         <translation>Właściwości obrazu</translation>
@@ -24420,11 +24423,6 @@ In Polish: Dodaj</extracomment>
 </context>
 <context>
     <name>kalahari::gui::dialogs::TablePropertiesDialog</name>
-    <message>
-        <source>%1 pt</source>
-        <extracomment>The width of a line of a table&apos;s borders, in points: &quot;0.5 pt&quot;</extracomment>
-        <translation>%1 pt</translation>
-    </message>
     <message>
         <source>Table Properties</source>
         <translation>Właściwości tabeli</translation>

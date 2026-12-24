@@ -27,6 +27,7 @@
 #include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari/gui/widgets/line_width_box.h"
 
 #include <QApplication>
 #include <QButtonGroup>
@@ -61,7 +62,6 @@
 #include <cmath>
 #include <cstddef>
 #include <functional>
-#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -115,9 +115,6 @@ constexpr int DESCRIPTION_ROOM = 8;
 /// The width of the list of the labels of captions, in characters
 constexpr int CAPTION_LABEL_CHARACTERS = 12;
 
-/// The widths of a border's line (points)
-constexpr std::array LINE_WIDTHS = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
-
 /// The ratios of the Crop page: free, the original, then width to height
 constexpr std::array ASPECTS{0.0, 0.0, 1.0, 4.0 / 3.0, 3.0 / 2.0, 16.0 / 9.0};
 
@@ -144,13 +141,6 @@ QString signedPercent(int value)
 {
     const QString number = QLocale().toString(value);
     return (value > 0 ? QStringLiteral("+") : QString()) + number + QStringLiteral("%");
-}
-
-/// A width of a line, in the way of the language: "0,5 pt"
-QString lineWidthText(double points)
-{
-    //: The width of the line of an image's border, in points: "0.5 pt". In Polish: %1 pt
-    return ImagePropertiesDialog::tr("%1 pt").arg(QLocale().toString(points, 'g', 3));
 }
 
 /// The picture of a file, made small for the previews; null when it is not one
@@ -705,16 +695,8 @@ QWidget* ImagePropertiesDialog::createBorderPage()
     for (const QString& name : {tr("None"), tr("Solid"), tr("Dashed"), tr("Dotted"), tr("Double")}) {
         m_line->addItem(name);
     }
-    m_lineWidth = new QComboBox(page);
-    for (const double width : LINE_WIDTHS) {
-        m_lineWidth->addItem(lineWidthText(width), width);
-    }
-    if (m_lineWidth->findData(m_image.borderWidth) < 0) {
-        const auto place = std::count_if(std::begin(LINE_WIDTHS), std::end(LINE_WIDTHS),
-                                         [this](double width) { return width < m_image.borderWidth; });
-        m_lineWidth->insertItem(static_cast<int>(place), lineWidthText(m_image.borderWidth),
-                                m_image.borderWidth);
-    }
+    m_lineWidth = new LineWidthBox(page);
+    m_lineWidth->setLineWidth(m_image.borderWidth);
     m_colorButton = new QPushButton(page);
     m_colorButton->setAutoDefault(false);
     m_colorMenu = new ColorMenu(ColorMenu::Kind::Text, [this]() { return m_image.borderColor; }, this);
@@ -757,9 +739,9 @@ QWidget* ImagePropertiesDialog::createBorderPage()
             refresh();
         }
     });
-    connect(m_lineWidth, &QComboBox::currentIndexChanged, this, [this](int index) {
+    connect(m_lineWidth, &LineWidthBox::lineWidthChanged, this, [this](double points) {
         if (!m_updating) {
-            m_image.borderWidth = m_lineWidth->itemData(index).toDouble();
+            m_image.borderWidth = points;
             refresh();
         }
     });
@@ -1272,10 +1254,7 @@ void ImagePropertiesDialog::refreshCropPage()
 void ImagePropertiesDialog::refreshBorderPage()
 {
     m_line->setCurrentIndex(static_cast<int>(m_image.borderLine));
-    const int width = m_lineWidth->findData(m_image.borderWidth);
-    if (width >= 0) {
-        m_lineWidth->setCurrentIndex(width);
-    }
+    m_lineWidth->setLineWidth(m_image.borderWidth);
     m_padding->setStoredValue(m_image.borderPadding);
     m_shadow->setChecked(m_image.shadow);
     const bool line = m_image.borderLine != ImageBorderLine::None;

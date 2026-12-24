@@ -21,16 +21,15 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari/gui/widgets/line_width_box.h"
 
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
-#include <QCoreApplication>
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
-#include <QLocale>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPixmap>
@@ -83,9 +82,6 @@ constexpr int DEFAULT_SPLIT_COLUMNS = 2;
 constexpr int DEFAULT_SPLIT_ROWS = 1;
 constexpr double DEFAULT_MIN_HEIGHT = 0.8 * editor::POINTS_PER_CENTIMETRE;  ///< 0.8 cm, in points
 constexpr double SAME_WIDTH = 0.005;                       ///< Points
-
-/// The widths of the lines a table can have, in points (as Word has them)
-constexpr std::array LINE_WIDTHS = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
 
 /// The lines of the borders, in the order of their boxes
 constexpr std::array<editor::TableBorderLine, 6> BORDER_LINES{
@@ -157,14 +153,6 @@ BorderSetting settingOf(int lines) {
         }
     }
     return SettingCustom;
-}
-
-/// A width of a line, in the way of the language: "0,5 pt"
-QString lineWidthText(double points)
-{
-    //: The width of a line of a table's borders, in points: "0.5 pt"
-    return QCoreApplication::translate("kalahari::gui::dialogs::TablePropertiesDialog", "%1 pt")
-        .arg(QLocale().toString(points, 'g', 3));
 }
 
 /// Previous and Next of a row or a column, after its name
@@ -1073,23 +1061,8 @@ QGridLayout* TablePropertiesDialog::createLineGrid(QWidget* tab)
     m_lineStyle = new QComboBox(tab);
     m_lineStyle->addItems({tr("Solid line"), tr("Dashed line"), tr("Dotted line"), tr("Double line")});
     m_lineStyle->setCurrentIndex(static_cast<int>(borders.style));
-    m_lineWidth = new QComboBox(tab);
-    for (const double width : LINE_WIDTHS) {
-        m_lineWidth->addItem(lineWidthText(width), width);
-    }
-    int widthIndex = -1;
-    for (int i = 0; i < m_lineWidth->count(); ++i) {
-        if (std::abs(m_lineWidth->itemData(i).toDouble() - borders.width) < SAME_WIDTH) {
-            widthIndex = i;
-        }
-    }
-    if (widthIndex < 0) {
-        // A width of its own, among the others in its place
-        widthIndex = static_cast<int>(std::count_if(std::begin(LINE_WIDTHS), std::end(LINE_WIDTHS),
-                                                    [&borders](double width) { return width < borders.width; }));
-        m_lineWidth->insertItem(widthIndex, lineWidthText(borders.width), borders.width);
-    }
-    m_lineWidth->setCurrentIndex(widthIndex);
+    m_lineWidth = new LineWidthBox(tab);
+    m_lineWidth->setLineWidth(borders.width);
     m_lineColorButton = new QPushButton(tab);
     m_lineColorButton->setAutoDefault(false);
     m_lineColorMenu = new ColorMenu(
@@ -1131,8 +1104,8 @@ void TablePropertiesDialog::connectBorders()
         m_data.table.borders.style = static_cast<editor::BorderStyle>(std::max(0, index));
         updateBorders();
     });
-    connect(m_lineWidth, &QComboBox::currentIndexChanged, this, [this](int index) {
-        m_data.table.borders.width = m_lineWidth->itemData(index).toDouble();
+    connect(m_lineWidth, &LineWidthBox::lineWidthChanged, this, [this](double points) {
+        m_data.table.borders.width = points;
         updateBorders();
     });
     connect(m_lineColorMenu, &ColorMenu::colorChosen, this, [this](const QColor& chosen) {

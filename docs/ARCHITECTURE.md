@@ -79,6 +79,7 @@ files of `core/` include editor headers (`chapter_document.cpp`, `chapter_scenes
 | Colour choice in Settings | `ColorConfigWidget` | `gui/widgets/color_config_widget.h` |
 | A row that wraps, joined buttons, a collapsible section | `FlowLayout`, `SegmentedLayout`, `CollapsibleSection` | `gui/widgets/` |
 | A folder, a path, a length, keys | `FolderField`, `PathLabel`, `LengthSpinBox`, `ShortcutRecorder` | `gui/widgets/` |
+| The width of a border's line (a list with a width of its own in its place) | `LineWidthBox` | `gui/widgets/line_width_box.h` |
 | The bar of commands over a tab | `CardBar` | `gui/widgets/card_bar.h` |
 | Access keys, Tab focus, fonts, text flags, layouts, the colours of an item in its state | `gui/utils/` (`access_keys.h`, `tab_focus.h`, `scaled_font.h`, `text_flags.h`, `layout_utils.h`, `color_group.h`) | `gui/utils/` |
 | Names of kinds of elements in sentences | `kind_names.h` | `gui/kind_names.h` |

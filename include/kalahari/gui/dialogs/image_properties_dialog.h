@@ -40,6 +40,7 @@ namespace kalahari::gui {
 
 class ColorMenu;
 class LengthSpinBox;
+class LineWidthBox;
 
 namespace dialogs {
 
@@ -342,7 +343,7 @@ private:
 
     // Border
     QComboBox* m_line = nullptr;
-    QComboBox* m_lineWidth = nullptr;
+    LineWidthBox* m_lineWidth = nullptr;
     QPushButton* m_colorButton = nullptr;
     ColorMenu* m_colorMenu = nullptr;
     LengthSpinBox* m_padding = nullptr;
