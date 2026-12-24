@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/annotation.h>
 
+#include <kalahari/editor/character_format.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_styles.h>
 #include <kalahari/editor/text_captions.h>
@@ -38,14 +39,6 @@ bool hasFragment(const AnnotationList& list, const QString& id) {
     return std::ranges::any_of(list, [&id](const Annotation& a) { return a.id == id && !a.point; });
 }
 
-/// @brief The format of the character at @p position (a character of the text, not a
-/// paragraph break)
-QTextCharFormat characterFormat(const QTextDocument& document, int position) {
-    QTextCursor cursor(const_cast<QTextDocument*>(&document));
-    cursor.setPosition(position + 1);
-    return cursor.charFormat();  // of the character before the cursor
-}
-
 /// @brief The format of the nearest character of the text before @p position
 ///
 /// Paragraph breaks and empty paragraphs are passed over. An empty format at the start of
@@ -55,7 +48,7 @@ QTextCharFormat textFormatBefore(const QTextDocument& document, int position) {
     for (QTextBlock block = document.findBlock(position); block.isValid();
          block = block.previous()) {
         if (place > block.position()) {
-            return characterFormat(document, place - 1);
+            return characterFormatAt(document, place - 1);
         }
         if (block.previous().isValid()) {
             place = block.previous().position() + block.previous().length() - 1;
@@ -72,7 +65,7 @@ QTextCharFormat textFormatFrom(const QTextDocument& document, int position) {
     int place = position;
     for (QTextBlock block = document.findBlock(position); block.isValid(); block = block.next()) {
         if (place < block.position() + block.length() - 1) {
-            return characterFormat(document, place);
+            return characterFormatAt(document, place);
         }
         if (block.next().isValid()) {
             place = block.next().position();
@@ -533,8 +526,9 @@ QTextCharFormat insertionFormat(const QTextCursor& cursor) {
     const bool betweenCharacters =
         position > block.position() && position < block.position() + block.length() - 1;
     if (betweenCharacters) {
-        const AnnotationList after = annotationsOf(characterFormat(document, position));
-        for (const Annotation& annotation : annotationsOf(characterFormat(document, position - 1))) {
+        const AnnotationList after = annotationsOf(characterFormatAt(document, position));
+        for (const Annotation& annotation :
+             annotationsOf(characterFormatAt(document, position - 1))) {
             if (!annotation.point && hasFragment(after, annotation.id)) {
                 inside.append(annotation);
             }
@@ -545,8 +539,8 @@ QTextCharFormat insertionFormat(const QTextCursor& cursor) {
     // A link, too, only between two of its characters: text typed after it is not a part of it
     const QString link = linkAddressOf(format);
     if (!link.isEmpty() &&
-        (!betweenCharacters || linkAddressOf(characterFormat(document, position)) != link ||
-         linkAddressOf(characterFormat(document, position - 1)) != link)) {
+        (!betweenCharacters || linkAddressOf(characterFormatAt(document, position)) != link ||
+         linkAddressOf(characterFormatAt(document, position - 1)) != link)) {
         setLinkAddress(format, QString());
     }
     // And the points of a text for publishers
@@ -646,8 +640,9 @@ void anchorToPlace(QTextDocument& document, int position, const AnnotationList& 
     FormatPiece piece;
     if (position > block.position()) {
         // The character before the place
-        piece = {.start = characterStartBefore(document, block, position), .end = position,
-                 .format = characterFormat(document, position - 1)};
+        piece = {.start = characterStartBefore(document, block, position),
+                 .end = position,
+                 .format = characterFormatAt(document, position - 1)};
     } else {
         piece = {.start = block.position(), .end = -1, .format = block.charFormat()};
     }

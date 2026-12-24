@@ -12,6 +12,7 @@
 
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/character_format.h>
 #include <kalahari/editor/editor_render_pipeline.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
@@ -36,15 +37,6 @@ namespace kalahari::editor {
 
 namespace {
 
-/// The format of the character at a position of a document
-QTextCharFormat characterFormat(QTextDocument* document, int position)
-{
-    QTextCursor cursor(document);
-    cursor.setPosition(position);
-    cursor.setPosition(position + 1, QTextCursor::KeepAnchor);
-    return cursor.charFormat();
-}
-
 /// Whether a position of a document is the character of a field (of any kind)
 bool isFieldAt(QTextDocument* document, int position)
 {
@@ -52,7 +44,7 @@ bool isFieldAt(QTextDocument* document, int position)
         document->characterAt(position) != QChar::ObjectReplacementCharacter) {
         return false;
     }
-    return isFieldFormat(characterFormat(document, position));
+    return isFieldFormat(characterFormatAt(*document, position));
 }
 
 /// What the tooltip of a field of the book's title or its author says it changes with
@@ -302,7 +294,7 @@ std::optional<TextField> BookEditor::textFieldAt(int position) const
         m_textBuffer->characterAt(position) != QChar::ObjectReplacementCharacter) {
         return std::nullopt;
     }
-    return textFieldOf(characterFormat(m_textBuffer.get(), position));
+    return textFieldOf(characterFormatAt(*m_textBuffer, position));
 }
 
 QString BookEditor::fieldTextAt(int position) const
@@ -311,7 +303,7 @@ QString BookEditor::fieldTextAt(int position) const
     if (!isFieldAt(document, position)) {
         return {};
     }
-    const QTextCharFormat format = characterFormat(document, position);
+    const QTextCharFormat format = characterFormatAt(*document, position);
     if (const KalahariTextDocumentLayout* layout = layoutOf(document)) {
         return layout->fieldText(position, format).text;
     }

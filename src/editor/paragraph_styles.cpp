@@ -11,6 +11,7 @@
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/editor/annotation.h>
+#include <kalahari/editor/character_format.h>
 #include <kalahari/editor/kml_document_model.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/text_tables.h>
@@ -121,9 +122,7 @@ bool isObjectAt(const QTextDocument& document, int position) {
         document.characterAt(position) != QChar::ObjectReplacementCharacter) {
         return false;
     }
-    QTextCursor cursor(const_cast<QTextDocument*>(&document));
-    cursor.setPosition(position + 1);
-    return textObjectOf(cursor.charFormat()) != TextObject::None;  // of the character before
+    return textObjectOf(characterFormatAt(document, position)) != TextObject::None;
 }
 
 bool isAtObject(const QTextCursor& cursor) {

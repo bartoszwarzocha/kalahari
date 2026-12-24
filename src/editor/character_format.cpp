@@ -7,11 +7,15 @@
 
 #include <kalahari/editor/character_format.h>
 
+#include <kalahari/core/theme.h>
 #include <kalahari/core/typographic_characters.h>
 #include <kalahari/editor/kml_format_registry.h>
 
 #include <QBrush>
+#include <QTextBlock>
 #include <QTextBoundaryFinder>
+#include <QTextCursor>
+#include <QTextDocument>
 
 #include <algorithm>
 #include <optional>
@@ -111,6 +115,13 @@ QColor highlightColorOf(const QTextCharFormat& format)
     return background.style() != Qt::NoBrush && background.color().alpha() > 0
                ? background.color()
                : QColor();
+}
+
+QTextCharFormat characterFormatAt(const QTextDocument& document, int position)
+{
+    QTextCursor cursor(document.begin());  // a cursor of a block only reads the document
+    cursor.setPosition(position + 1);
+    return cursor.charFormat();  // of the character before the cursor
 }
 
 namespace {

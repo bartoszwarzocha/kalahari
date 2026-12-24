@@ -8,6 +8,7 @@
 #include "kalahari/editor/text_footnotes.h"
 
 #include "kalahari/core/ascii_characters.h"
+#include "kalahari/editor/character_format.h"
 #include "kalahari/editor/format_run.h"
 #include "kalahari/editor/kml_document_model.h"
 #include "kalahari/editor/kml_serializer.h"
@@ -227,9 +228,7 @@ std::optional<Footnote> noteAtPosition(const QTextDocument& document, int positi
     if (position < 0 || position >= document.characterCount() - 1) {
         return std::nullopt;
     }
-    QTextCursor cursor(const_cast<QTextDocument*>(&document));
-    cursor.setPosition(position + 1);  // the format of the character before it
-    return footnoteOf(cursor.charFormat());
+    return footnoteOf(characterFormatAt(document, position));
 }
 
 bool setNoteContentAt(QTextDocument& document, int position, const QString& content) {

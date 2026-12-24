@@ -9,6 +9,7 @@
 #include <kalahari/editor/annotation.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/editor/buffer_commands.h>
+#include <kalahari/editor/character_format.h>
 #include <kalahari/editor/editor_render_pipeline.h>
 #include <kalahari/editor/editor_types.h>
 #include <kalahari/editor/kalahari_text_document_layout.h>
@@ -233,9 +234,7 @@ std::optional<NotePlace> BookEditor::noteAtCursor() const
     if (position < 0) {
         return std::nullopt;
     }
-    QTextCursor cursor(m_textBuffer.get());
-    cursor.setPosition(position + 1);
-    const std::optional<Footnote> note = footnoteOf(cursor.charFormat());
+    const std::optional<Footnote> note = footnoteOf(characterFormatAt(*m_textBuffer, position));
     if (!note || m_textBuffer->characterAt(position) != QChar::ObjectReplacementCharacter) {
         return std::nullopt;
     }

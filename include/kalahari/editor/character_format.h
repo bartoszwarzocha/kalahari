@@ -20,6 +20,8 @@
 
 #include <optional>
 
+class QTextDocument;
+
 namespace kalahari::editor {
 
 /// @brief The character formatting of text: each part without a value is not the same in
@@ -52,6 +54,10 @@ QColor textColorOf(const QTextCharFormat& format);
 
 /// @brief The highlight of text with a format: invalid for none
 QColor highlightColorOf(const QTextCharFormat& format);
+
+/// @brief The format of the character at @p position of @p document (a character of the text,
+///        not a paragraph break), as a cursor after it reads it: without the index of an object
+[[nodiscard]] QTextCharFormat characterFormatAt(const QTextDocument& document, int position);
 
 // =============================================================================
 // Colors on dark paper: lighter text and darker highlights, so the text stays readable; the

@@ -29,7 +29,7 @@ namespace {
 ///        paragraph breaks and line breaks spaces, without the marks of objects
 QString lineOf(const QTextDocument& document, int from, int to)
 {
-    QTextCursor cursor(const_cast<QTextDocument*>(&document));
+    QTextCursor cursor(document.begin());  // a cursor of a block only reads the document
     cursor.setPosition(from);
     cursor.setPosition(to, QTextCursor::KeepAnchor);
     QString text = cursor.selectedText();

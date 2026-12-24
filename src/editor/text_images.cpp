@@ -9,6 +9,7 @@
 
 #include "kalahari/core/ascii_characters.h"
 #include "kalahari/editor/block_space.h"
+#include "kalahari/editor/character_format.h"
 #include "kalahari/editor/detail/text_images_internal.h"
 #include "kalahari/editor/text_captions.h"
 #include "kalahari/editor/text_lists.h"
@@ -318,10 +319,7 @@ std::optional<ImageProperties> imageAt(const QTextDocument& document, int positi
         document.characterAt(position) != QChar::ObjectReplacementCharacter) {
         return std::nullopt;
     }
-    // The format of the character before the cursor's position, here the image's one
-    QTextCursor cursor(const_cast<QTextDocument*>(&document));
-    cursor.setPosition(position + 1);
-    return imageOf(cursor.charFormat());
+    return imageOf(characterFormatAt(document, position));
 }
 
 std::vector<int> imagePositions(const QTextDocument& document, int from, int to)
