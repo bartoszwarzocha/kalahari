@@ -292,16 +292,20 @@ void BookEditor::addParagraphMarkMenus(QMenu& menu, int paragraph)
 QString BookEditor::paragraphMarkToolTip(const ParagraphMark& mark)
 {
     const bool clippings = mark.kind == ParagraphMarkKind::Clippings;
-    //: The tooltip of the paperclip beside a paragraph, over the titles of the materials. In
-    //: Polish: Powiązane materiały
-    const QString materials = tr("Linked materials");
-    //: The tooltip of the sign of the cards beside a paragraph, over the names of the cards. In
-    //: Polish: Powiązane karty
-    const QString cards = tr("Linked cards");
-    //: The tooltip of the scissors beside a paragraph, over the clippings cut from it. In
-    //: Polish: Wycięto tu
-    const QString cut = tr("Cut here");
-    const QString heading = clippings ? cut : (mark.icon.isEmpty() ? materials : cards);
+    QString heading;
+    if (clippings) {
+        //: The tooltip of the scissors beside a paragraph, over the clippings cut from it. In
+        //: Polish: Wycięto tu
+        heading = tr("Cut here");
+    } else if (mark.icon.isEmpty()) {
+        //: The tooltip of the paperclip beside a paragraph, over the titles of the materials.
+        //: In Polish: Powiązane materiały
+        heading = tr("Linked materials");
+    } else {
+        //: The tooltip of the sign of the cards beside a paragraph, over the names of the
+        //: cards. In Polish: Powiązane karty
+        heading = tr("Linked cards");
+    }
     QStringList lines{QStringLiteral("<b>%1</b>").arg(heading.toHtmlEscaped())};
     for (const QString& title : mark.titles) {
         lines << title.toHtmlEscaped();

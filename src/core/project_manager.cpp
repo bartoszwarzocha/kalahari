@@ -99,6 +99,19 @@ void updatePackages(const QString& manifestPath, BookProject& project,
         }
     }
 }
+
+/// The name of the work mode @p mode, for the log
+const char* workModeName(WorkMode mode) {
+    switch (mode) {
+        case WorkMode::NoDocument:
+            return "NoDocument";
+        case WorkMode::ProjectMode:
+            return "ProjectMode";
+        case WorkMode::StandaloneMode:
+            break;
+    }
+    return "StandaloneMode";
+}
 }  // namespace
 
 namespace projects {
@@ -517,9 +530,7 @@ void ProjectManager::setDirty(bool dirty) {
 void ProjectManager::setWorkMode(WorkMode mode) {
     if (m_workMode != mode) {
         m_workMode = mode;
-        Logger::getInstance().debug("Work mode changed to: {}",
-                                    mode == WorkMode::NoDocument ? "NoDocument" :
-                                    mode == WorkMode::ProjectMode ? "ProjectMode" : "StandaloneMode");
+        Logger::getInstance().debug("Work mode changed to: {}", workModeName(mode));
         emit workModeChanged(mode);
     }
 }

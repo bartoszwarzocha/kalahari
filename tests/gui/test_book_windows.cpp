@@ -37,7 +37,6 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
-#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -195,6 +194,19 @@ QStringList windowMenu(const MainWindow& window) {
     return texts;
 }
 
+/// The button of the question Opening a Book @p question that gives @p choice
+QPushButton* choiceButton(const OpenBookDialog& question, OpenBookDialog::Choice choice) {
+    switch (choice) {
+        case OpenBookDialog::Choice::NewWindow:
+            return question.acceptButton();
+        case OpenBookDialog::Choice::ThisWindow:
+            return question.thisWindowButton();
+        case OpenBookDialog::Choice::Cancel:
+            break;
+    }
+    return question.cancelButton();
+}
+
 /// Answer the question Opening a Book with @p choice, remembering it or not, while @p command
 /// runs; the other windows with the button that does their job
 /// @return The questions Opening a Book shown
@@ -212,12 +224,8 @@ int answeringOpenBook(const std::function<void()>& command, OpenBookDialog::Choi
         if (auto* question = qobject_cast<OpenBookDialog*>(modal)) {
             ++asked;
             question->rememberBox()->setChecked(remember);
-            QAbstractButton* button = choice == OpenBookDialog::Choice::NewWindow
-                                          ? static_cast<QAbstractButton*>(question->acceptButton())
-                                      : choice == OpenBookDialog::Choice::ThisWindow
-                                          ? question->thisWindowButton()
-                                          : question->cancelButton();
-            QMetaObject::invokeMethod(button, "click", Qt::QueuedConnection);
+            QMetaObject::invokeMethod(choiceButton(*question, choice), "click",
+                                      Qt::QueuedConnection);
         } else if (auto* own = qobject_cast<gui::dialogs::KalahariDialog*>(modal)) {
             QMetaObject::invokeMethod(own->acceptButton(), "click", Qt::QueuedConnection);
         }

@@ -54,9 +54,11 @@ TimelineEvent newEventIn(const Timeline& timeline, const QString& lane,
                          const TimelineEvent* base) {
     TimelineEvent event;
     event.title = TimelineWords::newEvent();
-    event.thread = base != nullptr                 ? base->thread
-                   : timeline.threads().isEmpty() ? QString()
-                                                  : timeline.threads().constFirst().id;
+    if (base != nullptr) {
+        event.thread = base->thread;
+    } else if (!timeline.threads().isEmpty()) {
+        event.thread = timeline.threads().constFirst().id;
+    }
     switch (timeline.view().lanes) {
         case TimelineView::Lanes::Threads:
             event.thread = timeline.thread(lane) != nullptr ? lane : QString();
@@ -221,9 +223,13 @@ bool TimelineEdits::remove(TimelineDocument& document, const QString& id, QStrin
                                                : timeline.eventsInTime();
     sequence.append(timeline.eventsWithoutTime());
     const qsizetype at = sequence.indexOf(event);
-    const TimelineEvent* next = at + 1 < sequence.size() ? sequence.at(at + 1)
-                                : at > 0                 ? sequence.at(at - 1)
-                                                         : nullptr;
+    // The event after it is selected then, or the one before it when it is the last
+    const TimelineEvent* next = nullptr;
+    if (at + 1 < sequence.size()) {
+        next = sequence.at(at + 1);
+    } else if (at > 0) {
+        next = sequence.at(at - 1);
+    }
     const QString nextId = next != nullptr ? next->id : QString();
     //: What Undo undoes in a timeline. In Polish: usunięcie „%1”
     const bool done = document.change(tr("deleting %1").arg(quoted(title)),

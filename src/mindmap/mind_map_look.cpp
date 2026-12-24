@@ -71,6 +71,26 @@ MapBackground backgroundOf(const std::string& name) {
     return MapBackground::Grid;
 }
 
+double textScaleOf(const std::string& name) {
+    if (name == "small") {
+        return SMALL_TEXT;
+    }
+    if (name == "large") {
+        return LARGE_TEXT;
+    }
+    return 1.0;
+}
+
+OpenView openViewOf(const std::string& name) {
+    if (name == "map") {
+        return OpenView::Map;
+    }
+    if (name == "list") {
+        return OpenView::List;
+    }
+    return OpenView::Last;
+}
+
 }  // namespace
 
 std::map<std::string, nlohmann::json> MindMapSettings::defaults() {
@@ -115,8 +135,7 @@ MindMapLook MindMapLook::current() {
     look.editorFont = settings.get<bool>(MindMapSettings::EDITOR_FONT, false);
     look.portraits = settings.get<bool>(MindMapSettings::PORTRAITS, true);
     look.newFolded = settings.get<bool>(MindMapSettings::NEW_FOLDED, false);
-    const std::string size = setting(MindMapSettings::TEXT_SIZE, "medium");
-    look.textScale = size == "small" ? SMALL_TEXT : size == "large" ? LARGE_TEXT : 1.0;
+    look.textScale = textScaleOf(setting(MindMapSettings::TEXT_SIZE, "medium"));
 
     const core::Theme& theme = core::ThemeManager::getInstance().getCurrentTheme();
     look.text = theme.palette.text;
@@ -178,8 +197,7 @@ MindMapLayout MindMapLook::newLayout() {
 }
 
 OpenView MindMapLook::openView() {
-    const std::string view = setting(MindMapSettings::OPEN_ON, "last");
-    return view == "map" ? OpenView::Map : view == "list" ? OpenView::List : OpenView::Last;
+    return openViewOf(setting(MindMapSettings::OPEN_ON, "last"));
 }
 
 }  // namespace kalahari::mindmap

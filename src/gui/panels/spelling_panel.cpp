@@ -717,9 +717,10 @@ void SpellingPanel::step(int steps) {
     if (count == 0) {
         return;
     }
+    // From none: the first going down, the last going up
     const int selected = m_list->selectedIndex();
-    const int index = selected < 0 ? (steps > 0 ? 0 : count - 1)
-                                   : std::clamp(selected + steps, 0, count - 1);
+    const int first = steps > 0 ? 0 : count - 1;
+    const int index = selected < 0 ? first : std::clamp(selected + steps, 0, count - 1);
     if (index != selected) {
         selectAndReport(index);
     }

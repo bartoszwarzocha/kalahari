@@ -571,9 +571,7 @@ ExportBookDialog::Choice ExportBookDialog::choice() const
     choice.bookStyles = m_bookStylesButton->isChecked();
     choice.embedFont = m_embedFontBox->isChecked();
     choice.cover = static_cast<Cover>(m_coverBox->currentData().toInt());
-    choice.coverImage = choice.cover == Cover::Design ? book().coverFile
-                        : choice.cover == Cover::File ? m_coverFile
-                                                      : QString();
+    choice.coverImage = coverImageOf(choice.cover);
     choice.isbn = m_isbnField->text().simplified();
     choice.publisher = m_publisherField->text().simplified();
     return choice;
@@ -916,12 +914,23 @@ void ExportBookDialog::bookChanged()
     showCover();
 }
 
+QString ExportBookDialog::coverImageOf(Cover cover) const
+{
+    switch (cover) {
+        case Cover::Design:
+            return book().coverFile;
+        case Cover::File:
+            return m_coverFile;
+        case Cover::None:
+            break;
+    }
+    return {};
+}
+
 void ExportBookDialog::showCover()
 {
     const auto cover = static_cast<Cover>(m_coverBox->currentData().toInt());
-    const QString path = cover == Cover::Design ? book().coverFile
-                         : cover == Cover::File ? m_coverFile
-                                                : QString();
+    const QString path = coverImageOf(cover);
     // The picture as the reader shows it, as high as the frame
     QPixmap picture;
     if (!path.isEmpty()) {

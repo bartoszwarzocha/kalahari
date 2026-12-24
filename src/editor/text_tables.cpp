@@ -48,7 +48,47 @@ std::vector<QTextTableCell> cellsStartingIn(const QTextTable& table, int row) {
     return cells;
 }
 
+/// The alignment of a table aligned by @p alignment: centered, at the right or at the left
+TableAlignment tableAlignmentOf(Qt::Alignment alignment)
+{
+    if (alignment.testFlag(Qt::AlignHCenter)) {
+        return TableAlignment::Center;
+    }
+    if (alignment.testFlag(Qt::AlignRight)) {
+        return TableAlignment::Right;
+    }
+    return TableAlignment::Left;
+}
+
+/// The alignment of the format of a table aligned @p alignment
+Qt::Alignment qtAlignmentOf(TableAlignment alignment)
+{
+    switch (alignment) {
+        case TableAlignment::Center:
+            return Qt::AlignHCenter;
+        case TableAlignment::Right:
+            return Qt::AlignRight;
+        case TableAlignment::Left:
+            break;
+    }
+    return Qt::AlignLeft;
+}
+
 }  // anonymous namespace
+
+Qt::PenStyle penStyleOf(BorderStyle style)
+{
+    switch (style) {
+        case BorderStyle::Dashed:
+            return Qt::DashLine;
+        case BorderStyle::Dotted:
+            return Qt::DotLine;
+        case BorderStyle::Solid:
+        case BorderStyle::Double:
+            break;
+    }
+    return Qt::SolidLine;
+}
 
 QTextTable* tableOf(const QTextBlock& block)
 {
@@ -98,9 +138,7 @@ TableProperties tablePropertiesOf(const QTextTableFormat& format)
         properties.width = width.rawValue();
     }
     const Qt::Alignment alignment = format.alignment() & Qt::AlignHorizontal_Mask;
-    properties.alignment = alignment.testFlag(Qt::AlignHCenter) ? TableAlignment::Center
-                           : alignment.testFlag(Qt::AlignRight) ? TableAlignment::Right
-                                                                : TableAlignment::Left;
+    properties.alignment = tableAlignmentOf(alignment);
     properties.indent = std::max(0.0, format.doubleProperty(TABLE_INDENT_PROPERTY));
     if (format.hasProperty(TABLE_BORDER_LINES_PROPERTY)) {
         properties.borders.lines = format.intProperty(TABLE_BORDER_LINES_PROPERTY) & BORDER_GRID;
@@ -129,9 +167,7 @@ void setTableProperties(QTextTableFormat& format, const TableProperties& propert
     format.setWidth(properties.width
                         ? QTextLength(QTextLength::FixedLength, *properties.width)
                         : QTextLength(QTextLength::PercentageLength, FULL_WIDTH_PERCENT));
-    format.setAlignment(properties.alignment == TableAlignment::Center  ? Qt::AlignHCenter
-                        : properties.alignment == TableAlignment::Right ? Qt::AlignRight
-                                                                         : Qt::AlignLeft);
+    format.setAlignment(qtAlignmentOf(properties.alignment));
     format.setProperty(TABLE_INDENT_PROPERTY, properties.indent);
     format.setProperty(TABLE_BORDER_LINES_PROPERTY, properties.borders.lines);
     format.setProperty(TABLE_BORDER_STYLE_PROPERTY, static_cast<int>(properties.borders.style));

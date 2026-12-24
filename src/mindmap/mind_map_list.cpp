@@ -94,8 +94,14 @@ public:
                                     : item.palette.color(QPalette::Text);
         const QColor muted = selected ? ink : look.mutedText;
         QFont font = item.font;
-        const int depth = map.depthOf(id);
-        font.setWeight(root ? QFont::Bold : depth == 1 ? QFont::DemiBold : QFont::Normal);
+        // The root in bold, its branches half bold
+        if (root) {
+            font.setWeight(QFont::Bold);
+        } else if (map.depthOf(id) == 1) {
+            font.setWeight(QFont::DemiBold);
+        } else {
+            font.setWeight(QFont::Normal);
+        }
         const QString about = node->link.isEmpty() ? QString() : m_list.elementTitle(node->link);
         //: In the list of a mind map: the node has a note. In Polish: notatka
         const QString noted = node->note.isEmpty() ? QString() : MindMapList::tr("note");

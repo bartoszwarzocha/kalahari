@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/editor_appearance.h>
 
+#include <kalahari/editor/annotation.h>
 #include <kalahari/editor/editor_types.h>
 
 #include <QPageSize>
@@ -64,6 +65,23 @@ QString PageLayout::pageSizeId(PageSize size)
         case PageSize::Custom: return QStringLiteral("Custom");
     }
     return QStringLiteral("A4");
+}
+
+// =============================================================================
+// EditorColors
+// =============================================================================
+
+const QColor& EditorColors::AnnotationColors::of(AnnotationKind kind) const
+{
+    switch (kind) {
+        case AnnotationKind::Todo:
+            return todo;
+        case AnnotationKind::Note:
+            return note;
+        case AnnotationKind::Comment:
+            break;
+    }
+    return comment;
 }
 
 }  // namespace kalahari::editor

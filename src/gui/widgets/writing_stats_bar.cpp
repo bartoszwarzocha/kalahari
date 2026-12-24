@@ -100,6 +100,45 @@ private:
     Paint m_paint;
 };
 
+/// The value of the setting "stats.bar.miniGraph" of the mini graph @p graph
+const char* miniGraphSetting(WritingStatsBar::MiniGraph graph)
+{
+    switch (graph) {
+        case WritingStatsBar::MiniGraph::Today:
+            return "day";
+        case WritingStatsBar::MiniGraph::Month:
+            return "30";
+        case WritingStatsBar::MiniGraph::Week:
+            break;
+    }
+    return "7";
+}
+
+/// The mini graph of the value @p value of the setting "stats.bar.miniGraph" (any other: the week)
+WritingStatsBar::MiniGraph miniGraphOfSetting(const std::string& value)
+{
+    for (const auto graph : {WritingStatsBar::MiniGraph::Today, WritingStatsBar::MiniGraph::Month}) {
+        if (value == miniGraphSetting(graph)) {
+            return graph;
+        }
+    }
+    return WritingStatsBar::MiniGraph::Week;
+}
+
+/// The mini graph a click shows after @p graph: today, the week, the month, today again
+WritingStatsBar::MiniGraph nextMiniGraph(WritingStatsBar::MiniGraph graph)
+{
+    switch (graph) {
+        case WritingStatsBar::MiniGraph::Today:
+            return WritingStatsBar::MiniGraph::Week;
+        case WritingStatsBar::MiniGraph::Week:
+            return WritingStatsBar::MiniGraph::Month;
+        case WritingStatsBar::MiniGraph::Month:
+            break;
+    }
+    return WritingStatsBar::MiniGraph::Today;
+}
+
 }  // namespace
 
 QString WritingStatsBar::Text::plain() const
@@ -213,10 +252,7 @@ void WritingStatsBar::readSettings()
     m_showStreak = settings.get<bool>("stats.bar.showStreak");
     m_showPieces = settings.get<bool>("stats.bar.showPieces");
     m_showCumulative = settings.get<bool>("stats.bar.showCumulative");
-    const auto mini = settings.get<std::string>("stats.bar.miniGraph");
-    m_miniGraph = mini == "day" ? MiniGraph::Today
-                  : mini == "30" ? MiniGraph::Month
-                                 : MiniGraph::Week;
+    m_miniGraph = miniGraphOfSetting(settings.get<std::string>("stats.bar.miniGraph"));
     m_graphMode = settings.get<std::string>("stats.bar.graphMode") == "now"
                       ? GraphMode::NowInMiddle
                       : GraphMode::Day;
@@ -821,10 +857,8 @@ bool WritingStatsBar::event(QEvent* event)
 
 void WritingStatsBar::cycleMiniGraph()
 {
-    const char* next = m_miniGraph == MiniGraph::Today  ? "7"
-                       : m_miniGraph == MiniGraph::Week ? "30"
-                                                        : "day";
-    core::SettingsManager::getInstance().set<std::string>("stats.bar.miniGraph", next);
+    core::SettingsManager::getInstance().set<std::string>(
+        "stats.bar.miniGraph", miniGraphSetting(nextMiniGraph(m_miniGraph)));
     refresh();
 }
 

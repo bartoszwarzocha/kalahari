@@ -133,7 +133,11 @@ QTextEdit* underlineSample(const QString& marked, QWidget* parent) {
             cursor.insertText(piece, format);
             piece.clear();
             misspelled = character == QLatin1Char('*') && !misspelled;
-            format = character == QLatin1Char('[') ? grammar : misspelled ? spelling : plain;
+            if (character == QLatin1Char('[')) {
+                format = grammar;
+            } else {
+                format = misspelled ? spelling : plain;
+            }
             continue;
         }
         piece += character;
@@ -155,6 +159,21 @@ QTextEdit* underlineSample(const QString& marked, QWidget* parent) {
 /// @brief Whether @p step downloads a component (Java, LanguageTool)
 bool isDownload(GrammarSetup::Step step) {
     return step == GrammarSetup::Step::Java || step == GrammarSetup::Step::LanguageTool;
+}
+
+/// @brief The widget of the stack of pages that shows @p page, in their order: the plan, the
+///        steps (also when one failed), ready
+int stackIndexOf(GrammarSetupDialog::Page page) {
+    switch (page) {
+        case GrammarSetupDialog::Page::Plan:
+            return 0;
+        case GrammarSetupDialog::Page::Progress:
+        case GrammarSetupDialog::Page::Failed:
+            return 1;
+        case GrammarSetupDialog::Page::Done:
+            break;
+    }
+    return 2;
 }
 
 }  // namespace
@@ -426,7 +445,7 @@ void GrammarSetupDialog::showState() {
 void GrammarSetupDialog::showPage(Page page) {
     m_page = page;
     const bool steps = page == Page::Progress || page == Page::Failed;
-    m_pages->setCurrentIndex(page == Page::Plan ? 0 : steps ? 1 : 2);
+    m_pages->setCurrentIndex(stackIndexOf(page));
 
     QString title;
     int number = 2;

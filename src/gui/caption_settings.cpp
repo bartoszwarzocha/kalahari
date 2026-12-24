@@ -22,11 +22,27 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
 
 namespace kalahari::gui {
+
+namespace {
+
+/// The alignment of a new image by the setting @p value: "left", "right", anything else centered
+Qt::Alignment imageAlignmentOfSetting(const std::string& value) {
+    if (value == "left") {
+        return Qt::AlignLeft;
+    }
+    if (value == "right") {
+        return Qt::AlignRight;
+    }
+    return Qt::AlignHCenter;
+}
+
+}  // namespace
 
 // Each label is a literal in its own translate() call, so that lupdate finds it
 QStringList defaultCaptionLabels() {
@@ -127,10 +143,7 @@ editor::ReferenceShows referenceShowsOf(const core::BookCaptions& captions) {
 editor::BookEditor::NewImageOptions settingsNewImageOptions() {
     const auto& settings = core::SettingsManager::getInstance();
     editor::BookEditor::NewImageOptions options;
-    const auto alignment = settings.get<std::string>(IMAGE_ALIGNMENT_KEY);
-    options.alignment = alignment == "left"    ? Qt::Alignment(Qt::AlignLeft)
-                        : alignment == "right" ? Qt::Alignment(Qt::AlignRight)
-                                               : Qt::Alignment(Qt::AlignHCenter);
+    options.alignment = imageAlignmentOfSetting(settings.get<std::string>(IMAGE_ALIGNMENT_KEY));
     const int width = settings.get<int>(IMAGE_WIDTH_KEY);
     options.widthPercent = width > 0 && width <= IMAGE_MAX_WIDTH_PERCENT ? width : 0;
     options.wrap = imageWrapOfSetting(settings.get<std::string>(IMAGE_LAYOUT_KEY));

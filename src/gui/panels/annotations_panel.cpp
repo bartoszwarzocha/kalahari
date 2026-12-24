@@ -133,7 +133,12 @@ SegmentedLayout* choiceButtons(QWidget* parent, QButtonGroup* group, const QStri
         auto* button = new QToolButton(parent);
         button->setText(texts.at(i));
         button->setCheckable(true);
-        const char* segment = i == 0 ? "first" : (i == texts.size() - 1 ? "last" : "middle");
+        const char* segment = "middle";
+        if (i == 0) {
+            segment = "first";
+        } else if (i == texts.size() - 1) {
+            segment = "last";
+        }
         button->setProperty("segment", QString::fromLatin1(segment));
         group->addButton(button, i);
         layout->addWidget(button);

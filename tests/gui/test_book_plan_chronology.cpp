@@ -179,13 +179,7 @@ bool answering(const std::function<void()>& command, gui::dialogs::MessageDialog
         if (asked != nullptr) {
             *asked = message->clipboardText();
         }
-        QPushButton* button = message->cancelButton();
-        if (answer == MessageDialog::Answer::Accept) {
-            button = message->acceptButton();
-        } else if (answer == MessageDialog::Answer::Alternative) {
-            button = message->alternativeButton();
-        }
-        button->click();
+        test::answerButton(*message, answer)->click();
     });
     timer.start();
     command();

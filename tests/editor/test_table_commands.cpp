@@ -1319,10 +1319,14 @@ QString mixedTableKml() {
         "<tr><td><p>a3</p></td><td><p>First</p><p>Second</p></td><td valign=\"middle\"><p>c3</p></td></tr>"
         "<tr height=\"60pt\"><td><p>a4</p></td><td><p>b4</p></td><td><p>c4</p></td></tr>");
     for (int row = 5; row < 10; ++row) {
-        const QString last = row == 6   ? QStringLiteral("<td rowspan=\"2\" valign=\"bottom\"><p>c6 %1</p></td>")
-                                              .arg(words(90))
-                             : row == 7 ? QString()
-                                        : QStringLiteral("<td><p>c%1</p></td>").arg(row);
+        // Row 7 has no last cell: the one of row 6 spans it
+        QString last;
+        if (row == 6) {
+            last = QStringLiteral("<td rowspan=\"2\" valign=\"bottom\"><p>c6 %1</p></td>")
+                       .arg(words(90));
+        } else if (row != 7) {
+            last = QStringLiteral("<td><p>c%1</p></td>").arg(row);
+        }
         rows += QStringLiteral("<tr><td><p>a%1</p></td><td><p>%2</p></td>%3</tr>")
                     .arg(row)
                     .arg(words(row == 6 || row == 7 ? 4 : row * 6), last);

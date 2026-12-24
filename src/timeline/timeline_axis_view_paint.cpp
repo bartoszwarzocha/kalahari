@@ -127,10 +127,23 @@ void TimelineAxisView::paintHeader(QPainter& painter) const {
     painter.setFont(m_scene->smallFont());
     painter.setPen(m_look.mutedText);
     const TimelineView::Scale scale = m_document.timeline().view().scale;
-    //: The corner of the axis of a timeline. In Polish: kolejność / dni opowieści / daty
-    const QString corner = scale == TimelineView::Scale::Order  ? tr("order")
-                           : scale == TimelineView::Scale::Days ? tr("days of the story")
-                                                                : tr("dates");
+    QString corner;
+    switch (scale) {
+        case TimelineView::Scale::Order:
+            //: The corner of the axis of a timeline in the order of the story. In Polish:
+            //: kolejność
+            corner = tr("order");
+            break;
+        case TimelineView::Scale::Days:
+            //: The corner of the axis of a timeline in days of the story. In Polish: dni
+            //: opowieści
+            corner = tr("days of the story");
+            break;
+        case TimelineView::Scale::Dates:
+            //: The corner of the axis of a timeline in dates. In Polish: daty
+            corner = tr("dates");
+            break;
+    }
     painter.drawText(QRectF(HEAD_PADDING, 0.0, TimelineScene::HEAD_WIDTH - (2 * HEAD_PADDING),
                             TimelineScene::AXIS_HEIGHT),
                      Qt::AlignLeft | Qt::AlignVCenter, corner);

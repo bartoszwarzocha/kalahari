@@ -44,6 +44,29 @@ QColor themeColor(const char* key, const QColor& fallback) {
     return core::ThemeManager::getInstance().editorColor(key, fallback);
 }
 
+DateStyle dateStyleOf(const std::string& name) {
+    if (name == "numbers") {
+        return DateStyle::Numbers;
+    }
+    if (name == "iso") {
+        return DateStyle::Iso;
+    }
+    return DateStyle::Words;
+}
+
+OpenMode openModeOf(const std::string& name) {
+    if (name == "axis") {
+        return OpenMode::Axis;
+    }
+    if (name == "list") {
+        return OpenMode::List;
+    }
+    if (name == "book") {
+        return OpenMode::Book;
+    }
+    return OpenMode::Last;
+}
+
 }  // namespace
 
 std::map<std::string, nlohmann::json> TimelineSettings::defaults() {
@@ -62,10 +85,7 @@ TimelineLook TimelineLook::current() {
     look.showCharacters = flag(TimelineSettings::CARD_CHARACTERS, false);
     look.showPlace = flag(TimelineSettings::CARD_PLACE, false);
     look.style.language = language();
-    const std::string dates = setting(TimelineSettings::DATES, "words");
-    look.style.dates = dates == "numbers" ? DateStyle::Numbers
-                       : dates == "iso"   ? DateStyle::Iso
-                                          : DateStyle::Words;
+    look.style.dates = dateStyleOf(setting(TimelineSettings::DATES, "words"));
     look.style.parts =
         setting(TimelineSettings::PARTS, "words") == "clock" ? PartStyle::Clock : PartStyle::Words;
 
@@ -126,11 +146,7 @@ TimelineView TimelineLook::newView() {
 }
 
 OpenMode TimelineLook::openMode() {
-    const std::string mode = setting(TimelineSettings::OPEN_ON, "last");
-    return mode == "axis"   ? OpenMode::Axis
-           : mode == "list" ? OpenMode::List
-           : mode == "book" ? OpenMode::Book
-                            : OpenMode::Last;
+    return openModeOf(setting(TimelineSettings::OPEN_ON, "last"));
 }
 
 TimeLanguage TimelineLook::language() {

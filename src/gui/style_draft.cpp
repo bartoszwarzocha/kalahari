@@ -151,9 +151,13 @@ StyleDraft StyleDraft::existing(const editor::ParagraphStyleSet& styles,
     StyleDraft draft;
     draft.m_styles = styles;
     draft.m_id = id;
-    draft.m_kind = id == normalId()                              ? Kind::Normal
-                   : style->origin == editor::StyleOrigin::Own ? Kind::Own
-                                                               : Kind::Type;
+    if (id == normalId()) {
+        draft.m_kind = Kind::Normal;
+    } else if (style->origin == editor::StyleOrigin::Own) {
+        draft.m_kind = Kind::Own;
+    } else {
+        draft.m_kind = Kind::Type;
+    }
     draft.m_name = style->name;
     draft.m_base = draft.m_kind == Kind::Normal ? QString() : style->baseStyle;
     draft.m_next = style->nextStyle;

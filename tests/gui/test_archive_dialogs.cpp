@@ -49,6 +49,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <utility>
 
@@ -225,6 +226,17 @@ struct FileManager {
     FileManager& operator=(FileManager&&) = delete;
 };
 
+/// @brief The Polish form of the words of @p n things: 0 of one, 1 of a few (ending in 2 to 4,
+/// but not 12 to 14), 2 of many
+std::size_t polishForm(int n) {
+    if (n == 1) {
+        return 0;
+    }
+    const int lastDigit = n % 10;
+    const int lastTwoDigits = n % 100;
+    return lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14) ? 1 : 2;
+}
+
 /// @brief The Polish translation of the sentences of contentsOf(), with the Polish forms of
 /// the numbers: one, a few, many
 class ContentsTranslator : public QTranslator {
@@ -236,9 +248,7 @@ public:
             return {};
         }
         const QString source = QString::fromUtf8(sourceText);
-        const int form = n == 1 ? 0
-                         : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1
-                                                                                            : 2;
+        const std::size_t form = polishForm(n);
         if (source == QLatin1String("%n {kind:plural}")) {
             constexpr std::array forms = {"%n {kind}", "%n {kind:plural}",
                                           "%n {kind:genitivePlural}"};

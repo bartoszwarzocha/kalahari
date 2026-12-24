@@ -48,9 +48,11 @@ QMenu* menuOf(const QAbstractButton& button) {
         return push->menu();
     }
     if (const auto* tool = qobject_cast<const QToolButton*>(&button)) {
+        if (tool->menu() != nullptr) {
+            return tool->menu();
+        }
         const QAction* action = tool->defaultAction();
-        return tool->menu() != nullptr ? tool->menu()
-                                       : (action != nullptr ? action->menu() : nullptr);
+        return action != nullptr ? action->menu() : nullptr;
     }
     return nullptr;
 }

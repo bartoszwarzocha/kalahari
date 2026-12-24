@@ -288,6 +288,10 @@ private:
     /// @brief The picture and the sentence of the cover of an EPUB
     void showCover();
 
+    /// @brief The picture of the cover @p cover: the design of the book's front, the picture
+    ///        chosen, or none
+    [[nodiscard]] QString coverImageOf(Cover cover) const;
+
     /// @brief The data of the book in the tab of an EPUB: its title and author, its language,
     ///        its description, its ISBN and its publisher
     void showBookData();

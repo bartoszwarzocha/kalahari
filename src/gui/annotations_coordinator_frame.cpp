@@ -224,19 +224,7 @@ void AnnotationsCoordinator::colorFrame() {
     const editor::EditorColorMode mode = appearance.colorMode;
     const QColor paper = appearance.colors.background(mode);
     const QColor text = appearance.colors.textColor(mode);
-    const editor::EditorColors::AnnotationColors& kinds = appearance.colors.annotations(mode);
-    QColor kind;
-    switch (m_writing->kind) {
-    case editor::AnnotationKind::Comment:
-        kind = kinds.comment;
-        break;
-    case editor::AnnotationKind::Todo:
-        kind = kinds.todo;
-        break;
-    case editor::AnnotationKind::Note:
-        kind = kinds.note;
-        break;
-    }
+    QColor kind = appearance.colors.annotations(mode).of(m_writing->kind);
     if (!kind.isValid()) {
         const auto& themes = core::ThemeManager::getInstance();
         kind = shownColor(themes.editorColor(editor::annotationColorKey(m_writing->kind), text),

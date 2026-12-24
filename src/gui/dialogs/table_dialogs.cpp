@@ -107,9 +107,7 @@ void drawBorderLine(QPainter& painter, const QLineF& line, editor::BorderStyle s
     QPen pen(color);
     pen.setWidthF(style == editor::BorderStyle::Double ? 1.0 : width);
     pen.setCapStyle(Qt::FlatCap);
-    pen.setStyle(style == editor::BorderStyle::Dashed   ? Qt::DashLine
-                 : style == editor::BorderStyle::Dotted ? Qt::DotLine
-                                                        : Qt::SolidLine);
+    pen.setStyle(editor::penStyleOf(style));
     painter.setPen(pen);
     if (style != editor::BorderStyle::Double) {
         painter.drawLine(line);
@@ -153,10 +151,12 @@ QIcon settingIcon(int lines, const QColor& color, const QColor& faint)
 
 /// The setting of the lines: None, Box, Grid, or Custom for any other lines
 BorderSetting settingOf(int lines) {
-    return lines == editor::BORDER_NONE  ? SettingNone
-           : lines == editor::BORDER_BOX ? SettingBox
-           : lines == editor::BORDER_GRID ? SettingGrid
-                                          : SettingCustom;
+    for (const BorderSetting setting : {SettingNone, SettingBox, SettingGrid}) {
+        if (SETTING_LINES.at(static_cast<std::size_t>(setting)) == lines) {
+            return setting;
+        }
+    }
+    return SettingCustom;
 }
 
 /// A width of a line, in the way of the language: "0,5 pt"

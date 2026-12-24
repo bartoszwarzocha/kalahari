@@ -26,6 +26,8 @@
 
 namespace kalahari::editor {
 
+enum class AnnotationKind;  // editor/annotation.h
+
 // =============================================================================
 // Editor Color Mode
 // =============================================================================
@@ -311,6 +313,9 @@ struct EditorColors {
         QColor comment;  ///< Comments
         QColor todo;     ///< To-dos
         QColor note;     ///< Notes
+
+        /// @brief The color of the marks of the kind @p kind
+        [[nodiscard]] const QColor& of(AnnotationKind kind) const;
     };
     AnnotationColors annotationsLight;  ///< On the light paper
     AnnotationColors annotationsDark;   ///< On the dark paper

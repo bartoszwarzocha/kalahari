@@ -542,12 +542,20 @@ CharacterFormat BookEditor::characterFormatOf(const QTextCharFormat& format) con
     shown.italic = formatHas(format, InlineFormat::Italic);
     shown.underline = formatHas(format, InlineFormat::Underline);
     shown.strikethrough = formatHas(format, InlineFormat::Strikethrough);
-    shown.position = formatHas(format, InlineFormat::Superscript) ? QTextCharFormat::AlignSuperScript
-                     : formatHas(format, InlineFormat::Subscript) ? QTextCharFormat::AlignSubScript
-                                                                   : QTextCharFormat::AlignNormal;
-    shown.capitals = formatHas(format, InlineFormat::SmallCaps) ? QFont::SmallCaps
-                     : formatHas(format, InlineFormat::AllCaps) ? QFont::AllUppercase
-                                                                 : QFont::MixedCase;
+    if (formatHas(format, InlineFormat::Superscript)) {
+        shown.position = QTextCharFormat::AlignSuperScript;
+    } else if (formatHas(format, InlineFormat::Subscript)) {
+        shown.position = QTextCharFormat::AlignSubScript;
+    } else {
+        shown.position = QTextCharFormat::AlignNormal;
+    }
+    if (formatHas(format, InlineFormat::SmallCaps)) {
+        shown.capitals = QFont::SmallCaps;
+    } else if (formatHas(format, InlineFormat::AllCaps)) {
+        shown.capitals = QFont::AllUppercase;
+    } else {
+        shown.capitals = QFont::MixedCase;
+    }
     shown.letterSpacing = format.doubleProperty(KmlPropLetterSpacing);
     shown.color = textColorOf(format);
     shown.highlight = highlightColorOf(format);

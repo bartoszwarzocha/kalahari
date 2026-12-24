@@ -158,6 +158,9 @@ enum class BorderStyle {
     Double   ///< Two lines
 };
 
+/// @brief The pen style of the lines of @p style (of a double border: of each of its two lines)
+[[nodiscard]] Qt::PenStyle penStyleOf(BorderStyle style);
+
 /// @brief The lines of a table's borders: the four edges of the table, and the lines
 ///        between its rows and between its columns
 enum TableBorderLine : int {

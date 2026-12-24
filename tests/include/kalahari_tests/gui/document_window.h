@@ -119,6 +119,20 @@ inline int accepting(const std::function<void()>& command, QStringList* said = n
     return shown;
 }
 
+/// @brief The button of @p question that gives @p answer
+inline QPushButton* answerButton(const gui::dialogs::MessageDialog& question,
+                                 gui::dialogs::MessageDialog::Answer answer) {
+    switch (answer) {
+        case gui::dialogs::MessageDialog::Answer::Accept:
+            return question.acceptButton();
+        case gui::dialogs::MessageDialog::Answer::Alternative:
+            return question.alternativeButton();
+        case gui::dialogs::MessageDialog::Answer::Cancel:
+            break;
+    }
+    return question.cancelButton();
+}
+
 /// @brief Run @p command, answering each window it shows once the system shows it: the
 /// program's windows with the button of @p answer, the window that saves a file with the file
 /// @p file, and its question whether to replace the file with Yes. The title and the texts of
@@ -159,9 +173,7 @@ inline int answering(const std::function<void()>& command,
             button = question->button(QMessageBox::Yes);
         } else if (auto* message = qobject_cast<MessageDialog*>(dialog)) {
             said << textsOf(*message);
-            button = answer == MessageDialog::Answer::Accept        ? message->acceptButton()
-                     : answer == MessageDialog::Answer::Alternative ? message->alternativeButton()
-                                                                    : message->cancelButton();
+            button = answerButton(*message, answer);
         } else {
             said << textsOf(*dialog);
         }

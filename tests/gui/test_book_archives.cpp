@@ -18,7 +18,6 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <QAbstractButton>
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -39,19 +38,6 @@ using gui::dialogs::ImportArchiveDialog;
 using gui::dialogs::MessageDialog;
 
 namespace {
-
-/// @brief The button of @p question that gives @p answer
-QAbstractButton* buttonOf(const MessageDialog& question, MessageDialog::Answer answer) {
-    switch (answer) {
-        case MessageDialog::Answer::Accept:
-            return question.acceptButton();
-        case MessageDialog::Answer::Alternative:
-            return question.alternativeButton();
-        case MessageDialog::Answer::Cancel:
-            break;
-    }
-    return question.cancelButton();
-}
 
 /// @brief One step of the window of an archive: at first it gets the archive @p archive (an
 /// import) or the folder @p folder (an export) and runs with its button; it closes after its
@@ -88,7 +74,8 @@ void runArchiveWindow(const std::function<void()>& command, const QString& archi
         if (auto* question = qobject_cast<MessageDialog*>(modal)) {
             question->setProperty("handled", true);
             said << test::textsOf(*question);
-            QMetaObject::invokeMethod(buttonOf(*question, answer), "click", Qt::QueuedConnection);
+            QMetaObject::invokeMethod(test::answerButton(*question, answer), "click",
+                                      Qt::QueuedConnection);
         } else if (auto* window = qobject_cast<ArchiveDialog*>(modal)) {
             const bool cancelled = !said.isEmpty() && answer == MessageDialog::Answer::Cancel;
             stepArchiveWindow(*window, archive, folder, cancelled);

@@ -266,9 +266,10 @@ void QuickCharacterPalette::showCurrent()
 {
     // Selected in its row; a character both a favorite and used last, in the row chosen
     const bool searching = !m_search->text().trimmed().isEmpty();
-    CharacterGrid* grid = searching                    ? m_found
-                          : m_current < m_favoriteCount ? m_favorites
-                                                        : m_recent;
+    CharacterGrid* grid = m_found;
+    if (!searching) {
+        grid = m_current < m_favoriteCount ? m_favorites : m_recent;
+    }
     const int row = grid == m_recent ? m_current - m_favoriteCount : m_current;
     for (CharacterGrid* each : {m_favorites, m_recent, m_found}) {
         const QSignalBlocker blocker(each);

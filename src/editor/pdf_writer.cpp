@@ -547,9 +547,7 @@ QByteArray commentObject(const BookExport& book, const PageComment& comment, dou
                          bool archive) {
     const Annotation& annotation = comment.annotation;
     const EditorColors::AnnotationColors& colors = book.colors.annotations(EditorColorMode::Light);
-    const QColor color = annotation.kind == AnnotationKind::Todo   ? colors.todo
-                         : annotation.kind == AnnotationKind::Note ? colors.note
-                                                                   : colors.comment;
+    const QColor& color = colors.of(annotation.kind);
     QString text = annotation.text;
     const QString label = book.annotationLabels.value(annotation.kind);
     if (!label.isEmpty()) {

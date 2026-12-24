@@ -874,9 +874,13 @@ TEST_CASE("Tables: of a long table the view draws the cells of the rows it shows
     // 1-2 the header, 2r+1 and 2r+2 row r up to 20, 43 row 21, 2r and 2r+1 row r from 22.
     QString rows = QStringLiteral("<tr><th><p>H1</p></th><th><p>H2</p></th></tr>");
     for (int row = 1; row < 40; ++row) {
-        rows += row == 20   ? QStringLiteral("<tr><td rowspan=\"2\"><p>a20</p></td><td><p>b20</p></td></tr>")
-                : row == 21 ? QStringLiteral("<tr><td><p>b21</p></td></tr>")
-                            : QStringLiteral("<tr><td><p>a%1</p></td><td><p>b%1</p></td></tr>").arg(row);
+        if (row == 20) {
+            rows += QStringLiteral("<tr><td rowspan=\"2\"><p>a20</p></td><td><p>b20</p></td></tr>");
+        } else if (row == 21) {
+            rows += QStringLiteral("<tr><td><p>b21</p></td></tr>");
+        } else {
+            rows += QStringLiteral("<tr><td><p>a%1</p></td><td><p>b%1</p></td></tr>").arg(row);
+        }
     }
     auto editor = editorWith(QStringLiteral("<kml><p>Before</p><table>") + rows +
                              QStringLiteral("</table><p>After</p></kml>"));

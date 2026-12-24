@@ -118,6 +118,18 @@ int lineSpacingRow(const LineSpacing& spacing)
     return ParagraphDialog::Multiple;
 }
 
+/// @brief The row of the list of special indents for a first-line indent @p firstLine
+int specialIndentRow(qreal firstLine)
+{
+    if (firstLine > SAME_LENGTH) {
+        return ParagraphDialog::FirstLine;
+    }
+    if (firstLine < -SAME_LENGTH) {
+        return ParagraphDialog::Hanging;
+    }
+    return ParagraphDialog::NoSpecial;
+}
+
 /// @brief The multiple of the row of Single, 1.5 lines or double (no row: single)
 qreal namedLineMultiple(int row)
 {
@@ -321,9 +333,7 @@ QWidget* ParagraphDialog::createIndentsTab()
     m_left->setStoredValue(m_shown.leftIndent.value_or(0.0));
     m_right->setStoredValue(m_shown.rightIndent.value_or(0.0));
     const qreal firstLine = m_shown.firstLineIndent.value_or(0.0);
-    m_specialBox->setCurrentIndex(firstLine > SAME_LENGTH    ? FirstLine
-                                  : firstLine < -SAME_LENGTH ? Hanging
-                                                             : NoSpecial);
+    m_specialBox->setCurrentIndex(specialIndentRow(firstLine));
     m_special->setStoredValue(std::abs(firstLine));
     showSpecialRow(m_specialBox->currentIndex());
     // A list item's are those of its level, set in Bullets and Numbering

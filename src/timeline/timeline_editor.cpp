@@ -651,9 +651,12 @@ void TimelineEditor::fillHighlight() {
 }
 
 void TimelineEditor::showMode(TimelineView::Mode mode, bool keep) {
-    QWidget* shown = mode == TimelineView::Mode::List   ? static_cast<QWidget*>(m_list)
-                     : mode == TimelineView::Mode::Book ? static_cast<QWidget*>(m_bookView)
-                                                        : static_cast<QWidget*>(m_axis);
+    QWidget* shown = m_axis;
+    if (mode == TimelineView::Mode::List) {
+        shown = m_list;
+    } else if (mode == TimelineView::Mode::Book) {
+        shown = m_bookView;
+    }
     m_stack->setCurrentWidget(shown);
     setFocusProxy(shown);
     if (keep && m_document->timeline().view().mode != mode) {

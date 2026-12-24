@@ -37,6 +37,15 @@ constexpr int MISSING_ROLE = Qt::UserRole + 1;  ///< The font of the text has it
 constexpr int MARK_ROLE = Qt::UserRole + 2;     ///< A mark shown for a character not seen
 constexpr int FAVORITE_ROLE = Qt::UserRole + 3; ///< A favorite: a star in the corner
 
+/// The colors of a cell in its state: of a disabled, an active or an inactive one
+QPalette::ColorGroup colorGroupOf(QStyle::State state)
+{
+    if (!state.testFlag(QStyle::State_Enabled)) {
+        return QPalette::Disabled;
+    }
+    return state.testFlag(QStyle::State_Active) ? QPalette::Normal : QPalette::Inactive;
+}
+
 } // namespace
 
 // ============================================================================
@@ -117,10 +126,7 @@ public:
         style->drawPrimitive(QStyle::PE_PanelItemViewItem, &cell, painter, widget);
 
         const bool selected = cell.state.testFlag(QStyle::State_Selected);
-        const QPalette::ColorGroup group =
-            !cell.state.testFlag(QStyle::State_Enabled) ? QPalette::Disabled
-            : cell.state.testFlag(QStyle::State_Active) ? QPalette::Normal
-                                                        : QPalette::Inactive;
+        const QPalette::ColorGroup group = colorGroupOf(cell.state);
         QColor color = cell.palette.color(group, selected ? QPalette::HighlightedText
                                                           : QPalette::Text);
         const bool mark = index.data(MARK_ROLE).toBool();

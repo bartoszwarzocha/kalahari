@@ -182,6 +182,30 @@ QString attributeOf(const QXmlStreamAttributes& attributes, const char* name) {
     return attributes.value(QLatin1String(name)).toString();
 }
 
+/// The bullet of a level by its place @p cycle in each three levels: a disc, a circle, a square
+char16_t cycleBullet(int cycle) {
+    switch (cycle) {
+        case 0:
+            return BULLET_DISC;
+        case 1:
+            return BULLET_CIRCLE;
+        default:
+            return BULLET_SQUARE;
+    }
+}
+
+/// The numbers of a level by its place @p cycle in each three levels: 1, a, i
+ListNumberFormat cycleNumberFormat(int cycle) {
+    switch (cycle) {
+        case 0:
+            return ListNumberFormat::Decimal;
+        case 1:
+            return ListNumberFormat::LowerAlpha;
+        default:
+            return ListNumberFormat::LowerRoman;
+    }
+}
+
 }  // namespace
 
 // =============================================================================
@@ -194,13 +218,9 @@ ListLevel ListDefinition::defaultLevel(ListKind kind, int level) {
     if (kind == ListKind::Bulleted) {
         format.format = ListNumberFormat::Bullet;
         format.suffix.clear();
-        format.bullet = QString(cycle == 0   ? QChar(BULLET_DISC)
-                                : cycle == 1 ? QChar(BULLET_CIRCLE)
-                                             : QChar(BULLET_SQUARE));
+        format.bullet = QChar(cycleBullet(cycle));
     } else {
-        format.format = cycle == 0   ? ListNumberFormat::Decimal
-                        : cycle == 1 ? ListNumberFormat::LowerAlpha
-                                     : ListNumberFormat::LowerRoman;
+        format.format = cycleNumberFormat(cycle);
         format.suffix = cycle == 1 ? QStringLiteral(")") : QStringLiteral(".");
     }
     setDefaultIndents(format, level);

@@ -83,10 +83,12 @@ QList<QColor> textColorsOf(const QWidget& widget) {
     for (QTextBlock block = document.begin(); block.isValid(); block = block.next()) {
         for (auto part = block.begin(); !part.atEnd(); ++part) {
             const QTextCharFormat format = part.fragment().charFormat();
-            const QColor color = format.isAnchor() ? palette.color(QPalette::Link)
-                                 : format.hasProperty(QTextFormat::ForegroundBrush)
-                                     ? format.foreground().color()
-                                     : plain;
+            QColor color = plain;
+            if (format.isAnchor()) {
+                color = palette.color(QPalette::Link);
+            } else if (format.hasProperty(QTextFormat::ForegroundBrush)) {
+                color = format.foreground().color();
+            }
             if (!part.fragment().text().trimmed().isEmpty() && !colors.contains(color)) {
                 colors << color;
             }

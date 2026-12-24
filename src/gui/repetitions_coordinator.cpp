@@ -521,9 +521,9 @@ void RepetitionsCoordinator::showResults() {
         frequent.append(frequentWordOf(m_analysis.counts.at(i), locale));
     }
 
+    const QString firstTitle = m_texts.isEmpty() ? QString() : m_texts.first().title;
     //: The panel Repetitions: what is counted, the whole book. In Polish: Cała książka
-    const QString name = book ? tr("Whole book")
-                              : (m_texts.isEmpty() ? QString() : m_texts.first().title);
+    const QString name = book ? tr("Whole book") : firstTitle;
     //: The words counted. In Polish: %Ln słów (słowo, słowa)
     const QString words = tr("%Ln word(s)", "", m_analysis.totalWords);
     //: In Polish: %Ln powtórzeń blisko siebie (powtórzenie, powtórzenia)

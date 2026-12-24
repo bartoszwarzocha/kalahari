@@ -419,8 +419,13 @@ public:
         const bool done = index.data(WonRole).toBool();
         const bool over = index.data(OverRole).toBool();
         const QRectF bar(inner.left(), top.bottom() + 4, inner.width(), BAR_HEIGHT);
-        drawBar(*painter, bar, index.data(ShareRole).toDouble(), colors.grid,
-                done ? colors.done : over ? muted : colors.line);
+        QColor fill = colors.line;
+        if (done) {
+            fill = colors.done;
+        } else if (over) {
+            fill = muted;
+        }
+        drawBar(*painter, bar, index.data(ShareRole).toDouble(), colors.grid, fill);
 
         painter->save();
         painter->setFont(small);

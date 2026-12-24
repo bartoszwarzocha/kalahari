@@ -58,6 +58,31 @@ void putProperty(QTextBlockFormat& format, int property, const std::optional<T>&
     }
 }
 
+/// The rule of a line spacing kept in a block format as @p stored; Multiple for any other number
+LineSpacingRule lineSpacingRuleOf(int stored) {
+    switch (stored) {
+        case static_cast<int>(LineSpacingRule::AtLeast):
+            return LineSpacingRule::AtLeast;
+        case static_cast<int>(LineSpacingRule::Exactly):
+            return LineSpacingRule::Exactly;
+        default:
+            return LineSpacingRule::Multiple;
+    }
+}
+
+/// The KML attribute of a line spacing by the rule @p rule
+QLatin1String lineHeightAttribute(LineSpacingRule rule) {
+    switch (rule) {
+        case LineSpacingRule::AtLeast:
+            return KML_LINE_HEIGHT_MIN;
+        case LineSpacingRule::Exactly:
+            return KML_LINE_HEIGHT_EXACT;
+        case LineSpacingRule::Multiple:
+            break;
+    }
+    return KML_LINE_HEIGHT;
+}
+
 /// A number of an attribute, brought into [minimum, maximum]; nothing without one
 std::optional<qreal> kmlNumberOf(const QXmlStreamAttributes& attributes, QLatin1String name,
                                  qreal minimum, qreal maximum) {
@@ -112,10 +137,7 @@ ParagraphFormat paragraphFormatOf(const QTextBlockFormat& format) {
     paragraph.spaceAfter = numberProperty(format, PARAGRAPH_SPACE_AFTER_PROPERTY);
     if (format.hasProperty(PARAGRAPH_LINE_SPACING_PROPERTY)) {
         LineSpacing spacing;
-        const int rule = format.intProperty(PARAGRAPH_LINE_SPACING_RULE_PROPERTY);
-        spacing.rule = rule == static_cast<int>(LineSpacingRule::AtLeast)   ? LineSpacingRule::AtLeast
-                       : rule == static_cast<int>(LineSpacingRule::Exactly) ? LineSpacingRule::Exactly
-                                                                            : LineSpacingRule::Multiple;
+        spacing.rule = lineSpacingRuleOf(format.intProperty(PARAGRAPH_LINE_SPACING_RULE_PROPERTY));
         spacing.value = format.doubleProperty(PARAGRAPH_LINE_SPACING_PROPERTY);
         paragraph.lineSpacing = spacing;
     }
@@ -210,12 +232,7 @@ std::vector<std::pair<QString, QString>> paragraphFormatToKml(const ParagraphFor
     number(KML_SPACE_BEFORE, paragraph.spaceBefore);
     number(KML_SPACE_AFTER, paragraph.spaceAfter);
     if (paragraph.lineSpacing.has_value()) {
-        const QLatin1String name = paragraph.lineSpacing->rule == LineSpacingRule::AtLeast
-                                       ? KML_LINE_HEIGHT_MIN
-                                   : paragraph.lineSpacing->rule == LineSpacingRule::Exactly
-                                       ? KML_LINE_HEIGHT_EXACT
-                                       : KML_LINE_HEIGHT;
-        number(name, paragraph.lineSpacing->value);
+        number(lineHeightAttribute(paragraph.lineSpacing->rule), paragraph.lineSpacing->value);
     }
     flag(KML_KEEP_WITH_NEXT, paragraph.keepWithNext);
     flag(KML_KEEP_TOGETHER, paragraph.keepTogether);

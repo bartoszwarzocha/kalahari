@@ -675,9 +675,11 @@ void VersionHistoryDialog::goToChange(bool next) {
     if (m_shownFile.isEmpty() || found == m_comparisons.cend() || found->isSame()) {
         return;
     }
+    // From none: the first or the last; then round, after the last the first again
     const auto count = static_cast<int>(found->changes.size());
-    showChange(m_change < 0 ? (next ? 0 : count - 1)
-                            : (m_change + (next ? 1 : count - 1)) % count);
+    const int first = next ? 0 : count - 1;
+    const int step = next ? 1 : count - 1;
+    showChange(m_change < 0 ? first : (m_change + step) % count);
 }
 
 void VersionHistoryDialog::showChange(int index) {

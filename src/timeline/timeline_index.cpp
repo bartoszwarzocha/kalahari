@@ -188,10 +188,12 @@ QString TimelineWords::recognized(const Timeline& timeline, const TimelineEvent&
     const bool days = scale == TimelineView::Scale::Days;
     const QString main =
         days ? event.time->dayText(timeline.dayOne(), style) : event.time->dateText(style);
-    const QString other = days ? event.time->dateText(style)
-                          : event.time->precision == StoryTime::Precision::Day
-                              ? event.time->dayText(timeline.dayOne(), style)
-                              : QString();
+    QString other;
+    if (days) {
+        other = event.time->dateText(style);
+    } else if (event.time->precision == StoryTime::Precision::Day) {
+        other = event.time->dayText(timeline.dayOne(), style);
+    }
     //: The note under the field "When". %1: the time; %2: the same time in days of the story
     //: or in dates. In Polish: Rozpoznano: %1 – %2.
     return other.isEmpty() ? tr("Recognized: %1.").arg(main)

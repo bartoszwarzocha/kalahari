@@ -746,8 +746,14 @@ void ColorDialog::updateViews()
         const QColor shade =
             colorFromHsl(m_hue, m_saturation, SHADE_LIGHTNESS.at(static_cast<size_t>(i)));
         QListWidgetItem* item = m_shadesList->item(i);
-        const QString where = i < nearest ? tr("Lighter") : i > nearest ? tr("Darker")
-                                                                        : tr("This lightness");
+        QString where;
+        if (i < nearest) {
+            where = tr("Lighter");
+        } else if (i > nearest) {
+            where = tr("Darker");
+        } else {
+            where = tr("This lightness");
+        }
         item->setData(Qt::UserRole, shade);
         item->setToolTip(where + QLatin1Char('\n') + shade.name().toUpper());
         item->setData(Qt::AccessibleTextRole, where);

@@ -43,20 +43,6 @@ struct GridEdge {
     bool border = false;
 };
 
-/// The pen style of the borders' lines
-Qt::PenStyle penStyleOf(BorderStyle style) {
-    switch (style) {
-        case BorderStyle::Dashed:
-            return Qt::DashLine;
-        case BorderStyle::Dotted:
-            return Qt::DotLine;
-        case BorderStyle::Solid:
-        case BorderStyle::Double:
-            break;
-    }
-    return Qt::SolidLine;
-}
-
 /// The pen of the borders: in their style and color (Automatic: @p automatic), @p width wide;
 /// the two lines of a double one half as wide
 QPen borderPenOf(const TableBorders& borders, const QColor& automatic, double width) {
