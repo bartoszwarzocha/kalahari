@@ -165,7 +165,8 @@ BookEditor* SplitEditorPanel::editor(int index) const
 {
     if (index == 0) {
         return m_primaryEditor;
-    } else if (index == 1 && isSplit()) {
+    }
+    if (index == 1 && isSplit()) {
         return m_secondaryEditor;
     }
     return nullptr;

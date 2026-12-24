@@ -384,10 +384,9 @@ bool LogPanel::shouldDisplayLevel(int level) const {
     if (m_diagnosticMode) {
         // Diagnostic mode: show ALL levels (trace, debug, info, warn, error, critical)
         return true;
-    } else {
-        // Normal mode: info, warnings, errors; trace and debug hidden
-        return level >= spdlog::level::info;
     }
+    // Normal mode: info, warnings, errors; trace and debug hidden
+    return level >= spdlog::level::info;
 }
 
 // ============================================================================

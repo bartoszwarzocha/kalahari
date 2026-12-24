@@ -415,11 +415,10 @@ int TestDocumentGenerator::getRandomParagraphLength(bool isShort)
         // Dialog-like short paragraph: 5-20 words
         std::uniform_int_distribution<int> dist(5, 20);
         return dist(m_rng);
-    } else {
-        // Normal paragraph
-        std::uniform_int_distribution<int> dist(m_config.minParagraphWords, m_config.maxParagraphWords);
-        return dist(m_rng);
     }
+    // Normal paragraph
+    std::uniform_int_distribution<int> dist(m_config.minParagraphWords, m_config.maxParagraphWords);
+    return dist(m_rng);
 }
 
 bool TestDocumentGenerator::saveToFile(const QString& content, const QString& path)

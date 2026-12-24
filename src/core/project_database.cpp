@@ -163,10 +163,9 @@ bool ProjectDatabase::executeInTransaction(const std::function<bool()>& operatio
     if (operation()) {
         m_db.commit();
         return true;
-    } else {
-        m_db.rollback();
-        return false;
     }
+    m_db.rollback();
+    return false;
 }
 
 // =============================================================================
