@@ -97,7 +97,7 @@ std::string manifest() {
 
 /// The message for file @p name of plugin.kplugin, which would be written outside its folder
 std::string outsideMessage(const std::string& name) {
-    return QStringLiteral("The plugin \"plugin.kplugin\" was not unpacked: its file \"%1\" would "
+    return QStringLiteral(R"(The plugin "plugin.kplugin" was not unpacked: its file "%1" would )"
                           "be written outside the plugin's folder.")
         .arg(QString::fromStdString(name))
         .toStdString();
@@ -141,10 +141,10 @@ TEST_CASE("Plugin archive: a file named to go outside the plugin's folder stops 
     const std::vector<Case> cases{
         {.label = "../", .name = "../" + escaped},
         {.label = "dane/../../", .name = "dane/../../" + escaped},
-        {.label = "..\\", .name = "..\\" + escaped},  // "\" is a separator on Windows
+        {.label = R"(..\)", .name = R"(..\)" + escaped},  // "\" is a separator on Windows
         {.label = "absolute",
          .name = utf8(outside.generic_u8string())},     // "/tmp/..." or "C:/Users/..."
-        {.label = "\\", .name = "\\" + escaped},        // the root of the current drive
+        {.label = R"(\)", .name = R"(\)" + escaped},        // the root of the current drive
         {.label = "C:", .name = otherDrive + escaped},  // the current folder of that drive
     };
 
@@ -202,7 +202,7 @@ TEST_CASE("Plugin archive: a file without a name stops the unpacking", "[core][p
     const PluginArchive archive(archivePath);
     CHECK_FALSE(archive.isValid());
     CHECK(archive.errorMessage() ==
-          "The plugin \"plugin.kplugin\" was not unpacked: one of its files has no name.");
+          R"(The plugin "plugin.kplugin" was not unpacked: one of its files has no name.)");
     CHECK_FALSE(fs::exists(archive.getExtractedPath()));
 }
 
@@ -238,7 +238,7 @@ TEST_CASE("Plugin archive: a file that is not an archive gives a message", "[cor
     const PluginArchive archive(archivePath);
     CHECK_FALSE(archive.isValid());
     CHECK(archive.errorMessage() ==
-          "The plugin \"plugin.kplugin\" cannot be opened: its file is not a ZIP archive, it is "
+          R"(The plugin "plugin.kplugin" cannot be opened: its file is not a ZIP archive, it is )"
           "damaged or it cannot be read.");
 }
 
@@ -261,7 +261,7 @@ TEST_CASE("Plugin archive: a damaged file of the archive stops the unpacking, wi
     const PluginArchive archive(archivePath);
     CHECK_FALSE(archive.isValid());
     CHECK(archive.errorMessage() ==
-          "The plugin \"plugin.kplugin\" cannot be unpacked: its file \"dane/rozdzial.txt\" cannot "
+          R"(The plugin "plugin.kplugin" cannot be unpacked: its file "dane/rozdzial.txt" cannot )"
           "be read from the archive, which may be damaged.");
 }
 
@@ -278,8 +278,8 @@ TEST_CASE("Plugin archive: a folder that cannot be made stops the unpacking, wit
     const PluginArchive archive(archivePath);
     CHECK_FALSE(archive.isValid());
     CHECK(archive.errorMessage() ==
-          withPath(QStringLiteral("The plugin \"plugin.kplugin\" cannot be unpacked: the folder "
-                                  "\"%1\" cannot be created."),
+          withPath(QStringLiteral(R"(The plugin "plugin.kplugin" cannot be unpacked: the folder )"
+                                  R"("%1" cannot be created.)"),
                    archive.getExtractedPath() / "dane"));
 }
 
@@ -296,8 +296,8 @@ TEST_CASE("Plugin archive: a file that cannot be written stops the unpacking, wi
     const PluginArchive archive(archivePath);
     CHECK_FALSE(archive.isValid());
     CHECK(archive.errorMessage() ==
-          withPath(QStringLiteral("The plugin \"plugin.kplugin\" cannot be unpacked: the file "
-                                  "\"%1\" cannot be written."),
+          withPath(QStringLiteral(R"(The plugin "plugin.kplugin" cannot be unpacked: the file )"
+                                  R"("%1" cannot be written.)"),
                    archive.getExtractedPath() / "dane"));
 }
 
@@ -329,7 +329,7 @@ TEST_CASE("Plugin Manager: a plugin that is not unpacked is not loaded, and says
         REQUIRE(instance != nullptr);
         CHECK(instance->state == PluginState::Error);
         CHECK(instance->error_message ==
-              QStringLiteral("The plugin \"outside.kplugin\" was not unpacked: its file \"%1\" "
+              QStringLiteral(R"(The plugin "outside.kplugin" was not unpacked: its file "%1" )"
                              "would be written outside the plugin's folder.")
                   .arg(QString::fromStdString(name))
                   .toStdString());

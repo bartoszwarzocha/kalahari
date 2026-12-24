@@ -228,7 +228,8 @@ TEST_CASE("KmlDocumentModel - Paragraph Access", "[editor][KmlDocumentModel]") {
 
     SECTION("paragraphAlignment returns the align attribute") {
         KmlDocumentModel aligned;
-        aligned.loadKml(QStringLiteral("<p align=\"center\">Title</p><p align=\"right\">Signed</p>"));
+        aligned.loadKml(QStringLiteral(R"(<p align="center">Title</p>)"
+                                       R"(<p align="right">Signed</p>)"));
 
         REQUIRE(aligned.paragraphAlignment(0) == Qt::AlignHCenter);
         REQUIRE(aligned.paragraphAlignment(1) == Qt::AlignRight);
@@ -352,8 +353,8 @@ TEST_CASE("KmlDocumentModel - KML cut off at its end keeps what it has", "[edito
     SECTION("the formatting and the anchor still open: an anchor without text is on its place") {
         KmlDocumentModel model;
         REQUIRE(model.loadKml(QStringLiteral(
-            "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation></annotations>"
-            "<p>x<b>bold<anchor ref=\"a1\">")));
+            R"(<kml><annotations><annotation id="a1" kind="note">N</annotation></annotations>)"
+            R"(<p>x<b>bold<anchor ref="a1">)")));
         REQUIRE(model.paragraphCount() == 1);
         CHECK(model.paragraphText(0) == QStringLiteral("xbold"));
         const auto& formats = model.paragraphFormats(0);
@@ -378,8 +379,8 @@ TEST_CASE("KmlDocumentModel - an old footnote on a range and an anchor of an unk
           "keep their text plain", "[editor][KmlDocumentModel]") {
     KmlDocumentModel model;
     REQUIRE(model.loadKml(QStringLiteral(
-        "<kml><p>A <footnote number=\"1\">noted</footnote> <anchor ref=\"none\">B</anchor>"
-        "<anchor ref=\"none\"/></p></kml>")));
+        R"(<kml><p>A <footnote number="1">noted</footnote> <anchor ref="none">B</anchor>)"
+        R"(<anchor ref="none"/></p></kml>)")));
     REQUIRE(model.paragraphCount() == 1);
     CHECK(model.paragraphText(0) == QStringLiteral("A noted B"));
     for (const FormatRun& run : model.paragraphFormats(0)) {
@@ -465,8 +466,8 @@ TEST_CASE("KmlDocumentModel: a heading of an old skeleton of a text for publishe
           "[editor][KmlDocumentModel]") {
     KmlDocumentModel model;
     REQUIRE(model.loadKml(QStringLiteral(
-        "<kml><p style=\"template_point\" point=\"hero\" hint=\"Who is the hero?\">Hero</p>"
-        "<p style=\"motto\">Sand.</p></kml>")));
+        R"(<kml><p style="template_point" point="hero" hint="Who is the hero?">Hero</p>)"
+        R"(<p style="motto">Sand.</p></kml>)")));
     REQUIRE(model.paragraphCount() == 2);
     CHECK(model.paragraphText(0) == QStringLiteral("Hero"));
     CHECK(model.paragraphStyle(0).isEmpty());

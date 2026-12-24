@@ -70,7 +70,7 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
         auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
-        REQUIRE(result.svg.contains("fill=\"{COLOR_PRIMARY}\""));
+        REQUIRE(result.svg.contains(R"(fill="{COLOR_PRIMARY}")"));
     }
 
     SECTION("Handles circle elements") {
@@ -171,7 +171,7 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
     }
 
-    SECTION("Keeps the fill=\"none\" a group gives its paths") {
+    SECTION(R"(Keeps the fill="none" a group gives its paths)") {
         // The invisible square of the Material icons (lock, input)
         const QString svgWithNoneGroup =
             R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">

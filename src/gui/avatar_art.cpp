@@ -317,14 +317,15 @@ QString AvatarArt::svg(const QJsonObject& choices, const AvatarLook& look) const
     }
     if (look.frame == AvatarFrame::Full) {
         const QString height = number(factor(QStringLiteral("height"), choices));
-        grown = QStringLiteral("<g transform=\"translate(%1 %2) scale(%3) translate(%4 %5)\">")
+        grown = QStringLiteral(
+                    R"svg(<g transform="translate(%1 %2) scale(%3) translate(%4 %5)">)svg")
                     .arg(number(m_axis), number(m_ground), height, number(-m_axis),
                          number(-m_ground)) +
                 grown + QStringLiteral("</g>");
     }
     return QStringLiteral(
-               "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"%1 %2 %3 %4\" "
-               "width=\"%3\" height=\"%4\"><defs>%5</defs>")
+               R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="%1 %2 %3 %4" )"
+               R"(width="%3" height="%4"><defs>%5</defs>)")
                .arg(number(box.x()), number(box.y()), number(box.width()),
                     number(box.height()), drawing.definitions) +
            fixed + grown + signSvg(look) + QStringLiteral("</svg>");
@@ -338,7 +339,8 @@ QString AvatarArt::layerSvg(const Layer& layer, Drawing& drawing) const {
     for (const QString& fit : layer.fit) {
         const double scale = factor(fit, drawing.choices);
         if (!qFuzzyCompare(scale, 1.0)) {
-            shapes = QStringLiteral("<g transform=\"translate(%1 0) scale(%2 1) translate(%3 0)\">")
+            shapes = QStringLiteral(
+                         R"svg(<g transform="translate(%1 0) scale(%2 1) translate(%3 0)">)svg")
                          .arg(number(m_axis), number(scale), number(-m_axis)) +
                      shapes + QStringLiteral("</g>");
         }
@@ -352,15 +354,15 @@ namespace {
 /// empty when it has no shape. @p view is the rectangle of a shape that fills the view.
 QString geometryOf(const QJsonObject& shape, const QRectF& view) {
     if (const QJsonValue path = shape.value(QLatin1String("path")); path.isString()) {
-        return QStringLiteral("<path d=\"%1\"").arg(path.toString());
+        return QStringLiteral(R"(<path d="%1")").arg(path.toString());
     }
     if (const QJsonArray e = shape.value(QLatin1String("ellipse")).toArray(); e.size() == 4) {
-        return QStringLiteral("<ellipse cx=\"%1\" cy=\"%2\" rx=\"%3\" ry=\"%4\"")
+        return QStringLiteral(R"(<ellipse cx="%1" cy="%2" rx="%3" ry="%4")")
             .arg(number(e.at(0).toDouble()), number(e.at(1).toDouble()),
                  number(e.at(2).toDouble()), number(e.at(3).toDouble()));
     }
     if (const QJsonArray c = shape.value(QLatin1String("circle")).toArray(); c.size() == 3) {
-        return QStringLiteral("<circle cx=\"%1\" cy=\"%2\" r=\"%3\"")
+        return QStringLiteral(R"(<circle cx="%1" cy="%2" r="%3")")
             .arg(number(c.at(0).toDouble()), number(c.at(1).toDouble()),
                  number(c.at(2).toDouble()));
     }
@@ -373,7 +375,7 @@ QString geometryOf(const QJsonObject& shape, const QRectF& view) {
     } else if (!shape.value(QLatin1String("view")).toBool()) {
         return {};
     }
-    return QStringLiteral("<rect x=\"%1\" y=\"%2\" width=\"%3\" height=\"%4\" rx=\"%5\"")
+    return QStringLiteral(R"(<rect x="%1" y="%2" width="%3" height="%4" rx="%5")")
         .arg(number(rect.x()), number(rect.y()), number(rect.width()), number(rect.height()),
              number(radius));
 }
@@ -385,13 +387,13 @@ QString AvatarArt::Drawing::gradient(const QJsonObject& json) {
     QString stops;
     for (const auto& each : json.value(QLatin1String("stops")).toArray()) {
         const QJsonArray stop = each.toArray();
-        stops += QStringLiteral("<stop offset=\"%1\" stop-color=\"%2\" stop-opacity=\"%3\"/>")
+        stops += QStringLiteral(R"(<stop offset="%1" stop-color="%2" stop-opacity="%3"/>)")
                      .arg(number(stop.at(0).toDouble()), color(stop.at(1).toString()).name(),
                           number(stop.at(2).toDouble(1.0)));
     }
     if (json.value(QLatin1String("gradient")).toString() == QLatin1String("radial")) {
         const QJsonArray center = json.value(QLatin1String("center")).toArray();
-        definitions += QStringLiteral("<radialGradient id=\"%1\" cx=\"%2\" cy=\"%3\" r=\"%4\">")
+        definitions += QStringLiteral(R"(<radialGradient id="%1" cx="%2" cy="%3" r="%4">)")
                            .arg(id, number(center.at(0).toDouble(MIDDLE)),
                                 number(center.at(1).toDouble(MIDDLE)),
                                 number(json.value(QLatin1String("radius")).toDouble(MIDDLE))) +
@@ -399,8 +401,8 @@ QString AvatarArt::Drawing::gradient(const QJsonObject& json) {
     } else {
         const QJsonArray from = json.value(QLatin1String("from")).toArray();
         const QJsonArray to = json.value(QLatin1String("to")).toArray();
-        definitions += QStringLiteral("<linearGradient id=\"%1\" x1=\"%2\" y1=\"%3\" x2=\"%4\" "
-                                      "y2=\"%5\">")
+        definitions += QStringLiteral(R"(<linearGradient id="%1" x1="%2" y1="%3" x2="%4" )"
+                                      R"(y2="%5">)")
                            .arg(id, number(from.at(0).toDouble(0)), number(from.at(1).toDouble(0)),
                                 number(to.at(0).toDouble(0)), number(to.at(1).toDouble(1.0))) +
                        stops + QStringLiteral("</linearGradient>");
@@ -444,17 +446,17 @@ QString AvatarArt::paintSvg(const QJsonObject& shape, Drawing& drawing) const {
     const bool line = drawing.line() && !shape.value(QLatin1String("raw")).toBool();
     const QString fill = fillSvg(shape, drawing, line);
     const auto [stroke, width] = strokeOf(shape, fill, line);
-    QString paint = QStringLiteral(" fill=\"%1\"").arg(fill);
+    QString paint = QStringLiteral(R"( fill="%1")").arg(fill);
     if (const QJsonValue opacity = shape.value(QLatin1String("fillOpacity")); opacity.isDouble()) {
-        paint += QStringLiteral(" fill-opacity=\"%1\"").arg(number(opacity.toDouble()));
+        paint += QStringLiteral(R"( fill-opacity="%1")").arg(number(opacity.toDouble()));
     }
     if (const QColor color = drawing.color(stroke); color.isValid()) {
-        paint += QStringLiteral(" stroke=\"%1\" stroke-width=\"%2\" stroke-linecap=\"round\" "
-                                "stroke-linejoin=\"round\"")
+        paint += QStringLiteral(R"( stroke="%1" stroke-width="%2" stroke-linecap="round" )"
+                                R"(stroke-linejoin="round")")
                      .arg(color.name(), number(width));
     }
     if (const QJsonValue opacity = shape.value(QLatin1String("opacity")); opacity.isDouble()) {
-        paint += QStringLiteral(" opacity=\"%1\"").arg(number(opacity.toDouble()));
+        paint += QStringLiteral(R"( opacity="%1")").arg(number(opacity.toDouble()));
     }
     return paint;
 }
@@ -471,22 +473,24 @@ QString AvatarArt::shapeSvg(const QJsonObject& given, Drawing& drawing) const {
     }
     QString one = geometry + paintSvg(shape, drawing) + QStringLiteral("/>");
     if (const QJsonValue scale = shape.value(QLatin1String("scaleX")); scale.isDouble()) {
-        one = QStringLiteral("<g transform=\"translate(%1 0) scale(%2 1) translate(%3 0)\">")
+        one = QStringLiteral(R"svg(<g transform="translate(%1 0) scale(%2 1) translate(%3 0)">)svg")
                   .arg(number(m_axis), number(scale.toDouble()), number(-m_axis)) +
               one + QStringLiteral("</g>");
     }
     if (const QJsonArray move = shape.value(QLatin1String("move")).toArray(); move.size() == 2) {
-        one = QStringLiteral("<g transform=\"translate(%1 %2)\">")
+        one = QStringLiteral(R"svg(<g transform="translate(%1 %2)">)svg")
                   .arg(number(move.at(0).toDouble()), number(move.at(1).toDouble())) +
               one + QStringLiteral("</g>");
     }
     QString all = one;
     if (shape.value(QLatin1String("mirror")).toBool()) {
-        all += QStringLiteral("<g transform=\"matrix(-1 0 0 1 %1 0)\">").arg(number(2 * m_axis)) +
+        all += QStringLiteral(R"svg(<g transform="matrix(-1 0 0 1 %1 0)">)svg")
+                   .arg(number(2 * m_axis)) +
                one + QStringLiteral("</g>");
     }
     for (const auto& dx : shape.value(QLatin1String("copies")).toArray()) {
-        all += QStringLiteral("<g transform=\"translate(%1 0)\">").arg(number(dx.toDouble())) +
+        all += QStringLiteral(R"svg(<g transform="translate(%1 0)">)svg")
+                   .arg(number(dx.toDouble())) +
                one + QStringLiteral("</g>");
     }
     return all;
@@ -499,8 +503,8 @@ QString AvatarArt::signSvg(const AvatarLook& look) const {
     const QRectF box = view(look.frame);
     const double size = box.width() * m_signSize;
     const bool line = look.style == QLatin1String(AvatarLook::LINE);
-    return QStringLiteral("<text x=\"%1\" y=\"%2\" text-anchor=\"end\" font-size=\"%3\" "
-                          "fill=\"%4\" fill-opacity=\"0.85\">%5</text>")
+    return QStringLiteral(R"(<text x="%1" y="%2" text-anchor="end" font-size="%3" )"
+                          R"(fill="%4" fill-opacity="0.85">%5</text>)")
         .arg(number(box.right() - (size / 2)), number(box.top() + size), number(size),
              line ? m_ink : m_signColor, look.sign.toHtmlEscaped());
 }

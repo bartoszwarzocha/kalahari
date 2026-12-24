@@ -373,9 +373,9 @@ TEST_CASE("KmlSerializer - Annotations", "[editor][kml_serializer][metadata]") {
         cursor.insertText(QStringLiteral("annotated"), fmt);
 
         CHECK(serializer.toKml(&doc) ==
-              QStringLiteral("<kml><annotations><annotation id=\"c1\" kind=\"comment\" "
-                             "author=\"Jan\">Check &amp; fix</annotation></annotations>"
-                             "<p>Plain <anchor ref=\"c1\">annotated</anchor></p></kml>"));
+              QStringLiteral(R"(<kml><annotations><annotation id="c1" kind="comment" )"
+                             R"(author="Jan">Check &amp; fix</annotation></annotations>)"
+                             R"(<p>Plain <anchor ref="c1">annotated</anchor></p></kml>)"));
     }
 
     SECTION("An annotation on a place: an empty anchor after its character") {
@@ -395,9 +395,9 @@ TEST_CASE("KmlSerializer - Annotations", "[editor][kml_serializer][metadata]") {
         cursor.insertText(QStringLiteral(" now"), QTextCharFormat());
 
         CHECK(serializer.toKml(&doc) ==
-              QStringLiteral("<kml><annotations><annotation id=\"t1\" kind=\"todo\" "
-                             "created=\"2026-10-08T12:00:00Z\" done=\"true\"></annotation>"
-                             "</annotations><p>Doe<anchor ref=\"t1\"/> now</p></kml>"));
+              QStringLiteral(R"(<kml><annotations><annotation id="t1" kind="todo" )"
+                             R"(created="2026-10-08T12:00:00Z" done="true"></annotation>)"
+                             R"(</annotations><p>Doe<anchor ref="t1"/> now</p></kml>)"));
     }
 
     SECTION("The anchor encloses the formatting") {
@@ -409,7 +409,7 @@ TEST_CASE("KmlSerializer - Annotations", "[editor][kml_serializer][metadata]") {
         cursor.insertText(QStringLiteral("bold"), fmt);
 
         CHECK(serializer.toKml(&doc).contains(
-            QStringLiteral("<p><anchor ref=\"c1\"><b>bold</b></anchor></p>")));
+            QStringLiteral(R"(<p><anchor ref="c1"><b>bold</b></anchor></p>)")));
     }
 
     SECTION("A text without annotations has no section") {
@@ -438,8 +438,8 @@ TEST_CASE("KmlSerializer - Notes", "[editor][kml_serializer][footnotes]") {
 
         const QString kml = serializer.toKml(&doc);
         CHECK(kml.contains(QStringLiteral(
-            "Text<footnote id=\"f00a1b\">A <i>note</i></footnote> and"
-            "<endnote id=\"f00a1c\"><p>One</p><p>Two</p></endnote>")));
+            R"(Text<footnote id="f00a1b">A <i>note</i></footnote> and)"
+            R"(<endnote id="f00a1c"><p>One</p><p>Two</p></endnote>)")));
         CHECK_FALSE(kml.contains(QStringLiteral("number=")));
     }
 }
@@ -633,7 +633,8 @@ TEST_CASE("KmlSerializer - Round trip metadata", "[editor][kml_serializer][round
 
     SECTION("Note round-trip") {
         const QString originalKml = QStringLiteral(
-            "<kml><p>Text<footnote id=\"f1\">A <b>note</b><br/>of two lines</footnote> on</p></kml>");
+            R"(<kml><p>Text<footnote id="f1">A <b>note</b><br/>of two lines</footnote>)"
+            " on</p></kml>");
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
@@ -642,7 +643,7 @@ TEST_CASE("KmlSerializer - Round trip metadata", "[editor][kml_serializer][round
 
         const QString serializedKml = serializer.toKml(doc.get());
         CHECK(serializedKml.contains(QStringLiteral(
-            "Text<footnote id=\"f1\">A <b>note</b><br/>of two lines</footnote> on")));
+            R"(Text<footnote id="f1">A <b>note</b><br/>of two lines</footnote> on)")));
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
@@ -655,7 +656,7 @@ TEST_CASE("KmlSerializer - Round trip metadata", "[editor][kml_serializer][round
 
     SECTION("The old footnote on a range of the text keeps its text, without a mark") {
         const LoadedKml doc = loadKml(QStringLiteral(
-            "<kml><p>Text <footnote id=\"f1\" number=\"1\">kept</footnote> here</p></kml>"));
+            R"(<kml><p>Text <footnote id="f1" number="1">kept</footnote> here</p></kml>)"));
         REQUIRE(doc != nullptr);
         CHECK(doc->toPlainText() == QStringLiteral("Text kept here"));
         CHECK(notesIn(*doc.get()).empty());
@@ -687,7 +688,7 @@ TEST_CASE("KmlSerializer - XML special characters", "[editor][kml_serializer][ed
     }
 
     SECTION("Quotes escaped") {
-        const std::unique_ptr<QTextDocument> doc(createDocWithText("\"quoted\""));
+        const std::unique_ptr<QTextDocument> doc(createDocWithText(R"("quoted")"));
         const QString kml = serializer.toKml(doc.get());
 
         REQUIRE(kml.contains("&quot;quoted&quot;"));
@@ -698,13 +699,13 @@ TEST_CASE("KmlSerializer - XML special characters", "[editor][kml_serializer][ed
 
         const LoadedKml doc = loadKml(originalKml);
         REQUIRE(doc != nullptr);
-        REQUIRE(getPlainText(doc.get()) == "<tag> & \"text\"");
+        REQUIRE(getPlainText(doc.get()) == R"(<tag> & "text")");
 
         const QString serializedKml = serializer.toKml(doc.get());
 
         const LoadedKml doc2 = loadKml(serializedKml);
         REQUIRE(doc2 != nullptr);
-        REQUIRE(getPlainText(doc2.get()) == "<tag> & \"text\"");
+        REQUIRE(getPlainText(doc2.get()) == R"(<tag> & "text")");
     }
 }
 
@@ -1071,7 +1072,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.insertText("Centered text");
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("align=\"center\""));
+        REQUIRE(kml.contains(R"(align="center")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1088,7 +1089,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.insertText("Right text");
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("align=\"right\""));
+        REQUIRE(kml.contains(R"(align="right")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1104,7 +1105,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.insertText("Justified text");
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("align=\"justify\""));
+        REQUIRE(kml.contains(R"(align="justify")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1129,7 +1130,7 @@ TEST_CASE("KmlSerializer - Alignment round-trip", "[editor][kml_serializer][roun
         cursor.insertText("Left text");
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("align=\"left\""));
+        REQUIRE(kml.contains(R"(align="left")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1148,7 +1149,7 @@ TEST_CASE("KmlSerializer - Font family round-trip", "[editor][kml_serializer][ro
         cursor.insertText("Monospace text", fmt);
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("font=\"Courier New\""));
+        REQUIRE(kml.contains(R"(font="Courier New")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1166,7 +1167,7 @@ TEST_CASE("KmlSerializer - Font family round-trip", "[editor][kml_serializer][ro
         cursor.insertText("Bold mono", fmt);
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("<b font=\"Courier New\">Bold mono</b>"));
+        REQUIRE(kml.contains(R"(<b font="Courier New">Bold mono</b>)"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1188,7 +1189,7 @@ TEST_CASE("KmlSerializer - Font size round-trip", "[editor][kml_serializer][roun
         cursor.insertText("Big text", fmt);
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("size=\"24\""));
+        REQUIRE(kml.contains(R"(size="24")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1209,7 +1210,7 @@ TEST_CASE("KmlSerializer - Text color round-trip", "[editor][kml_serializer][rou
         cursor.insertText("Red text", fmt);
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("color=\"#ff0000\""));
+        REQUIRE(kml.contains(R"(color="#ff0000")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1241,7 +1242,7 @@ TEST_CASE("KmlSerializer - Background color round-trip", "[editor][kml_serialize
         cursor.insertText("Highlighted", fmt);
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("bg=\"#ffff00\""));
+        REQUIRE(kml.contains(R"(bg="#ffff00")"));
 
         const LoadedKml doc2 = loadKml(kml);
         REQUIRE(doc2 != nullptr);
@@ -1262,7 +1263,7 @@ TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_seri
         cursor.insertText("Red text", fmt);
 
         const QString kml = serializer.toKml(&doc);
-        REQUIRE(kml.contains("<span color=\"#ff0000\">Red text</span>"));
+        REQUIRE(kml.contains(R"(<span color="#ff0000">Red text</span>)"));
     }
 
     SECTION("Span with multiple attributes") {
@@ -1276,9 +1277,9 @@ TEST_CASE("KmlSerializer - Span wrapper for style-only text", "[editor][kml_seri
 
         const QString kml = serializer.toKml(&doc);
         REQUIRE(kml.contains("<span"));
-        REQUIRE(kml.contains("font=\"Arial\""));
-        REQUIRE(kml.contains("size=\"18\""));
-        REQUIRE(kml.contains("color=\"#0000ff\""));
+        REQUIRE(kml.contains(R"(font="Arial")"));
+        REQUIRE(kml.contains(R"(size="18")"));
+        REQUIRE(kml.contains(R"(color="#0000ff")"));
         REQUIRE(kml.contains("</span>"));
 
         // Round-trip
@@ -1311,9 +1312,9 @@ TEST_CASE("KmlSerializer - Small and all capitals and the letter spacing of <spa
     cursor.insertText("Tight", condensed);
 
     const QString kml = serializer.toKml(&doc);
-    CHECK(kml.contains(QStringLiteral("<span caps=\"small\">Small</span>")));
-    CHECK(kml.contains(QStringLiteral("<span caps=\"all\" spacing=\"1.5\">All</span>")));
-    CHECK(kml.contains(QStringLiteral("<b spacing=\"-0.75\">Tight</b>")));
+    CHECK(kml.contains(QStringLiteral(R"(<span caps="small">Small</span>)")));
+    CHECK(kml.contains(QStringLiteral(R"(<span caps="all" spacing="1.5">All</span>)")));
+    CHECK(kml.contains(QStringLiteral(R"(<b spacing="-0.75">Tight</b>)")));
 
     const LoadedKml loaded = loadKml(kml);
     REQUIRE(loaded != nullptr);
@@ -1326,8 +1327,8 @@ TEST_CASE("KmlSerializer - Small and all capitals and the letter spacing of <spa
 
     SECTION("A spacing out of its range is brought into it; an unknown caps is ignored") {
         const LoadedKml odd = loadKml(QStringLiteral(
-            "<kml><p><span spacing=\"500\" caps=\"title\">Wide</span>"
-            "<span spacing=\"x\">Plain</span></p></kml>"));
+            R"(<kml><p><span spacing="500" caps="title">Wide</span>)"
+            R"(<span spacing="x">Plain</span></p></kml>)"));
         REQUIRE(odd != nullptr);
         CHECK(getFormatAt(odd.get(), 0).doubleProperty(KmlPropLetterSpacing) == MAX_LETTER_SPACING);
         CHECK(getFormatAt(odd.get(), 0).fontCapitalization() == QFont::MixedCase);

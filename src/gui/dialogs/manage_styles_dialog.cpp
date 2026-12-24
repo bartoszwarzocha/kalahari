@@ -91,7 +91,7 @@ ManageStylesDialog::ManageStylesDialog(StyleCoordinator& styles, const QString& 
     //: The window Format > Text Style > Manage Styles. In Polish: Zarządzaj stylami
     setHeading(tr("Manage Styles"),
                //: In Polish: Style akapitów tej książki: style typu „%1” i jej własne.
-               tr("The paragraph styles of this book: the styles of the type \"%1\" and its "
+               tr(R"(The paragraph styles of this book: the styles of the type "%1" and its )"
                   "own.")
                    .arg(m_styles.typeName()));
     setHeadingIcon(QStringLiteral("format.style.manage"));
@@ -247,7 +247,7 @@ void ManageStylesDialog::listStyles(const editor::ParagraphStyleSet& set) {
     };
 
     //: The heading of the styles of the book's type in Manage Styles. In Polish: Style typu „%1”
-    addHeading(tr("Styles of the Type \"%1\"").arg(m_styles.typeName()));
+    addHeading(tr(R"(Styles of the Type "%1")").arg(m_styles.typeName()));
     for (const editor::ParagraphStyle& style : set.styles()) {
         if (style.origin != editor::StyleOrigin::Own) {
             addStyle(style);
@@ -303,12 +303,12 @@ void ManageStylesDialog::showDetails(const editor::ParagraphStyleSet& set,
             break;
         case editor::StyleOrigin::Changed:
             //: In Polish: styl typu „%1”, zmieniony w tej książce
-            m_kind->setText(tr("a style of the type \"%1\", changed in this book")
+            m_kind->setText(tr(R"(a style of the type "%1", changed in this book)")
                                 .arg(m_styles.typeName()));
             break;
         case editor::StyleOrigin::Type:
             //: In Polish: styl typu „%1”
-            m_kind->setText(tr("a style of the type \"%1\"").arg(m_styles.typeName()));
+            m_kind->setText(tr(R"(a style of the type "%1")").arg(m_styles.typeName()));
             break;
     }
     m_preview->showStyle(lookOf(set, normalId()), lookOf(set, id),
@@ -333,7 +333,7 @@ void ManageStylesDialog::showDetails(const editor::ParagraphStyleSet& set,
     m_deleteButton->setEnabled(canChange && whyNotDelete.isEmpty());
     m_deleteButton->setToolTip(whyNotDelete.isEmpty()
                                    //: In Polish: Usuń styl „%1” (Delete)
-                                   ? tr("Delete the style \"%1\" (Delete)").arg(style.name)
+                                   ? tr(R"(Delete the style "%1" (Delete))").arg(style.name)
                                    : whyNotDelete);
     const QString whyNotReset = m_styles.whyNotReset(id);
     m_resetButton->setEnabled(canChange && whyNotReset.isEmpty());
@@ -343,9 +343,9 @@ void ManageStylesDialog::showDetails(const editor::ParagraphStyleSet& set,
                                         .arg(style.name, m_styles.typeName())
                                   : whyNotReset);
     //: In Polish: Nowy styl na podstawie „%1” (Insert)
-    m_newButton->setToolTip(tr("A new style based on \"%1\" (Insert)").arg(style.name));
+    m_newButton->setToolTip(tr(R"(A new style based on "%1" (Insert))").arg(style.name));
     //: In Polish: Zmień styl „%1” (Enter, F2)
-    m_modifyButton->setToolTip(tr("Modify the style \"%1\" (Enter, F2)").arg(style.name));
+    m_modifyButton->setToolTip(tr(R"(Modify the style "%1" (Enter, F2))").arg(style.name));
 }
 
 QString ManageStylesDialog::settingsText(const editor::ParagraphStyleSet& set,
@@ -356,7 +356,7 @@ QString ManageStylesDialog::settingsText(const editor::ParagraphStyleSet& set,
     const auto nameOf = [&set](const QString& id) {
         const editor::ParagraphStyle* found = set.find(id);
         //: A name of a style in quotes. In Polish: „%1”
-        return tr("\"%1\"").arg(found != nullptr && !found->name.isEmpty() ? found->name : id);
+        return tr(R"("%1")").arg(found != nullptr && !found->name.isEmpty() ? found->name : id);
     };
     const QString separator = tr(", ");
 
@@ -402,9 +402,9 @@ QString ManageStylesDialog::settingsText(const editor::ParagraphStyleSet& set,
 
     // Two columns: the part in the color of hints, then its settings
     const QString hint = palette().color(QPalette::PlaceholderText).name();
-    QString html = QStringLiteral("<table cellspacing=\"0\" cellpadding=\"1\">");
+    QString html = QStringLiteral(R"(<table cellspacing="0" cellpadding="1">)");
     for (const auto& [part, text] : rows) {
-        html += QStringLiteral("<tr><td style=\"color:%1; padding-right:10px\">%2</td>"
+        html += QStringLiteral(R"(<tr><td style="color:%1; padding-right:10px">%2</td>)"
                                "<td>%3</td></tr>")
                     .arg(hint, part.toHtmlEscaped(), text.toHtmlEscaped());
     }

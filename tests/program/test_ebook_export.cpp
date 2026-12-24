@@ -226,7 +226,7 @@ void formattingInEbook(TaskCheck& check) {
         for (const EbookMark& mark : EBOOK_MARKS) {
             const EbookRun run = ebook.run(page, QString(mark.text), QString(mark.after));
             check.expect(formattedAs(run, mark), EBOOK_FILE,
-                         QStringLiteral("\"%1\" %2").arg(mark.text, mark.name), elementsOf(run));
+                         QStringLiteral(R"("%1" %2)").arg(mark.text, mark.name), elementsOf(run));
         }
     });
 }
@@ -294,7 +294,7 @@ void notesInEbook(TaskCheck& check) {
               std::pair(QStringLiteral("and an endnote"), QString(rich::ENDNOTE))}) {
             const QString id = noteAfter(ebook, page, after);
             check.expect(!id.isEmpty(), EBOOK_FILE,
-                         QStringLiteral("the reference to the note after \"%1\"").arg(after),
+                         QStringLiteral(R"(the reference to the note after "%1")").arg(after),
                          QStringLiteral("none"));
             const QString found = id.isEmpty() ? QString() : noteText(ebook, page, id);
             check.expect(found.contains(text), EBOOK_FILE,

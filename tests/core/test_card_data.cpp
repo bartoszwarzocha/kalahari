@@ -276,20 +276,20 @@ TEST_CASE("Cards: problems of their data", "[core][cards]") {
     CHECK(problemOf(R"({ "id": "e1", "kind": "kalahari.base:character",
                          "card": { "color": "red" } })") ==
           QStringLiteral("workshop.elements[0].card.color: must be a color such as "
-                         "\"#c0392b\""));
+                         R"("#c0392b")"));
     CHECK(problemOf(R"({ "id": "e1", "kind": "kalahari.base:character",
                          "card": { "portraits": [ "e2" ] } })") ==
           QStringLiteral("workshop.elements[0].card.portraits[0]: must be an object with "
-                         "\"image\" or \"avatar\""));
+                         R"("image" or "avatar")"));
     CHECK(problemOf(R"({ "id": "e1", "kind": "kalahari.base:character",
                          "card": { "portraits": [ { "label": "young" } ] } })") ==
-          QStringLiteral("workshop.elements[0].card.portraits[0]: must have \"image\" or "
-                         "\"avatar\""));
+          QStringLiteral(R"(workshop.elements[0].card.portraits[0]: must have "image" or )"
+                         R"("avatar")"));
     CHECK(problemOf(R"({ "id": "e1", "kind": "kalahari.base:character",
                          "card": { "portraits": [ { "avatar": "oval" } ] } })") ==
           QStringLiteral("workshop.elements[0].card.portraits[0].avatar: must be an object of "
                          "the parts and colors; workshop.elements[0].card.portraits[0]: must "
-                         "have \"image\" or \"avatar\""));
+                         R"(have "image" or "avatar")"));
 }
 
 TEST_CASE("Cards: portraits put together from parts, in the book file", "[core][cards]") {
@@ -380,13 +380,13 @@ TEST_CASE("Cards: the relations the writer named, in the book file", "[core][car
         return found.join(QStringLiteral("; "));
     };
     CHECK(problemOf(R"([ "own-1" ])") ==
-          QStringLiteral("workshop.relations[0]: must be an object with \"id\""));
+          QStringLiteral(R"(workshop.relations[0]: must be an object with "id")"));
     CHECK(problemOf(R"([ { "id": "own-1", "kind": "kalahari.base:character",
                            "other": "kalahari.base:character" } ])") ==
           QStringLiteral("workshop.relations[0].name: must be a text that is not empty"));
     CHECK(problemOf(R"([ { "id": "friend", "kind": "kalahari.base:character",
                            "other": "kalahari.base:character", "name": "przyjaciel" } ])") ==
-          QStringLiteral("workshop.relations[0].id: 'friend' must start with \"own-\""));
+          QStringLiteral(R"(workshop.relations[0].id: 'friend' must start with "own-")"));
     CHECK(problemOf(R"([ { "id": "own-1", "kind": "kalahari.base:character",
                            "other": "kalahari.base:character", "name": "sąsiad" },
                          { "id": "own-1", "kind": "kalahari.base:character",

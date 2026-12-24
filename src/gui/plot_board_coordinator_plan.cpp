@@ -79,9 +79,9 @@ QString endOfTextMessage(const QString& name, bool first) {
     return first
                //: Under the plot board: a scene at the start of its text moved back; %1 the
                //: scene. In Polish: „%1” to pierwsza scena tekstu.
-               ? PlotBoardCoordinator::tr("\"%1\" is the first scene of its text.").arg(name)
+               ? PlotBoardCoordinator::tr(R"("%1" is the first scene of its text.)").arg(name)
                //: In Polish: „%1” to ostatnia scena tekstu.
-               : PlotBoardCoordinator::tr("\"%1\" is the last scene of its text.").arg(name);
+               : PlotBoardCoordinator::tr(R"("%1" is the last scene of its text.)").arg(name);
 }
 
 /// @brief Plan @p plan of a text without its scene @p scene: the scenes in the plan keep their
@@ -179,8 +179,8 @@ void PlotBoardCoordinator::placeScene(const QString& textId, const SceneSlot& sl
         wanted.text = *moved;
         cardId = PlotBoard::sceneId(textId, at);
     }
-    changeScenes(textId, wanted, cardId, tr("\"%1\" moved.").arg(name),
-                 tr("moving \"%1\"").arg(name));
+    changeScenes(textId, wanted, cardId, tr(R"("%1" moved.)").arg(name),
+                 tr(R"(moving "%1")").arg(name));
 }
 
 // =============================================================================
@@ -224,10 +224,10 @@ void PlotBoardCoordinator::writePlanned(const QString& textId, int index) {
     const QString cardId = PlotBoard::sceneId(textId, at);
     //: Under the plot board after Enter on a scene in the plan; %1 the scene. In Polish:
     //: „%1” jest teraz sceną tekstu.
-    if (changeScenes(textId, wanted, cardId, tr("\"%1\" is a scene of the text now.").arg(name),
+    if (changeScenes(textId, wanted, cardId, tr(R"("%1" is a scene of the text now.)").arg(name),
                      //: What Undo undoes on the plot board, after "Undone:"; %1 the scene. In
                      //: Polish: napisanie „%1”
-                     tr("writing \"%1\"").arg(name))) {
+                     tr(R"(writing "%1")").arg(name))) {
         open(cardId);
     }
 }
@@ -248,8 +248,8 @@ void PlotBoardCoordinator::editPlanned(const QString& textId, int index,
     plot.place = edit.plot.place;
     plot.time = edit.plot.time;
     const QString name = plot.title.isEmpty() ? titleOf(cardId) : plot.title;
-    changeScenes(textId, wanted, cardId, tr("The card \"%1\" changed.").arg(name),
-                 tr("change of the card \"%1\"").arg(name));
+    changeScenes(textId, wanted, cardId, tr(R"(The card "%1" changed.)").arg(name),
+                 tr(R"(change of the card "%1")").arg(name));
 }
 
 void PlotBoardCoordinator::colorPlanned(const QString& textId, int index, const QString& color,
@@ -275,7 +275,7 @@ void PlotBoardCoordinator::addPlanned(const QString& textId, int at, const QStri
     //: What Undo undoes on the plot board, after "Undone:"; %1 the title of the text. In
     //: Polish: dodanie sceny do planu „%1”
     if (changeScenes(textId, wanted, cardId, message,
-                     tr("adding a scene to the plan of \"%1\"").arg(textTitleOf(textId))) &&
+                     tr(R"(adding a scene to the plan of "%1")").arg(textTitleOf(textId))) &&
         m_panel != nullptr && m_panel->setCurrentCard(cardId)) {
         // The scenes shown, its card is edited at once
         m_panel->editCard(cardId);
@@ -301,8 +301,8 @@ void PlotBoardCoordinator::removePlanned(const QString& textId, int index) {
                                                                       left.size() - 1)));
     //: Under the plot board after Delete on a scene in the plan; %1 the scene. In Polish:
     //: Usunięto „%1” z planu.
-    changeScenes(textId, wanted, cardId, tr("Deleted \"%1\" from the plan.").arg(name),
-                 tr("deleting \"%1\"").arg(name));
+    changeScenes(textId, wanted, cardId, tr(R"(Deleted "%1" from the plan.)").arg(name),
+                 tr(R"(deleting "%1")").arg(name));
 }
 
 void PlotBoardCoordinator::movePlanned(const QString& textId, int index,
@@ -322,7 +322,7 @@ void PlotBoardCoordinator::movePlanned(const QString& textId, int index,
                   ScenesChange{.textId = targetId, .before = *to, .wanted = toWanted}},
                  PlotBoard::plannedId(targetId, placed),
                  movedToMessage(name, textTitleOf(targetId)),
-                 tr("moving \"%1\"").arg(name));
+                 tr(R"(moving "%1")").arg(name));
 }
 
 void PlotBoardCoordinator::moveSceneToText(const QString& textId, int scene,
@@ -336,7 +336,7 @@ void PlotBoardCoordinator::moveSceneToText(const QString& textId, int scene,
     if (sceneCount(textId) < 2) {
         //: Under the plot board: the only scene of a text was to move to another text; %1 the
         //: scene. In Polish: „%1” to jedyna scena tekstu.
-        say(tr("\"%1\" is the only scene of its text.").arg(name));
+        say(tr(R"("%1" is the only scene of its text.)").arg(name));
         return;
     }
     const QList<SceneSlot> order = orderOf(*to);
@@ -355,7 +355,7 @@ void PlotBoardCoordinator::moveSceneToText(const QString& textId, int scene,
     changeScenes({ScenesChange{.textId = textId, .before = *from, .wanted = fromWanted},
                   ScenesChange{.textId = targetId, .before = *to, .wanted = toWanted}},
                  PlotBoard::sceneId(targetId, place), movedToMessage(name, textTitleOf(targetId)),
-                 tr("moving \"%1\"").arg(name));
+                 tr(R"(moving "%1")").arg(name));
 }
 
 void PlotBoardCoordinator::moveSlotToText(const QString& textId, const SceneSlot& slot,
@@ -376,9 +376,9 @@ void PlotBoardCoordinator::moveToTextBeside(const QString& textId, const SceneSl
         say(direction < 0
                 //: Under the plot board: a scene of the first text moved back; %1 the scene. In
                 //: Polish: „%1” jest w pierwszym tekście tablicy.
-                ? tr("\"%1\" is in the first text of the board.").arg(name)
+                ? tr(R"("%1" is in the first text of the board.)").arg(name)
                 //: In Polish: „%1” jest w ostatnim tekście tablicy.
-                : tr("\"%1\" is in the last text of the board.").arg(name));
+                : tr(R"("%1" is in the last text of the board.)").arg(name));
         return;
     }
     // To the end of the text before it, to the start of the text after it

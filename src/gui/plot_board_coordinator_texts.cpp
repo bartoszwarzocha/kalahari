@@ -135,10 +135,10 @@ bool PlotBoardCoordinator::pushAddedText(const QString& added, const QString& ti
         planned
             //: What Undo undoes on the plot board, after "Undone:"; %1 the title of a text in
             //: the plan. In Polish: dodanie „%1” do planu
-            ? tr("adding \"%1\" to the plan").arg(title)
+            ? tr(R"(adding "%1" to the plan)").arg(title)
             //: What Undo undoes on the plot board, after "Undone:"; %1 the title of a new text.
             //: In Polish: dodanie „%1”
-            : tr("adding \"%1\"").arg(title),
+            : tr(R"(adding "%1")").arg(title),
         [this, added, kml]() { return takeOutText(added, *kml); },
         [this, copy = *element, at = *place, kml]() { return putBackText(copy, at, *kml); },
         [this, added]() { return openChangesOf(added); });
@@ -157,7 +157,7 @@ QString PlotBoardCoordinator::addedTextMessage(const QString& title, const QStri
                    //: Under the plot board after Ctrl+Shift+Insert with no card; %1 the title
                    //: of the new text in the plan. In Polish: Dodano „%1” do planu na końcu
                    //: książki, jeszcze bez pliku.
-                   : tr("Added \"%1\" to the plan at the end of the book, without a file yet.")
+                   : tr(R"(Added "%1" to the plan at the end of the book, without a file yet.)")
                          .arg(title);
     }
     return !afterTitle.isEmpty()
@@ -166,7 +166,7 @@ QString PlotBoardCoordinator::addedTextMessage(const QString& title, const QStri
                ? tr(R"(Added "%1" after "%2".)").arg(title, afterTitle)
                //: Under the plot board after Insert with no card; %1 the title of the
                //: new text. In Polish: Dodano „%1” na końcu książki.
-               : tr("Added \"%1\" at the end of the book.").arg(title);
+               : tr(R"(Added "%1" at the end of the book.)").arg(title);
 }
 
 void PlotBoardCoordinator::createFile(const QString& textId) {
@@ -188,7 +188,7 @@ void PlotBoardCoordinator::createFile(const QString& textId) {
     pushChange(
         //: What Undo undoes on the plot board, after "Undone:"; %1 the title of the text. In
         //: Polish: utworzenie pliku „%1”
-        tr("creating the file of \"%1\"").arg(title),
+        tr(R"(creating the file of "%1")").arg(title),
         [this, textId, kml]() {
             const core::ProjectElement* text = m_book.findElement(textId);
             if (text == nullptr || text->file.isEmpty()) {
@@ -232,7 +232,7 @@ void PlotBoardCoordinator::createFile(const QString& textId) {
     //: Under the plot board after "Create the Chapter File"; %1 the title of the text. In
     //: Polish: Utworzono plik rozdziału „%1” i otwarto go w edytorze. Sceny z planu czekają na
     //: „Napisz scenę”.
-    say(tr("Created the chapter file of \"%1\" and opened it in the editor. The scenes of the "
+    say(tr(R"(Created the chapter file of "%1" and opened it in the editor. The scenes of the )"
            "plan wait for Write the Scene.")
             .arg(title),
         true);
@@ -257,7 +257,7 @@ void PlotBoardCoordinator::removePlannedText(const QString& textId) {
     pushChange(
         //: What Undo undoes on the plot board, after "Undone:"; %1 the title of a text in the
         //: plan. In Polish: usunięcie „%1” z planu
-        tr("deleting \"%1\" from the plan").arg(copy.title),
+        tr(R"(deleting "%1" from the plan)").arg(copy.title),
         [this, copy, at = *place]() { return putBackText(copy, at, std::nullopt); },
         [this, textId]() {
             std::optional<QString> nothing;
@@ -268,7 +268,7 @@ void PlotBoardCoordinator::removePlannedText(const QString& textId) {
     }
     //: Under the plot board after Delete on a text in the plan; %1 its title. In Polish:
     //: Usunięto „%1” z planu.
-    say(tr("Deleted \"%1\" from the plan.").arg(copy.title), true);
+    say(tr(R"(Deleted "%1" from the plan.)").arg(copy.title), true);
 }
 
 void PlotBoardCoordinator::newScene(const QString& cardId) {
@@ -298,7 +298,7 @@ void PlotBoardCoordinator::newScene(const QString& cardId) {
     //: Under the plot board after "New Scene"; %1 its number in the text, %2 the title of the
     //: text. In Polish: Dodano scenę %1 do „%2”: w tekście jest nowy podział sceny.
     addSceneAt(textId, at,
-               tr("Added scene %1 to \"%2\": the text has a new scene break.")
+               tr(R"(Added scene %1 to "%2": the text has a new scene break.)")
                    .arg(number)
                    .arg(titleOf(textId)));
 }
@@ -354,7 +354,7 @@ QString PlotBoardCoordinator::openChangesOf(const QString& elementId) const {
     //: Under the plot board after Ctrl+Z on a new text with changes not saved in its tab; %1
     //: its title. In Polish: „%1” ma niezapisane zmiany: najpierw trzeba je zapisać albo
     //: porzucić.
-    return tr("\"%1\" has changes not saved: save or discard them first.")
+    return tr(R"("%1" has changes not saved: save or discard them first.)")
         .arg(textTitleOf(elementId));
 }
 

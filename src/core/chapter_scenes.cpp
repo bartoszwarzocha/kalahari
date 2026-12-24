@@ -91,7 +91,7 @@ QString sceneBreakKml(const ScenePlot& plot)
     const QMap<QString, QString> attributes = plot.toAttributes();
     for (const QString& name : ScenePlot::fieldNames()) {
         if (const auto value = attributes.constFind(name); value != attributes.cend()) {
-            written += QLatin1Char(' ') + name + QStringLiteral("=\"") +
+            written += QLatin1Char(' ') + name + QStringLiteral(R"(=")") +
                        editor::KmlFormatRegistry::escapeXmlAttribute(*value) + QLatin1Char('"');
         }
     }

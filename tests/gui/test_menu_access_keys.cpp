@@ -687,7 +687,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
     CHECK(itemCount(listMenu) == 6 + 6 + PASTE_SPECIAL);
 
     // A link: Edit, Open, Copy and Remove Hyperlink on top of the usual menu
-    editor.fromKml(QStringLiteral("<kml><p><a href=\"https://example.com\">") + sentence() +
+    editor.fromKml(QStringLiteral(R"(<kml><p><a href="https://example.com">)") + sentence() +
                    QStringLiteral("</a></p></kml>"));
     const QList<test::MenuItem> linkMenu = contextMenu(&editor, &editor, placeOf(editor, 1));
     collectProblems(linkMenu, QStringLiteral("Link"), {}, problems);
@@ -695,7 +695,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
 
     // A note's number: Edit, Convert and Delete on top of the usual menu
     for (const QString& kind : {QStringLiteral("footnote"), QStringLiteral("endnote")}) {
-        editor.fromKml(QStringLiteral("<kml><p>The<%1 id=\"f1\">A note</%1> ").arg(kind) +
+        editor.fromKml(QStringLiteral(R"(<kml><p>The<%1 id="f1">A note</%1> )").arg(kind) +
                        sentence() + QStringLiteral("</p></kml>"));
         const QRectF after = editor.placeRect(4, true);  // the number is the fourth character
         const QList<test::MenuItem> noteMenu = contextMenu(
@@ -705,7 +705,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
     }
 
     // A field: Edit Field... and Convert to Text on top of the usual menu
-    editor.fromKml(QStringLiteral("<kml><p>The<field type=\"page\"/> ") + sentence() +
+    editor.fromKml(QStringLiteral(R"(<kml><p>The<field type="page"/> )") + sentence() +
                    QStringLiteral("</p></kml>"));
     const QRectF afterField = editor.placeRect(4, true);  // the field is the fourth character
     const QList<test::MenuItem> fieldMenu = contextMenu(
@@ -719,7 +719,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
     {
         editor::BookEditor pictured;
         test::resizeWidget(pictured, QSize(600, 400));
-        pictured.fromKml(QStringLiteral("<kml><p>One <img src=\"images/map.png\" width=\"3cm\"/> "
+        pictured.fromKml(QStringLiteral(R"(<kml><p>One <img src="images/map.png" width="3cm"/> )"
                                         "two</p></kml>"));
         pictured.setContextMenuEditActions(editActions(registry));
         pictured.setContextMenuActions({registry.getAction(QStringLiteral("insert.comment")),
@@ -807,8 +807,8 @@ void checkTextMenus(bool shown, QStringList& problems) {
         editor::BookEditor annotated;
         test::resizeWidget(annotated, QSize(600, 400));
         annotated.fromKml(QStringLiteral(
-            "<kml><annotations><annotation id=\"a1\" kind=\"todo\">Check the date</annotation>"
-            "</annotations><p>One <anchor ref=\"a1\">two</anchor> three</p></kml>"));
+            R"(<kml><annotations><annotation id="a1" kind="todo">Check the date</annotation>)"
+            R"(</annotations><p>One <anchor ref="a1">two</anchor> three</p></kml>)"));
         annotated.setContextMenuEditActions(editActions(registry));
         annotated.setContextMenuActions({registry.getAction(QStringLiteral("insert.comment")),
                                          registry.getAction(QStringLiteral("insert.todo")),
@@ -841,8 +841,8 @@ void checkTextMenus(bool shown, QStringList& problems) {
         // Materials have the same key) and a clipping cut from it: each item has its own key,
         // the commands of the window keep theirs
         annotated.fromKml(QStringLiteral(
-            "<kml><annotations><annotation id=\"c1\" kind=\"comment\">Check it</annotation>"
-            "</annotations><p>One <anchor ref=\"c1\">two</anchor> three</p></kml>"));
+            R"(<kml><annotations><annotation id="c1" kind="comment">Check it</annotation>)"
+            R"(</annotations><p>One <anchor ref="c1">two</anchor> three</p></kml>)"));
         annotated.setParagraphMarks({editor::ParagraphMark{.paragraph = 0,
                                                            .ids = {QStringLiteral("m1")},
                                                            .titles = {QStringLiteral("Map")}}},
@@ -850,7 +850,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
         annotated.setParagraphMarks(
             {editor::ParagraphMark{.paragraph = 0,
                                    .ids = {QStringLiteral("k1")},
-                                   .titles = {QStringLiteral("\"Two\" (1 word, today, 7:42)")},
+                                   .titles = {QStringLiteral(R"("Two" (1 word, today, 7:42))")},
                                    .kind = editor::ParagraphMarkKind::Clippings}},
             QIcon(), editor::ParagraphMarkKind::Clippings);
         const QString comment =
@@ -971,7 +971,7 @@ void checkTextMenus(bool shown, QStringList& problems) {
     for (const QString& kind : {QStringLiteral("footnote"), QStringLiteral("endnote")}) {
         editor::BookEditor noted;
         test::resizeWidget(noted, QSize(600, 400));
-        noted.fromKml(QStringLiteral("<kml><p>The<%1 id=\"f1\">A chaptre note</%1> one.</p>"
+        noted.fromKml(QStringLiteral(R"(<kml><p>The<%1 id="f1">A chaptre note</%1> one.</p>)"
                                      "</kml>")
                           .arg(kind));
         noted.setSpellCheckService(&spelling);
@@ -1008,8 +1008,8 @@ void checkTextMenus(bool shown, QStringList& problems) {
         editor::BookEditor all;
         test::resizeWidget(all, QSize(600, 400));
         all.fromKml(QStringLiteral(
-            "<kml><annotations><annotation id=\"c1\" kind=\"comment\">Check it</annotation>"
-            "</annotations><ol><li>The <anchor ref=\"c1\">qxzvwk</anchor> one</li></ol>"
+            R"(<kml><annotations><annotation id="c1" kind="comment">Check it</annotation>)"
+            R"(</annotations><ol><li>The <anchor ref="c1">qxzvwk</anchor> one</li></ol>)"
             "</kml>"));
         all.setContextMenuEditActions(editActions(registry));
         all.setContextMenuActions({registry.getAction(QStringLiteral("insert.comment")),
@@ -1258,7 +1258,7 @@ void checkFieldMenus(QStringList& problems) {
                     QStringLiteral("Read-only text"), {}, problems);
 
     // A label has its menu over a link
-    QLabel label(QStringLiteral("<a href=\"https://example.com\">The page of the book</a>"));
+    QLabel label(QStringLiteral(R"(<a href="https://example.com">The page of the book</a>)"));
     label.setTextInteractionFlags(Qt::TextBrowserInteraction);
     label.resize(300, 40);
     collectProblems(contextMenu(&label, &label, QPoint(10, 20)), QStringLiteral("Link"), {},

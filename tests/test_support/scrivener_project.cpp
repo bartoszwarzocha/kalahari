@@ -148,8 +148,8 @@ Druga linia.)"));
     write(data("S2", "content.rtf"),
           R"RTF({\rtf1\ansi\ansicpg1250{\stylesheet{\s0 Normal;}{\s1\b heading 1;}})RTF"
           R"RTF(\pard\s1 Podtytu\'b3\par\pard Druga scena.\par})RTF");
-    write(data("S3", "content.rtf"), cocoaText("Wyci\\u281 ty tekst."));
-    write(data("C2", "content.rtf"), cocoaText("Tekst rozdzia\\u322 u drugiego."));
+    write(data("S3", "content.rtf"), cocoaText(R"(Wyci\u281 ty tekst.)"));
+    write(data("C2", "content.rtf"), cocoaText(R"(Tekst rozdzia\u322 u drugiego.)"));
     const QDir snapshots(project.filePath(QStringLiteral("Snapshots/C2.snapshots")));
     write(snapshots.filePath(QStringLiteral("index.xml")), R"XML(<?xml version="1.0" encoding="UTF-8"?>
 <Snapshots Version="1.0">
@@ -165,7 +165,7 @@ Druga linia.)"));
     write(data("IMG", "content.png"), pngBytes());
     write(data("IMG", "synopsis.txt"), QStringLiteral("Mapa szlaku.").toUtf8());
     write(data("IMG", "notes.rtf"), cocoaText("Z archiwum."));
-    write(data("R1", "content.rtf"), cocoaText("Oaza le\\u380 y na po\\u322 udniu."));
+    write(data("R1", "content.rtf"), cocoaText(R"(Oaza le\u380 y na po\u322 udniu.)"));
     write(data("K1", "content.rtf"), cocoaText("Przewodniczka."));
     write(data("T1", "content.rtf"), cocoaText("Stary."));
     return project.path();

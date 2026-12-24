@@ -838,11 +838,11 @@ TEST_CASE("ChapterDocument: the scenes of a text", "[core][chapter_document][sce
 
     SECTION("the breaks split it, each says what it keeps of its scene") {
         const QString kml = QStringLiteral(
-            "<kml><annotations><annotation id=\"a1\" kind=\"todo\">Check</annotation>"
+            R"(<kml><annotations><annotation id="a1" kind="todo">Check</annotation>)"
             "</annotations><p>One <b>two</b><footnote id=\"f1\">A note</footnote></p>\n  "
-            "<scene-break title=\"Night &amp; day\" description=\"Line one&#10;line two\" "
-            "pov=\"Anna\" place=\"The harbour\" time=\"October\" color=\"rose\" "
-            "status=\"final\" other=\"kept out\"/>"
+            R"(<scene-break title="Night &amp; day" description="Line one&#10;line two" )"
+            R"(pov="Anna" place="The harbour" time="October" color="rose" )"
+            R"(status="final" other="kept out"/>)"
             "<p>Three four five</p><ol><li>six</li></ol><scene-break></scene-break>"
             "<p>seven</p></kml>");
         const QList<KmlScene> scenes = ChapterDocument::kmlScenes(kml);
@@ -869,7 +869,7 @@ TEST_CASE("ChapterDocument: the scenes of a text", "[core][chapter_document][sce
 
     SECTION("a break changed says the new plot, the rest of the text stays") {
         const QString kml =
-            QStringLiteral("<kml><p>a</p><scene-break title=\"Old\"/><p>b</p><scene-break/>"
+            QStringLiteral(R"(<kml><p>a</p><scene-break title="Old"/><p>b</p><scene-break/>)"
                            "<p>c</p></kml>");
         ScenePlot plot;
         plot.title = QStringLiteral("Morning <after>");
@@ -877,8 +877,8 @@ TEST_CASE("ChapterDocument: the scenes of a text", "[core][chapter_document][sce
         plot.status = QStringLiteral("revision");
         const QString second = ChapterDocument::withScenePlot(kml, 2, plot);
         CHECK(second.toStdString() ==
-              "<kml><p>a</p><scene-break title=\"Old\"/><p>b</p><scene-break title=\"Morning "
-              "&lt;after&gt;\" description=\"Two&#10;lines\" status=\"revision\"/><p>c</p></kml>");
+              R"(<kml><p>a</p><scene-break title="Old"/><p>b</p><scene-break title="Morning )"
+              R"(&lt;after&gt;" description="Two&#10;lines" status="revision"/><p>c</p></kml>)");
         CHECK(ChapterDocument::kmlScenes(second).at(2).plot == plot);
         CHECK(ChapterDocument::withScenePlot(kml, 1, ScenePlot()).toStdString() ==
               "<kml><p>a</p><scene-break/><p>b</p><scene-break/><p>c</p></kml>");
@@ -897,9 +897,9 @@ TEST_CASE("ChapterDocument: the scenes of a text moved, added and deleted",
     night.pov = QStringLiteral("Anna");
     const SceneText text{
         .kml = QStringLiteral(
-            "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation>"
+            R"(<kml><annotations><annotation id="a1" kind="note">N</annotation>)"
             "</annotations><h1>Chapter One</h1><p>One</p>"
-            "<scene-break title=\"Night\" pov=\"Anna\"/><p>Two</p><scene-break/>"
+            R"(<scene-break title="Night" pov="Anna"/><p>Two</p><scene-break/>)"
             "<p>Three</p></kml>"),
         .opening = opening};
     const auto plotsOf = [](const SceneText& changed) {
@@ -915,17 +915,17 @@ TEST_CASE("ChapterDocument: the scenes of a text moved, added and deleted",
         const std::optional<SceneText> second = ChapterDocument::withSceneMoved(text, 1, 2);
         REQUIRE(second.has_value());
         CHECK(second->kml.toStdString() ==
-              "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation>"
+              R"(<kml><annotations><annotation id="a1" kind="note">N</annotation>)"
               "</annotations><h1>Chapter One</h1><p>One</p><scene-break/><p>Three</p>"
-              "<scene-break title=\"Night\" pov=\"Anna\"/><p>Two</p></kml>");
+              R"(<scene-break title="Night" pov="Anna"/><p>Two</p></kml>)");
         CHECK(second->opening == opening);
 
         // The first scene moved: the heading and the annotations stay at the start
         const std::optional<SceneText> first = ChapterDocument::withSceneMoved(text, 0, 1);
         REQUIRE(first.has_value());
         CHECK(first->kml.toStdString() ==
-              "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation>"
-              "</annotations><h1>Chapter One</h1><p>Two</p><scene-break title=\"Evening\"/>"
+              R"(<kml><annotations><annotation id="a1" kind="note">N</annotation>)"
+              R"(</annotations><h1>Chapter One</h1><p>Two</p><scene-break title="Evening"/>)"
               "<p>One</p><scene-break/><p>Three</p></kml>");
         CHECK(first->opening == night);
         CHECK(plotsOf(*first) == "Night|Evening|");
@@ -1001,11 +1001,11 @@ TEST_CASE("ChapterDocument: a scene moved to another text takes its annotations 
     night.title = QStringLiteral("Night");
     const SceneText from{
         .kml = QStringLiteral(
-            "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation>"
-            "<annotation id=\"a2\" kind=\"comment\" author=\"Ola\">C</annotation>"
-            "<annotation id=\"a3\" kind=\"todo\">T</annotation></annotations>"
-            "<p><anchor ref=\"a1\">One</anchor></p><scene-break title=\"Night\"/>"
-            "<p><anchor ref=\"a2\">Two</anchor> <anchor ref=\"a3\"/>x</p></kml>"),
+            R"(<kml><annotations><annotation id="a1" kind="note">N</annotation>)"
+            R"(<annotation id="a2" kind="comment" author="Ola">C</annotation>)"
+            R"(<annotation id="a3" kind="todo">T</annotation></annotations>)"
+            R"(<p><anchor ref="a1">One</anchor></p><scene-break title="Night"/>)"
+            R"(<p><anchor ref="a2">Two</anchor> <anchor ref="a3"/>x</p></kml>)"),
         .opening = evening};
     const SceneText to{.kml = QStringLiteral("<kml><h1>Rain</h1><p>Three</p></kml>"),
                        .opening = {}};
@@ -1014,14 +1014,14 @@ TEST_CASE("ChapterDocument: a scene moved to another text takes its annotations 
         const std::optional<SceneMove> moved = ChapterDocument::withSceneMovedTo(from, 1, to, 1);
         REQUIRE(moved.has_value());
         CHECK(moved->from.kml.toStdString() ==
-              "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation>"
-              "</annotations><p><anchor ref=\"a1\">One</anchor></p></kml>");
+              R"(<kml><annotations><annotation id="a1" kind="note">N</annotation>)"
+              R"(</annotations><p><anchor ref="a1">One</anchor></p></kml>)");
         CHECK(moved->from.opening == evening);
         CHECK(moved->to.kml.toStdString() ==
-              "<kml><annotations><annotation id=\"a2\" kind=\"comment\" author=\"Ola\">C"
-              "</annotation><annotation id=\"a3\" kind=\"todo\">T</annotation></annotations>"
-              "<h1>Rain</h1><p>Three</p><scene-break title=\"Night\"/>"
-              "<p><anchor ref=\"a2\">Two</anchor> <anchor ref=\"a3\"/>x</p></kml>");
+              R"(<kml><annotations><annotation id="a2" kind="comment" author="Ola">C)"
+              R"(</annotation><annotation id="a3" kind="todo">T</annotation></annotations>)"
+              R"(<h1>Rain</h1><p>Three</p><scene-break title="Night"/>)"
+              R"(<p><anchor ref="a2">Two</anchor> <anchor ref="a3"/>x</p></kml>)");
         CHECK(moved->to.opening == ScenePlot{});
     }
 
@@ -1029,7 +1029,7 @@ TEST_CASE("ChapterDocument: a scene moved to another text takes its annotations 
         const std::optional<SceneMove> moved = ChapterDocument::withSceneMovedTo(from, 1, to, 0);
         REQUIRE(moved.has_value());
         CHECK(moved->to.kml.endsWith(
-            QStringLiteral("<h1>Rain</h1><p><anchor ref=\"a2\">Two</anchor> <anchor ref=\"a3\"/>"
+            QStringLiteral(R"(<h1>Rain</h1><p><anchor ref="a2">Two</anchor> <anchor ref="a3"/>)"
                            "x</p><scene-break/><p>Three</p></kml>")));
         CHECK(moved->to.opening == night);
 
@@ -1037,14 +1037,14 @@ TEST_CASE("ChapterDocument: a scene moved to another text takes its annotations 
         const std::optional<SceneMove> first = ChapterDocument::withSceneMovedTo(from, 0, to, 1);
         REQUIRE(first.has_value());
         CHECK(first->from.kml.toStdString() ==
-              "<kml><annotations><annotation id=\"a2\" kind=\"comment\" author=\"Ola\">C"
-              "</annotation><annotation id=\"a3\" kind=\"todo\">T</annotation></annotations>"
-              "<p><anchor ref=\"a2\">Two</anchor> <anchor ref=\"a3\"/>x</p></kml>");
+              R"(<kml><annotations><annotation id="a2" kind="comment" author="Ola">C)"
+              R"(</annotation><annotation id="a3" kind="todo">T</annotation></annotations>)"
+              R"(<p><anchor ref="a2">Two</anchor> <anchor ref="a3"/>x</p></kml>)");
         CHECK(first->from.opening == night);
         CHECK(first->to.kml.toStdString() ==
-              "<kml><annotations><annotation id=\"a1\" kind=\"note\">N</annotation>"
-              "</annotations><h1>Rain</h1><p>Three</p><scene-break title=\"Evening\"/>"
-              "<p><anchor ref=\"a1\">One</anchor></p></kml>");
+              R"(<kml><annotations><annotation id="a1" kind="note">N</annotation>)"
+              R"(</annotations><h1>Rain</h1><p>Three</p><scene-break title="Evening"/>)"
+              R"(<p><anchor ref="a1">One</anchor></p></kml>)");
         const SceneText noAnnotations{
             .kml = QStringLiteral("<kml><p>a</p><scene-break/><p>b</p></kml>"), .opening = {}};
         const std::optional<SceneMove> plain =
@@ -1072,20 +1072,20 @@ TEST_CASE("ChapterDocument: a scene moved to another text takes its annotations 
         const QString id = anchor.captured(1);
         CHECK(id != QStringLiteral("a1"));
         CHECK(moved->to.kml.contains(
-            QStringLiteral("<annotation id=\"%1\" kind='note'>N</annotation>").arg(id)));
+            QStringLiteral(R"(<annotation id="%1" kind='note'>N</annotation>)").arg(id)));
 
         // The other text has the id already: a copy too
         const SceneText taken{
-            .kml = QStringLiteral("<kml><annotations><annotation id=\"a2\" kind=\"note\">Mine"
-                                  "</annotation></annotations><p><anchor ref=\"a2\">Three"
+            .kml = QStringLiteral(R"(<kml><annotations><annotation id="a2" kind="note">Mine)"
+                                  R"(</annotation></annotations><p><anchor ref="a2">Three)"
                                   "</anchor></p></kml>"),
             .opening = {}};
         const std::optional<SceneMove> copied =
             ChapterDocument::withSceneMovedTo(from, 1, taken, 1);
         REQUIRE(copied.has_value());
-        CHECK(copied->to.kml.contains(QStringLiteral("<anchor ref=\"a2\">Three</anchor>")));
-        CHECK_FALSE(copied->to.kml.contains(QStringLiteral("<anchor ref=\"a2\">Two</anchor>")));
-        CHECK(copied->to.kml.contains(QStringLiteral("<anchor ref=\"a3\"/>")));
+        CHECK(copied->to.kml.contains(QStringLiteral(R"(<anchor ref="a2">Three</anchor>)")));
+        CHECK_FALSE(copied->to.kml.contains(QStringLiteral(R"(<anchor ref="a2">Two</anchor>)")));
+        CHECK(copied->to.kml.contains(QStringLiteral(R"(<anchor ref="a3"/>)")));
         CHECK(copied->to.kml.count(QStringLiteral("<annotation ")) == 3);
     }
 

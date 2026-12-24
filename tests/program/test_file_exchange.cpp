@@ -463,7 +463,7 @@ void formattingInWord(TaskCheck& check) {
                                       ? QStringLiteral("no such letters")
                                       : QStringList(run->marks.keys()).join(u' ');
             check.expect(run != nullptr && hasMark(*run, expected), WORD_FILE,
-                         QStringLiteral("%1 of \"%2\"").arg(expected.mark, expected.text),
+                         QStringLiteral(R"(%1 of "%2")").arg(expected.mark, expected.text),
                          found);
         }
     });
@@ -581,7 +581,7 @@ void notesInMarkdown(TaskCheck& check) {
         static const QRegularExpression mark(QStringLiteral(R"(Note here\[\^([^\]]+)\])"));
         const QRegularExpressionMatch reference = mark.match(text);
         check.expect(reference.hasMatch(), MARKDOWN_FILE, QStringLiteral("the mark of the note"),
-                     QStringLiteral("none after \"Note here\""));
+                     QStringLiteral(R"(none after "Note here")"));
         if (!reference.hasMatch()) {
             return;
         }

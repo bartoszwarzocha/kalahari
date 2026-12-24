@@ -324,12 +324,12 @@ TEST_CASE("Cover parts: problems of their data", "[core][cover]") {
           QStringLiteral("books[0].coverParts.jacket: must be true or false"));
     CHECK(problemOf(R"({ "frontEndpaper": { "colors": ["red", "#ffffff"] } })") ==
           QStringLiteral("books[0].coverParts.frontEndpaper.colors: must be a list of two "
-                         "colors: \"#RRGGBB\""));
+                         R"(colors: "#RRGGBB")"));
     CHECK(problemOf(R"({ "backEndpaper": { "scale": 200 } })") ==
           QStringLiteral("books[0].coverParts.backEndpaper.scale: must be a whole number from 5 "
                          "to 100"));
     CHECK(problemOf(R"({ "backEndpaper": { "color": "#12345" } })") ==
-          QStringLiteral("books[0].coverParts.backEndpaper.color: must be a color: \"#RRGGBB\""));
+          QStringLiteral(R"(books[0].coverParts.backEndpaper.color: must be a color: "#RRGGBB")"));
 }
 
 }  // namespace kalahari::core

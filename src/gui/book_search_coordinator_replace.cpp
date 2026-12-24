@@ -73,7 +73,7 @@ bool BookSearchCoordinator::confirm(int matches, int texts) const {
     if (replacement.isEmpty()) {
         //: With nothing to replace them with. In Polish: %n trafienie „%1” zostanie usunięte.
         //: / %n trafienia „%1” zostaną usunięte. / %n trafień „%1” zostanie usuniętych.
-        question = tr("%n matches of \"%1\" will be deleted.", nullptr, matches).arg(found);
+        question = tr(R"(%n matches of "%1" will be deleted.)", nullptr, matches).arg(found);
     }
     // The keys of Undo, as the program has them now; without keys its name
     QString undoKeys = QLocale().quoteString(withoutAccessKey(tr("&Undo")));
@@ -194,7 +194,7 @@ void BookSearchCoordinator::showReplaced(int changed) {
     //: After "%n matches replaced in the book." In Polish: Zmienione teksty nie są jeszcze
     //: zapisane – mają „*” w Nawigatorze.
     message += QLatin1Char(' ') +
-               tr("The changed texts are not saved yet – they have a \"*\" in the Navigator.");
+               tr(R"(The changed texts are not saved yet – they have a "*" in the Navigator.)");
     if (!m_showNotice) {
         say(message);
         return;

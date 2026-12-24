@@ -190,10 +190,10 @@ TEST_CASE("Paste: Word's HTML in the three modes", "[editor][paste]") {
               utf8(kml("<h1>Chapter One</h1>"
                        "<p>Plain <b>bold</b> <i>italic</i> <u>under</u> <s>struck</s> "
                        "H<sub>2</sub>O x<sup>2</sup> font big red marked</p>"
-                       "<p align=\"center\">Centered</p>"
-                       "<p align=\"right\">Right</p>"
-                       "<p style=\"quote\">A quote</p>"
-                       "<p style=\"quote\">An intense quote</p>"
+                       R"(<p align="center">Centered</p>)"
+                       R"(<p align="right">Right</p>)"
+                       R"(<p style="quote">A quote</p>)"
+                       R"(<p style="quote">An intense quote</p>)"
                        "<hr/>"
                        "<p>Before the page break</p>"
                        "<page-break/>"
@@ -204,38 +204,38 @@ TEST_CASE("Paste: Word's HTML in the three modes", "[editor][paste]") {
 
     SECTION("Keep Source Formatting: also Word's styles, fonts, sizes and colors") {
         CHECK(pasted(WORD_HTML, PasteMode::Source) ==
-              utf8(kml("<h1><span font=\"Calibri Light\" size=\"16\" color=\"#2f5496\">Chapter "
+              utf8(kml(R"(<h1><span font="Calibri Light" size="16" color="#2f5496">Chapter )"
                        "One</span></h1>"
-                       "<p><span font=\"Calibri\" size=\"11\">Plain </span>"
-                       "<b font=\"Calibri\" size=\"11\">bold</b>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<i font=\"Calibri\" size=\"11\">italic</i>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<u font=\"Calibri\" size=\"11\">under</u>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<s font=\"Calibri\" size=\"11\">struck</s>"
-                       "<span font=\"Calibri\" size=\"11\"> H</span>"
-                       "<sub font=\"Calibri\" size=\"11\">2</sub>"
-                       "<span font=\"Calibri\" size=\"11\">O x</span>"
-                       "<sup font=\"Calibri\" size=\"11\">2</sup>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<span font=\"Comic Sans MS\" size=\"11\">font</span>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<span font=\"Calibri\" size=\"20\">big</span>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<span font=\"Calibri\" size=\"11\" color=\"#ff0000\">red</span>"
-                       "<span font=\"Calibri\" size=\"11\"> </span>"
-                       "<span font=\"Calibri\" size=\"11\" bg=\"#ffff00\">marked</span></p>"
-                       "<p align=\"center\"><span font=\"Calibri\" size=\"11\">Centered</span></p>"
-                       "<p align=\"right\"><span font=\"Calibri\" size=\"11\">Right</span></p>"
-                       "<p style=\"quote\" align=\"center\"><i>A quote</i></p>"
-                       "<p style=\"quote\">An intense quote</p>"
+                       R"(<p><span font="Calibri" size="11">Plain </span>)"
+                       R"(<b font="Calibri" size="11">bold</b>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<i font="Calibri" size="11">italic</i>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<u font="Calibri" size="11">under</u>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<s font="Calibri" size="11">struck</s>)"
+                       R"(<span font="Calibri" size="11"> H</span>)"
+                       R"(<sub font="Calibri" size="11">2</sub>)"
+                       R"(<span font="Calibri" size="11">O x</span>)"
+                       R"(<sup font="Calibri" size="11">2</sup>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<span font="Comic Sans MS" size="11">font</span>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<span font="Calibri" size="20">big</span>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<span font="Calibri" size="11" color="#ff0000">red</span>)"
+                       R"(<span font="Calibri" size="11"> </span>)"
+                       R"(<span font="Calibri" size="11" bg="#ffff00">marked</span></p>)"
+                       R"(<p align="center"><span font="Calibri" size="11">Centered</span></p>)"
+                       R"(<p align="right"><span font="Calibri" size="11">Right</span></p>)"
+                       R"(<p style="quote" align="center"><i>A quote</i></p>)"
+                       R"(<p style="quote">An intense quote</p>)"
                        "<hr/>"
-                       "<p><span font=\"Calibri\" size=\"11\">Before the page break</span></p>"
+                       R"(<p><span font="Calibri" size="11">Before the page break</span></p>)"
                        "<page-break/>"
-                       "<p><span font=\"Calibri\" size=\"11\">After the page break</span></p>"
+                       R"(<p><span font="Calibri" size="11">After the page break</span></p>)"
                        "<p></p>"
-                       "<p><span font=\"Calibri\" size=\"11\">Line<br/>two</span></p>")));
+                       R"(<p><span font="Calibri" size="11">Line<br/>two</span></p>)")));
     }
 
     SECTION("Keep Text Only: the paragraphs and line breaks") {
@@ -260,10 +260,10 @@ TEST_CASE("Paste: LibreOffice's HTML in the three modes", "[editor][paste]") {
                        "<h3>Third level</h3>"
                        "<h3>Fourth level</h3>"
                        "<p>Text <b>bold</b> <i>italic</i> font red big</p>"
-                       "<p align=\"center\">Centered</p>"
+                       R"(<p align="center">Centered</p>)"
                        "<p>Justified</p>"
                        "<p>Left</p>"
-                       "<p style=\"quote\">A quote</p>"
+                       R"(<p style="quote">A quote</p>)"
                        "<hr/>"
                        "<page-break/>"
                        "<p>After the page break</p>"
@@ -273,15 +273,16 @@ TEST_CASE("Paste: LibreOffice's HTML in the three modes", "[editor][paste]") {
 
     SECTION("Keep Source Formatting: every alignment, the fonts, sizes and colors") {
         CHECK(pasted(LIBREOFFICE_HTML, PasteMode::Source) ==
-              utf8(kml("<h1><span font=\"Liberation Serif\" size=\"24\">Title</span></h1>"
+              utf8(kml(R"(<h1><span font="Liberation Serif" size="24">Title</span></h1>)"
                        "<h3>Third level</h3>"
                        "<h3>Fourth level</h3>"
-                       "<p>Text <b>bold</b> <i>italic</i> <span font=\"Comic Sans MS\">font</span> "
-                       "<span color=\"#ff0000\">red</span> <span size=\"18\">big</span></p>"
-                       "<p align=\"center\">Centered</p>"
-                       "<p align=\"justify\">Justified</p>"
-                       "<p align=\"left\">Left</p>"
-                       "<p style=\"quote\">A quote</p>"
+                       "<p>Text <b>bold</b> <i>italic</i> "
+                       R"(<span font="Comic Sans MS">font</span> )"
+                       R"(<span color="#ff0000">red</span> <span size="18">big</span></p>)"
+                       R"(<p align="center">Centered</p>)"
+                       R"(<p align="justify">Justified</p>)"
+                       R"(<p align="left">Left</p>)"
+                       R"(<p style="quote">A quote</p>)"
                        "<hr/>"
                        "<page-break/>"
                        "<p>After the page break</p>"
@@ -303,9 +304,9 @@ TEST_CASE("Paste: a browser's HTML in the three modes", "[editor][paste]") {
         CHECK(pasted(BROWSER_HTML, PasteMode::Merge) ==
               utf8(kml("<h1>A page</h1>"
                        "<p>Text <b>strong</b> and <i>emphasized</i>, "
-                       "<a href=\"https://example.com\">a link</a> and code.</p>"
-                       "<p style=\"quote\">A quote</p>"
-                       "<p style=\"quote\">Its second paragraph</p>"
+                       R"(<a href="https://example.com">a link</a> and code.</p>)"
+                       R"(<p style="quote">A quote</p>)"
+                       R"(<p style="quote">Its second paragraph</p>)"
                        "<hr/>"
                        "<ul><li>one</li><li>two</li></ul>"
                        "<p>Spans: <b>bold</b> <i>italic</i> <u><s>both</s></u> <sup>up</sup></p>"
@@ -319,15 +320,15 @@ TEST_CASE("Paste: a browser's HTML in the three modes", "[editor][paste]") {
         const QString kmlText =
             ClipboardHandler::htmlToKml(html(BROWSER_HTML), PasteMode::Source);
         CHECK(kmlText.startsWith(QStringLiteral(
-            "<kml><h1><span font=\"Segoe UI\" color=\"#1f2328\" bg=\"#ffffff\">A page</span></h1>"
-            "<p><span font=\"Segoe UI\" size=\"12\" color=\"#1f2328\">Text </span>")));
+            R"(<kml><h1><span font="Segoe UI" color="#1f2328" bg="#ffffff">A page</span></h1>)"
+            R"(<p><span font="Segoe UI" size="12" color="#1f2328">Text </span>)")));
         // A link keeps its address and font, not its color; a generic family (monospace) is
         // no font
-        CHECK(kmlText.contains(QStringLiteral("<a href=\"https://example.com\"><span "
-                                              "font=\"Segoe UI\" size=\"12\">a link</span></a>")));
-        CHECK(kmlText.contains(QStringLiteral("<span size=\"12\" color=\"#1f2328\">code</span>")));
+        CHECK(kmlText.contains(QStringLiteral(R"(<a href="https://example.com"><span )"
+                                              R"(font="Segoe UI" size="12">a link</span></a>)")));
+        CHECK(kmlText.contains(QStringLiteral(R"(<span size="12" color="#1f2328">code</span>)")));
         CHECK(kmlText.contains(
-            QStringLiteral("<p style=\"quote\"><span color=\"#59636e\">A quote</span></p>")));
+            QStringLiteral(R"(<p style="quote"><span color="#59636e">A quote</span></p>)")));
     }
 
     SECTION("Keep Text Only") {
@@ -348,7 +349,7 @@ TEST_CASE("Paste: what a browser shows of HTML", "[editor][paste]") {
     SECTION("Nothing to show: no KML") {
         CHECK(merged("").isEmpty());
         CHECK(merged("<html><body> \n </body></html>").isEmpty());
-        CHECK(merged("<p><img src=\"picture.png\"></p>").isEmpty());
+        CHECK(merged(R"(<p><img src="picture.png"></p>)").isEmpty());
         CHECK(merged("<p></p><div> </div>").isEmpty());
     }
 
@@ -376,32 +377,32 @@ TEST_CASE("Paste: what a browser shows of HTML", "[editor][paste]") {
     SECTION("Quotes: every paragraph of a blockquote, also nested ones; a list in it is a list") {
         CHECK(utf8(merged("<blockquote><p>a</p><p>b</p><blockquote>c</blockquote></blockquote>"
                           "<p>d</p>")) ==
-              utf8(kml("<p style=\"quote\">a</p><p style=\"quote\">b</p><p style=\"quote\">c</p>"
+              utf8(kml(R"(<p style="quote">a</p><p style="quote">b</p><p style="quote">c</p>)"
                        "<p>d</p>")));
         CHECK(utf8(merged("<blockquote><div>a</div><ul><li>b</li></ul></blockquote>")) ==
-              utf8(kml("<p style=\"quote\">a</p><ul><li>b</li></ul>")));
+              utf8(kml(R"(<p style="quote">a</p><ul><li>b</li></ul>)")));
     }
 
     SECTION("Page breaks: before and after a paragraph, two in a row are one") {
-        CHECK(utf8(merged("<p>a</p><p style=\"page-break-before: always\">b</p>")) ==
+        CHECK(utf8(merged(R"(<p>a</p><p style="page-break-before: always">b</p>)")) ==
               utf8(kml("<p>a</p><page-break/><p>b</p>")));
-        CHECK(utf8(merged("<p style=\"page-break-after: always\">a</p><p>b</p>")) ==
+        CHECK(utf8(merged(R"(<p style="page-break-after: always">a</p><p>b</p>)")) ==
               utf8(kml("<p>a</p><page-break/><p>b</p>")));
-        CHECK(utf8(merged("<p style=\"page-break-after: always\">a</p>"
-                          "<p style=\"page-break-before: always\">b</p>")) ==
+        CHECK(utf8(merged(R"(<p style="page-break-after: always">a</p>)"
+                          R"(<p style="page-break-before: always">b</p>)")) ==
               utf8(kml("<p>a</p><page-break/><p>b</p>")));
-        CHECK(utf8(merged("<p>a<br style=\"page-break-before:always\">b</p>")) ==
+        CHECK(utf8(merged(R"(<p>a<br style="page-break-before:always">b</p>)")) ==
               utf8(kml("<p>a</p><page-break/><p>b</p>")));
     }
 
     SECTION("Lists: lists of the editor, a list in an item a level of its list") {
         CHECK(utf8(merged("<ul><li>a<ul><li>b<ul><li>c</li></ul></li></ul></li></ul>"
-                          "<ol><li>d</li><li>e</li></ol><ol type=\"a\"><li>f</li></ol>"
-                          "<ul style=\"list-style-type: square\"><li>g</li></ul>")) ==
-              utf8(kml("<ul><li>a<ul type=\"circle\"><li>b<ul type=\"square\"><li>c</li></ul></li>"
+                          R"(<ol><li>d</li><li>e</li></ol><ol type="a"><li>f</li></ol>)"
+                          R"(<ul style="list-style-type: square"><li>g</li></ul>)")) ==
+              utf8(kml(R"(<ul><li>a<ul type="circle"><li>b<ul type="square"><li>c</li></ul></li>)"
                        "</ul></li></ul>"
-                       "<ol><li>d</li><li>e</li></ol><ol type=\"a\"><li>f</li></ol>"
-                       "<ul type=\"square\"><li>g</li></ul>")));
+                       R"(<ol><li>d</li><li>e</li></ol><ol type="a"><li>f</li></ol>)"
+                       R"(<ul type="square"><li>g</li></ul>)")));
         // Numbers in a list of bullets, and the bullets again after them
         CHECK(utf8(merged("<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>")) ==
               utf8(kml("<ul><li>a<ol><li>b</li></ol></li><li>c</li></ul>")));
@@ -420,34 +421,36 @@ TEST_CASE("Paste: what a browser shows of HTML", "[editor][paste]") {
             "<html><body><!--StartFragment-->"
             "<p class=MsoListParagraphCxSpFirst style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'>"
             "<![if !supportLists]><span style='mso-fareast-font-family:Calibri'><span "
-            "style='mso-list:Ignore'>1.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;"
+            R"(style='mso-list:Ignore'>1.<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;)"
             "&nbsp;&nbsp;&nbsp; </span></span></span><![endif]>One<o:p></o:p></p>"
             "<p class=MsoListParagraphCxSpMiddle style='margin-left:72.0pt;text-indent:-18.0pt;"
             "mso-list:l0 level2 lfo1'><![if !supportLists]><span><span style='mso-list:Ignore'>a)"
-            "<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span>"
+            R"(<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp; </span></span></span>)"
             "<![endif]>One <b>a</b><o:p></o:p></p>"
             "<p class=MsoListParagraphCxSpMiddle style='text-indent:-18.0pt;mso-list:l0 level1 lfo1'>"
             "<![if !supportLists]><span><span style='mso-list:Ignore'>2.<span style='font:7.0pt "
-            "\"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span><![endif]>Two<o:p></o:p></p>"
+            R"("Times New Roman"'>&nbsp;&nbsp;&nbsp; </span></span></span>)"
+            "<![endif]>Two<o:p></o:p></p>"
             "<p class=MsoNormal>Between</p>"
             "<p class=MsoListParagraphCxSpFirst style='text-indent:-18.0pt;mso-list:l1 level1 lfo2'>"
             "<![if !supportLists]><span style='font-family:Symbol'><span style='mso-list:Ignore'>"
             "\u00B7<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span>"
             "</span><![endif]>Bullet<o:p></o:p></p>"
             "<p class=MsoListParagraphCxSpLast style='margin-left:72.0pt;text-indent:-18.0pt;"
-            "mso-list:l1 level2 lfo2'><![if !supportLists]><span style='font-family:\"Courier New\"'>"
-            "<span style='mso-list:Ignore'>o<span style='font:7.0pt \"Times New Roman\"'>&nbsp;"
+            "mso-list:l1 level2 lfo2'><![if !supportLists]>"
+            R"(<span style='font-family:"Courier New"'>)"
+            R"(<span style='mso-list:Ignore'>o<span style='font:7.0pt "Times New Roman"'>&nbsp;)"
             "&nbsp; </span></span></span><![endif]>Circle<o:p></o:p></p>"
             "<p class=MsoListParagraph style='text-indent:-18.0pt;mso-list:l2 level1 lfo3'>"
             "<![if !supportLists]><span><span style='mso-list:Ignore'>iii.<span>&nbsp; </span></span>"
             "</span><![endif]>Third<o:p></o:p></p>"
             "<!--EndFragment--></body></html>");
         CHECK(utf8(ClipboardHandler::htmlToKml(word, PasteMode::Merge)) ==
-              utf8(kml("<ol><li>One<ol type=\"a\" suffix=\")\"><li>One <b>a</b></li></ol></li>"
+              utf8(kml(R"kml(<ol><li>One<ol type="a" suffix=")"><li>One <b>a</b></li></ol></li>)kml"
                        "<li>Two</li></ol>"
                        "<p>Between</p>"
-                       "<ul><li>Bullet<ul type=\"circle\"><li>Circle</li></ul></li></ul>"
-                       "<ol type=\"i\" start=\"3\"><li>Third</li></ol>")));
+                       R"(<ul><li>Bullet<ul type="circle"><li>Circle</li></ul></li></ul>)"
+                       R"(<ol type="i" start="3"><li>Third</li></ol>)")));
         CHECK(utf8(ClipboardHandler::htmlToKml(word, PasteMode::Text)) ==
               utf8(kml("<p>1. One</p><p>a) One a</p><p>2. Two</p><p>Between</p>"
                        "<p>\u2022 Bullet</p><p>\u25E6 Circle</p><p>iii. Third</p>")));
@@ -455,36 +458,36 @@ TEST_CASE("Paste: what a browser shows of HTML", "[editor][paste]") {
 
     SECTION("Tables: tables of the editor, with their widths, header row and merged cells") {
         const char* table = "<table><tr><td>a</td><td><p>b</p><p>c</p></td></tr>"
-                            "<tr><td colspan=\"2\">d</td></tr></table>";
+                            R"(<tr><td colspan="2">d</td></tr></table>)";
         CHECK(utf8(merged(table)) ==
               utf8(kml("<table><tr><td><p>a</p></td><td><p>b</p><p>c</p></td></tr>"
-                       "<tr><td colspan=\"2\"><p>d</p></td></tr></table>")));
+                       R"(<tr><td colspan="2"><p>d</p></td></tr></table>)")));
         // The header row: in a thead, or of th cells; their bold and centering are its look
         CHECK(utf8(merged("<table><thead><tr><th>A</th><th><b>B</b></th></tr></thead>"
-                          "<tr><td width=\"30%\">c</td><td width=\"70%\" rowspan=\"2\"></td></tr>"
-                          "<tr><td align=\"center\">e</td></tr></table>")) ==
-              utf8(kml("<table><col width=\"30%\"/><col width=\"70%\"/>"
+                          R"(<tr><td width="30%">c</td><td width="70%" rowspan="2"></td></tr>)"
+                          R"(<tr><td align="center">e</td></tr></table>)")) ==
+              utf8(kml(R"(<table><col width="30%"/><col width="70%"/>)"
                        "<tr><th><p>A</p></th><th><p>B</p></th></tr>"
-                       "<tr><td><p>c</p></td><td rowspan=\"2\"><p></p></td></tr>"
-                       "<tr><td><p align=\"center\">e</p></td></tr></table>")));
+                       R"(<tr><td><p>c</p></td><td rowspan="2"><p></p></td></tr>)"
+                       R"(<tr><td><p align="center">e</p></td></tr></table>)")));
         // Widths in pixels in proportion to one another
         CHECK(utf8(merged("<table><tr><th>A</th><th>B</th></tr>"
-                          "<tr><td width=\"100\">c</td><td width=\"300\">d</td></tr></table>")) ==
-              utf8(kml("<table><col width=\"25%\"/><col width=\"75%\"/>"
+                          R"(<tr><td width="100">c</td><td width="300">d</td></tr></table>)")) ==
+              utf8(kml(R"(<table><col width="25%"/><col width="75%"/>)"
                        "<tr><th><p>A</p></th><th><p>B</p></th></tr>"
                        "<tr><td><p>c</p></td><td><p>d</p></td></tr></table>")));
         // Keep Source Formatting keeps every alignment: a th's centering, a td's left
         CHECK(pasted("<table><thead><tr><th>A</th></tr></thead><tr><td>b</td></tr></table>",
                      PasteMode::Source) ==
-              utf8(kml("<table><tr><th><p align=\"center\">A</p></th></tr>"
-                       "<tr><td><p align=\"left\">b</p></td></tr></table>")));
+              utf8(kml(R"(<table><tr><th><p align="center">A</p></th></tr>)"
+                       R"(<tr><td><p align="left">b</p></td></tr></table>)")));
         // Only the text: a row is a paragraph, its cells separated by tabs
         CHECK(pasted(table, PasteMode::Text) == utf8(kml("<p>a\tb<br/>c</p><p>d</p>")));
     }
 
     SECTION("Tables: a cell holds only text, a table in it is its rows") {
         CHECK(utf8(merged("<table><tr><td>c<table><tr><td>x</td><td>y</td></tr></table>z"
-                          "<hr/><p style=\"page-break-before:always\">w</p></td></tr></table>")) ==
+                          R"(<hr/><p style="page-break-before:always">w</p></td></tr></table>)")) ==
               utf8(kml("<table><tr><td><p>c</p><p>x\ty</p><p>z</p><p>w</p></td></tr></table>")));
     }
 
@@ -499,7 +502,7 @@ TEST_CASE("Paste: what a browser shows of HTML", "[editor][paste]") {
     }
 
     SECTION("Kalahari's text in KML is escaped") {
-        CHECK(utf8(merged("<p>&lt;b&gt; &amp; \"</p>")) ==
+        CHECK(utf8(merged(R"(<p>&lt;b&gt; &amp; "</p>)")) ==
               utf8(kml("<p>&lt;b&gt; &amp; &quot;</p>")));
     }
 
@@ -507,7 +510,7 @@ TEST_CASE("Paste: what a browser shows of HTML", "[editor][paste]") {
         CHECK(utf8(merged("<html><head><style>p.MsoQuote {font-style: italic}</style></head>"
                           "<body><!--StartFragment--><p class=MsoQuote>a</p><!--EndFragment-->"
                           "</body></html>")) ==
-              utf8(kml("<p style=\"quote\">a</p>")));
+              utf8(kml(R"(<p style="quote">a</p>)")));
     }
 }
 
@@ -576,7 +579,7 @@ TEST_CASE("Paste: text of another program in the editor, in each mode", "[editor
     editor->setCursorPosition({.paragraph = 0, .offset = 1});  // x|y, in italic text
     QMimeData pasted;
     pasted.setText(QStringLiteral("A B"));
-    pasted.setHtml(QStringLiteral("<p><span style=\"font-family: Arial\">A</span> <b>B</b></p>"));
+    pasted.setHtml(QStringLiteral(R"(<p><span style="font-family: Arial">A</span> <b>B</b></p>)"));
 
     SECTION("Merge Formatting: the look of the place, with its own emphasis") {
         editor->insertFromMimeData(&pasted);
@@ -587,7 +590,7 @@ TEST_CASE("Paste: text of another program in the editor, in each mode", "[editor
         editor->setPasteMode(PasteMode::Source);
         editor->insertFromMimeData(&pasted);
         CHECK(utf8(editor->toKml()) ==
-              utf8(kml("<p><i>x</i><span font=\"Arial\">A</span> <b>B</b><i>y</i></p>")));
+              utf8(kml(R"(<p><i>x</i><span font="Arial">A</span> <b>B</b><i>y</i></p>)")));
     }
 
     SECTION("Keep Text Only: the look of the place") {
@@ -606,7 +609,7 @@ TEST_CASE("Paste: text of another program in the editor, in each mode", "[editor
     }
 
     SECTION("HTML without text to show: its plain text") {
-        pasted.setHtml(QStringLiteral("<p><img src=\"picture.png\"></p>"));
+        pasted.setHtml(QStringLiteral(R"(<p><img src="picture.png"></p>)"));
         editor->insertFromMimeData(&pasted);
         CHECK(utf8(editor->toKml()) == utf8(kml("<p><i>xA By</i></p>")));
     }
@@ -626,12 +629,12 @@ TEST_CASE("Paste: the pastes of the Edit menu in each mode, whatever Paste does"
         QGuiApplication::clipboard()->setMimeData(data);
     };
     copy(QStringLiteral("A B"),
-         QStringLiteral("<p><span style=\"font-family: Arial\">A</span> <b>B</b></p>"));
+         QStringLiteral(R"(<p><span style="font-family: Arial">A</span> <b>B</b></p>)"));
 
     SECTION("Paste with Source Formatting, while Paste merges") {
         editor->pasteAs(PasteMode::Source);
         CHECK(utf8(editor->toKml()) ==
-              utf8(kml("<p><i>x</i><span font=\"Arial\">A</span> <b>B</b><i>y</i></p>")));
+              utf8(kml(R"(<p><i>x</i><span font="Arial">A</span> <b>B</b><i>y</i></p>)")));
         CHECK(editor->pasteMode() == PasteMode::Merge);
     }
 
@@ -671,10 +674,10 @@ TEST_CASE("Paste: headings, quotes, lines and breaks of another program in the e
     pasted.setText(QStringLiteral("Title\nQuote\nBefore\nAfter"));
     pasted.setHtml(QStringLiteral(
         "<h1>Title</h1><blockquote><p>Quote</p></blockquote><hr/><p>Before</p>"
-        "<p style=\"page-break-before:always\">After</p>"));
+        R"(<p style="page-break-before:always">After</p>)"));
     editor->insertFromMimeData(&pasted);
 
-    const QString expected = kml("<p>ab</p><h1>Title</h1><p style=\"quote\">Quote</p><hr/>"
+    const QString expected = kml(R"(<p>ab</p><h1>Title</h1><p style="quote">Quote</p><hr/>)"
                                  "<p>Before</p><page-break/><p>After</p>");
     CHECK(utf8(editor->toKml()) == utf8(expected));
 
@@ -712,13 +715,13 @@ TEST_CASE("Copy: HTML of headings, quotes, lines and breaks", "[editor][paste]")
     };
 
     SECTION("Headings keep their level and alignment") {
-        CHECK(htmlOf("<h1>T</h1><h2 align=\"center\">S</h2><h3><b>U</b></h3>") ==
-              "<h1>T</h1><h2 style=\"text-align:center\">S</h2><h3><b>U</b></h3>");
+        CHECK(htmlOf(R"(<h1>T</h1><h2 align="center">S</h2><h3><b>U</b></h3>)") ==
+              R"(<h1>T</h1><h2 style="text-align:center">S</h2><h3><b>U</b></h3>)");
     }
 
     SECTION("Paragraphs in a quote style go in one blockquote, the others are plain") {
-        CHECK(htmlOf("<p style=\"quote\">a</p><p style=\"block_quote\">b</p>"
-                     "<p style=\"dialogue\">c</p><p style=\"quote\">d</p>") ==
+        CHECK(htmlOf(R"(<p style="quote">a</p><p style="block_quote">b</p>)"
+                     R"(<p style="dialogue">c</p><p style="quote">d</p>)") ==
               "<blockquote><p>a</p><p>b</p></blockquote><p>c</p><blockquote><p>d</p></blockquote>");
     }
 
@@ -728,23 +731,23 @@ TEST_CASE("Copy: HTML of headings, quotes, lines and breaks", "[editor][paste]")
 
     SECTION("A scene break as it looks in the editor") {
         const char* scene = "<p>a</p><scene-break/><p>b</p>";
-        CHECK(htmlOf(scene) == "<p>a</p><p style=\"text-align:center\">* * *</p><p>b</p>");
+        CHECK(htmlOf(scene) == R"(<p>a</p><p style="text-align:center">* * *</p><p>b</p>)");
         CHECK(htmlOf(scene, "asterism") ==
               utf8(QStringLiteral("<p>a</p><p style=\"text-align:center\">\u2042</p><p>b</p>")));
         CHECK(htmlOf(scene, "fleuron") ==
               utf8(QStringLiteral("<p>a</p><p style=\"text-align:center\">\u2766</p><p>b</p>")));
-        CHECK(htmlOf(scene, "line") == "<p>a</p><hr width=\"30%\"/><p>b</p>");
+        CHECK(htmlOf(scene, "line") == R"(<p>a</p><hr width="30%"/><p>b</p>)");
         CHECK(htmlOf(scene, "blank") == utf8(QStringLiteral("<p>a</p><p>\u00A0</p><p>b</p>")));
     }
 
     SECTION("A page break: the page-break-before of what follows it") {
         CHECK(htmlOf("<p>a</p><page-break/><h1>b</h1>") ==
-              "<p>a</p><h1 style=\"page-break-before:always\">b</h1>");
-        CHECK(htmlOf("<p>a</p><page-break/><p align=\"right\" style=\"quote\">b</p>") ==
-              "<p>a</p><blockquote><p style=\"page-break-before:always;text-align:right\">b</p>"
+              R"(<p>a</p><h1 style="page-break-before:always">b</h1>)");
+        CHECK(htmlOf(R"(<p>a</p><page-break/><p align="right" style="quote">b</p>)") ==
+              R"(<p>a</p><blockquote><p style="page-break-before:always;text-align:right">b</p>)"
               "</blockquote>");
         CHECK(htmlOf("<p>a</p><page-break/><hr/>") ==
-              "<p>a</p><hr style=\"page-break-before:always\"/>");
+              R"(<p>a</p><hr style="page-break-before:always"/>)");
     }
 
     SECTION("A page break that nothing follows, and two in a row: an empty page") {
@@ -752,13 +755,13 @@ TEST_CASE("Copy: HTML of headings, quotes, lines and breaks", "[editor][paste]")
               utf8(QStringLiteral("<p>a</p><p style=\"page-break-before:always\">\u00A0</p>")));
         CHECK(htmlOf("<p>a</p><page-break/><page-break/><p>b</p>") ==
               utf8(QStringLiteral("<p>a</p><p style=\"page-break-before:always\">\u00A0</p>"
-                                  "<p style=\"page-break-before:always\">b</p>")));
+                                  R"(<p style="page-break-before:always">b</p>)")));
     }
 
     SECTION("Kalahari's own HTML comes back as the same KML") {
         const QString content =
             kml("<h1>Title</h1><p>Text <b>bold</b> <i>italic</i><br/>line</p>"
-                "<p style=\"quote\">a</p><p style=\"quote\">b</p><hr/><p align=\"center\">c</p>"
+                R"(<p style="quote">a</p><p style="quote">b</p><hr/><p align="center">c</p>)"
                 "<page-break/><h2>Next</h2>");
         CHECK(utf8(ClipboardHandler::htmlToKml(
                   ClipboardHandler::kmlToHtml(content, QStringLiteral("asterisks")))) ==
@@ -772,7 +775,7 @@ TEST_CASE("Copy: plain text of headings, lines and breaks", "[editor][paste]") {
     };
     const char* scene = "<p>a</p><scene-break/><p>b</p>";
 
-    CHECK(textOf("<h1>Title</h1><p>a<br/>b</p><hr/><p style=\"quote\">q</p><scene-break/>"
+    CHECK(textOf(R"(<h1>Title</h1><p>a<br/>b</p><hr/><p style="quote">q</p><scene-break/>)"
                  "<p>c</p><page-break/><h2>d</h2>",
                  "asterisks") ==
           utf8(QStringLiteral("Title\na\nb\n") + QString(10, QChar(0x2500)) +
@@ -793,7 +796,7 @@ TEST_CASE("Copy: the editor gives other programs plain text of its KML", "[edito
     // A whole document with the fragment marked, as Word and the browsers put it on the
     // clipboard
     CHECK(utf8(copied->html()) ==
-          "<html><head><meta charset=\"utf-8\"></head><body><!--StartFragment-->"
+          R"(<html><head><meta charset="utf-8"></head><body><!--StartFragment-->)"
           "<p>One<br/>two</p><p><b>Three</b></p><!--EndFragment--></body></html>");
     // Pasted back from the HTML alone (without Kalahari's own format) it is the same text
     CHECK(utf8(ClipboardHandler::htmlToKml(copied->html())) ==
@@ -802,9 +805,10 @@ TEST_CASE("Copy: the editor gives other programs plain text of its KML", "[edito
 
 TEST_CASE("Copy: a list for other programs, with the numbers the editor shows",
           "[editor][paste][lists]") {
-    auto editor = editorWith(kml("<ol><li>One<ol type=\"a\" suffix=\")\"><li>One a</li></ol></li>"
-                                 "<li>Two</li><li numbered=\"false\">More of two</li>"
-                                 "<li value=\"7\">Seven</li></ol><p>Text</p>"
+    auto editor = editorWith(kml(R"kml(<ol><li>One<ol type="a" suffix=")">)kml"
+                                 "<li>One a</li></ol></li>"
+                                 R"(<li>Two</li><li numbered="false">More of two</li>)"
+                                 R"(<li value="7">Seven</li></ol><p>Text</p>)"
                                  "<ul><li>Coat</li><li>Torch</li></ul>"));
     editor->selectAll();
     std::unique_ptr<QMimeData> copied = editor->createMimeDataFromSelection();
@@ -815,12 +819,12 @@ TEST_CASE("Copy: a list for other programs, with the numbers the editor shows",
                               "• Coat\n• Torch")));
     CHECK(utf8(copied->html()) ==
           utf8(ClipboardHandler::htmlDocument(QStringLiteral(
-              "<ol><li>One<ol type=\"a\"><li>One a</li></ol></li><li>Two</li>"
-              "<li style=\"list-style-type:none\">More of two</li><li value=\"7\">Seven</li></ol>"
+              R"(<ol><li>One<ol type="a"><li>One a</li></ol></li><li>Two</li>)"
+              R"(<li style="list-style-type:none">More of two</li><li value="7">Seven</li></ol>)"
               "<p>Text</p><ul><li>Coat</li><li>Torch</li></ul>"))));
     // Pasted back from the HTML alone: the same lists, but the suffix HTML has not
     CHECK(utf8(ClipboardHandler::htmlToKml(copied->html())) ==
-          utf8(kml("<ol><li>One<ol type=\"a\"><li>One a</li></ol></li><li>Two</li>"
+          utf8(kml(R"(<ol><li>One<ol type="a"><li>One a</li></ol></li><li>Two</li>)"
                    "<li>More of two</li><li>Seven</li></ol><p>Text</p>"
                    "<ul><li>Coat</li><li>Torch</li></ul>")));
 
@@ -832,40 +836,41 @@ TEST_CASE("Copy: a list for other programs, with the numbers the editor shows",
     CHECK(utf8(copied->text()) == utf8(QStringLiteral("2. Two\nMore of two\n7. Seven")));
     CHECK(utf8(copied->html()) ==
           utf8(ClipboardHandler::htmlDocument(QStringLiteral(
-              "<ol start=\"2\"><li>Two</li><li style=\"list-style-type:none\">More of two</li>"
-              "<li value=\"7\">Seven</li></ol>"))));
+              R"(<ol start="2"><li>Two</li><li style="list-style-type:none">More of two</li>)"
+              R"(<li value="7">Seven</li></ol>)"))));
 
     // KML alone counts its own numbers; bullets of no type of HTML get a CSS one
     CHECK(utf8(ClipboardHandler::kmlToText(
-              QStringLiteral("<kml><ol type=\"I\" start=\"4\"><li>a</li><li>b</li></ol></kml>"))) ==
+              QStringLiteral(R"(<kml><ol type="I" start="4"><li>a</li><li>b</li></ol></kml>)"))) ==
           "IV. a\nV. b");
     CHECK(utf8(ClipboardHandler::kmlToHtml(
-              QStringLiteral("<kml><ul type=\"check\"><li>a</li></ul></kml>"))) ==
-          utf8(QStringLiteral("<ul style=\"list-style-type:'✓ '\"><li>a</li></ul>")));
+              QStringLiteral(R"(<kml><ul type="check"><li>a</li></ul></kml>)"))) ==
+          utf8(QStringLiteral(R"(<ul style="list-style-type:'✓ '"><li>a</li></ul>)")));
 }
 
 TEST_CASE("Copy and paste: small and all capitals and the letter spacing", "[editor][paste]") {
     SECTION("Copied as CSS of the span, the spacing in points") {
         CHECK(utf8(ClipboardHandler::kmlToHtml(
-                  kml("<p><span caps=\"small\">a</span><span caps=\"all\" spacing=\"1.5\">b</span></p>"),
+                  kml(R"(<p><span caps="small">a</span>)"
+                      R"(<span caps="all" spacing="1.5">b</span></p>)"),
                   QStringLiteral("asterisks"))) ==
-              "<p><span style=\"font-variant:small-caps\">a</span>"
-              "<span style=\"text-transform:uppercase;letter-spacing:1.5pt\">b</span></p>");
+              R"(<p><span style="font-variant:small-caps">a</span>)"
+              R"(<span style="text-transform:uppercase;letter-spacing:1.5pt">b</span></p>)");
     }
 
     const char* const caps =
-        "<p><span style=\"font-variant: small-caps\">small</span> "
-        "<span style=\"text-transform: uppercase; letter-spacing: 2px\">all</span></p>";
+        R"(<p><span style="font-variant: small-caps">small</span> )"
+        R"(<span style="text-transform: uppercase; letter-spacing: 2px">all</span></p>)";
 
     SECTION("Merge Formatting keeps the capitals, as it keeps the emphasis") {
         CHECK(pasted(caps, PasteMode::Merge) ==
-              utf8(kml("<p><span caps=\"small\">small</span> <span caps=\"all\">all</span></p>")));
+              utf8(kml(R"(<p><span caps="small">small</span> <span caps="all">all</span></p>)")));
     }
 
     SECTION("Keep Source Formatting also keeps the spacing, pixels as points") {
         CHECK(pasted(caps, PasteMode::Source) ==
-              utf8(kml("<p><span caps=\"small\">small</span> "
-                       "<span caps=\"all\" spacing=\"1.5\">all</span></p>")));
+              utf8(kml(R"(<p><span caps="small">small</span> )"
+                       R"(<span caps="all" spacing="1.5">all</span></p>)")));
     }
 
     SECTION("Keep Text Only") {
@@ -891,8 +896,8 @@ TEST_CASE("Paste Special: where the content of the clipboard comes from",
     data.setHtml(html(BROWSER_HTML));
     CHECK(ClipboardHandler::sourceOf(&data) == ClipboardSource::Html);
     // Google Docs marks its fragment; a page that names Word in its text is a page
-    data.setHtml(QStringLiteral("<meta charset=\"utf-8\"><b style=\"font-weight:normal;\" "
-                                "id=\"docs-internal-guid-1a2b3c\"><p>Docs</p></b>"));
+    data.setHtml(QStringLiteral(R"(<meta charset="utf-8"><b style="font-weight:normal;" )"
+                                R"(id="docs-internal-guid-1a2b3c"><p>Docs</p></b>)"));
     CHECK(ClipboardHandler::sourceOf(&data) == ClipboardSource::GoogleDocs);
     data.setHtml(QStringLiteral("<html><body><p>Written in Microsoft Word and LibreOffice</p>"
                                 "</body></html>"));
@@ -916,7 +921,7 @@ TEST_CASE("Paste Special: the forms of the content, each pasted as it alone is",
     editor->setCursorPosition({.paragraph = 0, .offset = 1});  // x|y, in italic text
     QMimeData other;
     other.setText(QStringLiteral("A B"));
-    other.setHtml(QStringLiteral("<p><span style=\"font-family: Arial\">A</span> <b>B</b></p>"));
+    other.setHtml(QStringLiteral(R"(<p><span style="font-family: Arial">A</span> <b>B</b></p>)"));
     QMimeData plain;
     plain.setText(QStringLiteral("A"));
     // Text copied in Kalahari: its KML with an annotation, its HTML and its text
@@ -924,8 +929,8 @@ TEST_CASE("Paste Special: the forms of the content, each pasted as it alone is",
     own.setText(QStringLiteral("B"));
     own.setHtml(QStringLiteral("<p><b>B</b></p>"));
     own.setData(QString::fromLatin1(MIME_KML),
-                QByteArrayLiteral("<kml><annotations><annotation id=\"a9\" kind=\"comment\">C"
-                                  "</annotation></annotations><p><anchor ref=\"a9\"><b>B</b>"
+                QByteArrayLiteral(R"(<kml><annotations><annotation id="a9" kind="comment">C)"
+                                  R"(</annotation></annotations><p><anchor ref="a9"><b>B</b>)"
                                   "</anchor></p></kml>"));
     using Forms = std::vector<PasteForm>;
 
@@ -952,7 +957,7 @@ TEST_CASE("Paste Special: the forms of the content, each pasted as it alone is",
     SECTION("The formatting of the source, merged, the text only: one step of Undo each") {
         editor->insertInForm(&other, PasteForm::Source);
         CHECK(utf8(editor->toKml()) ==
-              utf8(kml("<p><i>x</i><span font=\"Arial\">A</span> <b>B</b><i>y</i></p>")));
+              utf8(kml(R"(<p><i>x</i><span font="Arial">A</span> <b>B</b><i>y</i></p>)")));
         editor->undo();
         CHECK(utf8(editor->toKml()) == utf8(kml("<p><i>xy</i></p>")));
         editor->insertInForm(&other, PasteForm::Merge);
@@ -966,7 +971,7 @@ TEST_CASE("Paste Special: the forms of the content, each pasted as it alone is",
 
     SECTION("Text copied in Kalahari: with its annotations only in the Kalahari format") {
         editor->insertInForm(&own, PasteForm::Kalahari);
-        CHECK(editor->toKml().contains(QStringLiteral("<anchor ref=\"a9\">")));
+        CHECK(editor->toKml().contains(QStringLiteral(R"(<anchor ref="a9">)")));
         CHECK(editor->annotations().size() == 1);
         editor->undo();
         editor->insertInForm(&own, PasteForm::Merge);

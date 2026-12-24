@@ -278,5 +278,5 @@ TEST_CASE("Clippings: problems of their data", "[core][clippings]") {
     CHECK(problemOf(R"({ "id": "e1", "kind": "kalahari.base:clipping",
                          "clipping": { "origin": { "cut": "yesterday" } } })") ==
           QStringLiteral("workshop.elements[0].clipping.origin.cut: must be a date and time "
-                         "such as \"2026-10-09T10:00:00Z\""));
+                         R"(such as "2026-10-09T10:00:00Z")"));
 }

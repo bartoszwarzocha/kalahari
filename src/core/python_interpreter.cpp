@@ -326,7 +326,7 @@ std::string PythonInterpreter::executeTest() const {
 test_message = "Hello from Python {}".format("3.12")
 )");
         const auto message = py::globals()["test_message"].cast<std::string>();
-        result += "Test 2 - String: \"" + message + "\" [PASS]\n";
+        result += R"(Test 2 - String: ")" + message + "\" [PASS]\n";
 
         // Test 3: Import standard library
         py::exec("import sys");
@@ -350,7 +350,7 @@ test_dict = {'name': 'Kalahari', 'version': '0.0.1'}
 test_name = test_dict['name']
 )");
         const auto name = py::globals()["test_name"].cast<std::string>();
-        result += "Test 5 - Dictionary: name = \"" + name + "\" [PASS]\n";
+        result += R"(Test 5 - Dictionary: name = ")" + name + "\" [PASS]\n";
 
         result += "\nAll Python integration tests passed! ✓";
 

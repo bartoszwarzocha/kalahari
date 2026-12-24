@@ -123,9 +123,9 @@ TEST_CASE("Writing plan: as project.db keeps it", "[core][statistics][plan]")
                     QDate(2026, 12, 9), 4000));
     plan.set(planOf("ch-2", {}, {}, QDate(2026, 12, 10), QDate(2026, 12, 11)));
     const QString json = plan.toJson();
-    CHECK(json.contains(QStringLiteral("\"start\":\"2026-11-16\"")));
-    CHECK(json.contains(QStringLiteral("\"revisionEnd\":\"2026-12-09\"")));
-    CHECK(json.contains(QStringLiteral("\"targetWords\":4000")));
+    CHECK(json.contains(QStringLiteral(R"("start":"2026-11-16")")));
+    CHECK(json.contains(QStringLiteral(R"("revisionEnd":"2026-12-09")")));
+    CHECK(json.contains(QStringLiteral(R"("targetWords":4000)")));
     CHECK(WritingPlan::fromJson(json) == plan);
 
     // Empty and broken texts: an empty plan
@@ -235,7 +235,7 @@ TEST_CASE("Writing goals: the daily goal from the schedule is kept with the goal
     BookGoals goals;
     goals.dailyGoalFromPlan = true;
     const QString json = goals.toJson();
-    CHECK(json.contains(QStringLiteral("\"dailyGoalFromPlan\":true")));
+    CHECK(json.contains(QStringLiteral(R"("dailyGoalFromPlan":true)")));
     CHECK(BookGoals::fromJson(json).dailyGoalFromPlan);
     // Not with the deadline: the deadline wins
     CHECK_FALSE(BookGoals::fromJson(QStringLiteral(

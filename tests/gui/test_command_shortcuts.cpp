@@ -206,7 +206,7 @@ TEST_CASE("Command shortcuts: one set on every system, as the documentation list
         {"image.properties", QStringLiteral("Alt+Return")},  // Properties of the file managers
 #endif
 #ifdef Q_OS_MACOS
-        {"format.clearFormatting", QStringLiteral("Ctrl+\\")},  // Cmd+\: Cmd+Space is Spotlight
+        {"format.clearFormatting", QStringLiteral(R"(Ctrl+\)")},  // Cmd+\: Cmd+Space is Spotlight
 #else
         {"format.clearFormatting", QStringLiteral("Ctrl+Space")},  // as in Word
 #endif
@@ -435,18 +435,18 @@ std::vector<std::pair<int, std::string>> systemKeysIn(const std::string& source)
 TEST_CASE("Command shortcuts: the check of the system's keys finds them in the code only",
           "[gui][command][shortcuts]") {
     CHECK(systemKeysIn("auto* undo = stack->createUndoAction(this);").size() == 1);
-    CHECK(systemKeysIn("auto* redo = group.createRedoAction(this, tr(\"Redo\"));").size() == 1);
+    CHECK(systemKeysIn(R"(auto* redo = group.createRedoAction(this, tr("Redo"));)").size() == 1);
     CHECK(systemKeysIn("if (event->matches(QKeySequence::Undo)) {").size() == 1);
     CHECK(systemKeysIn("action->setShortcuts(QKeySequence :: Copy);").size() == 1);
     CHECK(systemKeysIn("const auto keys = QKeySequence::keyBindings(key);").size() == 1);
     CHECK(systemKeysIn("void press(QKeySequence::StandardKey key);").size() == 1);
     CHECK(systemKeysIn("int many = 1'000; auto keys = QKeySequence::Paste;").size() == 1);
-    CHECK(systemKeysIn("const char quote = '\"'; auto keys = QKeySequence::Cut;").size() == 1);
+    CHECK(systemKeysIn(R"(const char quote = '"'; auto keys = QKeySequence::Cut;)").size() == 1);
     CHECK(systemKeysIn("keys.toString(QKeySequence::NativeText);").empty());
     CHECK(systemKeysIn("QKeySequence::fromString(text, QKeySequence::PortableText);").empty());
     CHECK(systemKeysIn("// QKeySequence::Copy differs\n/* createUndoAction */").empty());
-    CHECK(systemKeysIn("auto text = \"QKeySequence::Copy \\\" createRedoAction\";").empty());
-    CHECK(systemKeysIn("auto svg = R\"x(QKeySequence::Copy)\" )x\";").empty());
+    CHECK(systemKeysIn(R"(auto text = "QKeySequence::Copy \" createRedoAction";)").empty());
+    CHECK(systemKeysIn(R"cpp(auto svg = R"x(QKeySequence::Copy)" )x";)cpp").empty());
 
     // The line it names is the line of the key
     const auto found = systemKeysIn("int a;\n/* a\nb */ auto keys =\n    QKeySequence::Find;");

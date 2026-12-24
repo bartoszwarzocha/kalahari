@@ -50,11 +50,11 @@ inline constexpr QLatin1StringView XML_HEAD{
 /// @brief The namespaces of the parts of WordprocessingML: its own, the relationships' and
 ///        those of DrawingML (the images)
 inline constexpr QLatin1StringView W_NAMESPACES{
-    " xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\""
-    " xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
-    " xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\""
-    " xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\""
-    " xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\""};
+    R"( xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main")"
+    R"( xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships")"
+    R"( xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing")"
+    R"( xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main")"
+    R"( xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture")"};
 
 /// @brief The indents of a paragraph that has none, over those of its style
 inline constexpr QLatin1StringView NO_INDENT{R"(<w:ind w:left="0" w:right="0" w:firstLine="0"/>)"};

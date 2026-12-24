@@ -446,12 +446,12 @@ void printBenchmarkResults(const std::vector<kalahari::editor::BenchmarkResult>&
         const auto& r = results[i];
         out << "    {\n"
             << R"(      "name": ")" << r.name << "\",\n"
-            << "      \"iterations\": " << r.iterations << ",\n"
-            << "      \"totalMs\": " << number(r.totalMs, 2) << ",\n"
-            << "      \"avgMs\": " << number(r.avgMs, 4) << ",\n"
-            << "      \"opsPerSecond\": " << number(r.opsPerSecond, 0) << ",\n"
-            << "      \"minMs\": " << number(r.minMs, 4) << ",\n"
-            << "      \"maxMs\": " << number(r.maxMs, 4) << "\n"
+            << R"(      "iterations": )" << r.iterations << ",\n"
+            << R"(      "totalMs": )" << number(r.totalMs, 2) << ",\n"
+            << R"(      "avgMs": )" << number(r.avgMs, 4) << ",\n"
+            << R"(      "opsPerSecond": )" << number(r.opsPerSecond, 0) << ",\n"
+            << R"(      "minMs": )" << number(r.minMs, 4) << ",\n"
+            << R"(      "maxMs": )" << number(r.maxMs, 4) << "\n"
             << "    }" << (i + 1 < results.size() ? "," : "") << "\n";
     }
     out << "  ]\n"
@@ -479,7 +479,7 @@ void runBenchmark(kalahari::gui::MainWindow& window, const QString& projectPath,
         logger.error("Benchmark: No active editor found");
         printLine(stderr, QStringLiteral("Error: No active editor. Open a chapter first.\n"
                                          "Usage: kalahari --benchmark --project "
-                                         "./examples/ExampleNovel --chapter \"Chapter One\""));
+                                         R"(./examples/ExampleNovel --chapter "Chapter One")"));
         QCoreApplication::exit(1);
         return;
     }

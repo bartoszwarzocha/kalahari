@@ -1563,7 +1563,7 @@ TEST_CASE("Book project: a .klh file with problems", "[core][bookproject]") {
         {"names of the parts that are a number",
          project(R"({ "format": 2, "id": "p",
                       "books": [ { "id": "b", "folder": "book", "sections": 3 } ] })"),
-         "books[0].sections: must be the id of a set of names, e.g. \"matter\", or the names "
+         R"(books[0].sections: must be the id of a set of names, e.g. "matter", or the names )"
          "of the front, main and back part"},
         {"the writer's names without the names",
          project(R"({ "format": 2, "id": "p",
@@ -1669,11 +1669,11 @@ TEST_CASE("Book project: a .klh file with problems", "[core][bookproject]") {
         {"a link that is not an id",
          withElement(R"({ "id": "e1", "kind": "kalahari.base:chapter", "links": ["e2", 3] })"),
          "books[0].main[0].links: must be a list of ids of elements and sections, or of links "
-         "with \"to\""},
+         R"(with "to")"},
         {"an empty link",
          withElement(R"({ "id": "e1", "kind": "kalahari.base:chapter", "links": [""] })"),
          "books[0].main[0].links: must be a list of ids of elements and sections, or of links "
-         "with \"to\""},
+         R"(with "to")"},
         {"a link without what it links",
          withElement(R"({ "id": "e1", "kind": "kalahari.base:material",
                           "links": ["e2", { "role": "source" }] })"),
@@ -1786,7 +1786,7 @@ TEST_CASE("Book project: every problem of a file is reported", "[core][bookproje
     CHECK(problems == "kinds[0]: must be a kind with its package, e.g. \"kalahari.base:chapter\"\n"
                       "books[0].partsLayer: must be true or false\n"
                       "books[0].main[0].kind: must be a kind with its package, e.g. "
-                      "\"kalahari.base:chapter\"");
+                      R"("kalahari.base:chapter")");
 }
 
 TEST_CASE("Book project: a .klh file that cannot be read", "[core][bookproject]") {
@@ -1807,7 +1807,7 @@ TEST_CASE("Book project: a .klh file that cannot be read", "[core][bookproject]"
 
     CHECK(problemsOfFile(directory.filePath(QStringLiteral("Missing.klh"))) ==
           "Missing.klh: cannot be read");
-    CHECK(problemsOfFile(write("Broken.klh", "{ \"format\": 2, "))
+    CHECK(problemsOfFile(write("Broken.klh", R"({ "format": 2, )"))
               .starts_with("Broken.klh: not valid JSON"));
     CHECK(problemsOfFile(write("List.klh", "[]")) == "List.klh: must be a JSON object");
 }
@@ -2069,8 +2069,8 @@ TEST_CASE("Book project: the labels and numbering of a book's captions",
                          "books[0].captions.numbering[1].label: 'Mapa' already has its numbering\n"
                          "books[0].captions.numbering[2].label: must be a text that is not empty"));
     CHECK(captionProblems(QJsonObject{{QStringLiteral("reference"), QStringLiteral("page")}}) ==
-          QStringLiteral("books[0].captions.reference: must be \"number\", \"label\", \"caption\" or "
-                         "\"position\""));
+          QStringLiteral(R"(books[0].captions.reference: must be "number", "label", "caption" or )"
+                         R"("position")"));
 }
 
 TEST_CASE("Book project: the numbering of a book's notes and the place of its endnotes",
@@ -2176,11 +2176,11 @@ TEST_CASE("Book project: the numbering of a book's notes and the place of its en
               {QStringLiteral("footnotes"),
                QJsonObject{{QStringLiteral("format"), QStringLiteral("x")}}}}) ==
           QStringLiteral(
-              "books[0].footnotes.footnotes.format: must be \"1\", \"a\", \"A\", \"i\", \"I\" or \"*\""));
+              R"(books[0].footnotes.footnotes.format: must be "1", "a", "A", "i", "I" or "*")"));
     CHECK(noteProblems(QJsonObject{
               {QStringLiteral("endnotes"),
                QJsonObject{{QStringLiteral("place"), QStringLiteral("part")}}}}) ==
-          QStringLiteral("books[0].footnotes.endnotes.place: must be \"chapter\" or \"book\""));
+          QStringLiteral(R"(books[0].footnotes.endnotes.place: must be "chapter" or "book")"));
     CHECK(noteProblems(QJsonObject{
               {QStringLiteral("endnotes"), QJsonObject{{QStringLiteral("perChapter"), 1}}}}) ==
           QStringLiteral("books[0].footnotes.endnotes.perChapter: must be true or false"));

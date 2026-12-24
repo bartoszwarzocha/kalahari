@@ -432,16 +432,16 @@ TEST_CASE("Texts for publishers: problems of the templates of a package",
                                 "target": { "characters": 1, "words": 1 },
                                 "points": [ { "id": "a", "name": { "en": "A" } } ] })") ==
           field + QStringLiteral(".id: must be lowercase letters, digits and _, e.g. "
-                                 "\"one_page\""));
+                                 R"("one_page")"));
     CHECK(templateProblems(R"({ "id": "t", "part": "letter", "name": { "en": "N" },
                                 "target": { "characters": 1, "words": 1 } })") ==
-          field + QStringLiteral(".part: must be \"pitch\" or \"synopsis\""));
+          field + QStringLiteral(R"(.part: must be "pitch" or "synopsis")"));
     CHECK(templateProblems(R"({ "id": "t", "part": "synopsis", "name": { "en": "N" },
                                 "target": { "characters": 0, "words": 1 }, "colour": 1,
                                 "points": [ { "id": "a", "name": { "en": "A" } } ] })") ==
           field + QStringLiteral(": unknown key 'colour'; ") + field +
               QStringLiteral(".target: must be the target length in characters and in words, "
-                             "both above 0, e.g. { \"characters\": 1800, \"words\": 300 }"));
+                             R"(both above 0, e.g. { "characters": 1800, "words": 300 })"));
     CHECK(templateProblems(R"({ "id": "t", "part": "synopsis",
                                 "target": { "characters": 1, "words": 1 },
                                 "points": [] })") ==
@@ -499,7 +499,7 @@ TEST_CASE("Texts for publishers: problems of the templates of a package",
                                      "another template"),
                       QStringLiteral("publishingTemplates[2]: must be an object"),
                       QStringLiteral("publishingTemplates[3].points[0].id: must be lowercase "
-                                     "letters, digits and _, e.g. \"hero\"")});
+                                     R"(letters, digits and _, e.g. "hero")")});
     problems.clear();
     CHECK(PublishingTemplate::listFromPackageJson(QJsonValue(QJsonValue::Undefined),
                                                   QStringLiteral("test.type"), problems)
@@ -940,7 +940,7 @@ TEST_CASE("ProjectManager: a new synopsis is empty; the headings of an old skele
     REQUIRE_FALSE(text.isEmpty());
     CHECK(pm.publishingTextOf(text).trimmed().isEmpty());
     // A heading of a skeleton the program wrote earlier counts as the writer's words
-    pm.setChapterContent(text, QStringLiteral("<kml><p style=\"template_point\" point=\"hero\">"
+    pm.setChapterContent(text, QStringLiteral(R"(<kml><p style="template_point" point="hero">)"
                                               "Bohater i świat</p><p>Leila idzie.</p></kml>"));
     CHECK(pm.publishingTextOf(text) == QStringLiteral("Bohater i świat\nLeila idzie."));
     REQUIRE(pm.closeProject(false));

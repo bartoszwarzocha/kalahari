@@ -172,7 +172,7 @@ QString addedMessage(const core::ProjectManager& book, const QList<IncomingMater
         //: element or the section it is linked with. In Polish: Dodano
         //: {kind:accusative}: %1 – %2, powiązan{kind:m=y|f=a|n=e|p=e} z „%3”
         return core::fillWords(
-                   NavigatorCoordinator::tr("{Kind} added: %1 – %2, linked with \"%3\""), nouns)
+                   NavigatorCoordinator::tr(R"({Kind} added: %1 – %2, linked with "%3")"), nouns)
             .arg(one.material.title, one.how, linked);
     }
     // The group they went to: that of their kind, or Materials for several kinds
@@ -187,7 +187,7 @@ QString addedMessage(const core::ProjectManager& book, const QList<IncomingMater
     if (linked.isEmpty()) {
         //: %1: the group of the materials in the Navigator, %2: their titles. In Polish:
         //: Dodano do grupy „%1”: %2
-        return NavigatorCoordinator::tr("Added to \"%1\": %2")
+        return NavigatorCoordinator::tr(R"(Added to "%1": %2)")
             .arg(groupName, titles.join(QStringLiteral(", ")));
     }
     //: %1: the group of the materials in the Navigator, %2: their titles, %3: the

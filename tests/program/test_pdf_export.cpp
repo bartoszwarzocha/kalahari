@@ -327,7 +327,7 @@ void formattingInPdf(TaskCheck& check) {
         for (const PdfMark& mark : PDF_MARKS) {
             const QList<PdfLetter> letters = pdf.lettersOf(mark.text, mark.after);
             check.expect(mark.drawn(pdf, letters, start.constFirst()), PDF_FILE,
-                         QStringLiteral("\"%1\" %2").arg(mark.text, mark.name),
+                         QStringLiteral(R"("%1" %2)").arg(mark.text, mark.name),
                          drawnAs(letters) + QStringLiteral(", on ") +
                              pdf.behind(letters).name() + QStringLiteral("; plain: ") +
                              drawnAs(start));

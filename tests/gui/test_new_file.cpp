@@ -520,7 +520,7 @@ TEST_CASE("New File: the chosen kind, the title of the new element and its place
     CHECK(dialog.whereLabel()->text().toStdString() == "in the main section and in parts");
     CHECK(dialog.countLabel()->text().toStdString() == "any number");
     CHECK(dialog.fileLabel()->text().toStdString() ==
-          "chapter_003.kchapter in the folder \"book\"");
+          R"(chapter_003.kchapter in the folder "book")");
     CHECK(dialog.typeLabel()->text().toStdString() == "Novel");
     CHECK(dialog.titleEdit()->text().toStdString() == "Chapter 3");
     CHECK(dialog.titleEdit()->selectedText().toStdString() == "Chapter 3");
@@ -702,10 +702,10 @@ TEST_CASE("New File: an empty text file outside the book, or with it in Other Fi
         CHECK_FALSE(dialog.kind());
         CHECK(dialog.nameLabel()->text().toStdString() == "Empty Text File");
         CHECK(dialog.whereLabel()->text().toStdString() ==
-              "in the book, in \"Other Files\", outside its text");
+              R"(in the book, in "Other Files", outside its text)");
         CHECK(dialog.countLabel()->text().toStdString() == "any number");
         CHECK(dialog.fileLabel()->text().toStdString() ==
-              "file_001.kchapter in the folder \"book\"");
+              R"(file_001.kchapter in the folder "book")");
         CHECK_FALSE(dialog.typeLabel()->isVisibleTo(&dialog));
         CHECK(dialog.titleEdit()->text().toStdString() == "Untitled 2");
         CHECK(dialog.createButton()->isEnabled());
@@ -714,7 +714,7 @@ TEST_CASE("New File: an empty text file outside the book, or with it in Other Fi
         CHECK_FALSE(dialog.picker()->isVisibleTo(&dialog));
         CHECK(dialog.placeNote()->isVisibleTo(&dialog));
         CHECK(dialog.placeNote()->text().toStdString() ==
-              "The file goes to the book's folder and to \"Other Files\" in the Navigator. It "
+              R"(The file goes to the book's folder and to "Other Files" in the Navigator. It )"
               "is not part of the text of the book, so the finished book does not have it.");
 
         // Out of the book again
@@ -1333,7 +1333,7 @@ TEST_CASE("Add Element: the kinds of the place it was opened on, the usual one c
         REQUIRE_FALSE(part.isEmpty());
         NewFileDialog dialog(withoutChoice(addingOn(gui::AddTarget::Scope::Group, part)), types);
         CHECK(joined(enabledRowsOf(dialog)) ==
-              "# In the part \"Part One\" | Prologue | Chapter | Epilogue | Spread | Epigraph");
+              R"(# In the part "Part One" | Prologue | Chapter | Epilogue | Spread | Epigraph)");
         REQUIRE(dialog.kind());
         CHECK(dialog.kind().kind->id == QStringLiteral("chapter"));
         CHECK(dialog.place() == core::ElementPlace{BookPlace::Main, part, 0});
@@ -1411,7 +1411,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
         CHECK(dialog.titleEdit()->text() == QStringLiteral("Character 1"));
         CHECK(dialog.placeNote()->text() ==
               QStringLiteral("In the Workshop the elements are in alphabetical order, so the "
-                             "character goes to the group \"Characters\" at the place of its "
+                             R"(character goes to the group "Characters" at the place of its )"
                              "title."));
 
         choose(dialog, QStringLiteral("Working note"));
@@ -1423,7 +1423,7 @@ TEST_CASE("Add Element: in the Workshop a working note and materials of their ki
         CHECK_FALSE(dialog.picker()->isVisibleTo(&dialog));
         CHECK(dialog.placeNote()->text() ==
               QStringLiteral("In the Workshop the elements are in alphabetical order, so the "
-                             "working note goes to the group \"Working notes\" at the place of "
+                             R"(working note goes to the group "Working notes" at the place of )"
                              "its title."));
         CHECK(dialog.place().place == BookPlace::Workshop);
     }

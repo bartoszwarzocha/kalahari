@@ -507,7 +507,8 @@ TEST_CASE("Import RTF: damaged and unusual files", "[import][rtf]") {
         CHECK(textOf(read.blocks[0]) == QStringLiteral("A"));
     }
     SECTION("Groups too deep") {
-        const QByteArray rtf = "{\\rtf1 " + QByteArray(600, '{') + "Deep" + QByteArray(600, '}') + "\\par}";
+        const QByteArray rtf =
+            R"({\rtf1 )" + QByteArray(600, '{') + "Deep" + QByteArray(600, '}') + R"(\par})";
         const ImportDocument read = readRtf(rtf);
         REQUIRE(read.blocks.size() == 1);
         CHECK(textOf(read.blocks[0]) == QStringLiteral("Deep"));
@@ -525,7 +526,7 @@ TEST_CASE("Import RTF: damaged and unusual files", "[import][rtf]") {
         CHECK(textOf(read.blocks[0]) ==
               QStringLiteral("a\u00A0b\u2011cd {}\\ \u2014\u2018x\u2019 \U0001F600e"));
     }
-    SECTION("Unknown destinations without their text, Word's \\upr") {
+    SECTION(R"(Unknown destinations without their text, Word's \upr)") {
         const ImportDocument read =
             readRtf(R"RTF({\rtf1 {\*\unknown hidden}{\info{\upr{\title Tytu\'b3}{\*\ud{\title Tytu\u322 ?}}}}Text\par})RTF");
         REQUIRE(read.blocks.size() == 1);

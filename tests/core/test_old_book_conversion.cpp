@@ -72,7 +72,7 @@ std::string describe(const QList<ProjectElement>& elements) {
                 if (element.hasKind()) {
                     parts << element.kind.toString();
                 }
-                parts << element.id << QStringLiteral("\"%1\"").arg(element.title);
+                parts << element.id << QStringLiteral(R"("%1")").arg(element.title);
                 if (!element.file.isEmpty()) {
                     parts << element.file;
                 }
@@ -173,15 +173,15 @@ TEST_CASE("A book of the first format becomes a novel that loses nothing",
     CHECK(book.folder == "book");
     CHECK(book.extra.isEmpty());
     CHECK(describe(book.frontElements) ==
-          "kalahari.base:title_page fm-title \"Title Page\" "
+          R"(kalahari.base:title_page fm-title "Title Page" )"
           "content/frontmatter/title_page.kchapter final");
     CHECK(describe(book.mainElements) ==
           "kalahari.base:part part-001 \"Part One: Beginnings\"\n"
-          "  kalahari.base:chapter ch-001 \"Chapter One: The Beginning\" "
+          R"(  kalahari.base:chapter ch-001 "Chapter One: The Beginning" )"
           "content/body/part_001/chapter_001.kchapter revision\n"
-          "  kalahari.base:chapter ch-002 \"Chapter Two: The Discovery\" "
+          R"(  kalahari.base:chapter ch-002 "Chapter Two: The Discovery" )"
           "content/body/part_001/chapter_002.kchapter draft\n"
-          "kalahari.novel:epilogue bm-epilogue \"Epilogue\" "
+          R"(kalahari.novel:epilogue bm-epilogue "Epilogue" )"
           "content/backmatter/epilogue.kchapter draft");
     CHECK(book.backElements.isEmpty());
     CHECK(book.files.isEmpty());
@@ -250,14 +250,14 @@ TEST_CASE("A type of the first format gets its kind, or the element goes among t
           "kalahari.base:introduction f2 \"Wstęp\" content/f2.kchapter draft\n"
           "kalahari.base:motto f3 \"Motto\" content/f3.kchapter draft\n"
           "kalahari.base:preface f4 \"Przedmowa\" content/f4.kchapter draft\n"
-          "kalahari.base:dedication f6 \"Dedykacja\" content/f6.kchapter draft");
+          R"(kalahari.base:dedication f6 "Dedykacja" content/f6.kchapter draft)");
     CHECK(describe(book.mainElements) ==
           "kalahari.novel:prologue f1 \"Prolog\" content/f1.kchapter draft\n"
           "kalahari.base:chapter b7 \"Rozdział\" content/b7.kchapter draft\n"
-          "kalahari.novel:epilogue b5 \"Epilog\" content/b5.kchapter draft");
+          R"(kalahari.novel:epilogue b5 "Epilog" content/b5.kchapter draft)");
     CHECK(describe(book.backElements) ==
           "kalahari.nonfiction:annex b1 \"Aneks\" content/b1.kchapter draft\n"
-          "kalahari.base:afterword b4 \"Posłowie\" content/b4.kchapter draft");
+          R"(kalahari.base:afterword b4 "Posłowie" content/b4.kchapter draft)");
     CHECK(project.kinds == QList<KindReference>{{"kalahari.base", "introduction"},
                                                  {"kalahari.nonfiction", "annex"}});
 
@@ -267,7 +267,7 @@ TEST_CASE("A type of the first format gets its kind, or the element goes among t
                                   "f7 \"Druga dedykacja\" content/f7.kchapter\n"
                                   "b2 \"Bibliografia\" content/b2.kchapter\n"
                                   "b3 \"Moje\" content/b3.kchapter\n"
-                                  "b6 \"Notatka\" content/b6.kchapter");
+                                  R"(b6 "Notatka" content/b6.kchapter)");
     CHECK(book.files.at(0).extra.isEmpty());
     CHECK(book.files.at(1).extra == QJsonObject{{QStringLiteral("type"), "dedication"}});
     CHECK(book.files.at(2).extra == QJsonObject{{QStringLiteral("type"), "bibliography"}});
