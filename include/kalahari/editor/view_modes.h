@@ -48,10 +48,7 @@ enum class ViewMode {
     ///
     /// Two views of the same or different documents.
     /// Best for: Reference, comparison, notes.
-    Split,
-
-    /// @brief Count of view modes (for iteration)
-    _Count
+    Split
 };
 
 }  // namespace kalahari::editor
