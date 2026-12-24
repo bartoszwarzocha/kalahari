@@ -388,7 +388,7 @@ public:
     /// @param plugin Shared pointer to plugin implementing IPlugin interface
     /// @throws std::invalid_argument if plugin is null or getPluginId() returns empty string
     /// @throws std::runtime_error if plugin initialization fails
-    void registerPlugin(std::shared_ptr<IPlugin> plugin);
+    void registerPlugin(const std::shared_ptr<IPlugin>& plugin);
 
     /// @brief Unregister a plugin by ID
     ///

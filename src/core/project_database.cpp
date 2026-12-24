@@ -153,7 +153,7 @@ bool ProjectDatabase::execSql(const QString& sql)
     return true;
 }
 
-bool ProjectDatabase::executeInTransaction(std::function<bool()> operation)
+bool ProjectDatabase::executeInTransaction(const std::function<bool()>& operation)
 {
     if (!m_db.transaction()) {
         m_lastError = "Failed to start transaction";

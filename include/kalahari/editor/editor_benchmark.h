@@ -158,9 +158,9 @@ private:
     /// @return Benchmark result
     BenchmarkResult runBenchmark(
         const QString& name,
-        std::function<void()> setup,
-        std::function<void()> operation,
-        std::function<void()> teardown = nullptr);
+        const std::function<void()>& setup,
+        const std::function<void()>& operation,
+        const std::function<void()>& teardown = nullptr);
 
     /// @brief Prepare editor for benchmarking
     /// @param textContent Initial text content

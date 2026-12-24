@@ -270,7 +270,7 @@ bool CommandRegistry::isChecked(const std::string& commandId) const {
 
 void CommandRegistry::setErrorHandler(CommandErrorHandler handler) {
     const std::lock_guard<std::mutex> lock(m_mutex);
-    m_errorHandler = handler;
+    m_errorHandler = std::move(handler);
 }
 
 void CommandRegistry::setFallbackReason(FallbackReason reason) {

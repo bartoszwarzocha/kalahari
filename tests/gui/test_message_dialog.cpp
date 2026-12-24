@@ -40,6 +40,7 @@
 
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kalahari::gui::dialogs {
@@ -68,7 +69,7 @@ void press(QDialog& dialog, Qt::Key key) {
 /// @brief Act on the dialog a static function opens, once it is shown
 template <typename Dialog>
 void whenShown(std::function<void(Dialog*)> action) {
-    QTimer::singleShot(0, [action]() {
+    QTimer::singleShot(0, [action = std::move(action)]() {
         auto* dialog = qobject_cast<Dialog*>(QApplication::activeModalWidget());
         REQUIRE(dialog != nullptr);
         action(dialog);

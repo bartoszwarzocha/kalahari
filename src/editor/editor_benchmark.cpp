@@ -484,9 +484,9 @@ double EditorBenchmark::referenceOpsPerSecond(const QString& benchmarkName)
 
 BenchmarkResult EditorBenchmark::runBenchmark(
     const QString& name,
-    std::function<void()> setup,
-    std::function<void()> operation,
-    std::function<void()> teardown)
+    const std::function<void()>& setup,
+    const std::function<void()>& operation,
+    const std::function<void()>& teardown)
 {
     auto& logger = core::Logger::getInstance();
     logger.info("Starting benchmark: {}", name.toStdString());

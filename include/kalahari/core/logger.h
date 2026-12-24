@@ -26,6 +26,7 @@
 
 #include <memory>
 #include <string>
+#include <utility>
 
 namespace kalahari::core {
 
@@ -170,7 +171,7 @@ public:
     template<typename Sink>
     void addSink(std::shared_ptr<Sink> sink) {
         if (m_logger && sink) {
-            m_logger->sinks().push_back(sink);
+            m_logger->sinks().push_back(std::move(sink));
         }
     }
 

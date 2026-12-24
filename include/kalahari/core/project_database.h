@@ -149,7 +149,7 @@ public:
     // =========================================================================
 
     /// @brief Runs @p operation in a transaction: committed when it returns true, else rolled back
-    bool executeInTransaction(std::function<bool()> operation);
+    bool executeInTransaction(const std::function<bool()>& operation);
     /// @brief What went wrong last
     [[nodiscard]] QString lastError() const { return m_lastError; }
 

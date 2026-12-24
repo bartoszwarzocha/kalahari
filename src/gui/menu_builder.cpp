@@ -351,7 +351,7 @@ void MenuBuilder::registerDynamicMenu(const std::string& menuPath, DynamicMenuPr
     auto& logger = core::Logger::getInstance();
     logger.debug("MenuBuilder: Registering dynamic menu: {}", menuPath);
 
-    m_dynamicProviders[menuPath] = provider;
+    m_dynamicProviders[menuPath] = std::move(provider);
 }
 
 void MenuBuilder::updateDynamicMenus() {

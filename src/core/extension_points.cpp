@@ -23,7 +23,7 @@ ExtensionPointRegistry& ExtensionPointRegistry::getInstance() {
     return instance;
 }
 
-void ExtensionPointRegistry::registerPlugin(std::shared_ptr<IPlugin> plugin) {
+void ExtensionPointRegistry::registerPlugin(const std::shared_ptr<IPlugin>& plugin) {
     if (!plugin) {
         throw std::invalid_argument("Cannot register null plugin");
     }
