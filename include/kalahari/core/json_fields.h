@@ -18,6 +18,7 @@
 #include <QStringList>
 
 #include <functional>
+#include <initializer_list>
 #include <optional>
 
 namespace kalahari::core::json_fields {
@@ -32,31 +33,31 @@ namespace kalahari::core::json_fields {
 /// @brief Set @p key of @p json to @p value, or take it out when @p value is empty: a text, an
 ///        array or an object
 template <typename Value>
-void setOrRemove(QJsonObject& json, const char* key, const Value& value) {
+void setOrRemove(QJsonObject& json, QLatin1String key, const Value& value) {
     if (value.isEmpty()) {
-        json.remove(QLatin1String(key));
+        json.remove(key);
     } else {
-        json.insert(QLatin1String(key), value);
+        json.insert(key, value);
     }
 }
 
 /// @brief Set @p key of @p json to @p number, or take it out when it is not above 0
-inline void setOrRemove(QJsonObject& json, const char* key, int number) {
+inline void setOrRemove(QJsonObject& json, QLatin1String key, int number) {
     if (number > 0) {
-        json.insert(QLatin1String(key), number);
+        json.insert(key, number);
     } else {
-        json.remove(QLatin1String(key));
+        json.remove(key);
     }
 }
 
 /// @brief Set @p key of @p json to the array of @p texts, or take it out when there are none
-inline void setOrRemove(QJsonObject& json, const char* key, const QStringList& texts) {
+inline void setOrRemove(QJsonObject& json, QLatin1String key, const QStringList& texts) {
     setOrRemove(json, key, QJsonArray::fromStringList(texts));
 }
 
 /// @brief Set @p key of @p json to the object of @p texts by their names, or take it out when
 ///        there are none
-inline void setOrRemove(QJsonObject& json, const char* key, const QMap<QString, QString>& texts) {
+inline void setOrRemove(QJsonObject& json, QLatin1String key, const QMap<QString, QString>& texts) {
     QJsonObject object;
     for (auto it = texts.constBegin(); it != texts.constEnd(); ++it) {
         object.insert(it.key(), it.value());
@@ -67,24 +68,40 @@ inline void setOrRemove(QJsonObject& json, const char* key, const QMap<QString, 
 /// @brief Set @p key of @p json to what @p toJson makes of @p data, or take it out when
 ///        @p data is empty
 template <typename Data, typename ToJson>
-void setOrRemove(QJsonObject& json, const char* key, const Data& data, ToJson toJson) {
+void setOrRemove(QJsonObject& json, QLatin1String key, const Data& data, ToJson toJson) {
     if (data.isEmpty()) {
-        json.remove(QLatin1String(key));
+        json.remove(key);
     } else {
-        json.insert(QLatin1String(key), std::invoke(toJson, data));
+        json.insert(key, std::invoke(toJson, data));
     }
 }
 
 /// @brief Set @p key of @p json to what @p toJson makes of @p data, or take it out without
 ///        @p data
 template <typename Data, typename ToJson>
-void setOrRemove(QJsonObject& json, const char* key, const std::optional<Data>& data,
+void setOrRemove(QJsonObject& json, QLatin1String key, const std::optional<Data>& data,
                  ToJson toJson) {
     if (data) {
-        json.insert(QLatin1String(key), std::invoke(toJson, *data));
+        json.insert(key, std::invoke(toJson, *data));
     } else {
-        json.remove(QLatin1String(key));
+        json.remove(key);
     }
+}
+
+/// @brief setOrRemove() with the key written as a literal: "color"
+template <typename... Rest>
+void setOrRemove(QJsonObject& json, const char* key, const Rest&... rest) {
+    setOrRemove(json, QLatin1String(key), rest...);
+}
+
+/// @brief The fields of @p json that the program does not know: all but @p known, kept as they
+///        are for a version of the program that knows them
+[[nodiscard]] inline QJsonObject unknownOf(QJsonObject json,
+                                           std::initializer_list<QLatin1String> known) {
+    for (const QLatin1String key : known) {
+        json.remove(key);
+    }
+    return json;
 }
 
 }  // namespace kalahari::core::json_fields

@@ -7,6 +7,8 @@
 
 #include <kalahari/mindmap/mind_map.h>
 
+#include <kalahari/core/json_fields.h>
+
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -19,11 +21,13 @@
 #include <array>
 #include <cstddef>
 #include <functional>
-#include <initializer_list>
 #include <optional>
 #include <utility>
 
 namespace kalahari::mindmap {
+
+using core::json_fields::setOrRemove;
+using core::json_fields::unknownOf;
 
 namespace {
 
@@ -76,13 +80,6 @@ constexpr std::array<const char*, 2> MODE_NAMES{"map", "list"};
 /// Spaces a tab stands for in the indent of an outline
 constexpr int TAB_WIDTH = 4;
 
-QJsonObject unknownOf(QJsonObject json, std::initializer_list<QLatin1String> known) {
-    for (const QLatin1String key : known) {
-        json.remove(key);
-    }
-    return json;
-}
-
 void setError(QString* error, const QString& text) {
     if (error != nullptr) {
         *error = text;
@@ -132,23 +129,14 @@ QJsonObject nodeToJson(const MindMapNode& node) {
     QJsonObject json = node.extra;
     json.insert(ID, node.id);
     json.insert(TEXT, node.text);
-    const std::array<std::pair<QLatin1String, const QString*>, 6> texts{{{KIND, &node.kind},
-                                                                        {LINK, &node.link},
-                                                                        {NOTE, &node.note},
-                                                                        {COLOR, &node.color},
-                                                                        {IMAGE, &node.image},
-                                                                        {THREAD, &node.thread}}};
-    for (const auto& [key, value] : texts) {
-        if (!value->isEmpty()) {
-            json.insert(key, *value);
-        }
-    }
-    if (!node.markers.isEmpty()) {
-        json.insert(MARKERS, QJsonArray::fromStringList(node.markers));
-    }
-    if (!node.children.isEmpty()) {
-        json.insert(CHILDREN, QJsonArray::fromStringList(node.children));
-    }
+    setOrRemove(json, KIND, node.kind);
+    setOrRemove(json, LINK, node.link);
+    setOrRemove(json, NOTE, node.note);
+    setOrRemove(json, COLOR, node.color);
+    setOrRemove(json, IMAGE, node.image);
+    setOrRemove(json, THREAD, node.thread);
+    setOrRemove(json, MARKERS, node.markers);
+    setOrRemove(json, CHILDREN, node.children);
     if (node.collapsed) {
         json.insert(COLLAPSED, true);
     }
@@ -159,9 +147,7 @@ QJsonObject nodeToJson(const MindMapNode& node) {
     if (node.rows) {
         json.insert(ROWS, QJsonArray::fromStringList(*node.rows));
     }
-    if (!node.attributes.isEmpty()) {
-        json.insert(ATTRIBUTES, attributesToJson(node.attributes));
-    }
+    setOrRemove(json, ATTRIBUTES, node.attributes, attributesToJson);
     if (node.scene >= 0) {
         json.insert(SCENE, node.scene);
     }
@@ -227,9 +213,7 @@ QJsonObject frameToJson(const MindMapFrame& frame) {
     json.insert(ID, frame.id);
     json.insert(TITLE, frame.title);
     json.insert(NODES, QJsonArray::fromStringList(frame.nodes));
-    if (!frame.color.isEmpty()) {
-        json.insert(COLOR, frame.color);
-    }
+    setOrRemove(json, COLOR, frame.color);
     return json;
 }
 
@@ -413,9 +397,7 @@ QJsonObject MindMap::toJson() const {
         QJsonObject json = connection.extra;
         json.insert(FROM, connection.from);
         json.insert(TO, connection.to);
-        if (!connection.label.isEmpty()) {
-            json.insert(LABEL, connection.label);
-        }
+        setOrRemove(json, LABEL, connection.label);
         connections.append(json);
     }
     QJsonObject view = m_viewExtra;

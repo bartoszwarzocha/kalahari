@@ -7,6 +7,8 @@
 
 #include <kalahari/timeline/timeline.h>
 
+#include <kalahari/core/json_fields.h>
+
 #include <QFile>
 #include <QHash>
 #include <QJsonArray>
@@ -18,10 +20,12 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <initializer_list>
 #include <optional>
 
 namespace kalahari::timeline {
+
+using core::json_fields::setOrRemove;
+using core::json_fields::unknownOf;
 
 namespace {
 
@@ -74,27 +78,6 @@ constexpr std::array<const char*, 4> LANE_NAMES{"threads", "characters", "places
 constexpr std::array<const char*, 2> LOOK_NAMES{"cards", "labels"};
 constexpr std::array<const char*, 3> MODE_NAMES{"axis", "list", "book"};
 
-/// The fields of @p json that the object of this version has not
-QJsonObject unknownOf(QJsonObject json, std::initializer_list<QLatin1String> known) {
-    for (const QLatin1String key : known) {
-        json.remove(key);
-    }
-    return json;
-}
-
-/// Put @p value in @p json as @p key unless it is empty
-void putText(QJsonObject& json, QLatin1String key, const QString& value) {
-    if (!value.isEmpty()) {
-        json.insert(key, value);
-    }
-}
-
-void putList(QJsonObject& json, QLatin1String key, const QStringList& values) {
-    if (!values.isEmpty()) {
-        json.insert(key, QJsonArray::fromStringList(values));
-    }
-}
-
 QStringList listOf(const QJsonValue& value) {
     QStringList list;
     for (const auto& item : value.toArray()) {
@@ -109,7 +92,7 @@ QJsonObject threadToJson(const TimelineThread& thread) {
     QJsonObject json = thread.extra;
     json.insert(ID, thread.id);
     json.insert(NAME, thread.name);
-    putText(json, COLOR, thread.color);
+    setOrRemove(json, COLOR, thread.color);
     return json;
 }
 
@@ -130,15 +113,15 @@ QJsonObject eventToJson(const TimelineEvent& event) {
     if (event.time) {
         json.insert(TIME, event.time->toJson());
     } else {
-        putText(json, TIME_TEXT, event.timeText);
+        setOrRemove(json, TIME_TEXT, event.timeText);
     }
-    putText(json, ORDER_TEXT, event.orderText);
-    putText(json, THREAD, event.thread);
-    putList(json, CHARACTERS, event.characters);
-    putText(json, PLACE, event.place);
-    putList(json, CHAPTERS, event.chapters);
-    putText(json, DESCRIPTION, event.description);
-    putText(json, COLOR, event.color);
+    setOrRemove(json, ORDER_TEXT, event.orderText);
+    setOrRemove(json, THREAD, event.thread);
+    setOrRemove(json, CHARACTERS, event.characters);
+    setOrRemove(json, PLACE, event.place);
+    setOrRemove(json, CHAPTERS, event.chapters);
+    setOrRemove(json, DESCRIPTION, event.description);
+    setOrRemove(json, COLOR, event.color);
     return json;
 }
 
