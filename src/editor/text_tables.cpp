@@ -141,7 +141,7 @@ TableProperties tablePropertiesOf(const QTextTableFormat& format)
     properties.alignment = tableAlignmentOf(alignment);
     properties.indent = std::max(0.0, format.doubleProperty(TABLE_INDENT_PROPERTY));
     if (format.hasProperty(TABLE_BORDER_LINES_PROPERTY)) {
-        properties.borders.lines = format.intProperty(TABLE_BORDER_LINES_PROPERTY) & BORDER_GRID;
+        properties.borders.lines = borderLinesIn(format.intProperty(TABLE_BORDER_LINES_PROPERTY));
     }
     if (format.hasProperty(TABLE_BORDER_STYLE_PROPERTY)) {
         properties.borders.style = static_cast<BorderStyle>(std::clamp(

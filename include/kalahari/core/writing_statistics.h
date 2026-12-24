@@ -53,9 +53,14 @@ enum class WritingTemperature {
 };
 
 /// @brief WritingRules::writingDays of all the days of the week
-inline constexpr int ALL_WEEK_DAYS = 0x7f;
+inline constexpr unsigned ALL_WEEK_DAYS = 0x7fU;
 /// @brief WritingRules::writingDays of Monday to Friday
-inline constexpr int MONDAY_TO_FRIDAY = 0x1f;
+inline constexpr unsigned MONDAY_TO_FRIDAY = 0x1fU;
+
+/// @brief WritingRules::writingDays of the day of the week @p day alone (0 Monday ... 6 Sunday)
+[[nodiscard]] constexpr unsigned weekDayFlag(int day) noexcept {
+    return 1U << static_cast<unsigned>(day);
+}
 
 /// @brief The choices of the writer for counting the statistics and the goals
 struct WritingRules {
@@ -73,7 +78,7 @@ struct WritingRules {
     /// @brief What counts toward the goals and the days in a row
     GoalCounting counting = GoalCounting::Net;
     bool allBooks = true;          ///< The daily goals count the words of all the books
-    int writingDays = MONDAY_TO_FRIDAY;  ///< Bit 0 is Monday, ... bit 6 Sunday
+    unsigned writingDays = MONDAY_TO_FRIDAY;  ///< Bit 0 is Monday, ... bit 6 Sunday
     int dailyGoal = DEFAULT_DAILY_GOAL;  ///< Words of a writing day; 0: no daily goal
     int weeklyGoal = 0;            ///< Words of a week; 0: the daily goals of its writing days
     /// @brief Which writing day keeps the days in a row going

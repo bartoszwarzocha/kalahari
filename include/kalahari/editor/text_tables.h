@@ -189,6 +189,11 @@ inline constexpr int BORDER_BOX = borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER
 inline constexpr int BORDER_GRID =
     borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT, BORDER_ROWS, BORDER_COLUMNS});
 
+/// @brief The TableBorderLine flags among the bits of @p flags (the other bits dropped)
+[[nodiscard]] constexpr int borderLinesIn(int flags) noexcept {
+    return static_cast<int>(static_cast<unsigned>(flags) & static_cast<unsigned>(BORDER_GRID));
+}
+
 /// @brief The borders of a table
 struct TableBorders {
     int lines = BORDER_GRID;                 ///< TableBorderLine flags

@@ -70,7 +70,7 @@ bool turnOffOnX11() {
         return false;
     }
     constexpr unsigned int CORE_KEYBOARD = 0x0100;  // XkbUseCoreKbd
-    constexpr unsigned int CAPS_LOCK = 1U << 1;     // LockMask
+    constexpr unsigned int CAPS_LOCK = 1U << 1U;    // LockMask
     if (lockModifiers(x11->display(), CORE_KEYBOARD, CAPS_LOCK, 0) == 0) {
         return false;
     }

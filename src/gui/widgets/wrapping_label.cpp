@@ -7,6 +7,8 @@
 
 #include "kalahari/gui/widgets/wrapping_label.h"
 
+#include "kalahari/gui/utils/text_flags.h"
+
 #include <QFontMetrics>
 #include <QRect>
 #include <QTextDocument>
@@ -31,10 +33,9 @@ QSize WrappingLabel::sizeHint() const {
         return QLabel::sizeHint();
     }
     // The text's lines as QLabel measures them, without wrapping
-    int flags = Qt::AlignLeft | Qt::AlignTop;
-    if (buddy() != nullptr) {
-        flags |= Qt::TextShowMnemonic;
-    }
+    const Qt::Alignment topLeft = Qt::AlignLeft | Qt::AlignTop;
+    const int flags = buddy() != nullptr ? utils::textFlags(topLeft, {Qt::TextShowMnemonic})
+                                         : utils::textFlags(topLeft, {});
     const QRect lines = fontMetrics().boundingRect(0, 0, MEASURE_ROOM, MEASURE_ROOM, flags, text());
     const QMargins margins = contentsMargins();
     const int width = lines.width() + (2 * margin()) + margins.left() + margins.right();

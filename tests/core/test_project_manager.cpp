@@ -49,6 +49,7 @@
 #include <QProcess>
 #include <QString>
 #include <QTemporaryDir>
+#include <QtEndian>
 
 #include <algorithm>
 #include <cstdio>
@@ -205,8 +206,7 @@ void changeFirstEntry(const QString& path,
     REQUIRE(data.startsWith("PK\x03\x04"));
     // The local header: 30 bytes, the name and the extra field
     const auto word = [&data](qsizetype at) {
-        return static_cast<qsizetype>(static_cast<unsigned char>(data.at(at)) |
-                                      (static_cast<unsigned char>(data.at(at + 1)) << 8));
+        return static_cast<qsizetype>(qFromLittleEndian<quint16>(data.sliced(at, 2).constData()));
     };
     const qsizetype start = 30 + word(26) + word(28);
     const qsizetype central = data.indexOf("PK\x01\x02");
@@ -4113,7 +4113,7 @@ TEST_CASE("ProjectManager reads the book of an archive without unpacking it",
         changeFirstEntry(damaged, [](QByteArray& data, qsizetype start, qsizetype) {
             // The middle of the packed data of the book's file
             for (qsizetype i = start + 4; i < start + 16; ++i) {
-                data[i] = static_cast<char>(~data[i]);
+                data[i] = static_cast<char>(~static_cast<unsigned char>(data[i]));
             }
         });
         CHECK_FALSE(ProjectManager::readArchive(damaged, &problem).has_value());
@@ -4126,9 +4126,10 @@ TEST_CASE("ProjectManager reads the book of an archive without unpacking it",
         const QString encrypted = QDir(dir.path()).filePath("Encrypted.klh.zip");
         writeArchive(encrypted, {{"Encrypted.klh", compressibleBook()}});
         changeFirstEntry(encrypted, [](QByteArray& data, qsizetype, qsizetype central) {
-            // The flag of an encrypted entry, in the entry and in the list of entries
-            data[6] = static_cast<char>(data[6] | 1);
-            data[central + 8] = static_cast<char>(data[central + 8] | 1);
+            // The flag of an encrypted entry (bit 0), in the entry and in the list of entries
+            for (const qsizetype flags : {qsizetype{6}, central + 8}) {
+                data[flags] = static_cast<char>(static_cast<unsigned char>(data[flags]) | 1U);
+            }
         });
         CHECK_FALSE(ProjectManager::readArchive(encrypted, &problem).has_value());
         CHECK(problem.kind == ArchiveProblem::Kind::Unsupported);

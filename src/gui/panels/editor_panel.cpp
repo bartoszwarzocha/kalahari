@@ -91,6 +91,9 @@ constexpr double FIELD_PARAGRAPH_SPACING = 4.0;   ///< Between the paragraphs, p
 constexpr double FIELD_MARGIN_MM = 1.5;           ///< Between the text and the field's edges
 constexpr double SAME_PAPER_SCALE = 1e-6;         ///< Scales of the paper nearer are the same
 
+/// @brief The part of a file copied at once: a megabyte
+constexpr qint64 COPY_PART_BYTES = qint64{1024} * 1024;
+
 /// @brief Make @p appearance that of a plain text field of the program with @p palette and
 ///        the font @p font
 void applyFieldLook(editor::EditorAppearance& appearance, const QPalette& palette, QFont font) {
@@ -893,7 +896,7 @@ void EditorPanel::showSaveImageDialog(int position) {
     QSaveFile to(target);
     bool saved = from.open(QIODevice::ReadOnly) && to.open(QIODevice::WriteOnly);
     while (saved && !from.atEnd()) {
-        const QByteArray part = from.read(1 << 20);
+        const QByteArray part = from.read(COPY_PART_BYTES);
         saved = !part.isEmpty() && to.write(part) == part.size();
     }
     saved = saved && to.commit();

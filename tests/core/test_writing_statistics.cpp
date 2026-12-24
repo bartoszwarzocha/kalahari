@@ -102,7 +102,7 @@ TEST_CASE("Writing rules: from the settings", "[core][statistics][settings]")
         REQUIRE(rules.countPasted);
         REQUIRE(rules.counting == GoalCounting::Written);
         REQUIRE(rules.streakRule == StreakRule::DailyGoal);
-        REQUIRE(rules.writingDays == 0x7f);
+        REQUIRE(rules.writingDays == 0x7fU);
 
         settings.set<int>("stats.dayStart", 240);
         settings.set<bool>("stats.skipLargeChanges", true);

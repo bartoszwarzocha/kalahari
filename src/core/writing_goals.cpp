@@ -8,6 +8,7 @@
 #include "kalahari/core/writing_goals.h"
 
 #include "kalahari/core/book_project.h"
+#include "kalahari/core/writing_activity.h"
 #include "kalahari/core/writing_statistics.h"
 
 #include <QChar>
@@ -29,15 +30,15 @@ namespace {
 constexpr double LONGEST_FORECAST_DAYS = 100 * 366.0;
 
 /// @brief The writing days of the week; every day when the writer has none
-int writingDayMask(const WritingRules& rules)
+unsigned writingDayMask(const WritingRules& rules)
 {
-    const int mask = rules.writingDays & ALL_WEEK_DAYS;
-    return mask != 0 ? mask : ALL_WEEK_DAYS;
+    const unsigned mask = rules.writingDays & ALL_WEEK_DAYS;
+    return mask != 0U ? mask : ALL_WEEK_DAYS;
 }
 
-bool isWritingDay(int mask, const QDate& day)
+bool isWritingDay(unsigned mask, const QDate& day)
 {
-    return (mask & (1 << (day.dayOfWeek() - 1))) != 0;
+    return (mask & weekDayFlag(day.dayOfWeek() - 1)) != 0U;
 }
 
 }  // namespace
@@ -166,9 +167,9 @@ int writingDaysBetween(const WritingRules& rules, const QDate& from, const QDate
     if (!from.isValid() || !to.isValid() || to < from) {
         return 0;
     }
-    const int mask = writingDayMask(rules);
+    const unsigned mask = writingDayMask(rules);
     const qint64 days = from.daysTo(to) + 1;
-    qint64 count = (days / DAYS_PER_WEEK) * std::popcount(static_cast<unsigned>(mask));
+    qint64 count = (days / DAYS_PER_WEEK) * std::popcount(mask);
     for (QDate day = from.addDays((days / DAYS_PER_WEEK) * DAYS_PER_WEEK); day <= to;
          day = day.addDays(1)) {
         if (isWritingDay(mask, day)) {
@@ -202,8 +203,8 @@ QDate forecastDate(const WritingRules& rules, const QDate& today, int wordsLeft,
         return {};
     }
     const double needed = std::ceil(wordsLeft / averagePerDay);
-    const int mask = writingDayMask(rules);
-    const int perWeek = std::popcount(static_cast<unsigned>(mask));
+    const unsigned mask = writingDayMask(rules);
+    const int perWeek = std::popcount(mask);
     if (needed / perWeek * DAYS_PER_WEEK > LONGEST_FORECAST_DAYS) {
         return {};
     }

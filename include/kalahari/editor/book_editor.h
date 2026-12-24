@@ -3342,7 +3342,7 @@ private:
         int position = 0;       ///< The image's character
         ImageProperties image;  ///< The image as it was when the cropping began
         ImageCrop crop;         ///< The crop of its sides as shown, as the marks set it
-        int sides = 0;          ///< The sides whose mark is dragged (bits, left first); 0: none
+        unsigned sides = 0U;    ///< The sides whose mark is dragged (bits, left first); 0: none
         QPointF pressed;        ///< Where that mark was pressed
         ImageCrop pressedCrop;  ///< The crop then
     };
@@ -3356,7 +3356,7 @@ private:
     [[nodiscard]] std::optional<std::pair<QRectF, QRectF>> imageCropRects() const;
 
     /// @brief The sides whose mark is at a widget point (a corner's: two of them); 0: none
-    [[nodiscard]] int imageCropSidesAt(const QPointF& widgetPos) const;
+    [[nodiscard]] unsigned imageCropSidesAt(const QPointF& widgetPos) const;
 
     /// @brief The pointer over the image being cropped: arrows over a mark, the arrow over
     ///        the picture; std::nullopt elsewhere or with no image being cropped

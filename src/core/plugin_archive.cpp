@@ -239,8 +239,8 @@ PluginArchive::PluginArchive(const std::filesystem::path& plugin_path)
         auto now = std::chrono::system_clock::now();
         auto timestamp = std::chrono::system_clock::to_time_t(now);
         std::random_device randomDevice;
-        const auto randomPart =
-            (static_cast<std::uint64_t>(randomDevice()) << 32) | randomDevice();
+        const auto randomPart = (static_cast<std::uint64_t>(randomDevice()) << 32U) |
+                                randomDevice();
 
         std::ostringstream oss;
         oss << timestamp << "_" << std::hex << randomPart << std::dec << "_";

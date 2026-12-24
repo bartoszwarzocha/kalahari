@@ -36,10 +36,10 @@ namespace {
 constexpr int KEY_RESIZE_LABEL_MS = 1500;
 
 /// The sides of an image being cropped, as bits
-constexpr int CROP_LEFT = 1;
-constexpr int CROP_TOP = 2;
-constexpr int CROP_RIGHT = 4;
-constexpr int CROP_BOTTOM = 8;
+constexpr unsigned CROP_LEFT = 1U;
+constexpr unsigned CROP_TOP = 2U;
+constexpr unsigned CROP_RIGHT = 4U;
+constexpr unsigned CROP_BOTTOM = 8U;
 
 /// The marks of the crop: their length and thickness, and how far from one a press takes it,
 /// in the widget's pixels
@@ -257,7 +257,7 @@ bool BookEditor::startImageCrop(int position)
     m_imageCropping = ImageCropping{.position = position,
                                     .image = *image,
                                     .crop = shownCrop(*image),
-                                    .sides = 0,
+                                    .sides = 0U,
                                     .pressed = QPointF(),
                                     .pressedCrop = ImageCrop{}};
     update();
@@ -328,17 +328,17 @@ std::optional<std::pair<QRectF, QRectF>> BookEditor::imageCropRects() const
     return std::make_pair(whole, kept);
 }
 
-int BookEditor::imageCropSidesAt(const QPointF& widgetPos) const
+unsigned BookEditor::imageCropSidesAt(const QPointF& widgetPos) const
 {
     const std::optional<std::pair<QRectF, QRectF>> rects = imageCropRects();
     if (!rects) {
-        return 0;
+        return 0U;
     }
     const QRectF& kept = rects->second;
     const QRectF reach = kept.adjusted(-CROP_MARK_REACH - CROP_MARK_WIDTH, -CROP_MARK_REACH - CROP_MARK_WIDTH,
                                        CROP_MARK_REACH + CROP_MARK_WIDTH, CROP_MARK_REACH + CROP_MARK_WIDTH);
     if (!reach.contains(widgetPos)) {
-        return 0;
+        return 0U;
     }
     // The nearer of two sides where the part kept is narrow
     const qreal left = std::abs(widgetPos.x() - kept.left());
@@ -346,7 +346,7 @@ int BookEditor::imageCropSidesAt(const QPointF& widgetPos) const
     const qreal top = std::abs(widgetPos.y() - kept.top());
     const qreal bottom = std::abs(widgetPos.y() - kept.bottom());
     const qreal near = CROP_MARK_REACH + CROP_MARK_WIDTH;
-    int sides = 0;
+    unsigned sides = 0U;
     if (std::min(left, right) <= near) {
         sides |= left <= right ? CROP_LEFT : CROP_RIGHT;
     }
@@ -358,13 +358,14 @@ int BookEditor::imageCropSidesAt(const QPointF& widgetPos) const
 
 std::optional<Qt::CursorShape> BookEditor::imageCropPointerAt(const QPointF& widgetPos) const
 {
-    const int sides = m_imageCropping && m_imageCropping->sides != 0 ? m_imageCropping->sides
-                                                                       : imageCropSidesAt(widgetPos);
-    const bool across = (sides & (CROP_LEFT | CROP_RIGHT)) != 0;
-    const bool down = (sides & (CROP_TOP | CROP_BOTTOM)) != 0;
+    const unsigned sides = m_imageCropping && m_imageCropping->sides != 0U
+                               ? m_imageCropping->sides
+                               : imageCropSidesAt(widgetPos);
+    const bool across = (sides & (CROP_LEFT | CROP_RIGHT)) != 0U;
+    const bool down = (sides & (CROP_TOP | CROP_BOTTOM)) != 0U;
     if (across && down) {
         // A corner: along its diagonal
-        const bool falling = ((sides & CROP_LEFT) != 0) == ((sides & CROP_TOP) != 0);
+        const bool falling = ((sides & CROP_LEFT) != 0U) == ((sides & CROP_TOP) != 0U);
         return falling ? Qt::SizeFDiagCursor : Qt::SizeBDiagCursor;
     }
     if (across) {
@@ -385,7 +386,7 @@ bool BookEditor::pressImageCrop(const QPointF& widgetPos)
     if (imageCropping() == nullptr || !m_imageCropping) {
         return false;
     }
-    if (const int sides = imageCropSidesAt(widgetPos); sides != 0) {
+    if (const unsigned sides = imageCropSidesAt(widgetPos); sides != 0U) {
         m_imageCropping->sides = sides;
         m_imageCropping->pressed = widgetPos;
         m_imageCropping->pressedCrop = m_imageCropping->crop;
@@ -404,7 +405,7 @@ bool BookEditor::pressImageCrop(const QPointF& widgetPos)
 void BookEditor::dragImageCrop(const QPointF& widgetPos)
 {
     const std::optional<std::pair<QRectF, QRectF>> rects = imageCropRects();
-    if (!rects || !m_imageCropping || m_imageCropping->sides == 0 || rects->first.isEmpty()) {
+    if (!rects || !m_imageCropping || m_imageCropping->sides == 0U || rects->first.isEmpty()) {
         return;
     }
     ImageCropping& cropping = *m_imageCropping;
@@ -416,16 +417,16 @@ void BookEditor::dragImageCrop(const QPointF& widgetPos)
     const auto side = [](double value, double other) {
         return std::clamp(value, 0.0, std::max(0.0, MAX_IMAGE_CROP - other));
     };
-    if ((cropping.sides & CROP_LEFT) != 0) {
+    if ((cropping.sides & CROP_LEFT) != 0U) {
         crop.left = side(cropping.pressedCrop.left + across, crop.right);
     }
-    if ((cropping.sides & CROP_RIGHT) != 0) {
+    if ((cropping.sides & CROP_RIGHT) != 0U) {
         crop.right = side(cropping.pressedCrop.right - across, crop.left);
     }
-    if ((cropping.sides & CROP_TOP) != 0) {
+    if ((cropping.sides & CROP_TOP) != 0U) {
         crop.top = side(cropping.pressedCrop.top + down, crop.bottom);
     }
-    if ((cropping.sides & CROP_BOTTOM) != 0) {
+    if ((cropping.sides & CROP_BOTTOM) != 0U) {
         crop.bottom = side(cropping.pressedCrop.bottom - down, crop.top);
     }
     cropping.crop = crop;

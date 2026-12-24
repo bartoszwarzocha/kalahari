@@ -148,7 +148,7 @@ TEST_CASE("Table commands: the properties of a table, its rows and cells in KML"
         const TableProperties properties = tablePropertiesOf(table->format());
         CHECK(properties.width.value_or(0.0) == Approx(200.0));
         CHECK(properties.alignment == TableAlignment::Center);
-        CHECK(properties.borders.lines == (BORDER_TOP | BORDER_BOTTOM | BORDER_ROWS));
+        CHECK(properties.borders.lines == borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_ROWS}));
         CHECK(properties.borders.style == BorderStyle::Dashed);
         CHECK(properties.borders.width == Approx(1.5));
         CHECK(properties.borders.color == QColor(QStringLiteral("#336699")));

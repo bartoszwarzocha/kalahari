@@ -77,7 +77,7 @@ WritingTemperature temperatureAgainst(const WritingTotals& usual, const WritingT
 
 bool WritingRules::isWritingDay(const QDate& day) const
 {
-    return day.isValid() && (writingDays & (1 << (day.dayOfWeek() - 1))) != 0;
+    return day.isValid() && (writingDays & weekDayFlag(day.dayOfWeek() - 1)) != 0U;
 }
 
 int WritingRules::dailyGoalOn(const QDate& day) const
@@ -87,8 +87,7 @@ int WritingRules::dailyGoalOn(const QDate& day) const
 
 int WritingRules::writingDaysOfWeek() const
 {
-    return std::popcount(static_cast<unsigned>(writingDays) &
-                         static_cast<unsigned>(ALL_WEEK_DAYS));
+    return std::popcount(writingDays & ALL_WEEK_DAYS);
 }
 
 int WritingRules::weeklyGoalWords() const
@@ -113,7 +112,8 @@ WritingRules WritingRules::fromSettings()
                          ? GoalCounting::Written
                          : GoalCounting::Net;
     rules.allBooks = settings.get<bool>("stats.dailyGoalAllBooks");
-    rules.writingDays = settings.get<int>("stats.writingDays") & ALL_WEEK_DAYS;
+    rules.writingDays = static_cast<unsigned>(settings.get<int>("stats.writingDays")) &
+                        ALL_WEEK_DAYS;
     rules.dailyGoal = std::max(0, settings.get<int>("stats.dailyGoal"));
     rules.weeklyGoal = std::max(0, settings.get<int>("stats.weeklyGoal"));
     rules.streakRule = settings.get<std::string>("stats.streakRule") == "dailyGoal"

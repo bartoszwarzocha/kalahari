@@ -147,7 +147,7 @@ private:
     void storeGoals(const core::BookGoals& goals);
 
     /// @brief The writing days of the buttons, as the setting keeps them
-    [[nodiscard]] int writingDaysOfButtons() const;
+    [[nodiscard]] unsigned writingDaysOfButtons() const;
 
     /// @brief "%1 words" in the writer's language
     static QString words(qint64 count);

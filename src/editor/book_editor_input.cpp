@@ -633,7 +633,7 @@ void BookEditor::mouseReleaseEvent(QMouseEvent* event)
     m_isDragging = false;
     if (imageCropping() != nullptr && m_imageCropping) {
         // The mark let go: the image is cropped only when it is done (Enter, a click outside)
-        m_imageCropping->sides = 0;
+        m_imageCropping->sides = 0U;
         updatePointerShape(event->position(), event->modifiers());
         event->accept();
         return;

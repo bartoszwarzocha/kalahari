@@ -189,7 +189,7 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
         dayRow.append(button);
         connect(button, &QToolButton::toggled, this, [this]() {
             core::SettingsManager::getInstance().set<int>(WRITING_DAYS_SETTING,
-                                                          writingDaysOfButtons());
+                                                          static_cast<int>(writingDaysOfButtons()));
         });
     }
     m_daysLabel->setBuddy(m_dayButtons.front());
@@ -502,7 +502,7 @@ void WritingGoalsTab::refresh()
     showValue(m_dailyGoal, rules.dailyGoal);
     for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
         QToolButton* button = m_dayButtons[static_cast<std::size_t>(day)];
-        const bool on = (rules.writingDays & (1 << day)) != 0;
+        const bool on = (rules.writingDays & core::weekDayFlag(day)) != 0U;
         if (button->isChecked() != on) {
             const QSignalBlocker blocker(button);
             button->setChecked(on);
@@ -812,12 +812,12 @@ void WritingGoalsTab::storeGoals(const core::BookGoals& goals)
     }
 }
 
-int WritingGoalsTab::writingDaysOfButtons() const
+unsigned WritingGoalsTab::writingDaysOfButtons() const
 {
-    int days = 0;
+    unsigned days = 0U;
     for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
         if (m_dayButtons[static_cast<std::size_t>(day)]->isChecked()) {
-            days |= 1 << day;
+            days |= core::weekDayFlag(day);
         }
     }
     return days;

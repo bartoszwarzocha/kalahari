@@ -28,6 +28,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QStringConverter>
+#include <QStringEncoder>
 #include <QTemporaryDir>
 #include <QTimeZone>
 #include <QXmlStreamReader>
@@ -316,14 +318,10 @@ TEST_CASE("Import: the encodings of plain text", "[import][text]") {
         CHECK(decodeText(QByteArray("\xEF\xBB\xBF") + utf8 + "\r\nb\rc", TextEncoding::Utf8) ==
               polish + QStringLiteral("\nb\nc"));
 
-        QByteArray little("\xFF\xFE");
-        QByteArray big;
-        QByteArray bare;
-        for (const QChar ch : QStringLiteral("Łódź\n")) {
-            little.append(static_cast<char>(ch.unicode() & 0xFF)).append(static_cast<char>(ch.unicode() >> 8));
-            big.append(static_cast<char>(ch.unicode() >> 8)).append(static_cast<char>(ch.unicode() & 0xFF));
-        }
-        bare = little.mid(2);
+        const QString lines = QStringLiteral("Łódź\n");
+        const QByteArray bare = QStringEncoder(QStringConverter::Utf16LE)(lines);
+        const QByteArray little = QByteArray("\xFF\xFE") + bare;
+        const QByteArray big = QStringEncoder(QStringConverter::Utf16BE)(lines);
         CHECK(detectTextEncoding(little) == TextEncoding::Utf16);
         CHECK(decodeText(little, TextEncoding::Utf16) == QStringLiteral("Łódź\n"));
         CHECK(decodeText(QByteArray("\xFE\xFF") + big, TextEncoding::Utf16) == QStringLiteral("Łódź\n"));

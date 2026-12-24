@@ -714,7 +714,8 @@ TEST_CASE("Table Properties window: the Borders tab, its tiles and lines", "[gui
     // A line taken away: Custom
     vertical->setChecked(false);
     CHECK(custom->isChecked());
-    CHECK(dialog.data().table.borders.lines == (BORDER_GRID & ~BORDER_COLUMNS));
+    CHECK(dialog.data().table.borders.lines ==
+          borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_LEFT, BORDER_RIGHT, BORDER_ROWS}));
 
     none->click();
     CHECK(dialog.data().table.borders.lines == BORDER_NONE);
@@ -725,7 +726,8 @@ TEST_CASE("Table Properties window: the Borders tab, its tiles and lines", "[gui
     CHECK(style->isEnabled());
     // Custom from a tile: the lines of its picture
     custom->click();
-    CHECK(dialog.data().table.borders.lines == (BORDER_TOP | BORDER_BOTTOM | BORDER_ROWS));
+    CHECK(dialog.data().table.borders.lines ==
+          borderLines({BORDER_TOP, BORDER_BOTTOM, BORDER_ROWS}));
 
     style->setCurrentIndex(3);
     lineWidth->setCurrentIndex(0);
