@@ -176,8 +176,8 @@ ImportBookDialog::ImportBookDialog(const Book& book, const core::BookTypeRegistr
       m_book(book),
       m_registry(registry),
       m_actions(std::move(actions)),
-      m_types(bookTypes(registry)) {
-    m_filling = true;
+      m_types(bookTypes(registry)),
+      m_filling(true) {
     //: The title of the window of File > Import > DOCX, Markdown and Plain Text. In Polish:
     //: Importuj tekst
     setHeading(tr("Import Text"));

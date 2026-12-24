@@ -136,7 +136,7 @@ struct VersionSettings {
 struct SearchedBook {
     OpenNovel book{QStringLiteral("Search")};
     QString foreword;
-    QString storm;
+    QString storm = book.chapterId;
     QString calm;
     QString notes;
 
@@ -149,7 +149,6 @@ struct SearchedBook {
     static inline const QString NOTES_TEXT = QStringLiteral("<kml><p>Stormy notes.</p></kml>");
 
     SearchedBook() {
-        storm = book.chapterId;
         foreword = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Front),
                                       QStringLiteral("Foreword"), core::BookPlace::Front);
         calm = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Main),

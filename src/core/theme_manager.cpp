@@ -184,6 +184,27 @@ std::vector<std::pair<std::string, QColor>> takeFormerPaperColors() {
     return chosen;
 }
 
+/// @brief The theme the program has until the theme of the settings is read, and keeps when
+///        that theme cannot be read
+Theme fallbackTheme() {
+    Theme theme;
+    theme.name = "Fallback";
+    theme.version = "1.0";
+    theme.colors.primary = QColor("#8f8f8f");
+    theme.colors.secondary = QColor("#ebebeb");
+    theme.colors.accent = QColor("#0078D4");
+    theme.colors.background = QColor("#FFFFFF");
+    theme.colors.text = QColor("#000000");
+    theme.colors.infoHeader = QColor("#2B4763");
+    theme.colors.styleTag = QColor("#1F6FC5");
+    theme.colors.infoBarBorder = QColor("#FFD54F");
+    theme.colors.infoBarBackground = QColor("#FFF8E1");
+    theme.log.info = QColor("#000000");
+    theme.log.debug = QColor("#666666");
+    theme.log.background = QColor("#F5F5F5");
+    return theme;
+}
+
 }  // namespace
 
 // ============================================================================
@@ -199,25 +220,8 @@ ThemeManager& ThemeManager::getInstance() {
 // Constructor
 // ============================================================================
 
-ThemeManager::ThemeManager() {
+ThemeManager::ThemeManager() : m_currentTheme(fallbackTheme()) {
     Logger::getInstance().info("ThemeManager: Initializing...");
-
-    // Create fallback theme first (used if loading fails)
-    m_currentTheme.name = "Fallback";
-    m_currentTheme.version = "1.0";
-    m_currentTheme.colors.primary = QColor("#8f8f8f");
-    m_currentTheme.colors.secondary = QColor("#ebebeb");
-    m_currentTheme.colors.accent = QColor("#0078D4");
-    m_currentTheme.colors.background = QColor("#FFFFFF");
-    m_currentTheme.colors.text = QColor("#000000");
-    m_currentTheme.colors.infoHeader = QColor("#2B4763");
-    m_currentTheme.colors.styleTag = QColor("#1F6FC5");
-    m_currentTheme.colors.infoBarBorder = QColor("#FFD54F");
-    m_currentTheme.colors.infoBarBackground = QColor("#FFF8E1");
-    m_currentTheme.log.info = QColor("#000000");
-    m_currentTheme.log.debug = QColor("#666666");
-    m_currentTheme.log.background = QColor("#F5F5F5");
-    m_baseTheme = m_currentTheme;
 
     // Load saved theme from settings (default: "Light")
     auto& settings = SettingsManager::getInstance();
@@ -225,7 +229,6 @@ ThemeManager::ThemeManager() {
 
     try {
         m_currentTheme = loadTheme(savedThemeName);
-        m_baseTheme = m_currentTheme;
         Logger::getInstance().info("ThemeManager: Theme '{}' loaded from settings",
                                    savedThemeName.toStdString());
     } catch (const std::exception& e) {

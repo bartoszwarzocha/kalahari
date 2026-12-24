@@ -317,12 +317,11 @@ void save(OpenNovel& book, const QString& id, const QString& kml) {
 struct NotedBook {
     OpenNovel book{QStringLiteral("Notes")};
     QString foreword;
-    QString storm;
+    QString storm = book.chapterId;
     QString calm;
     QString afterword;
 
     NotedBook() {
-        storm = book.chapterId;
         foreword = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Front),
                                       QStringLiteral("Foreword"), core::BookPlace::Front);
         calm = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Main),

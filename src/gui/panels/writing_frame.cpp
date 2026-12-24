@@ -21,6 +21,7 @@
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
+#include <QMargins>
 #include <QScrollBar>
 #include <QTextBlock>
 #include <QTextBlockFormat>
@@ -51,6 +52,9 @@ constexpr int MAX_LINES = 8;    ///< ...and at most this many (then it scrolls)
 constexpr int PADDING = 8;      ///< Around the frame's content, after the bar
 constexpr int TOP_PADDING = 6;  ///< Above the title
 constexpr int ROW_SPACING = 8;  ///< Between the parts of the header and of the footer
+constexpr int PART_SPACING = 4;  ///< Between the header, the text and the footer
+/// Of the frame with its header and footer: the bar's room on the left, the padding
+constexpr QMargins FRAME_MARGINS{BAR_WIDTH + PADDING, TOP_PADDING, PADDING, PADDING};
 constexpr qreal SMALL_TEXT_SCALE = 0.9;  ///< The title and the hint: this many times the font
 constexpr qreal CLOSE_SCALE = 1.2;       ///< The X in the corner: this many times the font
 /// Heights closer than this are the same: the line of the card, the text in whole pixels
@@ -121,7 +125,11 @@ qreal frameTop(const QRectF& place, const QRectF& area, int frameHeight) {
 
 WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit* textEdit,
                            const QString& name)
-    : QFrame(editor), m_name(name), m_textEdit(textEdit), m_commands(commands) {
+    : QFrame(editor),
+      m_name(name),
+      m_textEdit(textEdit),
+      m_documentMargin(textEdit->document()->documentMargin()),
+      m_commands(commands) {
     setObjectName(name);
     setAttribute(Qt::WA_NoMousePropagation);  // a click on it does not move the editor's cursor
     setFont(QApplication::font());            // not the font of the text under it
@@ -130,10 +138,8 @@ WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit
     setAutoFillBackground(false);
 
     auto* layout = new QVBoxLayout(this);
-    m_margins = QMargins(BAR_WIDTH + PADDING, TOP_PADDING, PADDING, PADDING);
-    m_spacing = 4;
-    layout->setContentsMargins(m_margins);
-    layout->setSpacing(m_spacing);
+    layout->setContentsMargins(FRAME_MARGINS);
+    layout->setSpacing(PART_SPACING);
 
     // Header: the title, the X in the corner
     m_header = new QHBoxLayout();
@@ -168,7 +174,6 @@ WritingFrame::WritingFrame(CommandRegistry& commands, QWidget* editor, QTextEdit
     m_textEdit->setLineWrapMode(QTextEdit::WidgetWidth);
     m_textEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_textEdit->installEventFilter(this);
-    m_documentMargin = m_textEdit->document()->documentMargin();
     connect(m_textEdit->document()->documentLayout(),
             &QAbstractTextDocumentLayout::documentSizeChanged, this, [this]() {
                 updateTextHeight();
@@ -342,8 +347,8 @@ void WritingFrame::setCardText(bool cardText) {
             }
         }
     }
-    layout()->setContentsMargins(cardText ? QMargins() : m_margins);
-    layout()->setSpacing(cardText ? 0 : m_spacing);
+    layout()->setContentsMargins(cardText ? QMargins() : FRAME_MARGINS);
+    layout()->setSpacing(cardText ? 0 : PART_SPACING);
     m_textEdit->setFrameShape(cardText ? QFrame::NoFrame : QFrame::StyledPanel);
     m_textEdit->setVerticalScrollBarPolicy(cardText ? Qt::ScrollBarAlwaysOff
                                                     : Qt::ScrollBarAsNeeded);

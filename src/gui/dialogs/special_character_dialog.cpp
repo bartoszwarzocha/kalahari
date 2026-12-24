@@ -159,6 +159,7 @@ SpecialCharacterDialog::SpecialCharacterDialog(TargetOf targetOf, KeysOf keysOf,
     , m_targetOf(std::move(targetOf))
     , m_keysOf(std::move(keysOf))
     , m_autoCorrectOf(std::move(autoCorrectOf))
+    , m_listGroup(ALL)
 {
     setHeading(tr("Special Character"),
                //: In Polish: Enter wstawia znak w miejscu kursora. Przycisk „Dodaj do
@@ -224,7 +225,6 @@ SpecialCharacterDialog::SpecialCharacterDialog(TargetOf targetOf, KeysOf keysOf,
 
     const QList<char32_t> favorites = favoriteCharacters();
     m_gridGroup = favorites.isEmpty() ? m_characters.groups().first().id : FAVORITES;
-    m_listGroup = ALL;
     m_current = favorites.isEmpty() ? m_characters.groups().first().characters.first()
                                     : favorites.first();
     // The view shown last; the grid at first, as in Word and LibreOffice

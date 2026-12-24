@@ -190,6 +190,15 @@ qreal clickDistance(const QLineF& segment, const QPointF& point)
     return along ? std::abs(point.y() - segment.y1()) : BORDERS_CLICK_DISTANCE;
 }
 
+/// The columns' widths in proportion: @p widths, or equal shares when they add up to nothing
+std::vector<double> columnSharesOf(std::vector<double> widths)
+{
+    if (std::accumulate(widths.begin(), widths.end(), 0.0) <= 0.0) {
+        std::ranges::fill(widths, 1.0);
+    }
+    return widths;
+}
+
 } // namespace
 
 // =============================================================================
@@ -640,6 +649,7 @@ TablePropertiesDialog::TablePropertiesDialog(const editor::TablePropertiesData& 
     : KalahariDialog(parent)
     , m_data(data)
     , m_automaticLines(automaticLines)
+    , m_columnShares(columnSharesOf(data.columnWidths))
 {
     setHeading(tr("Table Properties"),
                tr("The look of the selected table, its rows, columns and cells."));
@@ -654,10 +664,6 @@ TablePropertiesDialog::TablePropertiesDialog(const editor::TablePropertiesData& 
     const int columns = static_cast<int>(m_data.columnWidths.size());
     m_row = std::clamp(m_data.row, 0, std::max(0, rows - 1));
     m_column = std::clamp(m_data.column, 0, std::max(0, columns - 1));
-    m_columnShares = m_data.columnWidths;
-    if (std::accumulate(m_columnShares.begin(), m_columnShares.end(), 0.0) <= 0.0) {
-        std::ranges::fill(m_columnShares, 1.0);
-    }
 
     m_tabs = new QTabWidget(this);
     //: Table Properties: the tabs. In Polish: &Tabela, &Wiersz, &Kolumna, Ko&mórka, &Obramowanie

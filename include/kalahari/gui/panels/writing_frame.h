@@ -13,7 +13,6 @@
 #include <QFont>
 #include <QFrame>
 #include <QList>
-#include <QMargins>
 #include <QRectF>
 
 #include <functional>
@@ -270,8 +269,6 @@ private:
     bool m_cardText = false;           ///< It is the text of a card
     qreal m_cardLineHeight = 0;        ///< The height of the lines of the card's text
     qreal m_cardOffset = 0;            ///< cardTextOffset() where it was placed last
-    QMargins m_margins;                ///< Of the frame with its header and footer
-    int m_spacing = 0;                 ///< Between the header, the text and the footer
     qreal m_documentMargin = 0;        ///< Of its text in the frame with its header
     CommandRegistry& m_commands;  ///< The commands of its window
 };

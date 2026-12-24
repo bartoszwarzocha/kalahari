@@ -107,13 +107,12 @@ QStringList numbersOf(const std::vector<editor::BookCaption>& captions)
 struct CaptionedBook {
     OpenNovel book{QStringLiteral("Captions")};
     QString foreword;
-    QString storm;
+    QString storm = book.chapterId;
     QString calm;
     QString notes;
 
     CaptionedBook()
     {
-        storm = book.chapterId;
         foreword = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Front),
                                       QStringLiteral("Foreword"), core::BookPlace::Front);
         calm = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Main),
