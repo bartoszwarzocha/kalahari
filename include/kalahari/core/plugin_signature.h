@@ -113,12 +113,6 @@ private:
     /// @return Decoded bytes, or empty vector on error
     static std::vector<uint8_t> base64Decode(const std::string& base64);
 
-    /// @brief Encode bytes to base64 string.
-    ///
-    /// @param data Bytes to encode
-    /// @return Base64-encoded string
-    static std::string base64Encode(const std::vector<uint8_t>& data);
-
     /// @brief Convert bytes to hex string.
     ///
     /// @param data Bytes to convert

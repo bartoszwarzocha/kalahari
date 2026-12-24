@@ -434,44 +434,6 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
     return decoded;
 }
 
-std::string PluginSignature::base64Encode(const std::vector<uint8_t>& data) {
-    if (data.empty()) {
-        return "";
-    }
-
-    // Calculate output length (4 bytes for every 3 input bytes, rounded up)
-    const size_t outputLen = (((data.size() + 2) / 3) * 4) + 1;  // +1 for null terminator
-
-    std::vector<unsigned char> encoded(outputLen);
-
-    EVP_ENCODE_CTX* ctx = EVP_ENCODE_CTX_new();
-    if (ctx == nullptr) {
-        return "";
-    }
-
-    EVP_EncodeInit(ctx);
-
-    int outLen = 0;
-    EVP_EncodeUpdate(ctx,
-                     encoded.data(),
-                     &outLen,
-                     data.data(),
-                     static_cast<int>(data.size()));
-
-    int finalLen = 0;
-    EVP_EncodeFinal(ctx, encoded.data() + outLen, &finalLen);
-
-    EVP_ENCODE_CTX_free(ctx);
-
-    // Remove any trailing newlines added by OpenSSL
-    std::string result(encoded.begin(), encoded.begin() + outLen + finalLen);
-    while (!result.empty() && (result.back() == '\n' || result.back() == '\r')) {
-        result.pop_back();
-    }
-
-    return result;
-}
-
 std::string PluginSignature::bytesToHex(const std::vector<uint8_t>& data) {
     std::ostringstream oss;
     oss << std::hex << std::setfill('0');
