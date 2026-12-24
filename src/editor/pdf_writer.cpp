@@ -701,6 +701,8 @@ bool pdfPurposeSupported(PdfPurpose purpose) {
 }
 
 bool pdfGrayscaleSupported() {
+    // Qt's QT_VERSION_CHECK shifts int numbers
+    // NOLINTNEXTLINE(hicpp-signed-bitwise)
     return QT_VERSION >= QT_VERSION_CHECK(6, 8, 0);
 }
 

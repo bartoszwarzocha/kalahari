@@ -22,7 +22,7 @@
 // After windows.h: the Windows headers below need its types
 #include <tlhelp32.h>
 #else
-#include <signal.h>
+#include <signal.h>  // NOLINT(modernize-deprecated-headers): kill() is POSIX, not <csignal>
 #include <sys/types.h>
 #endif
 #ifdef Q_OS_MACOS

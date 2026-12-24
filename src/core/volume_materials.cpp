@@ -114,6 +114,7 @@ QStringList VolumeMaterials::unchooseOthers(BookProject& project, const ProjectE
         return {};
     }
     // A copy: the element may be one of those that change
+    // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
     const ProjectElement kept = chosen;
     QStringList drafts;
     for (ProjectElement* other : workshopOf(project)) {

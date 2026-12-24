@@ -34,8 +34,11 @@
 #include <QStatusBar>
 #include <QSysInfo>
 
-#include <cstddef>
 #include <cstdlib>
+
+#ifdef _DEBUG
+#include <cstddef>
+#endif
 
 
 namespace kalahari::gui {
@@ -510,6 +513,8 @@ void DiagnosticController::onDiagForceCrash() {
     }
 }
 
+// The leak is what the test makes (docs/QUALITY_GATE.md)
+// NOLINTBEGIN(clang-analyzer-cplusplus.NewDeleteLeaks)
 void DiagnosticController::onDiagMemoryLeakTest() {
     auto& logger = core::Logger::getInstance();
     logger.warn("=== DIAGNOSTIC: Memory Leak Test (Debug Only) ===");
@@ -525,6 +530,7 @@ void DiagnosticController::onDiagMemoryLeakTest() {
         m_statusBar->showMessage(tr("Memory leak created (1 MB)"), MESSAGE_MS);
     }
 }
+// NOLINTEND(clang-analyzer-cplusplus.NewDeleteLeaks)
 #endif
 
 // =============================================================================

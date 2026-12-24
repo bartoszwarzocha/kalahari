@@ -152,6 +152,9 @@ bool endWithProgram(const QProcess& process) {
 ///        that starts it ends: the main one)
 /// @param program The program that starts it
 void endWithProgram(pid_t program) {
+    // prctl() of Linux takes C's variable arguments, the signal as unsigned long; SIGKILL is
+    // POSIX's (<csignal>), which include-cleaner does not map
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg,google-runtime-int,misc-include-cleaner)
     prctl(PR_SET_PDEATHSIG, static_cast<unsigned long>(SIGKILL));
     if (getppid() != program) {
         _exit(1);  // the program ended before that

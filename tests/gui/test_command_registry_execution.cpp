@@ -40,6 +40,7 @@ void throwStdException() {
 
 /// @brief Command that throws unknown exception
 void throwUnknownException() {
+    // NOLINTNEXTLINE(hicpp-exception-baseclass)
     throw 42; // Non-std::exception
 }
 

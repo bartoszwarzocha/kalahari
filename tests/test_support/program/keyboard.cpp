@@ -29,6 +29,8 @@ namespace kalahari::test {
 namespace {
 
 /// Where the keys go: Qt Test sends them as the system does when it is given no widget
+// A null pointer of type QWidget picks the functions of Qt Test for widgets, not for windows
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 QWidget* const SYSTEM = nullptr;
 
 /// The widget @p widget has the keys

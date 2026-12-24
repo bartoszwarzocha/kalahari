@@ -416,8 +416,10 @@ void SpellCheckService::shareOwnWordsWith(SpellCheckService& other)
 
 void SpellCheckService::emitOwnWordsChanged()
 {
-    // Kept while the services check their text again
+    // Kept while the services check their text again. A slot may change the list (a service
+    // that goes, shareOwnWordsWith()): an index stays valid, an iterator would not
     const std::shared_ptr<OwnWords> ownWords = m_ownWords;
+    // NOLINTNEXTLINE(modernize-loop-convert)
     for (qsizetype i = 0; i < ownWords->services.size(); ++i) {
         emit ownWords->services.at(i)->wordsChanged();
     }

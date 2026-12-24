@@ -907,6 +907,7 @@ TEST_CASE("SearchEngine matches follow edits of the document", "[editor][search_
 
     // The same sequence in every run, so that a failure can be repeated
     constexpr std::mt19937::result_type SEED = 20261004;
+    // NOLINTNEXTLINE(cert-msc51-cpp)
     std::mt19937 random(SEED);
     const auto number = [&random](int from, int to) {
         return std::uniform_int_distribution<int>(from, to)(random);

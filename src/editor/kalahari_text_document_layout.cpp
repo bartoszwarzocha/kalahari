@@ -171,6 +171,7 @@ KalahariTextDocumentLayout::~KalahariTextDocumentLayout() {
 int KalahariTextDocumentLayout::laidOutBlockAtY(qreal y) const {
     // Laying out a block changes its height, and so which block covers y. The layout is
     // a cache of the document: filling it in leaves the query const for its callers.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
     auto* self = const_cast<KalahariTextDocumentLayout*>(this);
     int number = blockNumberAtY(y);
     while (number >= 0 && self->ensureLaidOut(number, number)) {
