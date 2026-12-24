@@ -909,7 +909,7 @@ TEST_CASE("Book type packages: a type replaces a kind of a package it uses",
     CHECK(titlePages == 2);
 }
 
-TEST_CASE("Book type packages: of two used packages, the later one in \"uses\" comes first",
+TEST_CASE(R"(Book type packages: of two used packages, the later one in "uses" comes first)",
           "[core][booktypes]") {
     PackageFolder folder;
     folder.writeTestPackages();
@@ -1116,13 +1116,13 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
          .problem = "version: must be a version"},
         {.what = "an unknown role",
          .change = set("role", "book"),
-         .problem = "role: must be \"type\""},
+         .problem = R"(role: must be "type")"},
         {.what = "a misspelt key",
          .change = set("primray", "chapter"),
          .problem = "booktype.json: unknown key 'primray'"},
         {.what = "a name without English",
          .change = set("name", jsonValue(R"({ "pl": "Typ" })")),
-         .problem = "name: the English text (\"en\") is missing"},
+         .problem = R"(name: the English text ("en") is missing)"},
         {.what = "an empty name",
          .change = set("name.en", " "),
          .problem = "name.en: must be a text that is not empty"},
@@ -1140,7 +1140,7 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
          .problem = "kinds.prologue: unknown key 'palces'"},
         {.what = "an unknown form",
          .change = set("kinds.prologue.form", "page"),
-         .problem = "kinds.prologue.form: must be \"text\", \"group\" or \"window\""},
+         .problem = R"(kinds.prologue.form: must be "text", "group" or "window")"},
         {.what = "a kind without a plural",
          .change = set("kinds.prologue.plural", removed),
          .problem = "kinds.prologue.plural: is missing"},
@@ -1157,8 +1157,8 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
         {.what = "an unknown gender",
          .change = set("kinds.prologue.words", jsonValue(R"({ "pl": { "gender": "female" } })")),
          .problem =
-             "kinds.prologue.words.pl.gender: must be \"masculine\", \"feminine\", \"neuter\" or "
-             "\"plural\""},
+             R"(kinds.prologue.words.pl.gender: must be "masculine", "feminine", "neuter" or )"
+             R"("plural")"},
         {.what = "an unknown form of the name",
          .change = set("kinds.prologue.words", jsonValue(R"({ "pl": { "vocative": "prologu" } })")),
          .problem = "kinds.prologue.words.pl: unknown form 'vocative'"},
@@ -1194,10 +1194,10 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
          .change = set("kinds.prologue.title",
                        jsonValue(R"({ "en": "Prologue %n", "pl": "Prolog" })")),
          .problem =
-             "kinds.prologue.title: \"%n\" must be in the title in every language or in none"},
+             R"(kinds.prologue.title: "%n" must be in the title in every language or in none)"},
         {.what = "numbering without a number",
          .change = set("kinds.prologue.numbering", "roman"),
-         .problem = "kinds.prologue.numbering: needs \"%n\" in the title"},
+         .problem = R"(kinds.prologue.numbering: needs "%n" in the title)"},
         {.what = "a template that is not in the package",
          .change = set("kinds.prologue.template", "templates/prologue.kchapter"),
          .problem =
@@ -1220,7 +1220,7 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
          .problem = "kinds.map.template: only a text kind has a template"},
         {.what = "an unknown position",
          .change = set("kinds.prologue.position", "middle"),
-         .problem = "kinds.prologue.position: must be \"start\" or \"end\""},
+         .problem = R"(kinds.prologue.position: must be "start" or "end")"},
         {.what = "a position outside the main part",
          .change = set("kinds.motto",
                        jsonValue(R"({ "form": "text", "places": ["front"], "position": "end",
@@ -1253,13 +1253,13 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
         {.what = "fields of a kind that has no cards",
          .change = set("kinds.prologue.fields", QJsonArray()),
          .problem =
-             "kinds.prologue.fields: only a kind of cards (a text kind with the editor \"card\") "
+             R"(kinds.prologue.fields: only a kind of cards (a text kind with the editor "card") )"
              "has fields"},
         {.what = "roles in the chapters of a kind that has no cards",
          .change = set("kinds.prologue.chapterRoles", list({"appears"})),
          .problem =
              "kinds.prologue.chapterRoles: only a kind of cards (a text kind with the editor "
-             "\"card\") has roles in the chapters"},
+             R"("card") has roles in the chapters)"},
         {.what = "a role in the chapters the program does not know",
          .change =
              [cardKind](QJsonObject& type) {
@@ -1337,16 +1337,16 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
          .change = set("kinds.person", cardKind(R"([{ "id": "age", "name": { "en": "Age" },
                                             "choices": [] }])")),
          .problem =
-             "kinds.person.fields[0].choices: only a field of the type \"choice\" has values"},
+             R"(kinds.person.fields[0].choices: only a field of the type "choice" has values)"},
         {.what = "a field of a card without its kind",
          .change = set("kinds.person", cardKind(R"([{ "id": "home", "type": "card",
                                             "name": { "en": "Home" } }])")),
          .problem =
-             "kinds.person.fields[0].card: a field of the type \"card\" needs the id of the kind"},
+             R"(kinds.person.fields[0].card: a field of the type "card" needs the id of the kind)"},
         {.what = "a kind of cards of a field of text",
          .change = set("kinds.person", cardKind(R"([{ "id": "home", "card": "place",
                                             "name": { "en": "Home" } }])")),
-         .problem = "kinds.person.fields[0].card: only a field of the type \"card\" names a kind "
+         .problem = R"(kinds.person.fields[0].card: only a field of the type "card" names a kind )"
                     "of cards"},
         {.what = "a field twice",
          .change = set("kinds.person", cardKind(R"([{ "id": "age", "name": { "en": "Age" } },
@@ -1420,18 +1420,18 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
          .change = relationsOf(R"([{ "id": "sibling", "kind": "person", "other": "person",
                            "name": { "en": "Sibling" },
                            "forms": { "Woman": { "en": "Sister" } } }])"),
-         .problem = "relations[0].forms.Woman: must be the id of a value of the field \"gender\""},
+         .problem = R"(relations[0].forms.Woman: must be the id of a value of the field "gender")"},
         {.what = "a name for a gender the other kind does not have",
          .change = relationsOf(R"([{ "id": "sibling", "kind": "person", "other": "person",
                            "name": { "en": "Sibling" },
                            "forms": { "girl": { "en": "Sister" } } }])"),
-         .problem = "relations[0].forms.girl: 'girl' is no value of the field \"gender\" of kind "
+         .problem = R"(relations[0].forms.girl: 'girl' is no value of the field "gender" of kind )"
                     "'person'"},
         {.what = "names by gender for a kind without a gender",
          .change = relationsOf(R"([{ "id": "road", "kind": "place", "other": "place",
                            "name": { "en": "Road to" },
                            "forms": { "woman": { "en": "Road to" } } }])"),
-         .problem = "relations[0].forms.woman: 'woman' is no value of the field \"gender\" of kind "
+         .problem = R"(relations[0].forms.woman: 'woman' is no value of the field "gender" of kind )"
                     "'place'"},
         {.what = "a relation of a field of text",
          .change = relationsOf(
@@ -1439,7 +1439,7 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
                            "name": { "en": "Friend" } }])",
              R"([{ "id": "pal", "name": { "en": "Pal" }, "relation": "friend" }])"),
          .problem =
-             "kinds.person.fields[0].relation: only a field of the type \"card\" makes a relation"},
+             R"(kinds.person.fields[0].relation: only a field of the type "card" makes a relation)"},
         {.what = "a relation of a field that is not an id",
          .change = relationsOf("[]", R"([{ "id": "home", "type": "card", "card": "place",
                                  "name": { "en": "Home" }, "relation": 5 }])"),
@@ -1468,7 +1468,7 @@ TEST_CASE("Book type packages: a type with a problem is not loaded", "[core][boo
                        jsonValue(
                            R"({ "form": "text", "places": ["workshop"], "workshopGroup": "archive",
                        "name": { "en": "Notebook" }, "plural": { "en": "Notebooks" } })")),
-         .problem = "kinds.notebook.workshopGroup: must be \"libraries\" or \"resources\""},
+         .problem = R"(kinds.notebook.workshopGroup: must be "libraries" or "resources")"},
         {.what = "a group of the Workshop for a kind outside it",
          .change = set("kinds.prologue.workshopGroup", "libraries"),
          .problem =
@@ -1693,7 +1693,7 @@ TEST_CASE("Book type packages: styles with a problem", "[core][booktypes]") {
         {.what = "an unknown alignment",
          .styles = R"({ "paragraph_styles": [ { "id": "title", "name": { "en": "Title" },
                                                 "properties": { "alignment": "middle" } } ] })",
-         .problem = "paragraph_styles.title.properties.alignment: must be \"left\""},
+         .problem = R"(paragraph_styles.title.properties.alignment: must be "left")"},
         {.what = "a font size of 0",
          .styles = R"({ "paragraph_styles": [ { "id": "title", "name": { "en": "Title" },
                                                 "properties": { "fontSize": 0 } } ] })",
@@ -1891,7 +1891,7 @@ TEST_CASE("Book type packages: a manifest that is not JSON", "[core][booktypes]"
     PackageFolder folder;
     folder.writeTestPackages();
     folder.write(QStringLiteral("test.type"), QStringLiteral("booktype.json"),
-                 QByteArray("{ \"format\": 1, "));
+                 QByteArray(R"({ "format": 1, )"));
 
     BookTypeRegistry registry;
     registry.load({folder.path()});

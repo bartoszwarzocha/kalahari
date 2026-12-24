@@ -329,13 +329,13 @@ TEST_CASE("Export Project Archive: the folder and the name of the archive",
 
         dialog.nameField()->setText(QStringLiteral("Tra/vels"));
         CHECK(dialog.nameNote() ==
-              QStringLiteral("A name cannot have the characters \\ / : * ? \" < > |."));
+              QStringLiteral(R"(A name cannot have the characters \ / : * ? " < > |.)"));
         CHECK_FALSE(dialog.acceptButton()->isEnabled());
 
         // The extension is added, and the window says so
         dialog.nameField()->setText(QStringLiteral(" Holiday "));
         CHECK(dialog.nameNote() ==
-              QStringLiteral("The archive gets the name \"Holiday.klh.zip\"."));
+              QStringLiteral(R"(The archive gets the name "Holiday.klh.zip".)"));
         CHECK(dialog.archivePath() ==
               QDir(dir.path()).filePath(QStringLiteral("Holiday.klh.zip")));
         CHECK(dialog.acceptButton()->isEnabled());
@@ -346,11 +346,11 @@ TEST_CASE("Export Project Archive: the folder and the name of the archive",
         writeFile(QDir(dir.path()).filePath(QStringLiteral("Holiday.klh.zip")), "old");
         dialog.nameField()->setText(QStringLiteral("Holiday"));
         CHECK(dialog.nameNote() == QStringLiteral("The folder already has the archive "
-                                                  "\"Holiday.klh.zip\". The export replaces it."));
+                                                  R"("Holiday.klh.zip". The export replaces it.)"));
         CHECK(dialog.acceptButton()->isEnabled());
         REQUIRE(QDir(dir.path()).mkdir(QStringLiteral("Box.klh.zip")));
         dialog.nameField()->setText(QStringLiteral("Box"));
-        CHECK(dialog.nameNote() == QStringLiteral("The folder has a folder named \"Box.klh.zip\". "
+        CHECK(dialog.nameNote() == QStringLiteral(R"(The folder has a folder named "Box.klh.zip". )"
                                                   "Choose another name."));
         CHECK(dialog.archivePath().isEmpty());
         CHECK_FALSE(dialog.acceptButton()->isEnabled());
@@ -657,7 +657,7 @@ TEST_CASE("Export Project Archive: the window that grew shows the whole result",
     const int screenHeight = dialog.screen()->availableGeometry().height();
     REQUIRE(dialog.frameGeometry().height() < screenHeight);
     const QLabel* result = labelWith(dialog, dialog.resultText());
-    const QLabel* link = labelWith(dialog, QStringLiteral("<a href=\"show\">Show in Folder</a>"));
+    const QLabel* link = labelWith(dialog, QStringLiteral(R"(<a href="show">Show in Folder</a>)"));
     REQUIRE(result != nullptr);
     REQUIRE(link != nullptr);
     INFO("The content scrolls " << area->verticalScrollBar()->maximum() << " in a view "
@@ -840,7 +840,7 @@ TEST_CASE("Export Project Archive: a line under a field is as high as its senten
 
     // One line or two, by the font
     const QLabel* replaced = labelWith(
-        dialog, QStringLiteral("The folder already has the archive \"Travels.klh.zip\". The "
+        dialog, QStringLiteral(R"(The folder already has the archive "Travels.klh.zip". The )"
                                "export replaces it."));
     REQUIRE(replaced != nullptr);
     // The line: the icon and the sentence beside it
@@ -853,7 +853,7 @@ TEST_CASE("Export Project Archive: a line under a field is as high as its senten
     dialog.nameField()->setText(name);
     settle();
     const QLabel* named = labelWith(
-        dialog, QStringLiteral("The archive gets the name \"%1.klh.zip\".").arg(name));
+        dialog, QStringLiteral(R"(The archive gets the name "%1.klh.zip".)").arg(name));
     REQUIRE(named != nullptr);
     line = named->parentWidget();
     CHECK(line->height() == line->heightForWidth(line->width()));
@@ -955,7 +955,7 @@ TEST_CASE("Import Project Archive: the book of the archive before the import",
                                                   "Contents: 2 elements: a chapter and a title "
                                                   "page"));
         CHECK(dialog.archiveNote().isEmpty());
-        CHECK(dialog.folderNote() == QStringLiteral("The book goes to the folder \"Travels\"."));
+        CHECK(dialog.folderNote() == QStringLiteral(R"(The book goes to the folder "Travels".)"));
         CHECK(dialog.bookFolder() == QDir(place).filePath(QStringLiteral("Travels")));
         CHECK(dialog.acceptButton()->isEnabled());
         CHECK_FALSE(QFileInfo::exists(place));  // nothing is unpacked before the import
@@ -963,7 +963,7 @@ TEST_CASE("Import Project Archive: the book of the archive before the import",
         // Not where a folder of that name is
         REQUIRE(QDir().mkpath(QDir(place).filePath(QStringLiteral("Travels"))));
         dialog.setFolder(place);
-        CHECK(dialog.folderNote() == QStringLiteral("The folder \"Travels\" is already here. "
+        CHECK(dialog.folderNote() == QStringLiteral(R"(The folder "Travels" is already here. )"
                                                     "Choose another place for the book."));
         CHECK_FALSE(dialog.acceptButton()->isEnabled());
         dialog.setFolder(QStringLiteral("Imported"));
@@ -992,16 +992,16 @@ TEST_CASE("Import Project Archive: the book of the archive before the import",
         CHECK(dialog.archiveNote().isEmpty());
         CHECK_FALSE(dialog.copyButton()->isVisibleTo(&dialog));
         CHECK(dialog.bookText().startsWith(QStringLiteral("Title: Travels\n")));
-        CHECK(dialog.folderNote() == QStringLiteral("The book goes to the folder \"Travels\"."));
+        CHECK(dialog.folderNote() == QStringLiteral(R"(The book goes to the folder "Travels".)"));
         CHECK(dialog.acceptButton()->isEnabled());
     }
 
     SECTION("A book of a newer version of Kalahari") {
         const QString future = QDir(dir.path()).filePath(QStringLiteral("Future.klh.zip"));
         writeArchive(future, "Future.klh",
-                     QByteArray("{ \"format\": ") +
+                     QByteArray(R"({ "format": )") +
                          QByteArray::number(core::BookProject::FORMAT + 1) +
-                         QByteArray(", \"id\": \"p\" }"));
+                         QByteArray(R"(, "id": "p" })"));
         dialog.setArchive(future);
 
         // Not a damaged archive: the writer needs a newer program
@@ -1053,7 +1053,7 @@ TEST_CASE("Import Project Archive: the book of the archive before the import",
               QStringLiteral("Title: Travels\nType: acme.saga (not in the program)\n"
                              "Contents: 2 elements: a chapter and a title page\n"
                              "Research: 4 elements: 3 characters and a location"));
-        CHECK(dialog.folderNote() == QStringLiteral("The book goes to the folder \"Saga\"."));
+        CHECK(dialog.folderNote() == QStringLiteral(R"(The book goes to the folder "Saga".)"));
     }
 }
 
@@ -1327,7 +1327,7 @@ TEST_CASE("Import Project Archive: the open book, the progress and the result",
         CHECK(calls.first().open);
         CHECK(dialog.isDone());
         CHECK(dialog.resultText() ==
-              QStringLiteral("Imported \"Travels\" to the folder %1. The book is open.")
+              QStringLiteral(R"(Imported "Travels" to the folder %1. The book is open.)")
                   .arg(QDir::toNativeSeparators(bookFolder)));
         CHECK(dialog.acceptButton()->text() == QStringLiteral("Close"));
         dialog.showResult();
@@ -1340,7 +1340,7 @@ TEST_CASE("Import Project Archive: the open book, the progress and the result",
         REQUIRE(calls.size() == 1);
         CHECK_FALSE(calls.first().open);
         CHECK(dialog.resultText() ==
-              QStringLiteral("Imported \"Travels\" to the folder %1. The book is on the "
+              QStringLiteral(R"(Imported "Travels" to the folder %1. The book is on the )"
                              "Dashboard and in File > Recent Books.")
                   .arg(QDir::toNativeSeparators(bookFolder)));
     }
@@ -1358,7 +1358,7 @@ TEST_CASE("Import Project Archive: the open book, the progress and the result",
               QStringLiteral("Import Project Archive\n\nThe archive could not be imported.\n"
                              "The book file in this archive is damaged.\n\n"
                              "Travels.klh: not valid JSON"));
-        CHECK(dialog.folderNote() == QStringLiteral("The folder \"Travels\" is already here. "
+        CHECK(dialog.folderNote() == QStringLiteral(R"(The folder "Travels" is already here. )"
                                                     "Choose another place for the book."));
         CHECK_FALSE(dialog.acceptButton()->isEnabled());
         CHECK(dialog.cancelButton()->isEnabled());
@@ -1396,7 +1396,7 @@ TEST_CASE("Import Project Archive: why the archive could not be imported",
         {Kind::DamagedBook, QStringLiteral("The book file in this archive is damaged.")},
         {Kind::NewerBook, QStringLiteral("This book was saved in a newer version of Kalahari. "
                                          "Update the program to import it.")},
-        {Kind::FolderExists, QStringLiteral("The folder \"Travels\" is already here. Choose "
+        {Kind::FolderExists, QStringLiteral(R"(The folder "Travels" is already here. Choose )"
                                             "another place for the book.")},
         {Kind::CannotWrite, QStringLiteral("Kalahari cannot save files in the folder %1. Choose "
                                            "another place for the book.")

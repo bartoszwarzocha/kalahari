@@ -152,17 +152,17 @@ void writeZip(const QString& path, const std::vector<std::pair<QString, QByteArr
 
 /// The namespaces of the parts of a Word document
 QByteArray wordNamespaces() {
-    return "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
-           "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
-           "xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" "
-           "xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" "
-           "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
-           "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
-           "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
+    return R"(xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" )"
+           R"(xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" )"
+           R"(xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" )"
+           R"(xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" )"
+           R"(xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" )"
+           R"(xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" )"
+           R"(xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture")";
 }
 
 QByteArray part(const char* root, const QByteArray& content) {
-    return QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:") + root +
+    return QByteArray(R"(<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:)") + root +
            ' ' + wordNamespaces() + '>' + content + "</w:" + root + '>';
 }
 
@@ -180,99 +180,99 @@ QByteArray redPng() {
 /// A Word document with the parts a test needs: styles, numbering, notes, comments, an image
 void writeSampleDocx(const QString& path) {
     const QByteArray rels =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>"
-        "<Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties\" Target=\"docProps/core.xml\"/>"
+        R"(<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">)"
+        R"(<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>)"
+        R"(<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>)"
         "</Relationships>";
     const QByteArray documentRels =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-        "<Relationship Id=\"rS\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
-        "<Relationship Id=\"rN\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>"
-        "<Relationship Id=\"rF\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes\" Target=\"footnotes.xml\"/>"
-        "<Relationship Id=\"rC\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments\" Target=\"comments.xml\"/>"
-        "<Relationship Id=\"rX\" Type=\"http://schemas.microsoft.com/office/2011/relationships/commentsExtended\" Target=\"commentsExtended.xml\"/>"
-        "<Relationship Id=\"rI\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/image1.png\"/>"
-        "<Relationship Id=\"rL\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"https://example.com/\" TargetMode=\"External\"/>"
+        R"(<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">)"
+        R"(<Relationship Id="rS" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>)"
+        R"(<Relationship Id="rN" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>)"
+        R"(<Relationship Id="rF" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" Target="footnotes.xml"/>)"
+        R"(<Relationship Id="rC" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/>)"
+        R"(<Relationship Id="rX" Type="http://schemas.microsoft.com/office/2011/relationships/commentsExtended" Target="commentsExtended.xml"/>)"
+        R"(<Relationship Id="rI" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>)"
+        R"(<Relationship Id="rL" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com/" TargetMode="External"/>)"
         "</Relationships>";
     const QByteArray core =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" "
-        "xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>Szklane miasto</dc:title><dc:creator>Anna Nowak</dc:creator>"
+        R"(<?xml version="1.0" encoding="UTF-8"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" )"
+        R"(xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Szklane miasto</dc:title><dc:creator>Anna Nowak</dc:creator>)"
         "<dc:language>pl-PL</dc:language></cp:coreProperties>";
     const QByteArray styles = part("styles",
-        "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"Nagwek1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/>"
-        "<w:pPr><w:outlineLvl w:val=\"0\"/></w:pPr></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"Nagwek2\"><w:name w:val=\"heading 2\"/><w:basedOn w:val=\"Normal\"/></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"Cytat\"><w:name w:val=\"Quote\"/><w:basedOn w:val=\"Normal\"/></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"MojMotto\"><w:name w:val=\"Motto\"/><w:basedOn w:val=\"Normal\"/></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"Wlasny\"><w:name w:val=\"Mój styl\"/><w:basedOn w:val=\"Cytat\"/></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"Akapitzlist\"><w:name w:val=\"List Paragraph\"/><w:basedOn w:val=\"Normal\"/></w:style>"
-        "<w:style w:type=\"character\" w:styleId=\"Uwydatnienie\"><w:name w:val=\"Emphasis\"/><w:rPr><w:i/></w:rPr></w:style>");
+        R"(<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="Nagwek1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/>)"
+        R"(<w:pPr><w:outlineLvl w:val="0"/></w:pPr></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="Nagwek2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="Cytat"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="MojMotto"><w:name w:val="Motto"/><w:basedOn w:val="Normal"/></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="Wlasny"><w:name w:val="Mój styl"/><w:basedOn w:val="Cytat"/></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="Akapitzlist"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/></w:style>)"
+        R"(<w:style w:type="character" w:styleId="Uwydatnienie"><w:name w:val="Emphasis"/><w:rPr><w:i/></w:rPr></w:style>)");
     const QByteArray numbering = part("numbering",
-        "<w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"bullet\"/>"
+        R"(<w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/>)"
         "<w:lvlText w:val=\"\xEF\x82\xB7\"/></w:lvl><w:lvl w:ilvl=\"1\"><w:numFmt w:val=\"lowerLetter\"/><w:lvlText w:val=\"%2)\"/></w:lvl></w:abstractNum>"
-        "<w:abstractNum w:abstractNumId=\"1\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"3\"/><w:numFmt w:val=\"decimal\"/>"
-        "<w:lvlText w:val=\"%1.\"/></w:lvl></w:abstractNum>"
-        "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num><w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>");
+        R"(<w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimal"/>)"
+        R"(<w:lvlText w:val="%1."/></w:lvl></w:abstractNum>)"
+        R"(<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>)");
     const QByteArray footnotes = part("footnotes",
-        "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>"
-        "<w:footnote w:id=\"1\"><w:p><w:pPr><w:pStyle w:val=\"FootnoteText\"/></w:pPr><w:r><w:footnoteRef/></w:r>"
-        "<w:r><w:t xml:space=\"preserve\"> Przypis </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>gruby</w:t></w:r></w:p></w:footnote>");
+        R"(<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>)"
+        R"(<w:footnote w:id="1"><w:p><w:pPr><w:pStyle w:val="FootnoteText"/></w:pPr><w:r><w:footnoteRef/></w:r>)"
+        R"(<w:r><w:t xml:space="preserve"> Przypis </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>gruby</w:t></w:r></w:p></w:footnote>)");
     const QByteArray comments = part("comments",
-        "<w:comment w:id=\"0\" w:author=\"Ewa\" w:date=\"2026-10-08T12:00:00Z\"><w:p w14:paraId=\"00000001\"><w:r><w:t>Sprawdź to.</w:t></w:r></w:p></w:comment>"
-        "<w:comment w:id=\"1\" w:author=\"Anna\" w:date=\"2026-10-09T08:00:00Z\"><w:p w14:paraId=\"00000002\"><w:r><w:t>Sprawdzone.</w:t></w:r></w:p></w:comment>"
-        "<w:comment w:id=\"2\" w:author=\"Ewa\"><w:p w14:paraId=\"00000003\"><w:r><w:t>Do zrobienia: dopisać scenę.</w:t></w:r></w:p></w:comment>");
+        R"(<w:comment w:id="0" w:author="Ewa" w:date="2026-10-08T12:00:00Z"><w:p w14:paraId="00000001"><w:r><w:t>Sprawdź to.</w:t></w:r></w:p></w:comment>)"
+        R"(<w:comment w:id="1" w:author="Anna" w:date="2026-10-09T08:00:00Z"><w:p w14:paraId="00000002"><w:r><w:t>Sprawdzone.</w:t></w:r></w:p></w:comment>)"
+        R"(<w:comment w:id="2" w:author="Ewa"><w:p w14:paraId="00000003"><w:r><w:t>Do zrobienia: dopisać scenę.</w:t></w:r></w:p></w:comment>)");
     const QByteArray extended = part("commentsEx",
-        "<w15:commentEx w15:paraId=\"00000001\" w15:done=\"1\"/><w15:commentEx w15:paraId=\"00000002\" w15:paraIdParent=\"00000001\" w15:done=\"0\"/>"
-        "<w15:commentEx w15:paraId=\"00000003\" w15:done=\"0\"/>");
+        R"(<w15:commentEx w15:paraId="00000001" w15:done="1"/><w15:commentEx w15:paraId="00000002" w15:paraIdParent="00000001" w15:done="0"/>)"
+        R"(<w15:commentEx w15:paraId="00000003" w15:done="0"/>)");
     const QByteArray drawing =
-        "<w:r><w:drawing><wp:inline><wp:extent cx=\"1800000\" cy=\"1800000\"/><wp:docPr id=\"1\" name=\"Obraz 1\" descr=\"Czerwony kwadrat\"/>"
-        "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:blipFill>"
-        "<a:blip r:embed=\"rI\"/><a:srcRect l=\"10000\" t=\"5000\"/></pic:blipFill><pic:spPr><a:xfrm rot=\"5400000\"/></pic:spPr></pic:pic>"
+        R"(<w:r><w:drawing><wp:inline><wp:extent cx="1800000" cy="1800000"/><wp:docPr id="1" name="Obraz 1" descr="Czerwony kwadrat"/>)"
+        R"(<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:blipFill>)"
+        R"(<a:blip r:embed="rI"/><a:srcRect l="10000" t="5000"/></pic:blipFill><pic:spPr><a:xfrm rot="5400000"/></pic:spPr></pic:pic>)"
         "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
     const QByteArray body =
         "<w:body>"
-        "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Table of Contents\"/></w:docPartObj></w:sdtPr>"
+        R"(<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/></w:docPartObj></w:sdtPr>)"
         "<w:sdtContent><w:p><w:r><w:t>Spis treści</w:t></w:r></w:p></w:sdtContent></w:sdt>"
         "<w:p><w:r><w:t>Szklane miasto</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Nagwek1\"/></w:pPr><w:r><w:t>Rozdział 1</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:jc w:val=\"center\"/><w:ind w:firstLine=\"360\"/></w:pPr>"
-        "<w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Gruby </w:t></w:r>"
-        "<w:r><w:rPr><w:rStyle w:val=\"Uwydatnienie\"/></w:rPr><w:t>kursywa</w:t></w:r>"
-        "<w:r><w:t xml:space=\"preserve\"> </w:t></w:r>"
-        "<w:r><w:rPr><w:rFonts w:ascii=\"Georgia\"/><w:sz w:val=\"28\"/><w:color w:val=\"AA0000\"/></w:rPr><w:t>kolor</w:t></w:r>"
-        "<w:r><w:t xml:space=\"preserve\"> i </w:t></w:r>"
-        "<w:hyperlink r:id=\"rL\"><w:r><w:t>łącze</w:t></w:r></w:hyperlink>"
-        "<w:r><w:footnoteReference w:id=\"1\"/></w:r>"
+        R"(<w:p><w:pPr><w:pStyle w:val="Nagwek1"/></w:pPr><w:r><w:t>Rozdział 1</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:jc w:val="center"/><w:ind w:firstLine="360"/></w:pPr>)"
+        R"(<w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">Gruby </w:t></w:r>)"
+        R"(<w:r><w:rPr><w:rStyle w:val="Uwydatnienie"/></w:rPr><w:t>kursywa</w:t></w:r>)"
+        R"(<w:r><w:t xml:space="preserve"> </w:t></w:r>)"
+        R"(<w:r><w:rPr><w:rFonts w:ascii="Georgia"/><w:sz w:val="28"/><w:color w:val="AA0000"/></w:rPr><w:t>kolor</w:t></w:r>)"
+        R"(<w:r><w:t xml:space="preserve"> i </w:t></w:r>)"
+        R"(<w:hyperlink r:id="rL"><w:r><w:t>łącze</w:t></w:r></w:hyperlink>)"
+        R"(<w:r><w:footnoteReference w:id="1"/></w:r>)"
         "<w:r><w:br/><w:t>wiersz</w:t><w:tab/><w:t>tab</w:t></w:r>"
         "<w:r><w:rPr><w:vanish/></w:rPr><w:t>ukryty</w:t></w:r>"
         "</w:p>"
-        "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Komentarz</w:t></w:r><w:commentRangeEnd w:id=\"0\"/>"
-        "<w:r><w:commentReference w:id=\"0\"/></w:r><w:commentRangeStart w:id=\"1\"/><w:commentRangeEnd w:id=\"1\"/>"
-        "<w:commentRangeStart w:id=\"2\"/><w:commentRangeEnd w:id=\"2\"/><w:r><w:commentReference w:id=\"2\"/></w:r>"
-        "<w:ins w:id=\"5\" w:author=\"Ewa\"><w:r><w:t xml:space=\"preserve\"> nowe</w:t></w:r></w:ins>"
-        "<w:del w:id=\"6\" w:author=\"Ewa\"><w:r><w:delText xml:space=\"preserve\"> stare</w:delText></w:r></w:del></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Akapitzlist\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>punkt</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Akapitzlist\"/><w:numPr><w:ilvl w:val=\"1\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>podpunkt</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"2\"/></w:numPr></w:pPr><w:r><w:t>trzy</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Cytat\"/></w:pPr><w:r><w:t>Cytat.</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Wlasny\"/></w:pPr><w:r><w:t>Własny.</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"MojMotto\"/></w:pPr><w:r><w:t>Motto.</w:t></w:r></w:p>"
-        "<w:p><w:r><w:t>Przed</w:t></w:r><w:r><w:br w:type=\"page\"/></w:r><w:r><w:t>po stronie</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"6\"/></w:pBdr></w:pPr></w:p>"
-        "<w:tbl><w:tblPr><w:jc w:val=\"center\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"6000\"/></w:tblGrid>"
+        R"(<w:p><w:commentRangeStart w:id="0"/><w:r><w:t>Komentarz</w:t></w:r><w:commentRangeEnd w:id="0"/>)"
+        R"(<w:r><w:commentReference w:id="0"/></w:r><w:commentRangeStart w:id="1"/><w:commentRangeEnd w:id="1"/>)"
+        R"(<w:commentRangeStart w:id="2"/><w:commentRangeEnd w:id="2"/><w:r><w:commentReference w:id="2"/></w:r>)"
+        R"(<w:ins w:id="5" w:author="Ewa"><w:r><w:t xml:space="preserve"> nowe</w:t></w:r></w:ins>)"
+        R"(<w:del w:id="6" w:author="Ewa"><w:r><w:delText xml:space="preserve"> stare</w:delText></w:r></w:del></w:p>)"
+        R"(<w:p><w:pPr><w:pStyle w:val="Akapitzlist"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>punkt</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:pStyle w:val="Akapitzlist"/><w:numPr><w:ilvl w:val="1"/><w:numId w:val="1"/></w:numPr></w:pPr><w:r><w:t>podpunkt</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="2"/></w:numPr></w:pPr><w:r><w:t>trzy</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:pStyle w:val="Cytat"/></w:pPr><w:r><w:t>Cytat.</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:pStyle w:val="Wlasny"/></w:pPr><w:r><w:t>Własny.</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:pStyle w:val="MojMotto"/></w:pPr><w:r><w:t>Motto.</w:t></w:r></w:p>)"
+        R"(<w:p><w:r><w:t>Przed</w:t></w:r><w:r><w:br w:type="page"/></w:r><w:r><w:t>po stronie</w:t></w:r></w:p>)"
+        R"(<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6"/></w:pBdr></w:pPr></w:p>)"
+        R"(<w:tbl><w:tblPr><w:jc w:val="center"/></w:tblPr><w:tblGrid><w:gridCol w:w="2000"/><w:gridCol w:w="6000"/></w:tblGrid>)"
         "<w:tr><w:trPr><w:tblHeader/></w:trPr><w:tc><w:p><w:r><w:t>A</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>B</w:t></w:r></w:p></w:tc></w:tr>"
-        "<w:tr><w:tc><w:tcPr><w:vMerge w:val=\"restart\"/><w:shd w:fill=\"FFF2CC\"/></w:tcPr><w:p><w:r><w:t>dwa wiersze</w:t></w:r></w:p></w:tc>"
+        R"(<w:tr><w:tc><w:tcPr><w:vMerge w:val="restart"/><w:shd w:fill="FFF2CC"/></w:tcPr><w:p><w:r><w:t>dwa wiersze</w:t></w:r></w:p></w:tc>)"
         "<w:tc><w:p><w:r><w:t>1</w:t></w:r></w:p></w:tc></w:tr>"
         "<w:tr><w:tc><w:tcPr><w:vMerge/></w:tcPr><w:p/></w:tc><w:tc><w:p><w:r><w:t>2</w:t></w:r></w:p></w:tc></w:tr>"
-        "<w:tr><w:tc><w:tcPr><w:gridSpan w:val=\"2\"/></w:tcPr><w:p><w:r><w:t>szeroka</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
-        "<w:p><w:r><w:t xml:space=\"preserve\">Strona </w:t></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r>"
-        "<w:r><w:instrText xml:space=\"preserve\"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
-        "<w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>"
+        R"(<w:tr><w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>szeroka</w:t></w:r></w:p></w:tc></w:tr></w:tbl>)"
+        R"(<w:p><w:r><w:t xml:space="preserve">Strona </w:t></w:r><w:r><w:fldChar w:fldCharType="begin"/></w:r>)"
+        R"(<w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r>)"
+        R"(<w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>)"
         "<w:p>" + drawing + "</w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Nagwek1\"/></w:pPr><w:r><w:t>Epilog</w:t></w:r></w:p>"
+        R"(<w:p><w:pPr><w:pStyle w:val="Nagwek1"/></w:pPr><w:r><w:t>Epilog</w:t></w:r></w:p>)"
         "<w:p><w:r><w:t>Koniec.</w:t></w:r></w:p>"
-        "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rZ\"/></w:sectPr>"
+        R"(<w:sectPr><w:footerReference w:type="default" r:id="rZ"/></w:sectPr>)"
         "</w:body>";
     writeZip(path, {{QStringLiteral("_rels/.rels"), rels},
                     {QStringLiteral("docProps/core.xml"), core},
@@ -627,8 +627,8 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
 
     SECTION("Emphasis and alignment, by default") {
         const QString kml = wholeKml(document, plainOptions());
-        CHECK(kml == QStringLiteral("<kml><p align=\"center\"><b>Gruby </b><i>kolor</i>"
-                                    "<a href=\"https://example.com/?a=1&amp;b=2\"> łącze &amp; &lt;znak&gt;</a> skrypt<br/>dalej</p></kml>"));
+        CHECK(kml == QStringLiteral(R"(<kml><p align="center"><b>Gruby </b><i>kolor</i>)"
+                                    R"(<a href="https://example.com/?a=1&amp;b=2"> łącze &amp; &lt;znak&gt;</a> skrypt<br/>dalej</p></kml>)"));
         CHECK(readable(kml));
     }
 
@@ -640,22 +640,22 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
         aligned.blocks[1].align = QStringLiteral("justify");
         aligned.blocks[2].align = QStringLiteral("right");
         ImportKmlOptions options = plainOptions();
-        CHECK(wholeKml(aligned, options) == QStringLiteral("<kml><p>Lewo</p><p>Obustronnie</p><p align=\"right\">Prawo</p></kml>"));
+        CHECK(wholeKml(aligned, options) == QStringLiteral(R"(<kml><p>Lewo</p><p>Obustronnie</p><p align="right">Prawo</p></kml>)"));
         options.formatting = ImportFormatting::All;
         CHECK(wholeKml(aligned, options) ==
-              QStringLiteral("<kml><p align=\"left\">Lewo</p><p>Obustronnie</p><p align=\"right\">Prawo</p></kml>"));
+              QStringLiteral(R"(<kml><p align="left">Lewo</p><p>Obustronnie</p><p align="right">Prawo</p></kml>)"));
     }
 
     SECTION("All the formatting, or only the styles") {
         ImportKmlOptions options = plainOptions();
         options.formatting = ImportFormatting::All;
         const QString all = wholeKml(document, options);
-        CHECK(all.contains(QStringLiteral("<p align=\"center\" indent-first=\"18\">")));
-        CHECK(all.contains(QStringLiteral("<i font=\"Georgia\" size=\"14\" color=\"#aa0000\">kolor</i>")));
+        CHECK(all.contains(QStringLiteral(R"(<p align="center" indent-first="18">)")));
+        CHECK(all.contains(QStringLiteral(R"(<i font="Georgia" size="14" color="#aa0000">kolor</i>)")));
         CHECK(readable(all));
         options.formatting = ImportFormatting::StylesOnly;
         CHECK(wholeKml(document, options) ==
-              QStringLiteral("<kml><p>Gruby kolor<a href=\"https://example.com/?a=1&amp;b=2\"> łącze &amp; &lt;znak&gt;</a> skrypt<br/>dalej</p></kml>"));
+              QStringLiteral(R"(<kml><p>Gruby kolor<a href="https://example.com/?a=1&amp;b=2"> łącze &amp; &lt;znak&gt;</a> skrypt<br/>dalej</p></kml>)"));
     }
 
     SECTION("The rest of the look of the characters, and the indents of a list item") {
@@ -685,8 +685,8 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
         options.bookStyles = ParagraphStyleSet();
         options.formatting = ImportFormatting::All;
         const QString kml = wholeKml(looks, options);
-        CHECK(kml == QStringLiteral("<kml><p align=\"left\"><sup>2</sup><span bg=\"#ffff00\" caps=\"small\" "
-                                    "spacing=\"%1\">tło</span></p><ul><li>punkt</li></ul></kml>")
+        CHECK(kml == QStringLiteral(R"(<kml><p align="left"><sup>2</sup><span bg="#ffff00" caps="small" )"
+                                    R"(spacing="%1">tło</span></p><ul><li>punkt</li></ul></kml>)")
                          .arg(kmlNumber(MAX_LETTER_SPACING)));
         CHECK(readable(kml));
     }
@@ -707,11 +707,11 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
                              paragraph(QStringLiteral("Ręczny"), QStringLiteral("M"))};
         withStyles.blocks[3].style = QStringLiteral("X");
         ImportKmlOptions options = plainOptions();
-        CHECK(wholeKml(withStyles, options) == QStringLiteral("<kml><h2>Tytuł</h2><p style=\"motto\">Motto</p><h3>Zarys</h3><p>Ręczny</p></kml>"));
+        CHECK(wholeKml(withStyles, options) == QStringLiteral(R"(<kml><h2>Tytuł</h2><p style="motto">Motto</p><h3>Zarys</h3><p>Ręczny</p></kml>)"));
         options.styles.insert(QStringLiteral("H"), QStringLiteral("chapter_title"));
         options.styles.insert(QStringLiteral("M"), QStringLiteral("quote"));
         CHECK(wholeKml(withStyles, options) ==
-              QStringLiteral("<kml><p style=\"chapter_title\">Tytuł</p><p style=\"quote\">Motto</p><h3>Zarys</h3><p>Ręczny</p></kml>"));
+              QStringLiteral(R"(<kml><p style="chapter_title">Tytuł</p><p style="quote">Motto</p><h3>Zarys</h3><p>Ręczny</p></kml>)"));
     }
 
     SECTION("Lists, tables, lines and breaks") {
@@ -745,10 +745,10 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
                          objectBlock(ImportBlock::Kind::PageBreak), tableBlock, objectBlock(ImportBlock::Kind::PageBreak)};
         const QString kml = wholeKml(blocks, plainOptions());
         CHECK(kml == QStringLiteral(
-                         "<kml><ul><li>jeden<ol type=\"a\" suffix=\")\"><li>a</li></ol></li><li>dwa</li></ul><p>między</p>"
-                         "<ul continue=\"true\"><li>trzy</li></ul><hr/><scene-break/><page-break/>"
-                         "<table><col width=\"25%\"/><col width=\"75%\"/><tr><th><p>A</p></th><th><p>B</p></th></tr>"
-                         "<tr><td colspan=\"2\" background=\"#fff2cc\"><p></p></td></tr></table></kml>"));
+                         R"kml(<kml><ul><li>jeden<ol type="a" suffix=")"><li>a</li></ol></li><li>dwa</li></ul><p>między</p>)kml"
+                         R"(<ul continue="true"><li>trzy</li></ul><hr/><scene-break/><page-break/>)"
+                         R"(<table><col width="25%"/><col width="75%"/><tr><th><p>A</p></th><th><p>B</p></th></tr>)"
+                         R"(<tr><td colspan="2" background="#fff2cc"><p></p></td></tr></table></kml>)"));
         CHECK(readable(kml));
 
         // Another list at a deeper level is inside the item before it (Word's own lists of the
@@ -764,7 +764,7 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
         nested.blocks = {itemOf(QStringLiteral("jeden"), 0, 0), itemOf(QStringLiteral("pod"), 1, 1),
                          itemOf(QStringLiteral("dwa"), 0, 0), itemOf(QStringLiteral("osobna"), 1, 0)};
         const QString lists = wholeKml(nested, plainOptions());
-        CHECK(lists == QStringLiteral("<kml><ol><li>jeden<ul type=\"circle\"><li>pod</li></ul></li><li>dwa</li></ol>"
+        CHECK(lists == QStringLiteral(R"(<kml><ol><li>jeden<ul type="circle"><li>pod</li></ul></li><li>dwa</li></ol>)"
                                       "<ul><li>osobna</li></ul></kml>"));
         CHECK(readable(lists));
     }
@@ -820,14 +820,14 @@ TEST_CASE("Import: the KML of a text", "[import][kml]") {
         const QString kml = wholeKml(objects, options);
         INFO(kml.toStdString());
         CHECK(readable(kml));
-        CHECK(kml.contains(QStringLiteral("kind=\"comment\" author=\"Ewa\" created=\"2026-10-08T12:00:00Z\" done=\"true\">Sprawdź &amp; popraw</annotation>")));
-        CHECK(kml.contains(QStringLiteral("kind=\"todo\">dopisać scenę</annotation>")));
-        CHECK(kml.contains(QStringLiteral("\">Tekst</anchor>")));
-        CHECK(kml.contains(QStringLiteral("\"><p>Przypis.</p><p>Drugi akapit.</p></footnote>")));
-        CHECK(kml.contains(QStringLiteral("\">Końcowy</endnote>")));
-        CHECK(kml.contains(QStringLiteral("<img src=\"images/mapa.png\" alt=\"Mapa\" width=\"5cm\"/>")));
+        CHECK(kml.contains(QStringLiteral(R"(kind="comment" author="Ewa" created="2026-10-08T12:00:00Z" done="true">Sprawdź &amp; popraw</annotation>)")));
+        CHECK(kml.contains(QStringLiteral(R"(kind="todo">dopisać scenę</annotation>)")));
+        CHECK(kml.contains(QStringLiteral(R"(">Tekst</anchor>)")));
+        CHECK(kml.contains(QStringLiteral(R"("><p>Przypis.</p><p>Drugi akapit.</p></footnote>)")));
+        CHECK(kml.contains(QStringLiteral(R"(">Końcowy</endnote>)")));
+        CHECK(kml.contains(QStringLiteral(R"(<img src="images/mapa.png" alt="Mapa" width="5cm"/>)")));
         CHECK(kml.contains(QStringLiteral("[Mapa]")));
-        CHECK(kml.contains(QStringLiteral("<field type=\"page\"/>")));
+        CHECK(kml.contains(QStringLiteral(R"(<field type="page"/>)")));
         CHECK(kml.indexOf(QStringLiteral("<annotations>")) == 5);
 
         options.annotations = false;
@@ -854,13 +854,13 @@ TEST_CASE("Import: the cleanups of the text", "[import][cleanup]") {
                            paragraph(QStringLiteral(" ")),
                            paragraph(QStringLiteral("* * *")),
                            paragraph(QString()),
-                           paragraph(QStringLiteral("To \"kod\"  ...")),
+                           paragraph(QStringLiteral(R"(To "kod"  ...)")),
                            paragraph(QStringLiteral("Rock'n'roll -- 1939--1945"))};
         document.blocks[5].style = QStringLiteral("code");
         const QString kml = wholeKml(document, options);
         INFO(kml.toStdString());
         CHECK(kml == QStringLiteral("<kml><p>„Cytat” i <i>wielokropek…</i></p><p>— Dialog — tak.</p><scene-break/>"
-                                    "<p style=\"code\">To &quot;kod&quot;  ...</p><p>Rock’n’roll – 1939–1945</p></kml>"));
+                                    R"(<p style="code">To &quot;kod&quot;  ...</p><p>Rock’n’roll – 1939–1945</p></kml>)"));
         CHECK(readable(kml));
     }
 
@@ -885,7 +885,7 @@ TEST_CASE("Import: the cleanups of the text", "[import][cleanup]") {
         options.cleanup.empty = EmptyParagraphs::SceneBreak;
         options.dialogueStyle = true;
         CHECK(wholeKml(document, options) ==
-              QStringLiteral("<kml><p>Raz.</p><scene-break/><p style=\"dialogue\">— Dwa.</p></kml>"));
+              QStringLiteral(R"(<kml><p>Raz.</p><scene-break/><p style="dialogue">— Dwa.</p></kml>)"));
         options.cleanup.empty = EmptyParagraphs::Keep;
         CHECK(wholeKml(document, options).count(QStringLiteral("<p></p>")) == 4);
     }
@@ -1028,13 +1028,13 @@ TEST_CASE("Import: a Word document", "[import][docx]") {
         const QString kml = importKml(accepted, pieces[1], options);
         INFO(kml.toStdString());
         CHECK(readable(kml));
-        CHECK(kml.contains(QStringLiteral("<p align=\"center\"><b>Gruby </b><i>kursywa</i> kolor i <a href=\"https://example.com/\">łącze</a><footnote")));
-        CHECK(kml.contains(QStringLiteral("kind=\"todo\" author=\"Ewa\">dopisać scenę.</annotation>")));
-        CHECK(kml.contains(QStringLiteral("<p style=\"quote\">Cytat.</p><p style=\"quote\">Własny.</p><p style=\"motto\">Motto.</p>")));
-        CHECK(kml.contains(QStringLiteral("<p>Przed</p><page-break/><p>po stronie</p><hr/><table align=\"center\">")));
-        CHECK(kml.contains(QStringLiteral("<td rowspan=\"2\" background=\"#fff2cc\">")));
-        CHECK(kml.contains(QStringLiteral("<p>Strona <field type=\"page\"/></p>")));
-        CHECK(kml.contains(QStringLiteral("<img src=\"images/image1.png\" alt=\"Czerwony kwadrat\" width=\"5cm\"")));
+        CHECK(kml.contains(QStringLiteral(R"(<p align="center"><b>Gruby </b><i>kursywa</i> kolor i <a href="https://example.com/">łącze</a><footnote)")));
+        CHECK(kml.contains(QStringLiteral(R"(kind="todo" author="Ewa">dopisać scenę.</annotation>)")));
+        CHECK(kml.contains(QStringLiteral(R"(<p style="quote">Cytat.</p><p style="quote">Własny.</p><p style="motto">Motto.</p>)")));
+        CHECK(kml.contains(QStringLiteral(R"(<p>Przed</p><page-break/><p>po stronie</p><hr/><table align="center">)")));
+        CHECK(kml.contains(QStringLiteral(R"(<td rowspan="2" background="#fff2cc">)")));
+        CHECK(kml.contains(QStringLiteral(R"(<p>Strona <field type="page"/></p>)")));
+        CHECK(kml.contains(QStringLiteral(R"(<img src="images/image1.png" alt="Czerwony kwadrat" width="5cm")")));
     }
 
     SECTION("A file that is no Word document") {
@@ -1057,24 +1057,24 @@ TEST_CASE("Import: the pictures a Word document links to", "[import][docx]") {
     REQUIRE(folder.isValid());
     const QString path = folder.filePath(QStringLiteral("Łącza.docx"));
     const QByteArray rels =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-        "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>"
+        R"(<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">)"
+        R"(<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>)"
         "</Relationships>";
     const QByteArray image = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image";
     const QByteArray documentRels =
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">"
-        "<Relationship Id=\"rW\" Type=\"" + image + "\" Target=\"https://example.com/obrazy/wydma.png\" TargetMode=\"External\"/>"
-        "<Relationship Id=\"rF\" Type=\"" + image + "\" Target=\"file:///C:/Obrazy/mapa.png\" TargetMode=\"External\"/>"
-        "<Relationship Id=\"rE\" Type=\"" + image + "\" Target=\"media/image1.png\"/>"
+        R"(<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">)"
+        R"(<Relationship Id="rW" Type=")" + image + R"(" Target="https://example.com/obrazy/wydma.png" TargetMode="External"/>)"
+        R"(<Relationship Id="rF" Type=")" + image + R"(" Target="file:///C:/Obrazy/mapa.png" TargetMode="External"/>)"
+        R"(<Relationship Id="rE" Type=")" + image + R"(" Target="media/image1.png"/>)"
         "</Relationships>";
     const auto drawing = [](const QByteArray& blip, const QByteArray& alt) {
-        return "<w:p><w:r><w:drawing><wp:inline><wp:extent cx=\"1800000\" cy=\"1800000\"/><wp:docPr id=\"1\" name=\"Obraz 1\" descr=\"" + alt +
-               "\"/><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic><pic:blipFill>"
+        return R"(<w:p><w:r><w:drawing><wp:inline><wp:extent cx="1800000" cy="1800000"/><wp:docPr id="1" name="Obraz 1" descr=")" + alt +
+               R"("/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:blipFill>)"
                "<a:blip " + blip + "/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>";
     };
     // Link to File (to the web, to a file of the computer), and Insert and Link: its copy
-    const QByteArray body = "<w:body>" + drawing("r:link=\"rW\"", "Wydma") + drawing("r:link=\"rF\"", "Mapa") +
-                            drawing("r:embed=\"rE\" r:link=\"rW\"", "Kopia") + "</w:body>";
+    const QByteArray body = "<w:body>" + drawing(R"(r:link="rW")", "Wydma") + drawing(R"(r:link="rF")", "Mapa") +
+                            drawing(R"(r:embed="rE" r:link="rW")", "Kopia") + "</w:body>";
     writeZip(path, {{QStringLiteral("_rels/.rels"), rels},
                     {QStringLiteral("word/_rels/document.xml.rels"), documentRels},
                     {QStringLiteral("word/document.xml"), part("document", body)},
@@ -1102,18 +1102,18 @@ TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document
     REQUIRE(folder.isValid());
     const QString path = folder.filePath(QStringLiteral("Pola i kształty.docx"));
     const QByteArray relsNs =
-        "xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"";
+        R"(xmlns="http://schemas.openxmlformats.org/package/2006/relationships")";
     const QByteArray officeType = "http://schemas.openxmlformats.org/officeDocument/2006/"
                                   "relationships/";
     // An element of no relationship among them is passed over
     const QByteArray rels =
         R"(<?xml version="1.0" encoding="UTF-8"?><Relationships )" + relsNs + ">"
-        "<Relationship Id=\"rId1\" Type=\"" + officeType + "officeDocument\" "
-        "Target=\"word/document.xml\"/><Extension/></Relationships>";
+        R"(<Relationship Id="rId1" Type=")" + officeType + R"(officeDocument" )"
+        R"(Target="word/document.xml"/><Extension/></Relationships>)";
     const auto relationship = [&officeType](const QByteArray& id, const QByteArray& type,
                                             const QByteArray& target) {
-        return "<Relationship Id=\"" + id + "\" Type=\"" + officeType + type + "\" Target=\"" +
-               target + "\"/>";
+        return R"(<Relationship Id=")" + id + R"(" Type=")" + officeType + type + R"(" Target=")" +
+               target + R"("/>)";
     };
     const QByteArray documentRels =
         R"(<?xml version="1.0" encoding="UTF-8"?><Relationships )" + relsNs + ">" +
@@ -1121,152 +1121,152 @@ TEST_CASE("Import: the fields, marks, shapes and VML pictures of a Word document
         relationship("rN", "numbering", "numbering.xml") +
         relationship("rF", "footnotes", "footnotes.xml") +
         relationship("rC", "comments", "comments.xml") +
-        "<Relationship Id=\"rX\" Type=\"http://schemas.microsoft.com/office/2011/relationships/"
-        "commentsExtended\" Target=\"commentsExtended.xml\"/>" +
+        R"(<Relationship Id="rX" Type="http://schemas.microsoft.com/office/2011/relationships/)"
+        R"(commentsExtended" Target="commentsExtended.xml"/>)" +
         relationship("rI", "image", "media/image1.png") +
         relationship("rM", "image", "media/brak.png") +
         relationship("rE", "image", "media/rysunek.emf") +
-        R"(<Relationship Id="rJ" Type=")" + officeType + "hyperlink\" "
-        "Target=\"javascript:alert(1)\" TargetMode=\"External\"/></Relationships>";
+        R"(<Relationship Id="rJ" Type=")" + officeType + R"(hyperlink" )"
+        R"xml(Target="javascript:alert(1)" TargetMode="External"/></Relationships>)xml";
     const QByteArray styles = part("styles",
-        "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\">"
-        "<w:name w:val=\"Normal\"/></w:style>"
-        "<w:style w:type=\"paragraph\" w:styleId=\"Naglowek2\"><w:name w:val=\"heading 2\"/>"
-        "<w:basedOn w:val=\"Normal\"/></w:style>");
+        R"(<w:style w:type="paragraph" w:default="1" w:styleId="Normal">)"
+        R"(<w:name w:val="Normal"/></w:style>)"
+        R"(<w:style w:type="paragraph" w:styleId="Naglowek2"><w:name w:val="heading 2"/>)"
+        R"(<w:basedOn w:val="Normal"/></w:style>)");
     // Bullets of no character and of a character of Symbol, a level of no number, a level of
     // the list's own
     const QByteArray numbering = part("numbering",
-        "<w:abstractNum w:abstractNumId=\"0\">"
-        "<w:lvl w:ilvl=\"0\"><w:numFmt w:val=\"bullet\"/><w:lvlText w:val=\"\"/></w:lvl>"
+        R"(<w:abstractNum w:abstractNumId="0">)"
+        R"(<w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/><w:lvlText w:val=""/></w:lvl>)"
         "<w:lvl w:ilvl=\"1\"><w:numFmt w:val=\"bullet\"/><w:lvlText w:val=\"\xEF\x82\xA8\"/>"
-        "</w:lvl><w:lvl w:ilvl=\"2\"><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"Krok\"/>"
+        R"(</w:lvl><w:lvl w:ilvl="2"><w:numFmt w:val="decimal"/><w:lvlText w:val="Krok"/>)"
         "</w:lvl></w:abstractNum>"
-        "<w:num w:numId=\"3\"><w:abstractNumId w:val=\"0\"/><w:lvlOverride w:ilvl=\"3\">"
-        "<w:startOverride w:val=\"5\"/><w:lvl w:ilvl=\"3\"><w:numFmt w:val=\"upperRoman\"/>"
-        "<w:lvlText w:val=\"%4.\"/></w:lvl></w:lvlOverride></w:num>");
+        R"(<w:num w:numId="3"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="3">)"
+        R"(<w:startOverride w:val="5"/><w:lvl w:ilvl="3"><w:numFmt w:val="upperRoman"/>)"
+        R"(<w:lvlText w:val="%4."/></w:lvl></w:lvlOverride></w:num>)");
     const QByteArray footnotes = part("footnotes",
-        "<w:footnote w:id=\"1\"><w:p><w:r><w:t>Przed</w:t><w:br w:type=\"page\"/>"
+        R"(<w:footnote w:id="1"><w:p><w:r><w:t>Przed</w:t><w:br w:type="page"/>)"
         "<w:t>po</w:t></w:r></w:p></w:footnote>");
     // A comment of a tab and a break, of a time without a time zone
     const QByteArray comments = part("comments",
-        "<w:comment w:id=\"0\" w:author=\"Ewa\" w:date=\"2026-10-08T12:00:00\"><w:p><w:r>"
+        R"(<w:comment w:id="0" w:author="Ewa" w:date="2026-10-08T12:00:00"><w:p><w:r>)"
         "<w:t>Raz</w:t><w:tab/><w:t>dwa</w:t><w:br/><w:t>trzy</w:t></w:r></w:p></w:comment>"
         "<w:extension/>");
     const QByteArray extended = part("commentsEx",
         R"(<w15:commentEx w15:paraId="0000ABCD" w15:done="1"/><w15:extension/>)");
 
     const auto field = [](const QByteArray& instruction, const QByteArray& result) {
-        return "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText "
-               "xml:space=\"preserve\">" + instruction + "</w:instrText></w:r>"
-               "<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>" + result + "</w:r>"
-               "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        return R"(<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText )"
+               R"(xml:space="preserve">)" + instruction + "</w:instrText></w:r>"
+               R"(<w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r>)" + result + "</w:r>"
+               R"(<w:r><w:fldChar w:fldCharType="end"/></w:r>)";
     };
     const QByteArray fields =
-        "<w:p><w:fldSimple w:instr=\" PAGE \\* ROMAN \"><w:r><w:t>iv</w:t></w:r></w:fldSimple>"
-        "<w:fldSimple w:instr=\" TOC \\o \"><w:r><w:t>spis</w:t></w:r></w:fldSimple>" +
-        field(" HYPERLINK \"https://example.org/\" ", "<w:t>strona</w:t>") +
-        field(" SEQ Rysunek_główny \\* ARABIC ", "<w:t>1</w:t>") +
-        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText>TITLE \\* Upper"
-        "</w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"
-        "<w:fldSimple w:instr=\"TIME \\@ &quot;HH:mm&quot;\"/>"
-        "<w:fldSimple w:instr=\" NUMPAGES \\* roman \"/>" +
+        R"(<w:p><w:fldSimple w:instr=" PAGE \* ROMAN "><w:r><w:t>iv</w:t></w:r></w:fldSimple>)"
+        R"(<w:fldSimple w:instr=" TOC \o "><w:r><w:t>spis</w:t></w:r></w:fldSimple>)" +
+        field(R"( HYPERLINK "https://example.org/" )", "<w:t>strona</w:t>") +
+        field(R"( SEQ Rysunek_główny \* ARABIC )", "<w:t>1</w:t>") +
+        R"(<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>TITLE \* Upper)"
+        R"(</w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>)"
+        R"(<w:fldSimple w:instr="TIME \@ &quot;HH:mm&quot;"/>)"
+        R"(<w:fldSimple w:instr=" NUMPAGES \* roman "/>)" +
         field(R"( HYPERLINK "plik.docx" \l "x" )", "<w:t>tutaj</w:t>") +
-        "<w:fldSimple w:instr=\" AUTHOR \"/><w:fldSimple w:instr=\" SEQ \\* ARABIC \"/>"
-        "<w:fldSimple w:instr=\" QUOTE \"><w:r><w:t>cytat</w:t></w:r></w:fldSimple>"
-        "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText>"
-        "<w:tab/></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:tab/>"
-        "<w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+        R"(<w:fldSimple w:instr=" AUTHOR "/><w:fldSimple w:instr=" SEQ \* ARABIC "/>)"
+        R"(<w:fldSimple w:instr=" QUOTE "><w:r><w:t>cytat</w:t></w:r></w:fldSimple>)"
+        R"(<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText> PAGE </w:instrText>)"
+        R"(<w:tab/></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:tab/>)"
+        R"(<w:t>3</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>)";
     const QByteArray formats =
-        "<w:p><w:pPr><w:jc w:val=\"right\"/><w:spacing w:line=\"360\" w:lineRule=\"exact\"/>"
-        "<w:widowControl w:val=\"0\"/><w:rPr><w:del w:id=\"20\" w:author=\"Ewa\"/></w:rPr>"
-        "<w:pPrChange w:id=\"21\" w:author=\"Ewa\"><w:pPr/></w:pPrChange></w:pPr>"
-        "<w:r><w:rPr><w:caps/><w:u w:val=\"single\"/><w:strike/><w:highlight w:val=\"yellow\"/>"
+        R"(<w:p><w:pPr><w:jc w:val="right"/><w:spacing w:line="360" w:lineRule="exact"/>)"
+        R"(<w:widowControl w:val="0"/><w:rPr><w:del w:id="20" w:author="Ewa"/></w:rPr>)"
+        R"(<w:pPrChange w:id="21" w:author="Ewa"><w:pPr/></w:pPrChange></w:pPr>)"
+        R"(<w:r><w:rPr><w:caps/><w:u w:val="single"/><w:strike/><w:highlight w:val="yellow"/>)"
         "</w:rPr><w:t>Wersaliki</w:t></w:r>"
-        "<w:r><w:rPr><w:smallCaps/><w:shd w:val=\"clear\" w:fill=\"DDEEFF\"/>"
-        "<w:rFonts w:hAnsi=\"Garamond\"/><w:rPrChange w:id=\"22\" w:author=\"Ewa\"><w:rPr/>"
+        R"(<w:r><w:rPr><w:smallCaps/><w:shd w:val="clear" w:fill="DDEEFF"/>)"
+        R"(<w:rFonts w:hAnsi="Garamond"/><w:rPrChange w:id="22" w:author="Ewa"><w:rPr/>)"
         "</w:rPrChange></w:rPr><w:t>kapitaliki</w:t><w:noBreakHyphen/><w:softHyphen/>"
-        "<w:sym w:font=\"Symbol\" w:char=\"F0B7\"/><w:sym w:font=\"Symbol\" w:char=\"03A9\"/>"
+        R"(<w:sym w:font="Symbol" w:char="F0B7"/><w:sym w:font="Symbol" w:char="03A9"/>)"
         "<w:cr/></w:r>"
-        "<w:smartTag w:element=\"place\"><w:r><w:t>znacznik</w:t></w:r></w:smartTag>"
+        R"(<w:smartTag w:element="place"><w:r><w:t>znacznik</w:t></w:r></w:smartTag>)"
         "<w:sdt><w:sdtPr/><w:sdtContent><w:r><w:t>pole</w:t></w:r></w:sdtContent></w:sdt>"
-        "<mc:AlternateContent><mc:Choice Requires=\"w14\"><w:r><w:t>wybór</w:t></w:r>"
+        R"(<mc:AlternateContent><mc:Choice Requires="w14"><w:r><w:t>wybór</w:t></w:r>)"
         "</mc:Choice><mc:Fallback><w:r><w:t>zastępstwo</w:t></w:r></mc:Fallback>"
         "</mc:AlternateContent>"
-        "<w:r><mc:AlternateContent><mc:Choice Requires=\"w14\"><w:t>nowy</w:t></mc:Choice>"
+        R"(<w:r><mc:AlternateContent><mc:Choice Requires="w14"><w:t>nowy</w:t></mc:Choice>)"
         "<mc:Fallback><w:t>stary</w:t></mc:Fallback></mc:AlternateContent></w:r>"
         "<m:oMath><m:r><m:t>x</m:t></m:r></m:oMath>"
         "<w:r><w:ruby><w:rubyPr/><w:rt><w:r><w:t>kjoto</w:t></w:r></w:rt><w:rubyBase><w:r>"
         "<w:t>Kioto</w:t></w:r></w:rubyBase></w:ruby></w:r>"
-        "<w:hyperlink r:id=\"rJ\"><w:r><w:t>skrypt</w:t></w:r></w:hyperlink>"
-        "<w:r><w:footnoteReference w:id=\"9\"/></w:r><w:r><w:footnoteReference w:id=\"1\"/>"
+        R"(<w:hyperlink r:id="rJ"><w:r><w:t>skrypt</w:t></w:r></w:hyperlink>)"
+        R"(<w:r><w:footnoteReference w:id="9"/></w:r><w:r><w:footnoteReference w:id="1"/>)"
         "</w:r></w:p>";
     const QByteArray list =
-        "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"3\"/></w:numPr>"
-        "<w:spacing w:line=\"300\" w:lineRule=\"atLeast\"/></w:pPr><w:r><w:t>Pierwszy</w:t>"
+        R"(<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr>)"
+        R"(<w:spacing w:line="300" w:lineRule="atLeast"/></w:pPr><w:r><w:t>Pierwszy</w:t>)"
         "</w:r></w:p>";
     // A section on a new page, then a paragraph on a new page: one break
     const QByteArray pages =
-        "<w:p><w:pPr><w:sectPr><w:type w:val=\"nextPage\"/></w:sectPr></w:pPr><w:r>"
+        R"(<w:p><w:pPr><w:sectPr><w:type w:val="nextPage"/></w:sectPr></w:pPr><w:r>)"
         "<w:t>Koniec sekcji</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pageBreakBefore/><w:rPr><w:ins w:id=\"23\" w:author=\"Ewa\"/></w:rPr>"
+        R"(<w:p><w:pPr><w:pageBreakBefore/><w:rPr><w:ins w:id="23" w:author="Ewa"/></w:rPr>)"
         "</w:pPr><w:r><w:t>Nowa strona</w:t></w:r></w:p>"
-        "<w:p><w:pPr><w:pStyle w:val=\"Naglowek2\"/></w:pPr><w:r><w:t>Podrozdział</w:t></w:r>"
+        R"(<w:p><w:pPr><w:pStyle w:val="Naglowek2"/></w:pPr><w:r><w:t>Podrozdział</w:t></w:r>)"
         "</w:p>";
     const QByteArray shapeData = "http://schemas.microsoft.com/office/word/2010/"
                                  "wordprocessingShape";
     const QByteArray drawings =
-        "<w:p><w:r><w:drawing><wp:inline><wp:docPr id=\"2\" name=\"Wykres 1\"/><a:graphic>"
-        "<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"/>"
+        R"(<w:p><w:r><w:drawing><wp:inline><wp:docPr id="2" name="Wykres 1"/><a:graphic>)"
+        R"(<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"/>)"
         "</a:graphic></wp:inline></w:drawing>"
-        "<w:drawing><wp:anchor><wp:docPr id=\"3\" name=\"Pole tekstowe 2\"/><a:graphic>"
-        "<a:graphicData uri=\"" + shapeData + "\"><wps:wsp><wps:txbx><w:txbxContent><w:p>"
+        R"(<w:drawing><wp:anchor><wp:docPr id="3" name="Pole tekstowe 2"/><a:graphic>)"
+        R"(<a:graphicData uri=")" + shapeData + R"("><wps:wsp><wps:txbx><w:txbxContent><w:p>)"
         "<w:r><w:t>w ramce</w:t></w:r></w:p></w:txbxContent></wps:txbx></wps:wsp>"
         "</a:graphicData></a:graphic></wp:anchor></w:drawing>"
-        "<w:drawing><wp:anchor><wp:docPr id=\"4\" name=\"Strzałka 3\"/><a:graphic>"
-        "<a:graphicData uri=\"" + shapeData + "\"><wps:wsp/></a:graphicData></a:graphic>"
+        R"(<w:drawing><wp:anchor><wp:docPr id="4" name="Strzałka 3"/><a:graphic>)"
+        R"(<a:graphicData uri=")" + shapeData + R"("><wps:wsp/></a:graphicData></a:graphic>)"
         "</wp:anchor></w:drawing><w:t>Rysunki</w:t></w:r></w:p>";
     const auto picture = [](const QByteArray& properties, const QByteArray& fill) {
         return R"(<w:r><w:drawing><wp:inline><wp:extent cx="720000" cy="720000"/>)" +
-               properties + "<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/"
-               "drawingml/2006/picture\"><pic:pic><pic:blipFill>" + fill + "</pic:blipFill>"
+               properties + R"(<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/)"
+               R"(drawingml/2006/picture"><pic:pic><pic:blipFill>)" + fill + "</pic:blipFill>"
                "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
     };
     // Named and described, decorative, missing, of EMF, of no image
     const QByteArray pictures =
         "<w:p>" +
-        picture("<wp:docPr id=\"5\" name=\"Mapa świata\" descr=\"Mapa&#xA;opis dłuższy\"/>",
-                "<a:blip r:embed=\"rI\"/>") +
-        picture("<wp:docPr id=\"6\" name=\"Obraz 6\" descr=\"Ozdobnik\"><a:extLst><a:ext "
-                "uri=\"{C183D7F6-B498-43B3-948B-1728B52AA6E4}\"><adec:decorative val=\"1\"/>"
+        picture(R"(<wp:docPr id="5" name="Mapa świata" descr="Mapa&#xA;opis dłuższy"/>)",
+                R"(<a:blip r:embed="rI"/>)") +
+        picture(R"(<wp:docPr id="6" name="Obraz 6" descr="Ozdobnik"><a:extLst><a:ext )"
+                R"(uri="{C183D7F6-B498-43B3-948B-1728B52AA6E4}"><adec:decorative val="1"/>)"
                 "</a:ext></a:extLst></wp:docPr>",
-                "<a:blip r:embed=\"rI\"/>") +
+                R"(<a:blip r:embed="rI"/>)") +
         picture(R"(<wp:docPr id="7" name="Obraz 7"/>)", R"(<a:blip r:embed="rM"/>)") +
         picture(R"(<wp:docPr id="8" name="Obraz 8"/>)", R"(<a:blip r:embed="rE"/>)") +
         picture(R"(<wp:docPr id="9" name="Obraz 9"/>)", QByteArray()) + "</w:p>";
     const QByteArray vml =
-        "<w:p><w:r><w:pict><v:shape style=\"width:72pt;height:36pt\" alt=\" Mapa VML \">"
-        "<v:imagedata r:id=\"rI\" o:title=\"\"/></v:shape></w:pict></w:r>"
-        "<w:r><w:pict><v:shape style=\"width:100pt\"><v:textbox><w:txbxContent><w:p><w:r>"
+        R"(<w:p><w:r><w:pict><v:shape style="width:72pt;height:36pt" alt=" Mapa VML ">)"
+        R"(<v:imagedata r:id="rI" o:title=""/></v:shape></w:pict></w:r>)"
+        R"(<w:r><w:pict><v:shape style="width:100pt"><v:textbox><w:txbxContent><w:p><w:r>)"
         "<w:t>w kształcie</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict>"
         "</w:r><w:r><w:t>VML</w:t></w:r></w:p>"
-        "<w:p><w:r><w:pict><v:rect style=\"width:0;height:1.5pt\" o:hralign=\"center\" "
-        "o:hrstd=\"t\" o:hr=\"t\" fillcolor=\"#a0a0a0\" stroked=\"f\"/></w:pict></w:r></w:p>";
+        R"(<w:p><w:r><w:pict><v:rect style="width:0;height:1.5pt" o:hralign="center" )"
+        R"(o:hrstd="t" o:hr="t" fillcolor="#a0a0a0" stroked="f"/></w:pict></w:r></w:p>)";
     const QByteArray table =
-        "<w:tbl><w:tblPr><w:jc w:val=\"right\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/>"
-        "<w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val=\"400\"/>"
-        "</w:trPr><w:tc><w:tcPr><w:vAlign w:val=\"center\"/></w:tcPr><w:p><w:r>"
-        "<w:t>środek</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:vAlign w:val=\"bottom\"/>"
+        R"(<w:tbl><w:tblPr><w:jc w:val="right"/></w:tblPr><w:tblGrid><w:gridCol w:w="3000"/>)"
+        R"(<w:gridCol w:w="3000"/></w:tblGrid><w:tr><w:trPr><w:trHeight w:val="400"/>)"
+        R"(</w:trPr><w:tc><w:tcPr><w:vAlign w:val="center"/></w:tcPr><w:p><w:r>)"
+        R"(<w:t>środek</w:t></w:r></w:p></w:tc><w:tc><w:tcPr><w:vAlign w:val="bottom"/>)"
         "</w:tcPr><w:p><w:r><w:t>dół</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
     const QByteArray commented =
-        "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Uwaga</w:t></w:r>"
-        "<w:commentRangeEnd w:id=\"0\"/><w:commentRangeEnd w:id=\"77\"/></w:p>";
+        R"(<w:p><w:commentRangeStart w:id="0"/><w:r><w:t>Uwaga</w:t></w:r>)"
+        R"(<w:commentRangeEnd w:id="0"/><w:commentRangeEnd w:id="77"/></w:p>)";
     const QByteArray body =
-        "<w:body xmlns:v=\"urn:schemas-microsoft-com:vml\" "
-        "xmlns:o=\"urn:schemas-microsoft-com:office:office\" "
-        "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
-        "xmlns:wps=\"" + shapeData + "\" "
-        "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" "
-        "xmlns:adec=\"http://schemas.microsoft.com/office/drawing/2017/decorative\">" +
+        R"(<w:body xmlns:v="urn:schemas-microsoft-com:vml" )"
+        R"(xmlns:o="urn:schemas-microsoft-com:office:office" )"
+        R"(xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" )"
+        R"(xmlns:wps=")" + shapeData + R"(" )"
+        R"(xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" )"
+        R"(xmlns:adec="http://schemas.microsoft.com/office/drawing/2017/decorative">)" +
         fields + formats + list + pages + drawings + pictures + vml + table + commented +
         "</w:body>";
     writeZip(path, {{QStringLiteral("_rels/.rels"), rels},
@@ -1439,9 +1439,9 @@ TEST_CASE("Import: the program's own Word document read back", "[import][docx][e
     first.title = QStringLiteral("Rozdział 1. Studnia");
     first.titleStyle = QStringLiteral("chapter_title");
     first.kml = QStringLiteral(
-        "<kml><annotations><annotation id=\"a1\" kind=\"todo\" author=\"Anna\">Opisz pogodę.</annotation></annotations>"
-        "<p>Zwykły <b>gruby</b> i <i>kursywa</i><footnote id=\"f1\">Przypis.</footnote>.</p>"
-        "<p style=\"quote\">Cytat.</p><scene-break/><p><anchor ref=\"a1\">Pogoda</anchor> była.</p>"
+        R"(<kml><annotations><annotation id="a1" kind="todo" author="Anna">Opisz pogodę.</annotation></annotations>)"
+        R"(<p>Zwykły <b>gruby</b> i <i>kursywa</i><footnote id="f1">Przypis.</footnote>.</p>)"
+        R"(<p style="quote">Cytat.</p><scene-break/><p><anchor ref="a1">Pogoda</anchor> była.</p>)"
         "<ol><li>Jeden</li><li>Dwa</li></ol></kml>");
     ExportItem second;
     second.title = QStringLiteral("Rozdział 2");
@@ -1482,9 +1482,9 @@ TEST_CASE("Import: the program's own Word document read back", "[import][docx][e
     INFO(kml.toStdString());
     CHECK(readable(kml));
     CHECK(kml.contains(QStringLiteral("<p>Zwykły <b>gruby</b> i <i>kursywa</i><footnote")));
-    CHECK(kml.contains(QStringLiteral("\">Przypis.</footnote>.</p><p style=\"quote\">Cytat.</p><scene-break/>")));
-    CHECK(kml.contains(QStringLiteral("kind=\"todo\" author=\"Anna\">Opisz pogodę.</annotation>")));
-    CHECK(kml.contains(QStringLiteral("\">Pogoda</anchor> była.</p><ol><li>Jeden</li><li>Dwa</li></ol>")));
+    CHECK(kml.contains(QStringLiteral(R"(">Przypis.</footnote>.</p><p style="quote">Cytat.</p><scene-break/>)")));
+    CHECK(kml.contains(QStringLiteral(R"(kind="todo" author="Anna">Opisz pogodę.</annotation>)")));
+    CHECK(kml.contains(QStringLiteral(R"(">Pogoda</anchor> była.</p><ol><li>Jeden</li><li>Dwa</li></ol>)")));
     CHECK(importKml(read, pieces[2], options) == QStringLiteral("<kml><p>Drugi.</p></kml>"));
 }
 
@@ -1594,8 +1594,8 @@ TEST_CASE("Import: Markdown", "[import][markdown]") {
     const QString kml = importKml(read, pieces[0], options);
     INFO(kml.toStdString());
     CHECK(readable(kml));
-    CHECK(kml.contains(QStringLiteral("<p style=\"code\">kod  x</p>")));
-    CHECK(kml.contains(QStringLiteral("<img src=\"images/mapa.png\" alt=\"Mapa\"/> [Brak] [Sieć]")));
+    CHECK(kml.contains(QStringLiteral(R"(<p style="code">kod  x</p>)")));
+    CHECK(kml.contains(QStringLiteral(R"(<img src="images/mapa.png" alt="Mapa"/> [Brak] [Sieć])")));
 }
 
 TEST_CASE("Import: Markdown's code and deep headings", "[import][markdown]") {
@@ -1610,7 +1610,7 @@ TEST_CASE("Import: Markdown's code and deep headings", "[import][markdown]") {
     ImportKmlOptions options;
     options.bookStyles = novelStyles();
     CHECK(wholeKml(read, options) ==
-          QStringLiteral("<kml><p>Tekst.</p><p style=\"code\">kod  wcięty</p><h3>Piąty</h3><p style=\"code\">x = 1</p></kml>"));
+          QStringLiteral(R"(<kml><p>Tekst.</p><p style="code">kod  wcięty</p><h3>Piąty</h3><p style="code">x = 1</p></kml>)"));
 }
 
 TEST_CASE("Import: the program's own Markdown read back", "[import][markdown][export]") {
@@ -1624,8 +1624,8 @@ TEST_CASE("Import: the program's own Markdown read back", "[import][markdown][ex
     part.title = QStringLiteral("Część pierwsza");
     ExportItem first;
     first.title = QStringLiteral("Rozdział 1");
-    first.kml = QStringLiteral("<kml><p>Zwykły <b>gruby</b>*gwiazdki*<footnote id=\"f1\">Przypis.</footnote>.</p>"
-                               "<scene-break/><p style=\"quote\">Cytat.</p><p style=\"code\">kod</p><hr/></kml>");
+    first.kml = QStringLiteral(R"(<kml><p>Zwykły <b>gruby</b>*gwiazdki*<footnote id="f1">Przypis.</footnote>.</p>)"
+                               R"(<scene-break/><p style="quote">Cytat.</p><p style="code">kod</p><hr/></kml>)");
     ExportItem second;
     second.title = QStringLiteral("Rozdział 2");
     second.kml = QStringLiteral("<kml><p>Drugi.</p></kml>");
@@ -1649,7 +1649,7 @@ TEST_CASE("Import: the program's own Markdown read back", "[import][markdown][ex
     INFO(kml.toStdString());
     CHECK(readable(kml));
     CHECK(kml.contains(QStringLiteral("<p>Zwykły <b>gruby</b>*gwiazdki*<footnote")));
-    CHECK(kml.contains(QStringLiteral("\">Przypis.</footnote>.</p><scene-break/><p style=\"quote\">Cytat.</p><p style=\"code\">kod</p><hr/>")));
+    CHECK(kml.contains(QStringLiteral(R"(">Przypis.</footnote>.</p><scene-break/><p style="quote">Cytat.</p><p style="code">kod</p><hr/>)")));
 }
 
 // =============================================================================
@@ -1723,10 +1723,10 @@ TEST_CASE("Import: the files of other programs", "[import][docx][markdown][text]
         INFO(kml.toStdString());
         CHECK(readable(kml));
         CHECK(kml.contains(QStringLiteral("<p>Pierwszy akapit z <b>pogrubieniem</b>, <i>kursywą</i> i przypisem<footnote")));
-        CHECK(kml.contains(QStringLiteral("\">Treść przypisu.</footnote>.</p>")));
+        CHECK(kml.contains(QStringLiteral(R"(">Treść przypisu.</footnote>.</p>)")));
         // Pandoc's quotation marks are English ones: the book's are Polish
-        CHECK(kml.contains(QStringLiteral("<p>„Cytat” w cudzysłowie – i myślnik.</p><p style=\"quote\">Cytat blokowy.</p><hr/>")));
-        CHECK(kml.contains(QStringLiteral("<ol><li>jeden</li><li>dwa<ul type=\"dash\"><li>pod</li></ul></li></ol>")));
+        CHECK(kml.contains(QStringLiteral(R"(<p>„Cytat” w cudzysłowie – i myślnik.</p><p style="quote">Cytat blokowy.</p><hr/>)")));
+        CHECK(kml.contains(QStringLiteral(R"(<ol><li>jeden</li><li>dwa<ul type="dash"><li>pod</li></ul></li></ol>)")));
         CHECK(kml.contains(QStringLiteral("<tr><th><p>A</p></th><th><p>B</p></th></tr><tr><td><p>1</p></td>")));
     }
 
@@ -1745,7 +1745,7 @@ TEST_CASE("Import: the files of other programs", "[import][docx][markdown][text]
         CHECK(readable(kml));
         CHECK(kml.contains(QStringLiteral("<p>„Cytat” w cudzysłowie – i myślnik.</p>")));
         CHECK(kml.contains(QStringLiteral("<ol><li>jeden</li><li>dwa<ul><li>pod</li></ul></li></ol><table>")));
-        CHECK(kml.contains(QStringLiteral("\">Treść przypisu.</footnote>.</p>")));
+        CHECK(kml.contains(QStringLiteral(R"(">Treść przypisu.</footnote>.</p>)")));
     }
 
     SECTION("A document of Word's own template, and LibreOffice's copy of it") {
@@ -1796,12 +1796,12 @@ TEST_CASE("Import: the files of other programs", "[import][docx][markdown][text]
         CHECK(readable(first));
         CHECK(first == QStringLiteral(
                            "<kml><p>Zwykły <b>gruby</b> i <i>kursywa</i>.</p><ul><li>Punkt pierwszy</li><li>Punkt drugi</li></ul>"
-                           "<ol><li>Krok jeden</li></ol><p style=\"quote\">Cytat z książki.</p><table><col width=\"50%\"/>"
-                           "<col width=\"50%\"/><tr><td><p>A</p></td><td><p>B</p></td></tr><tr><td><p>1</p></td><td><p>2</p></td></tr>"
+                           R"(<ol><li>Krok jeden</li></ol><p style="quote">Cytat z książki.</p><table><col width="50%"/>)"
+                           R"(<col width="50%"/><tr><td><p>A</p></td><td><p>B</p></td></tr><tr><td><p>1</p></td><td><p>2</p></td></tr>)"
                            "</table></kml>"));
         const QString second = importKml(word, pieces[2], polishOptions());
-        CHECK(second.contains(QStringLiteral("kind=\"comment\" author=\"Ewa\"")));
-        CHECK(second.contains(QStringLiteral(">Sprawdź daty.</annotation></annotations><p><anchor ref=\"")));
+        CHECK(second.contains(QStringLiteral(R"(kind="comment" author="Ewa")")));
+        CHECK(second.contains(QStringLiteral(R"(>Sprawdź daty.</annotation></annotations><p><anchor ref=")")));
         CHECK(second.endsWith(QStringLiteral("<h2>Scena</h2><p>Ostatni akapit.</p></kml>")));
 
         // LibreOffice writes the left alignment of the paragraphs: the book's style aligns them
@@ -1842,8 +1842,8 @@ TEST_CASE("Import: the text around the numbers of a Word list and the numbers ab
     chapter.title = QStringLiteral("Regulamin");
     chapter.titleStyle = QStringLiteral("chapter_title");
     chapter.kml = QStringLiteral(
-        "<kml><ol prefix=\"§ \"><li>Jeden<ol show-levels=\"1\"><li>Jeden jeden<ol "
-        "show-levels=\"2\" suffix=\")\"><li>Głęboko</li></ol></li></ol></li></ol></kml>");
+        R"(<kml><ol prefix="§ "><li>Jeden<ol show-levels="1"><li>Jeden jeden<ol )"
+        R"kml(show-levels="2" suffix=")"><li>Głęboko</li></ol></li></ol></li></ol></kml>)kml");
     BookExport book;
     book.title = QStringLiteral("Umowa");
     book.language = QStringLiteral("pl");

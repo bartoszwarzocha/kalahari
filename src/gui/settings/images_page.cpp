@@ -239,19 +239,20 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     reference->setObjectName(QStringLiteral("captionReference"));
     const QString example = defaultCaptionLabels().constFirst();
     //: What a cross-reference shows: the number alone. In Polish: Sam numer – „2”
-    reference->addItem(tr("The number alone – \"2\""), QStringLiteral("number"));
+    reference->addItem(tr(R"(The number alone – "2")"), QStringLiteral("number"));
     //: %1: a label ("Figure"). In Polish: Etykietę i numer – „%1 2”
-    reference->addItem(tr("The label and number – \"%1 2\"").arg(example), QStringLiteral("label"));
+    reference->addItem(tr(R"(The label and number – "%1 2")").arg(example),
+                       QStringLiteral("label"));
     //: In Polish: Cały podpis
     reference->addItem(tr("The whole caption"), QStringLiteral("caption"));
     //: In Polish: „powyżej” albo „poniżej”
-    reference->addItem(tr("\"above\" or \"below\""), QStringLiteral("position"));
+    reference->addItem(tr(R"("above" or "below")"), QStringLiteral("position"));
     reference->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     reference->setMinimumContentsLength(MIN_CHOICE_CHARACTERS);
     //: In Polish: &Odsyłacz wstawia:
     addField(captions, tr("A cross-reference &inserts:"), reference, CAPTION_REFERENCE_KEY);
-    addNote(captions, tr("A book that already exists has its own numbering: the window \"Caption "
-                         "Numbering\" (the button in the window \"Insert Caption\")."));
+    addNote(captions, tr(R"(A book that already exists has its own numbering: the window "Caption )"
+                         R"(Numbering" (the button in the window "Insert Caption").)"));
 
     // How a new spread lies on its pages (Book > New Spread...); each keeps its own then
     using core::SpreadData;
@@ -381,7 +382,7 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
          {.text = tr("Markers in the places of images"),
           .value = QStringLiteral("markers"),
           //: In Polish: W tekście „[Tu rysunek 3]”, obrazy w osobnym folderze.
-          .note = tr("\"[Figure 3 here]\" in the text, the images in a folder of their own.")}},
+          .note = tr(R"("[Figure 3 here]" in the text, the images in a folder of their own.)")}},
         std::string());
     inManuscript->setObjectName(QStringLiteral("imageManuscript"));
     inManuscript->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);

@@ -234,7 +234,7 @@ TEST_CASE("Lists: the items of a document and their numbers", "[editor][lists]")
 TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
     SECTION("A numbered list with a list of a deeper level in an item") {
         const QString kml = QStringLiteral(
-            "<kml><p>Before</p><ol><li>One</li><li>Two<ol type=\"a\" suffix=\")\"><li>Two a</li>"
+            R"kml(<kml><p>Before</p><ol><li>One</li><li>Two<ol type="a" suffix=")"><li>Two a</li>)kml"
             "<li>Two b</li></ol></li><li>Three</li></ol><p>After</p></kml>");
         BookEditor editor;
         editor.fromKml(kml);
@@ -250,20 +250,20 @@ TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
     SECTION("The formats of the levels") {
         for (const char* text :
              {"<kml><ul><li>Disc</li></ul></kml>",
-              "<kml><ul type=\"check\"><li>Check</li></ul></kml>",
-              "<kml><ul type=\"★\"><li>Star</li></ul></kml>",
-              "<kml><ol type=\"I\" start=\"4\"><li>Four</li></ol></kml>",
-              "<kml><ol type=\"A\" suffix=\")\" marker-align=\"right\"><li>A</li></ol></kml>",
-              "<kml><ol marker-indent=\"10\" text-indent=\"30\"><li>One</li></ol></kml>",
-              "<kml><ol><li>One<ul type=\"dash\"><li>Dash</li></ul></li></ol></kml>"}) {
+              R"(<kml><ul type="check"><li>Check</li></ul></kml>)",
+              R"(<kml><ul type="★"><li>Star</li></ul></kml>)",
+              R"(<kml><ol type="I" start="4"><li>Four</li></ol></kml>)",
+              R"kml(<kml><ol type="A" suffix=")" marker-align="right"><li>A</li></ol></kml>)kml",
+              R"(<kml><ol marker-indent="10" text-indent="30"><li>One</li></ol></kml>)",
+              R"(<kml><ol><li>One<ul type="dash"><li>Dash</li></ul></li></ol></kml>)"}) {
             const QString kml = QString::fromUtf8(text);
             DYNAMIC_SECTION(text) {
                 CHECK(roundTrip(kml) == kml);
             }
         }
         BookEditor editor;
-        editor.fromKml(QStringLiteral("<kml><ol type=\"I\" start=\"4\"><li>Four</li><li>Five</li></ol>"
-                                      "<ul type=\"square\"><li>Square</li></ul></kml>"));
+        editor.fromKml(QStringLiteral(R"(<kml><ol type="I" start="4"><li>Four</li><li>Five</li></ol>)"
+                                      R"(<ul type="square"><li>Square</li></ul></kml>)"));
         CHECK(markersOf(editor) ==
               std::vector<QString>{QStringLiteral("IV."), QStringLiteral("V."), QStringLiteral("▪")});
         const ListLevel level = itemOf(editor, 0)->levelFormat();
@@ -284,8 +284,8 @@ TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
 
     SECTION("A list that goes on, an item with its own number, an item without one") {
         const QString kml = QStringLiteral(
-            "<kml><ol><li>One</li><li numbered=\"false\">Under one</li></ol><p>Between</p>"
-            "<ol continue=\"true\"><li>Two</li><li value=\"7\">Seven</li><li>Eight</li></ol>"
+            R"(<kml><ol><li>One</li><li numbered="false">Under one</li></ol><p>Between</p>)"
+            R"(<ol continue="true"><li>Two</li><li value="7">Seven</li><li>Eight</li></ol>)"
             "<ol><li>New one</li></ol></kml>");
         BookEditor editor;
         editor.fromKml(kml);
@@ -300,12 +300,12 @@ TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
     SECTION("Two lists in turn keep their numbers") {
         // The first list comes back after another one: its item keeps its number
         CHECK(kmlOfEntries({{1, 0}, {1, 0}, {2, 0}, {1, 0}}) == QStringLiteral("<kml><ol><li>Text 0</li><li>Text 1</li></ol><ol><li>Text 2</li>"
-                                    "</ol><ol><li value=\"3\">Text 3</li></ol></kml>"));
+                                    R"(</ol><ol><li value="3">Text 3</li></ol></kml>)"));
     }
 
     SECTION("Items with their style, alignment and own formatting") {
         const QString kml = QStringLiteral(
-            "<kml><ul><li style=\"quote\" align=\"center\" space-after=\"6\">Quoted</li></ul></kml>");
+            R"(<kml><ul><li style="quote" align="center" space-after="6">Quoted</li></ul></kml>)");
         BookEditor editor;
         editor.fromKml(kml);
         const QTextBlockFormat format = editor.textDocument()->firstBlock().blockFormat();
@@ -333,12 +333,12 @@ TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
         CHECK(itemOf(editor, 4)->level == 1);
         CHECK(editor.toKml() ==
               QStringLiteral("<kml><ol><li>In a paragraph</li><li>Text<ol><li>Inner</li></ol></li>"
-                             "<li numbered=\"false\">and after<ol><li>Orphan</li></ol></li></ol></kml>"));
+                             R"(<li numbered="false">and after<ol><li>Orphan</li></ol></li></ol></kml>)"));
     }
 
     SECTION("An item of a level of its own, without the items above it") {
         const QString kml = kmlOfEntries({{1, 2}});
-        CHECK(kml == QStringLiteral("<kml><ol><ol type=\"a\" suffix=\")\"><ol type=\"i\"><li>Text 0</li>"
+        CHECK(kml == QStringLiteral(R"kml(<kml><ol><ol type="a" suffix=")"><ol type="i"><li>Text 0</li>)kml"
                                     "</ol></ol></ol></kml>"));
         CHECK(roundTrip(kml) == kml);
     }
@@ -346,10 +346,10 @@ TEST_CASE("Lists in KML: read and written back", "[editor][lists][kml]") {
 
 TEST_CASE("Paragraph formatting in KML: read and written back", "[editor][kml][paragraph]") {
     const QString kml = QStringLiteral(
-        "<kml><p indent-left=\"36\" indent-right=\"12.5\" indent-first=\"-18\" space-before=\"6\" "
-        "space-after=\"0\" line-height=\"1.5\" keep-with-next=\"true\" keep-together=\"true\" "
-        "page-break-before=\"true\" widow-control=\"false\">Text</p>"
-        "<h1 line-height-exact=\"20\">Heading</h1><p line-height-min=\"14\">At least</p></kml>");
+        R"(<kml><p indent-left="36" indent-right="12.5" indent-first="-18" space-before="6" )"
+        R"(space-after="0" line-height="1.5" keep-with-next="true" keep-together="true" )"
+        R"(page-break-before="true" widow-control="false">Text</p>)"
+        R"(<h1 line-height-exact="20">Heading</h1><p line-height-min="14">At least</p></kml>)");
     BookEditor editor;
     editor.fromKml(kml);
     const ParagraphFormat format = paragraphFormatOf(editor.textDocument()->firstBlock().blockFormat());
@@ -369,7 +369,7 @@ TEST_CASE("Paragraph formatting in KML: read and written back", "[editor][kml][p
 
     SECTION("Values out of range come into it; others are ignored") {
         QXmlStreamReader reader(QStringLiteral(
-            "<p indent-left=\"5000\" space-before=\"-3\" line-height=\"9\" space-after=\"x\"/>"));
+            R"(<p indent-left="5000" space-before="-3" line-height="9" space-after="x"/>)"));
         reader.readNextStartElement();
         const ParagraphFormat read = paragraphFormatFromKml(reader.attributes());
         CHECK(read.leftIndent == MAX_PARAGRAPH_INDENT);
@@ -468,7 +468,7 @@ TEST_CASE("Lists: the numbers of the items and of the levels above them",
 TEST_CASE("Lists in KML: the text before the number and the levels shown",
           "[editor][lists][kml][multilevel]") {
     const QString kml = QStringLiteral(
-        "<kml><ol prefix=\"§ \"><li>One<ol show-levels=\"1\"><li>One one</li></ol></li>"
+        R"(<kml><ol prefix="§ "><li>One<ol show-levels="1"><li>One one</li></ol></li>)"
         "<li>Two</li></ol></kml>");
     BookEditor editor;
     editor.fromKml(kml);
@@ -477,9 +477,9 @@ TEST_CASE("Lists in KML: the text before the number and the levels shown",
                                                     QStringLiteral("§ 2.")});
     CHECK(editor.toKml() == kml);
     // More levels than there are above: as many as there are
-    CHECK(roundTrip(QStringLiteral("<kml><ol show-levels=\"3\"><li>One</li></ol></kml>")) ==
+    CHECK(roundTrip(QStringLiteral(R"(<kml><ol show-levels="3"><li>One</li></ol></kml>)")) ==
           QStringLiteral("<kml><ol><li>One</li></ol></kml>"));
-    CHECK(roundTrip(QStringLiteral("<kml><ol show-levels=\"x\"><li>One</li></ol></kml>")) ==
+    CHECK(roundTrip(QStringLiteral(R"(<kml><ol show-levels="x"><li>One</li></ol></kml>)")) ==
           QStringLiteral("<kml><ol><li>One</li></ol></kml>"));
 }
 

@@ -286,7 +286,7 @@ void ChapterBreakCoordinator::showBreak(editor::BookEditor* text,
     }
     //: In Polish: Tekst od kursora przeniesiono do „%1”, tuż za „%2”.
     const QString message =
-        tr("The text from the cursor went to \"%1\", right after \"%2\".").arg(title,
+        tr(R"(The text from the cursor went to "%1", right after "%2".)").arg(title,
                                                                               element.title);
     if (EditorPanel* addedPanel = panelOf(added); m_showNotice && addedPanel != nullptr) {
         //: In Polish: Cofn&ij / Połącz teksty z powrotem
@@ -351,7 +351,7 @@ bool ChapterBreakCoordinator::undo() {
         step->text->setFocus(Qt::OtherFocusReason);
     }
     //: In Polish: „%1” znów jest w całości.
-    say(tr("\"%1\" is whole again.").arg(step->title));
+    say(tr(R"("%1" is whole again.)").arg(step->title));
     return true;
 }
 

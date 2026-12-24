@@ -108,7 +108,7 @@ MoveElementDialog::MoveElementDialog(const Book& book, const core::BookTypeRegis
     , m_registry(&registry)
 {
     //: The heading of the dialog; %1: the title of the element. In Polish: Przenieś „%1”
-    setHeading(tr("Move \"%1\"").arg(m_book.element.title),
+    setHeading(tr(R"(Move "%1")").arg(m_book.element.title),
                //: In Polish: Wybierz nowe miejsce. Lista pokazuje {kind:accusative} tam,
                //: gdzie {kind:s=trafi|p=trafią}.
                named(tr("Choose the new place. The list shows the {kind} where "
@@ -243,19 +243,19 @@ QString MoveElementDialog::placeText(const core::ElementPlace& place) const
         if (group->elements.isEmpty()) {
             //: Where an element is: in a group without other elements; %1: the title of the
             //: group. In Polish: w {group:locative} „%1”
-            return named(tr("in the {group} \"%1\""), group).arg(group->title);
+            return named(tr(R"(in the {group} "%1")"), group).arg(group->title);
         }
         if (place.index >= group->elements.size()) {
             //: In Polish: na końcu {group:genitive} „%1”
-            return named(tr("at the end of the {group} \"%1\""), group).arg(group->title);
+            return named(tr(R"(at the end of the {group} "%1")"), group).arg(group->title);
         }
         if (place.index == 0) {
             //: In Polish: na początku {group:genitive} „%1”
-            return named(tr("at the start of the {group} \"%1\""), group).arg(group->title);
+            return named(tr(R"(at the start of the {group} "%1")"), group).arg(group->title);
         }
         //: %1: the title of the group; %2: the title of the element after the place. In
         //: Polish: w {group:locative} „%1”, przed elementem „%2”
-        return named(tr("in the {group} \"%1\", before \"%2\""), group)
+        return named(tr(R"(in the {group} "%1", before "%2")"), group)
             .arg(group->title, group->elements.at(place.index).title);
     }
 
@@ -274,7 +274,7 @@ QString MoveElementDialog::placeText(const core::ElementPlace& place) const
     }
     //: %1: a part of the book with its preposition, "in the main section"; %2: the title of
     //: the element after the place. In Polish: %1, przed elementem „%2”
-    return tr("%1, before \"%2\"")
+    return tr(R"(%1, before "%2")")
         .arg(section->words.inPart, section->elements.at(place.index).title);
 }
 
@@ -308,9 +308,9 @@ QList<PlaceOption> MoveElementDialog::edgeOptionsIn(const PickerSection& section
     }
     if (const core::ProjectElement* const group = edgeGroupIn(section, start); group != nullptr) {
         //: In Polish: Jako pierwszy element {group:genitive} „%1”
-        const QString first = tr("First in the {group} \"%1\"");
+        const QString first = tr(R"(First in the {group} "%1")");
         //: In Polish: Jako ostatni element {group:genitive} „%1”
-        const QString last = tr("Last in the {group} \"%1\"");
+        const QString last = tr(R"(Last in the {group} "%1")");
         options.append({.text = named(start ? first : last, group).arg(group->title),
                         .place = {.place = section.place,
                                   .groupId = group->id,

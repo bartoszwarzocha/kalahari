@@ -906,27 +906,27 @@ void PrintBookDialog::contentChanged()
     if (printer != nullptr && front) {
         //: %1: the title of the text, %2: the printer. In Polish: Drukuje tekst „%1” na
         //: drukarce „%2”.
-        description = tr("Prints the text \"%1\" on the printer \"%2\".").arg(title, printer->name);
+        description = tr(R"(Prints the text "%1" on the printer "%2".)").arg(title, printer->name);
     } else if (printer != nullptr && chosen) {
         //: %1: the title of the book, %2: the printer. In Polish: Drukuje wybrane teksty
         //: książki „%1” na drukarce „%2”.
-        description = tr("Prints the chosen texts of the book \"%1\" on the printer \"%2\".")
+        description = tr(R"(Prints the chosen texts of the book "%1" on the printer "%2".)")
                           .arg(title, printer->name);
     } else if (printer != nullptr) {
         //: %1: the title of the book, %2: the printer. In Polish: Drukuje książkę „%1” na
         //: drukarce „%2”.
         description =
-            tr("Prints the book \"%1\" on the printer \"%2\".").arg(title, printer->name);
+            tr(R"(Prints the book "%1" on the printer "%2".)").arg(title, printer->name);
     } else if (front) {
         //: Without a printer; %1: the title of the text. In Polish: Drukuje tekst „%1”.
-        description = tr("Prints the text \"%1\".").arg(title);
+        description = tr(R"(Prints the text "%1".)").arg(title);
     } else if (chosen) {
         //: Without a printer; %1: the title of the book. In Polish: Drukuje wybrane teksty
         //: książki „%1”.
-        description = tr("Prints the chosen texts of the book \"%1\".").arg(title);
+        description = tr(R"(Prints the chosen texts of the book "%1".)").arg(title);
     } else {
         //: Without a printer; %1: the title of the book. In Polish: Drukuje książkę „%1”.
-        description = tr("Prints the book \"%1\".").arg(title);
+        description = tr(R"(Prints the book "%1".)").arg(title);
     }
     setHeading(tr("Print"), description);
     showSummaries();
@@ -1043,7 +1043,7 @@ std::pair<QString, QString> PrintBookDialog::previewTexts(const Choice& now, boo
         return {tr("No text is chosen."),
                 //: Under the preview, when no text is chosen. In Polish: Nie ma czego drukować:
                 //: wybierz teksty w sekcji „Co drukować”.
-                tr("Nothing to print: choose the texts in \"What to Print\".")};
+                tr(R"(Nothing to print: choose the texts in "What to Print".)")};
     }
     if (!rangeTyped) {
         //: In the preview, while the field of the range is empty. In Polish: Wpisz strony
@@ -1131,7 +1131,7 @@ void PrintBookDialog::run()
     if (outcome.backsDeclined) {
         //: After the print by hand without its backs; %1: the printer. In Polish: Wysłano do
         //: drukarki „%1” przody %n kartki / kartek. Tyłów nie wydrukowano.
-        text = tr("Sent to the printer \"%1\" the fronts of %n sheets. The backs were not "
+        text = tr(R"(Sent to the printer "%1" the fronts of %n sheets. The backs were not )"
                   "printed.",
                   nullptr, outcome.frontSheets)
                    .arg(printerName);
@@ -1144,13 +1144,13 @@ void PrintBookDialog::run()
         text = now.copies > 1
                    //: After the print; %1: the printer, %2: the pages, %3: the sheets, %4: the
                    //: copies. In Polish: Wysłano do drukarki „%1”: %2 na %3, %4.
-                   ? tr("Sent to the printer \"%1\": %2 on %3, %4.")
+                   ? tr(R"(Sent to the printer "%1": %2 on %3, %4.)")
                          .arg(printerName, pagesText, sheetsText,
                               //: How many copies printed. In Polish: %n kopia / kopie / kopii
                               tr("%n copies", nullptr, now.copies))
                    //: After the print; %1: the printer, %2: the pages, %3: the sheets. In
                    //: Polish: Wysłano do drukarki „%1”: %2 na %3.
-                   : tr("Sent to the printer \"%1\": %2 on %3.")
+                   : tr(R"(Sent to the printer "%1": %2 on %3.)")
                          .arg(printerName, pagesText, sheetsText);
     }
     finishWork(text, QString());

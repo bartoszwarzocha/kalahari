@@ -189,11 +189,11 @@ void writeArchive(const QString& path, const QList<Entry>& entries) {
 
 /// The file of a book, which libzip packs to a part of its size
 QByteArray compressibleBook() {
-    QByteArray book("{ \"notes\": [");
+    QByteArray book(R"({ "notes": [)");
     for (int i = 0; i < 50; ++i) {
-        book += "\"a note of the book\", ";
+        book += R"("a note of the book", )";
     }
-    return book + "\"\" ] }";
+    return book + R"("" ] })";
 }
 
 /// Change the bytes of archive @p path with @p change, which gets them with the start of the
@@ -533,14 +533,14 @@ TEST_CASE("ProjectManager creates a book of a type", "[project_manager]") {
 
     SECTION("The title and the author as they are written") {
         REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Tom & Jerry",
-                                  .author = "Anna \"Ania\" <Nowak>", .language = "en",
+                                  .author = R"(Anna "Ania" <Nowak>)", .language = "en",
                                   .typeId = "kalahari.novel"}));
         REQUIRE(pm.book() != nullptr);
         REQUIRE_FALSE(pm.book()->frontElements.isEmpty());
         CHECK(pm.book()->frontElements.first().title == "Title page");
         CHECK(pm.book()->mainElements.first().title == "Chapter 1");
         CHECK(paragraphsOf(pm.book()->frontElements.first().id) ==
-              QStringList{"Tom & Jerry", "", "Anna \"Ania\" <Nowak>"});
+              QStringList{"Tom & Jerry", "", R"(Anna "Ania" <Nowak>)"});
         REQUIRE(pm.closeProject(false));
     }
 
@@ -2243,7 +2243,7 @@ TEST_CASE("ProjectManager gives the scenes of a text and keeps what they say",
     CHECK(pm.scenesOf("nothing").isEmpty());
 
     // Its scenes are those of its file, with their words
-    pm.setChapterContent(chapter, "<kml><p>One two</p><scene-break title=\"Night\"/>"
+    pm.setChapterContent(chapter, R"(<kml><p>One two</p><scene-break title="Night"/>)"
                                   "<p>Three four five</p></kml>");
     REQUIRE(pm.saveChapterContent(chapter));
     QList<KmlScene> scenes = pm.scenesOf(chapter);
@@ -2271,9 +2271,9 @@ TEST_CASE("ProjectManager gives the scenes of a text and keeps what they say",
     night.status = "revision";
     REQUIRE(pm.setScenePlot(chapter, 1, night));
     CHECK(pm.scenesOf(chapter).at(1).plot == night);
-    CHECK(pm.chapterText(chapter).contains("<scene-break title=\"The Night\" "
-                                           "description=\"The storm comes.\" "
-                                           "status=\"revision\"/>"));
+    CHECK(pm.chapterText(chapter).contains(R"(<scene-break title="The Night" )"
+                                           R"(description="The storm comes." )"
+                                           R"(status="revision"/>)"));
     CHECK(pm.loadChapterContent(chapter).contains("The Night"));
     CHECK_FALSE(pm.setScenePlot(chapter, 2, night));  // no such scene
 
@@ -2303,7 +2303,7 @@ TEST_CASE("ProjectManager takes a text with its scenes moved, added or deleted",
     const QString chapter =
         pm.addElement(pm.chapterKindFor(BookPlace::Main), "Chapter 1", BookPlace::Main);
     REQUIRE_FALSE(chapter.isEmpty());
-    pm.setChapterContent(chapter, "<kml><p>One two</p><scene-break title=\"Night\"/>"
+    pm.setChapterContent(chapter, R"(<kml><p>One two</p><scene-break title="Night"/>)"
                                   "<p>Three four five</p></kml>");
     REQUIRE(pm.saveChapterContent(chapter));
     ScenePlot opening;
@@ -3937,7 +3937,7 @@ TEST_CASE("ProjectManager imports an archive of an earlier version", "[project_m
     }
     REQUIRE(names.contains(".kalahari.lock"));
     REQUIRE(names.contains("project.db-wal"));
-    REQUIRE(names.contains("book\\chapter_001.kchapter"));
+    REQUIRE(names.contains(R"(book\chapter_001.kchapter)"));
     const QString archive = QDir(dir.path()).filePath("Old Archive.klh.zip");
     writeArchive(archive, entries);
 
@@ -4014,7 +4014,7 @@ TEST_CASE("ProjectManager makes the folders of an archive and says which file it
 
     SECTION("A folder of the archive is made, also an empty one") {
         const QString archive = QDir(dir.path()).filePath("Empty folders.klh.zip");
-        writeArchive(archive, {{"Folders.klh", book}, {"notes/", ""}, {"notes\\later\\", ""}});
+        writeArchive(archive, {{"Folders.klh", book}, {"notes/", ""}, {R"(notes\later\)", ""}});
         const QString manifest = ProjectManager::unpackArchive(archive, target);
         REQUIRE_FALSE(manifest.isEmpty());
         const QDir unpacked(QFileInfo(manifest).absolutePath());
@@ -4085,9 +4085,9 @@ TEST_CASE("ProjectManager reads the book of an archive without unpacking it",
 
     SECTION("A book of a newer version of Kalahari") {
         const QString future = QDir(dir.path()).filePath("Future.klh.zip");
-        writeArchive(future, {{"Future.klh", QByteArray("{ \"format\": ") +
+        writeArchive(future, {{"Future.klh", QByteArray(R"({ "format": )") +
                                                  QByteArray::number(BookProject::FORMAT + 1) +
-                                                 QByteArray(", \"id\": \"p\" }")}});
+                                                 QByteArray(R"(, "id": "p" })")}});
         CHECK_FALSE(ProjectManager::readArchive(future, &problem).has_value());
         CHECK(problem.kind == ArchiveProblem::Kind::NewerBook);
     }
@@ -4320,7 +4320,7 @@ TEST_CASE("The backups of the database go to an archive when the writer wants th
 
 TEST_CASE("An archive is named after its book", "[project_manager][archive]") {
     CHECK(ProjectManager::archiveFileName("Test powieści") == "Test powieści.klh.zip");
-    CHECK(ProjectManager::archiveFileName(" Who? Me: \"Anna\" ") == "Who_ Me_ _Anna_.klh.zip");
+    CHECK(ProjectManager::archiveFileName(R"( Who? Me: "Anna" )") == "Who_ Me_ _Anna_.klh.zip");
     CHECK(ProjectManager::archiveFileName("") == "project.klh.zip");
     CHECK(ProjectManager::archiveProjectName(ProjectManager::archiveFileName("Travels")) ==
           "Travels");

@@ -211,13 +211,13 @@ QString SvgConverter::minifySvg(const QString& svgXml) {
 
     // Remove unnecessary xmlns:* (preserve xmlns and xmlns:xlink)
     // Example: xmlns:sketch="http://..." → remove
-    const QString xmlnsPattern = "\\s+xmlns:(?!xlink)[^\\s=]+=\"[^\"]*\"";
+    const QString xmlnsPattern = R"(\s+xmlns:(?!xlink)[^\s=]+="[^"]*")";
     const QRegularExpression unnecessaryXmlnsRegex(xmlnsPattern);
     result.remove(unnecessaryXmlnsRegex);
 
     // Normalize whitespace (collapse multiple spaces/newlines)
     result = result.trimmed();
-    result.replace(QRegularExpression("\\s+"), " ");
+    result.replace(QRegularExpression(R"(\s+)"), " ");
 
     // Remove spaces around element boundaries (compact output)
     result.replace(QRegularExpression("> <"), "><");
@@ -227,7 +227,7 @@ QString SvgConverter::minifySvg(const QString& svgXml) {
 
 double SvgConverter::getOpacityFromAttributes(const QString& elementAttributes) {
     // Search for opacity="value" attribute
-    const QString opacityPattern = "opacity\\s*=\\s*\"([0-9.]+)\"";
+    const QString opacityPattern = R"re(opacity\s*=\s*"([0-9.]+)")re";
     const QRegularExpression opacityRegex(opacityPattern);
     const QRegularExpressionMatch match = opacityRegex.match(elementAttributes);
 

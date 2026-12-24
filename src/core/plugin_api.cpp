@@ -284,10 +284,10 @@ void defineProgram(py::module_& m) {
         "settings show them (Settings > Notifications)");
     m.def(
         "program_language", []() { return PluginHost::getInstance().programLanguage(); },
-        "The language of the program's windows (\"pl\", \"en\")");
+        R"(The language of the program's windows ("pl", "en"))");
     m.def(
         "program_version", []() { return PluginHost::programVersion(); },
-        "The version of the program (\"0.4.0-alpha\")");
+        R"(The version of the program ("0.4.0-alpha"))");
     m.attr("API_VERSION") = PLUGIN_API_VERSION;
 }
 

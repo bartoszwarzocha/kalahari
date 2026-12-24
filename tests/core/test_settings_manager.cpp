@@ -270,7 +270,7 @@ TEST_CASE("SettingsManager error handling", "[settings][errors]") {
         std::filesystem::create_directories(filePath.parent_path());
 
         std::ofstream file(filePath);
-        file << "{\"window\": {\"width\": 1280, \"hei";  // Incomplete JSON
+        file << R"({"window": {"width": 1280, "hei)";  // Incomplete JSON
         file.close();
 
         REQUIRE(settings.load() == false);

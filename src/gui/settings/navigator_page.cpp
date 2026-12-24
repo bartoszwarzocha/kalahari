@@ -149,14 +149,15 @@ void NavigatorPage::createAdding()
 {
     QFormLayout* menus = addGroup(tr("Node Menus"));
     addChoice(menus, tr("Add commands:"),
-              {{.text = tr("\"Add...\" and a command for each kind"), .value = QLatin1String(NAMED),
-                .note = tr("\"Add Chapter...\", \"Add Part...\" and the like.")},
-               {.text = tr("Only \"Add...\""), .value = QLatin1String(SINGLE),
+              {{.text = tr(R"("Add..." and a command for each kind)"),
+                .value = QLatin1String(NAMED),
+                .note = tr(R"("Add Chapter...", "Add Part..." and the like.)")},
+               {.text = tr(R"(Only "Add...")"), .value = QLatin1String(SINGLE),
                 .note = tr("The kind is chosen in the Add Element window.")}},
               NavigatorPanel::ADD_COMMANDS_SETTING)
         ->setObjectName(QStringLiteral("navigatorAddCommands"));
     addNote(menus, tr("Applies to the menu the right mouse button opens on a node of the "
-                      "Navigator. The Book menu, the \"+\" button and the keys work the same in "
+                      R"(Navigator. The Book menu, the "+" button and the keys work the same in )"
                       "both variants."));
 
     // The top of the Add Element window
@@ -318,7 +319,7 @@ void NavigatorPage::createKinds()
     //: robi polecenie „Ukryj typ” w menu typu w Nawigatorze. Liczby dotyczą otwartej książki.
     addNote(kindsLayout, tr("A kind unchecked leaves the Navigator in every book. Its materials "
                             "stay in the book and in All Materials; checked again, the kind "
-                            "comes back. \"Hide Kind\" in the menu of a kind in the Navigator "
+                            R"(comes back. "Hide Kind" in the menu of a kind in the Navigator )"
                             "does the same. The numbers are those of the open book."));
     //: In Polish: &Pokazuj:
     auto* kindsLabel = new QLabel(tr("&Show:"));

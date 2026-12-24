@@ -243,11 +243,11 @@ QString StyleCoordinator::whyNotDelete(const QString& id) const {
     const editor::ParagraphStyle* style = set.find(id);
     if (style == nullptr) {
         //: In Polish: Książka nie ma stylu „%1”
-        return tr("The book has no style \"%1\"").arg(id);
+        return tr(R"(The book has no style "%1")").arg(id);
     }
     if (style->origin != editor::StyleOrigin::Own) {
         //: In Polish: „%1” to styl typu „%2”: można go zmienić albo przywrócić, ale nie usunąć
-        return tr("\"%1\" is a style of the type \"%2\": it can be changed or reset, but not "
+        return tr(R"("%1" is a style of the type "%2": it can be changed or reset, but not )"
                   "deleted")
             .arg(style->name, typeName());
     }
@@ -258,16 +258,16 @@ QString StyleCoordinator::whyNotReset(const QString& id) const {
     const editor::ParagraphStyleSet set = styles();
     const editor::ParagraphStyle* style = set.find(id);
     if (style == nullptr) {
-        return tr("The book has no style \"%1\"").arg(id);
+        return tr(R"(The book has no style "%1")").arg(id);
     }
     if (style->origin == editor::StyleOrigin::Own) {
         //: In Polish: „%1” to własny styl tej książki: typ „%2” nie ma takiego stylu
-        return tr("\"%1\" is a style of this book's own: the type \"%2\" has no such style")
+        return tr(R"("%1" is a style of this book's own: the type "%2" has no such style)")
             .arg(style->name, typeName());
     }
     if (style->origin == editor::StyleOrigin::Type) {
         //: In Polish: „%1” jest taki jak w typie „%2”
-        return tr("\"%1\" is as the type \"%2\" has it").arg(style->name, typeName());
+        return tr(R"("%1" is as the type "%2" has it)").arg(style->name, typeName());
     }
     return {};
 }
@@ -331,7 +331,7 @@ bool StyleCoordinator::modifyStyle(const QString& requested, QWidget* parent) {
     const QString id = styleFor(requested);
     const editor::ParagraphStyleSet set = styles();
     if (!set.contains(id)) {
-        say(tr("The book has no style \"%1\"").arg(id));
+        say(tr(R"(The book has no style "%1")").arg(id));
         return false;
     }
     dialogs::StyleDialog dialog(StyleDraft::existing(set, bookTypeStyles(m_book), id), typeName(),
@@ -367,7 +367,7 @@ bool StyleCoordinator::deleteStyle(const QString& requested, QWidget* parent, bo
         text += QLatin1Char(' ');
         //: In Polish: Przejdzie do stylu „%1”, a style oparte na nim zachowają wygląd. /
         //: Przejdą do stylu „%1”, a style oparte na nim zachowają wygląd.
-        text += tr("It goes to the style \"%1\", and the styles based on it keep their look.",
+        text += tr(R"(It goes to the style "%1", and the styles based on it keep their look.)",
                    nullptr, used.paragraphs)
                     .arg(successor);
         text += QLatin1Char(' ');
@@ -378,7 +378,7 @@ bool StyleCoordinator::deleteStyle(const QString& requested, QWidget* parent, bo
                     : tr("Ctrl+Z in Manage Styles undoes it.");
         //: In Polish: Usunąć styl „%1”?
         if (!dialogs::MessageDialog::confirm(parent != nullptr ? parent : m_window,
-                                             tr("Delete the Style \"%1\"?").arg(name), text,
+                                             tr(R"(Delete the Style "%1"?)").arg(name), text,
                                              tr("&Delete Style"))) {
             return false;
         }
@@ -394,11 +394,11 @@ bool StyleCoordinator::deleteStyle(const QString& requested, QWidget* parent, bo
         notify(moved > 0
                    //: In Polish: Styl „%1” usunięty: %n akapit ma teraz styl „%2”. / %n akapity
                    //: mają teraz styl „%2”. / %n akapitów ma teraz styl „%2”.
-                   ? tr("The style \"%1\" is deleted: %n paragraph(s) now have the style \"%2\".",
+                   ? tr(R"(The style "%1" is deleted: %n paragraph(s) now have the style "%2".)",
                         nullptr, moved)
                          .arg(name, successor)
                    //: In Polish: Styl „%1” usunięty.
-                   : tr("The style \"%1\" is deleted.").arg(name));
+                   : tr(R"(The style "%1" is deleted.)").arg(name));
     }
     return true;
 }
@@ -414,7 +414,7 @@ bool StyleCoordinator::resetStyle(const QString& id, bool notice) {
     }
     const QString name = nameOf(id);
     //: What Undo undoes. In Polish: przywrócenie stylu „%1”
-    if (change(tr("resetting the style \"%1\"").arg(name),
+    if (change(tr(R"(resetting the style "%1")").arg(name),
                editor::withoutStyleEntry(entries(), id), std::nullopt) < 0) {
         //: In Polish: Nie udało się zapisać pliku książki.
         say(tr("The file of the book could not be saved."));
@@ -422,7 +422,7 @@ bool StyleCoordinator::resetStyle(const QString& id, bool notice) {
     }
     if (notice) {
         //: In Polish: Styl „%1” znów jest taki jak w typie „%2”.
-        notify(tr("The style \"%1\" is as the type \"%2\" has it again.").arg(name, typeName()));
+        notify(tr(R"(The style "%1" is as the type "%2" has it again.)").arg(name, typeName()));
     }
     return true;
 }
@@ -465,9 +465,9 @@ QString StyleCoordinator::saveDraft(const StyleDraft& draft) {
     }
     const QString text = draft.kind() == StyleDraft::Kind::New
                              //: What Undo undoes. In Polish: dodanie stylu „%1”
-                             ? tr("adding the style \"%1\"").arg(draft.name().trimmed())
+                             ? tr(R"(adding the style "%1")").arg(draft.name().trimmed())
                              //: What Undo undoes. In Polish: zmianę stylu „%1”
-                             : tr("changing the style \"%1\"").arg(draft.name());
+                             : tr(R"(changing the style "%1")").arg(draft.name());
     if (change(text, next, std::nullopt) < 0) {
         say(tr("The file of the book could not be saved."));
         return {};
@@ -481,7 +481,7 @@ int StyleCoordinator::removeStyle(const QString& id) {
     }
     const editor::ParagraphStyleSet set = styles();
     //: What Undo undoes. In Polish: usunięcie stylu „%1”
-    return change(tr("deleting the style \"%1\"").arg(nameOf(id)),
+    return change(tr(R"(deleting the style "%1")").arg(nameOf(id)),
                   editor::withoutOwnStyle(entries(), set, id),
                   std::pair<QString, QString>{id, editor::successorOf(set, id)});
 }

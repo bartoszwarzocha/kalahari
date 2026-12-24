@@ -238,11 +238,11 @@ TEST_CASE("Opening a book of a newer version of Kalahari says so, and the open b
     const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString future = QDir(files.path()).filePath(QStringLiteral("Future.klh"));
-    writeText(future, QByteArray("{ \"format\": ") +
+    writeText(future, QByteArray(R"({ "format": )") +
                           QByteArray::number(core::BookProject::FORMAT + 1) +
-                          QByteArray(", \"id\": \"p\" }"));
+                          QByteArray(R"(, "id": "p" })"));
     const QString broken = QDir(files.path()).filePath(QStringLiteral("Broken.klh"));
-    writeText(broken, "{ \"format\": 2, ");
+    writeText(broken, R"({ "format": 2, )");
 
     const QString newerTitle = QStringLiteral("Book of a Newer Version ");
     const QString newerText = QStringLiteral("This book was saved in a newer version of Kalahari. "
@@ -267,7 +267,7 @@ TEST_CASE("Opening a book of a newer version of Kalahari says so, and the open b
         REQUIRE(said.size() == 1);
         CHECK(said.first().startsWith(QStringLiteral("Book Cannot Be Read ")));
         CHECK(said.first().contains(QStringLiteral(
-            "The book file \"Broken.klh\" is damaged or incomplete, so the program cannot read "
+            R"(The book file "Broken.klh" is damaged or incomplete, so the program cannot read )"
             "it.")));
         CHECK_FALSE(said.first().contains(newerText));
     }
@@ -311,7 +311,7 @@ TEST_CASE("Opening a file that is not a book, or a book whose database cannot be
         REQUIRE(said.size() == 2);
         CHECK(said.at(1).startsWith(QStringLiteral("Not a Book ")));
         CHECK(said.at(1).contains(
-            QStringLiteral("\"notes.txt\" is not a Kalahari book. A book file has the extension "
+            QStringLiteral(R"("notes.txt" is not a Kalahari book. A book file has the extension )"
                            ".klh.")));
     }
 
@@ -460,10 +460,10 @@ TEST_CASE("Save: a plain text file with formatting asks first, as it keeps the t
         CHECK(said.first().contains(QStringLiteral("Save as Plain Text?")));
         CHECK(said.first().contains(QStringLiteral(
             "A plain text file (.txt) keeps only the text, so the formatting (such as bold) "
-            "will not be saved in \"notes.txt\".")));
+            R"(will not be saved in "notes.txt".)")));
         CHECK(said.first().contains(QStringLiteral(
-            "To keep everything, choose Cancel, then File > Save As... and the type \"Kalahari "
-            "Documents (*.kchapter)\".")));
+            R"(To keep everything, choose Cancel, then File > Save As... and the type "Kalahari )"
+            R"txt(Documents (*.kchapter)".)txt")));
         CHECK(readText(notes) == "Notes");
         CHECK(tab->property("dirty").toBool());
 
@@ -537,8 +537,8 @@ TEST_CASE("Save As: a chapter with annotations saved as a plain text file asks f
     core::ChapterDocument chapter;
     chapter.setTitle(QStringLiteral("Storm"));
     chapter.setKml(QStringLiteral(
-        "<kml><annotations><annotation id=\"c1\" kind=\"comment\">Which day?</annotation>"
-        "</annotations><p>They met on <anchor ref=\"c1\">Tuesday</anchor>.</p></kml>"));
+        R"(<kml><annotations><annotation id="c1" kind="comment">Which day?</annotation>)"
+        R"(</annotations><p>They met on <anchor ref="c1">Tuesday</anchor>.</p></kml>)"));
     REQUIRE(chapter.save(chapterPath));
 
     Window window;
@@ -556,7 +556,7 @@ TEST_CASE("Save As: a chapter with annotations saved as a plain text file asks f
     CHECK(said.at(0) == QStringLiteral("Save File As"));
     CHECK(said.at(1).contains(QStringLiteral(
         "A plain text file (.txt) keeps only the text, so the annotations will not be saved in "
-        "\"storm.txt\".")));
+        R"("storm.txt".)")));
     CHECK_FALSE(QFileInfo::exists(textPath));
     CHECK(tab->property("standaloneFilePath").toString() == chapterPath);
 
@@ -591,7 +591,7 @@ TEST_CASE("Opening a book that another Kalahari program has open says so, with T
     REQUIRE(test::lockBook(QFileInfo(storm).absolutePath(), other.pid()));
 
     const QString title = QStringLiteral("Book Already Open ");
-    const QString text = QStringLiteral("The book \"Storm\" is already open in another window "
+    const QString text = QStringLiteral(R"(The book "Storm" is already open in another window )"
                                         "of Kalahari. Close it there and click Try Again.");
 
     SECTION("Close: the open book stays open") {

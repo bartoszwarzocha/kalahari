@@ -222,13 +222,13 @@ InsertCaptionDialog::InsertCaptionDialog(Data shown, QWidget* parent)
     if (m_data.table) {
         //: The caption of a table. In Polish: Każda etykieta ma własną numerację („Tabela 1”,
         //: „Tabela 2” obok „Rysunek 1”, „Rysunek 2”). Podpis jest akapitem stylu „Podpis”.
-        labels = tr("Each label has its own numbering (\"Table 1\", \"Table 2\" next to \"Figure "
-                    "1\", \"Figure 2\"). The caption is a paragraph in the style Caption.");
+        labels = tr(R"(Each label has its own numbering ("Table 1", "Table 2" next to "Figure )"
+                    R"(1", "Figure 2"). The caption is a paragraph in the style Caption.)");
     } else {
         //: In Polish: Etykieta to rodzaj obrazu; każda ma własną numerację („Mapa 1”, „Mapa
         //: 2” obok „Rysunek 1”, „Rysunek 2”). Podpis jest akapitem stylu „Podpis”.
-        labels = tr("A label is a kind of image, and each has its own numbering (\"Map 1\", "
-                    "\"Map 2\" next to \"Figure 1\", \"Figure 2\"). The caption is a paragraph "
+        labels = tr(R"(A label is a kind of image, and each has its own numbering ("Map 1", )"
+                    R"("Map 2" next to "Figure 1", "Figure 2"). The caption is a paragraph )"
                     "in the style Caption.");
     }
     contentLayout()->addWidget(newRemark(this, labels));
@@ -374,7 +374,7 @@ CaptionNumberingDialog::CaptionNumberingDialog(const QString& label,
     const editor::CaptionNumbering current = editor::normalizedNumbering(numbering);
     //: In Polish: Numeracja podpisów / Jak ta książka numeruje obrazy z etykietą „%1”.
     setHeading(tr("Caption Numbering"),
-               tr("How this book numbers the images with the label \"%1\".").arg(label));
+               tr(R"(How this book numbers the images with the label "%1".)").arg(label));
     setHeadingIcon(QStringLiteral("insert.caption"));
     setAcceptText(tr("OK"));
 
@@ -619,13 +619,13 @@ void InsertCrossReferenceDialog::updateChoices()
     const QString number = target != nullptr ? target->number : QStringLiteral("2");
     const QString label = target != nullptr ? target->label : m_kind->currentText();
     //: In Polish: Sam numer – „%1”
-    m_shows->setItemText(0, tr("The number alone – \"%1\"").arg(number));
+    m_shows->setItemText(0, tr(R"(The number alone – "%1")").arg(number));
     //: In Polish: Etykieta i numer – „%1 %2”
-    m_shows->setItemText(1, tr("The label and the number – \"%1 %2\"").arg(label, number));
+    m_shows->setItemText(1, tr(R"(The label and the number – "%1 %2")").arg(label, number));
     //: In Polish: Cały podpis
     m_shows->setItemText(2, tr("The whole caption"));
     //: In Polish: „powyżej” albo „poniżej”
-    m_shows->setItemText(3, tr("\"above\" or \"below\""));
+    m_shows->setItemText(3, tr(R"("above" or "below")"));
     acceptButton()->setEnabled(target != nullptr);
 }
 
