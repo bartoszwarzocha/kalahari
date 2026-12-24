@@ -77,7 +77,7 @@ public:
     [[nodiscard]] QString resultText() const;
 
     /// @brief The sentence under the bar while the work lasts; empty while it is hidden
-    QString progressText() const;
+    [[nodiscard]] QString progressText() const;
 
     /// @brief Why the work failed, as the window says it under resultText(); empty when the
     /// work did not fail
@@ -96,7 +96,7 @@ public:
     [[nodiscard]] QString clipboardText() const;
 
     /// @brief What the work that is done left out, as the window says it under its result
-    QString notesText() const;
+    [[nodiscard]] QString notesText() const;
 
     /// @brief Whether the work is done: the window shows its result, and Close
     [[nodiscard]] bool isDone() const { return m_state == State::Done; }

@@ -38,7 +38,7 @@ QString needsMacOS12()
 
 class MacFileAssociations final : public FileAssociationSystem {
 public:
-    FileAssociation current(const KalahariFileType& type) const override
+    [[nodiscard]] FileAssociation current(const KalahariFileType& type) const override
     {
         if (@available(macOS 12.0, *)) {
             UTType* content = [UTType exportedTypeWithIdentifier:type.contentType.toNSString()];
@@ -108,7 +108,7 @@ public:
         done(needsMacOS12());
     }
 
-    bool hasSettingsWindow() const override { return false; }
+    [[nodiscard]] bool hasSettingsWindow() const override { return false; }
 
     bool openSettingsWindow() override { return false; }
 };

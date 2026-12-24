@@ -211,7 +211,7 @@ private:
         }
     }
 
-    QString annotationKml(int index) const {
+    [[nodiscard]] QString annotationKml(int index) const {
         const ImportAnnotation& annotation = m_document->annotations[static_cast<size_t>(index)];
         AnnotationKind kind = annotation.kind;
         QString text = annotation.text;
@@ -384,7 +384,7 @@ private:
                QStringLiteral("</") + element + QLatin1Char('>');
     }
 
-    QString imageKml(int index) const {
+    [[nodiscard]] QString imageKml(int index) const {
         if (index < 0 || index >= static_cast<int>(m_document->images.size())) {
             return {};
         }

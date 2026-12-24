@@ -226,7 +226,7 @@ QString desktopName(const QString& id)
 /// Linux: xdg-utils of the desktop
 class LinuxFileAssociations final : public FileAssociationSystem {
 public:
-    FileAssociation current(const KalahariFileType& type) const override
+    [[nodiscard]] FileAssociation current(const KalahariFileType& type) const override
     {
         const QString xdgMime = QStandardPaths::findExecutable(QStringLiteral("xdg-mime"));
         if (xdgMime.isEmpty()) {
@@ -246,7 +246,7 @@ public:
 
     void associate(std::function<void(const QString&)> done) override { done(run()); }
 
-    bool hasSettingsWindow() const override { return false; }
+    [[nodiscard]] bool hasSettingsWindow() const override { return false; }
 
     bool openSettingsWindow() override { return false; }
 

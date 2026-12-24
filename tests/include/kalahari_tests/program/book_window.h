@@ -89,7 +89,7 @@ public:
     /// @brief The cursor at @p place of the text of the chapter with every kind of element,
     ///        the chapter in front and the keys in its text
     /// @return Whether the text has such a place
-    bool putCursor(Place place) const;
+    [[nodiscard]] bool putCursor(Place place) const;
 
     /// @brief The plain chapter of the book (SampleBook::plainChapterTitle()) in front, the
     ///        cursor at the end of its text and the keys in it, as the writer goes on writing
@@ -101,7 +101,7 @@ public:
 
     /// @brief The cursor at the first place of PLACES where command @p id works
     /// @return The place; none when the command works nowhere in the text
-    std::optional<Place> placeFor(const std::string& id) const;
+    [[nodiscard]] std::optional<Place> placeFor(const std::string& id) const;
 
     /// @brief Run command @p id as its menu item does
     gui::CommandExecutionResult run(const std::string& id) const;
@@ -148,7 +148,7 @@ private:
     [[nodiscard]] const QTabWidget& centralTabs() const;
 
     /// Text @p id, titled @p title, in front, the keys in it, nothing selected
-    editor::BookEditor& keysIn(const QString& id, const QString& title) const;
+    [[nodiscard]] editor::BookEditor& keysIn(const QString& id, const QString& title) const;
 
     // The summary of the writing session would ask when the book closes
     ChangedSetting<bool> m_noSummary{"stats.sessionSummary", false};

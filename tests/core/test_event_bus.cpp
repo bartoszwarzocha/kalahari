@@ -44,7 +44,7 @@ public:
         }
     }
 
-    int getCount() const { return m_count; }
+    [[nodiscard]] int getCount() const { return m_count; }
     void reset() { m_count = 0; }
 
 private:

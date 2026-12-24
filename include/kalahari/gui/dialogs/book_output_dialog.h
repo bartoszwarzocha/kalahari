@@ -124,7 +124,7 @@ public:
     BookOutputDialog& operator=(BookOutputDialog&&) = delete;
 
     /// @brief The choices of the tabs of the texts and of the layout now
-    Layout layoutChoice() const;
+    [[nodiscard]] Layout layoutChoice() const;
 
     /// @brief Choose what goes to the file or to the printer, as its radio button does
     void setContent(Content content);
@@ -136,19 +136,19 @@ public:
     [[nodiscard]] QComboBox* volumeBox() const { return m_volumeBox; }
 
     /// @brief The radio button of the whole book
-    QRadioButton* bookButton() const { return m_bookButton; }
+    [[nodiscard]] QRadioButton* bookButton() const { return m_bookButton; }
     /// @brief The radio button of the texts chosen in the list
-    QRadioButton* chosenButton() const { return m_chosenButton; }
+    [[nodiscard]] QRadioButton* chosenButton() const { return m_chosenButton; }
     /// @brief The radio button of the text in front
-    QRadioButton* frontButton() const { return m_frontButton; }
+    [[nodiscard]] QRadioButton* frontButton() const { return m_frontButton; }
     /// @brief The radio button of the set for a publisher
     [[nodiscard]] QRadioButton* setButton() const { return m_setButton; }
 
     /// @brief The list of the texts of the book, with their check boxes
-    QTreeWidget* textList() const;
+    [[nodiscard]] QTreeWidget* textList() const;
 
     /// @brief The sentence under the list: how many texts are chosen
-    QString chosenNote() const;
+    [[nodiscard]] QString chosenNote() const;
 
     /// @brief Choose Texts... beside the chosen texts in a section of the print; nullptr on a
     ///        tab, where the list shows
@@ -170,20 +170,20 @@ public:
     void checkFinal();
 
     /// @brief The tabs of the window; nullptr in a window of sections (the print)
-    QTabWidget* tabs() const { return m_tabs; }
+    [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
 
     /// @brief The check box of the titles of the Navigator as headings
-    QCheckBox* titlesBox() const { return m_titlesBox; }
+    [[nodiscard]] QCheckBox* titlesBox() const { return m_titlesBox; }
     /// @brief The check box of each text from a new page
-    QCheckBox* newPageBox() const { return m_newPageBox; }
+    [[nodiscard]] QCheckBox* newPageBox() const { return m_newPageBox; }
     /// @brief The check box of the page numbers at the bottom of the page
-    QCheckBox* pageNumbersBox() const { return m_pageNumbersBox; }
+    [[nodiscard]] QCheckBox* pageNumbersBox() const { return m_pageNumbersBox; }
 
     /// @brief The choice of the font of the text
-    QComboBox* fontBox() const { return m_fontBox; }
+    [[nodiscard]] QComboBox* fontBox() const { return m_fontBox; }
 
     /// @brief The choice of the running head
-    QComboBox* runningHeadBox() const { return m_runningHeadBox; }
+    [[nodiscard]] QComboBox* runningHeadBox() const { return m_runningHeadBox; }
 
     /// @brief The page of the settings, as the window says it: "A5, mirror margins: inner 3 cm,
     /// outer 2 cm"
@@ -194,7 +194,7 @@ public:
     static QString pageSizeName();
 
     /// @brief The page as the window shows it now
-    QString shownPageText() const;
+    [[nodiscard]] QString shownPageText() const;
 
 protected:
     /// @brief Create the window of @p book with its tabs, which the window puts in its place
@@ -204,7 +204,7 @@ protected:
     BookOutputDialog(Book book, QWidget* parent, bool withTabs = true);
 
     /// @brief What the window says about the book
-    const Book& book() const { return m_book; }
+    [[nodiscard]] const Book& book() const { return m_book; }
 
     /// @brief The title of what goes to the file or to the printer: of the book, of the text
     ///        in front or of the set for a publisher
@@ -299,7 +299,7 @@ private:
     void fillTextList();
 
     /// @brief The texts of the list (its leaves), in reading order
-    QList<QTreeWidgetItem*> leaves() const;
+    [[nodiscard]] QList<QTreeWidgetItem*> leaves() const;
 
     /// @brief The list Volume over the texts, the volume of book() chosen in it
     /// @return Its row: the label and the list

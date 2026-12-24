@@ -288,7 +288,7 @@ public:
     [[nodiscard]] int pageCount() const { return static_cast<int>(m_read.pages.size()); }
 
     /// @brief A reference to the object of a page
-    QByteArray pageReference(int page) const {
+    [[nodiscard]] QByteArray pageReference(int page) const {
         return QByteArray::number(m_read.pages[static_cast<size_t>(page)]) + " 0 R";
     }
 

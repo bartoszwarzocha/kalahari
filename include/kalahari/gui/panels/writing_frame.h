@@ -111,7 +111,7 @@ public:
     void startTypingAt(const QPointF& inText);
 
     /// @brief Whether the frame is the text of a card (Placement::cardText)
-    bool isCardText() const { return m_cardText; }
+    [[nodiscard]] bool isCardText() const { return m_cardText; }
 
 signals:
     /// @brief Ctrl+Enter: keep the text
@@ -244,11 +244,11 @@ private:
     void setLineHeight(qreal height, int type);
 
     /// @brief The height of the text of a card (pixels)
-    int cardTextHeight() const;
+    [[nodiscard]] int cardTextHeight() const;
 
     /// @brief How far down the text of a card goes from the card's text, so that its lines lie
     ///        as the card draws them: in the middle of their line boxes
-    qreal cardTextOffset() const;
+    [[nodiscard]] qreal cardTextOffset() const;
 
     QString m_name;
     AnnotationCardColors m_colors;

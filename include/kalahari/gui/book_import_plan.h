@@ -190,7 +190,7 @@ struct ImportFile {
     std::shared_ptr<const ImportProject> project;
 
     /// @brief Whether it was read
-    bool isRead() const { return document != nullptr; }
+    [[nodiscard]] bool isRead() const { return document != nullptr; }
 };
 
 /// @brief Read file @p path as @p reading says
@@ -229,7 +229,7 @@ struct ImportKinds {
     std::vector<editor::KindTitle> titles;  ///< The names of the kinds as titles
 
     /// @brief The kind of @p reference (core::KindRef::reference()), or nullptr
-    const ImportKind* find(const QString& reference) const;
+    [[nodiscard]] const ImportKind* find(const QString& reference) const;
 };
 
 /// @brief The kinds of the book open in @p book; the room of each is what its limit leaves

@@ -100,10 +100,10 @@ public:
     void layOut(const ExportProgress& progress = {});
 
     /// @brief The pages of the book
-    int pageCount() const;
+    [[nodiscard]] int pageCount() const;
 
     /// @brief The size of a page, in points
-    QSizeF pageSize() const;
+    [[nodiscard]] QSizeF pageSize() const;
 
     /// @brief Draw a page with its running head and its number
     /// @param painter Its origin at the top left of the page, its units points
@@ -111,32 +111,32 @@ public:
     void paint(QPainter* painter, int page) const;
 
     /// @brief Whether a page is left empty: the next text starts on a right page
-    bool isBlank(int page) const;
+    [[nodiscard]] bool isBlank(int page) const;
 
     /// @brief The page a place of a text is on (the cursor's in its editor)
     /// @param elementId The text's element (empty: a file outside the book, the only item)
     /// @param position A position in the text as its editor has it
     /// @return From 0; -1 when the text is not in the book
-    int pageAt(const QString& elementId, int position) const;
+    [[nodiscard]] int pageAt(const QString& elementId, int position) const;
 
     /// @brief The headings of the book in reading order: the titles of its items (without the
     ///        table of contents) and the headings of its texts
-    const std::vector<PageHeading>& headings() const { return m_headings; }
+    [[nodiscard]] const std::vector<PageHeading>& headings() const { return m_headings; }
 
     /// @brief The links to places of the book (Options::links): the lines of the tables of
     ///        contents, the cross-references
-    const std::vector<PageLink>& links() const { return m_links; }
+    [[nodiscard]] const std::vector<PageLink>& links() const { return m_links; }
 
     /// @brief The annotations of the texts, in reading order
-    const std::vector<PageComment>& comments() const { return m_comments; }
+    [[nodiscard]] const std::vector<PageComment>& comments() const { return m_comments; }
 
     /// @brief The spreads of the book, in reading order
     [[nodiscard]] const std::vector<PageSpread>& spreads() const { return m_spreads; }
 
     /// @brief The number of images on the pages
-    int images() const { return m_images; }
+    [[nodiscard]] int images() const { return m_images; }
     /// @brief The number of images whose files are missing (left out)
-    int missingImages() const { return m_missingImages; }
+    [[nodiscard]] int missingImages() const { return m_missingImages; }
 
 private:
     struct Item;
@@ -192,13 +192,13 @@ private:
 
     /// @brief The KML of the table of contents: a table without borders, a heading a row, its
     ///        page on the right
-    QString contentsKml() const;
+    [[nodiscard]] QString contentsKml() const;
 
     /// @brief The place on the book's pages of a point of an item (document coordinates)
-    PagePlace placeOf(const Item& item, const QPointF& point) const;
+    [[nodiscard]] PagePlace placeOf(const Item& item, const QPointF& point) const;
 
     /// @brief The left margin of a page of the book, in document units
-    double leftMarginOf(int page) const;
+    [[nodiscard]] double leftMarginOf(int page) const;
 
     /// @brief Draw the running head and the number of a page
     void paintMargins(QPainter* painter, int page) const;

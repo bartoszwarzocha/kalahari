@@ -204,7 +204,7 @@ class Files {
     Files() { REQUIRE(m_folder.isValid()); }
 
     /// A file of @p text named @p name; its path
-    QString write(const QString& name, const QByteArray& text) const {
+    [[nodiscard]] QString write(const QString& name, const QByteArray& text) const {
         const QString path = QDir(m_folder.path()).filePath(name);
         QFile file(path);
         REQUIRE(file.open(QIODevice::WriteOnly));
@@ -213,7 +213,7 @@ class Files {
     }
 
     /// A Word document of @p chapters, each with a paragraph; its path
-    QString writeDocx(const QString& name, const QStringList& chapters) const {
+    [[nodiscard]] QString writeDocx(const QString& name, const QStringList& chapters) const {
         editor::BookExport book;
         book.title = QStringLiteral("Szklane miasto");
         book.author = QStringLiteral("Anna");
@@ -231,7 +231,7 @@ class Files {
         return path;
     }
 
-    QString path() const { return m_folder.path(); }
+    [[nodiscard]] QString path() const { return m_folder.path(); }
 
    private:
     QTemporaryDir m_folder;
@@ -512,15 +512,15 @@ class PictureServer {
     }
 
     /// The address of @p path on the server
-    QString url(const QString& path) const {
+    [[nodiscard]] QString url(const QString& path) const {
         return QStringLiteral("http://127.0.0.1:%1/%2").arg(m_server.serverPort()).arg(path);
     }
 
     /// The paths asked, in the order they came
-    const QStringList& asked() const { return m_asked; }
+    [[nodiscard]] const QStringList& asked() const { return m_asked; }
 
     /// The picture at /map.png
-    const QByteArray& picture() const { return m_picture; }
+    [[nodiscard]] const QByteArray& picture() const { return m_picture; }
 
    private:
     void answer(QTcpSocket* socket, const QByteArray& path) {

@@ -90,7 +90,7 @@ struct ImportCharFormat {
 
     /// @brief Whether it has bold, italic, underline, strikethrough or a raised or lowered
     ///        position
-    bool hasEmphasis() const {
+    [[nodiscard]] bool hasEmphasis() const {
         return bold || italic || underline || strike || subscript || superscript;
     }
 
@@ -254,10 +254,10 @@ struct ImportDocument {
     QMap<ImportOmission, int> omissions;  ///< What was left out, how many times
 
     /// @brief Its style with @p key, or nullptr
-    const ImportStyle* style(const QString& key) const;
+    [[nodiscard]] const ImportStyle* style(const QString& key) const;
 
     /// @brief The level of the heading of a paragraph: its own, else of its style; 0: none
-    int headingLevelOf(const ImportBlock& block) const;
+    [[nodiscard]] int headingLevelOf(const ImportBlock& block) const;
 };
 
 // A list of documents (the snapshots of a text, the binder of Scrivener) grows by moving them:

@@ -198,7 +198,7 @@ public:
     ///
     /// @return The formats; a format needs its id, its name and an extension. The default,
     ///         none, keeps the importer out of File > Import
-    virtual std::vector<ImportFormatInfo> getFormats() const { return {}; }
+    [[nodiscard]] virtual std::vector<ImportFormatInfo> getFormats() const { return {}; }
 
     /// @brief The options of @p format: a page that the window of the import shows as a tab of
     /// its own while the format is chosen

@@ -75,7 +75,7 @@ class BookImportCoordinator : public QObject {
                      const QString& plugin = QString());
 
     /// @brief What the window says about the book of the window
-    dialogs::ImportBookDialog::Book dialogBook() const;
+    [[nodiscard]] dialogs::ImportBookDialog::Book dialogBook() const;
 
     /// @brief Add the texts of the checked @p rows to @p book as @p choice says (the open book
     ///        or its Other Files): the new styles, the images and the texts; what they added,

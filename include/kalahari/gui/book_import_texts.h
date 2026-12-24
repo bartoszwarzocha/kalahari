@@ -95,7 +95,9 @@ struct ImportedElements {
     QStringList styles;    ///< The ids of the paragraph styles it added to the book
 
     /// @brief Whether it added nothing
-    bool isEmpty() const { return elements.isEmpty() && images.isEmpty() && styles.isEmpty(); }
+    [[nodiscard]] bool isEmpty() const {
+        return elements.isEmpty() && images.isEmpty() && styles.isEmpty();
+    }
 };
 
 /// @brief Add the texts to the book at a place; saves the .klh file and the texts

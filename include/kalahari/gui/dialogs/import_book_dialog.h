@@ -187,19 +187,19 @@ class ImportBookDialog : public ArchiveDialog {
     ImportBookDialog& operator=(ImportBookDialog&&) = delete;
 
     /// @brief The choices of the window now
-    Choice choice() const;
+    [[nodiscard]] Choice choice() const;
 
     /// @brief The book types of a new book, in the program's language
     static QList<BookType> bookTypes(const core::BookTypeRegistry& registry);
 
     /// @brief The files of the import as the window read them, in the order of the list
-    const std::vector<ImportFile>& files() const { return m_files; }
+    [[nodiscard]] const std::vector<ImportFile>& files() const { return m_files; }
 
     /// @brief The texts and parts of the files, as the list of the texts shows them
-    const std::vector<ImportRow>& rows() const { return m_rows; }
+    [[nodiscard]] const std::vector<ImportRow>& rows() const { return m_rows; }
 
     /// @brief The kinds of the texts of the book the texts go to
-    const ImportKinds& kinds() const { return m_kinds; }
+    [[nodiscard]] const ImportKinds& kinds() const { return m_kinds; }
 
     /// @brief Choose the format, as its list does: the files stay in the list, read again
     void setFormat(ImportFormat format);
@@ -208,7 +208,7 @@ class ImportBookDialog : public ArchiveDialog {
     void setPluginFormat(const QString& id);
 
     /// @brief The id of the format of a plugin chosen in the list; empty: one of the program's
-    QString pluginFormat() const;
+    [[nodiscard]] QString pluginFormat() const;
 
     /// @brief The files of the list, in place of those it has
     void setFiles(const QStringList& paths);
@@ -230,94 +230,94 @@ class ImportBookDialog : public ArchiveDialog {
 
     /// @brief The tabs: the files, the place, the division, the styles, the cleanups, and the
     /// annotations and the images
-    QTabWidget* tabs() const { return m_tabs; }
+    [[nodiscard]] QTabWidget* tabs() const { return m_tabs; }
 
     /// @brief The list of the formats
-    QComboBox* formatBox() const { return m_formatBox; }
+    [[nodiscard]] QComboBox* formatBox() const { return m_formatBox; }
 
     /// @brief The list of the files
-    QTreeWidget* fileList() const;
+    [[nodiscard]] QTreeWidget* fileList() const;
 
     /// @brief Add..., which chooses the files of the format in the system window
     [[nodiscard]] QPushButton* addButton() const { return m_addButton; }
 
     /// @brief The list of the encodings of Markdown and plain text
-    QComboBox* encodingBox() const { return m_encodingBox; }
+    [[nodiscard]] QComboBox* encodingBox() const { return m_encodingBox; }
 
     /// @brief The start of the first file as the encoding reads it
-    QString previewText() const;
+    [[nodiscard]] QString previewText() const;
 
     /// @brief What is in the files, as the window says it under them
-    QString contentsText() const;
+    [[nodiscard]] QString contentsText() const;
 
     /// @brief The line under the files: what could not be read
-    QString filesNote() const { return noteText(m_filesNote); }
+    [[nodiscard]] QString filesNote() const { return noteText(m_filesNote); }
 
     /// @brief The radio button of the place: the open book
-    QRadioButton* bookButton() const { return m_bookButton; }
+    [[nodiscard]] QRadioButton* bookButton() const { return m_bookButton; }
     /// @brief The radio button of the place: a new book
-    QRadioButton* newBookButton() const { return m_newBookButton; }
+    [[nodiscard]] QRadioButton* newBookButton() const { return m_newBookButton; }
     /// @brief The radio button of the place: the group Other Files
-    QRadioButton* otherFilesButton() const { return m_otherFilesButton; }
+    [[nodiscard]] QRadioButton* otherFilesButton() const { return m_otherFilesButton; }
 
     /// @brief The place in the open book
-    ElementPlacePicker* picker() const { return m_picker; }
+    [[nodiscard]] ElementPlacePicker* picker() const { return m_picker; }
 
     /// @brief The field of the title of a new book
-    QLineEdit* titleField() const { return m_titleField; }
+    [[nodiscard]] QLineEdit* titleField() const { return m_titleField; }
     /// @brief The field of the author of a new book
-    QLineEdit* authorField() const { return m_authorField; }
+    [[nodiscard]] QLineEdit* authorField() const { return m_authorField; }
     /// @brief The list of the languages of a new book
-    QComboBox* languageBox() const { return m_languageBox; }
+    [[nodiscard]] QComboBox* languageBox() const { return m_languageBox; }
     /// @brief The list of the book types of a new book
-    QComboBox* typeBox() const { return m_typeBox; }
+    [[nodiscard]] QComboBox* typeBox() const { return m_typeBox; }
 
     /// @brief The line under the folder of a new book: where it goes, or why it cannot
-    QString newBookNote() const { return noteText(m_newBookNote); }
+    [[nodiscard]] QString newBookNote() const { return noteText(m_newBookNote); }
 
     /// @brief The radio button of the division at the headings (at the titles of plain text)
-    QRadioButton* headingsButton() const { return m_headingsButton; }
+    [[nodiscard]] QRadioButton* headingsButton() const { return m_headingsButton; }
     /// @brief The radio button of the division at the page breaks (after empty lines of plain text)
-    QRadioButton* pagesButton() const { return m_pagesButton; }
+    [[nodiscard]] QRadioButton* pagesButton() const { return m_pagesButton; }
     /// @brief The radio button of the whole file as one text
-    QRadioButton* wholeButton() const { return m_wholeButton; }
+    [[nodiscard]] QRadioButton* wholeButton() const { return m_wholeButton; }
 
     /// @brief The level of the headings that start a part
-    QComboBox* partLevelBox() const { return m_partLevelBox; }
+    [[nodiscard]] QComboBox* partLevelBox() const { return m_partLevelBox; }
     /// @brief The level of the headings that start a text
-    QComboBox* textLevelBox() const { return m_textLevelBox; }
+    [[nodiscard]] QComboBox* textLevelBox() const { return m_textLevelBox; }
 
     /// @brief The pattern of the titles of the texts of plain text
-    QComboBox* titlePatternBox() const { return m_titlePatternBox; }
+    [[nodiscard]] QComboBox* titlePatternBox() const { return m_titlePatternBox; }
     /// @brief The pattern of the titles of the parts of plain text
-    QComboBox* partPatternBox() const { return m_partPatternBox; }
+    [[nodiscard]] QComboBox* partPatternBox() const { return m_partPatternBox; }
     /// @brief The field of the start of a title (TitlePattern::Prefix)
-    QLineEdit* prefixField() const { return m_prefixField; }
+    [[nodiscard]] QLineEdit* prefixField() const { return m_prefixField; }
 
     /// @brief The empty lines that start a text of plain text
-    QSpinBox* emptyLinesBox() const { return m_emptyLinesBox; }
+    [[nodiscard]] QSpinBox* emptyLinesBox() const { return m_emptyLinesBox; }
 
     /// @brief Each file as one text (more files)
-    QCheckBox* wholeFilesBox() const { return m_wholeFilesBox; }
+    [[nodiscard]] QCheckBox* wholeFilesBox() const { return m_wholeFilesBox; }
 
     /// @brief The heading is the title only
-    QCheckBox* headingAsTitleBox() const { return m_headingAsTitleBox; }
+    [[nodiscard]] QCheckBox* headingAsTitleBox() const { return m_headingAsTitleBox; }
 
     /// @brief The line of the division of a format of a plugin: the plugin gives the texts
-    QLabel* pluginNote() const { return m_pluginNote; }
+    [[nodiscard]] QLabel* pluginNote() const { return m_pluginNote; }
 
     /// @brief The tab of the options of the format @p id of a plugin; nullptr: none (yet)
-    QWidget* pluginPage(const QString& id) const { return m_pluginPages.value(id); }
+    [[nodiscard]] QWidget* pluginPage(const QString& id) const { return m_pluginPages.value(id); }
 
     /// @brief The list of the texts, with their check boxes, titles, kinds and words
-    QTreeWidget* textList() const;
+    [[nodiscard]] QTreeWidget* textList() const;
 
     /// @brief The kind of the text chosen in the list
-    QComboBox* kindBox() const { return m_kindBox; }
+    [[nodiscard]] QComboBox* kindBox() const { return m_kindBox; }
 
     /// @brief The sentences under the list: how many texts go, and the kinds the book cannot
     /// have more of
-    QString textsNote() const;
+    [[nodiscard]] QString textsNote() const;
 
     /// @brief Check every text of the list, as the button beside it does
     void checkAll();
@@ -325,38 +325,38 @@ class ImportBookDialog : public ArchiveDialog {
     void checkNone();
 
     /// @brief How much of the file's formatting the texts keep
-    QComboBox* formattingBox() const { return m_formattingBox; }
+    [[nodiscard]] QComboBox* formattingBox() const { return m_formattingBox; }
 
     /// @brief The list of the styles of the files, with the book's style of each
-    QTreeWidget* styleList() const;
+    [[nodiscard]] QTreeWidget* styleList() const;
 
     /// @brief The choice of the book's style of the file's style @p name; nullptr: none
-    QComboBox* styleChoice(const QString& name) const;
+    [[nodiscard]] QComboBox* styleChoice(const QString& name) const;
 
     /// @brief The radio button of the paragraphs of plain text: each line
-    QRadioButton* linesButton() const { return m_linesButton; }
+    [[nodiscard]] QRadioButton* linesButton() const { return m_linesButton; }
     /// @brief The radio button of the paragraphs of plain text: those an empty line separates
-    QRadioButton* emptyLineButton() const { return m_emptyLineButton; }
+    [[nodiscard]] QRadioButton* emptyLineButton() const { return m_emptyLineButton; }
 
     /// @brief The style of the paragraphs of plain text
-    QComboBox* textStyleBox() const { return m_textStyleBox; }
+    [[nodiscard]] QComboBox* textStyleBox() const { return m_textStyleBox; }
 
     /// @brief The paragraphs that start with a dash in the style Dialogue
-    QCheckBox* dialogueBox() const { return m_dialogueBox; }
+    [[nodiscard]] QCheckBox* dialogueBox() const { return m_dialogueBox; }
 
     /// @brief The check box of the typography of the cleanups
-    QCheckBox* typographyBox() const { return m_typographyBox; }
+    [[nodiscard]] QCheckBox* typographyBox() const { return m_typographyBox; }
     /// @brief The check box of two and more spaces as one
-    QCheckBox* doubleSpacesBox() const { return m_doubleSpacesBox; }
+    [[nodiscard]] QCheckBox* doubleSpacesBox() const { return m_doubleSpacesBox; }
     /// @brief The check box of no spaces and tabs at the start of a paragraph
-    QCheckBox* leadingSpacesBox() const { return m_leadingSpacesBox; }
+    [[nodiscard]] QCheckBox* leadingSpacesBox() const { return m_leadingSpacesBox; }
     /// @brief The check box of the scene markers as scene breaks
-    QCheckBox* sceneMarkersBox() const { return m_sceneMarkersBox; }
+    [[nodiscard]] QCheckBox* sceneMarkersBox() const { return m_sceneMarkersBox; }
     /// @brief What the empty paragraphs become
-    QComboBox* emptyBox() const { return m_emptyBox; }
+    [[nodiscard]] QComboBox* emptyBox() const { return m_emptyBox; }
 
     /// @brief The comments of Word as annotations
-    QCheckBox* commentsBox() const { return m_commentsBox; }
+    [[nodiscard]] QCheckBox* commentsBox() const { return m_commentsBox; }
 
     /// @brief A project of Scrivener: only the documents Included in Compile
     [[nodiscard]] QCheckBox* compiledOnlyBox() const { return m_compiledOnlyBox; }
@@ -380,27 +380,27 @@ class ImportBookDialog : public ArchiveDialog {
     [[nodiscard]] QCheckBox* researchBox() const { return m_researchBox; }
 
     /// @brief The tracked changes rejected
-    QRadioButton* rejectButton() const { return m_rejectButton; }
+    [[nodiscard]] QRadioButton* rejectButton() const { return m_rejectButton; }
 
     /// @brief The sentence of the images and the notes of the files
-    QString imagesText() const;
+    [[nodiscard]] QString imagesText() const;
 
     /// @brief Download the images of Internet addresses when the import starts; shown while
     /// the files have them
-    QCheckBox* webImagesBox() const { return m_webImagesBox; }
+    [[nodiscard]] QCheckBox* webImagesBox() const { return m_webImagesBox; }
 
     /// @brief The link Show in Navigator under the result
-    QLabel* showLink() const { return m_showInNavigatorLink; }
+    [[nodiscard]] QLabel* showLink() const { return m_showInNavigatorLink; }
     /// @brief The link Open First Text under the result
-    QLabel* openTextLink() const { return m_openTextLink; }
+    [[nodiscard]] QLabel* openTextLink() const { return m_openTextLink; }
     /// @brief The link Undo Import under the result
-    QLabel* undoLink() const { return m_undoLink; }
+    [[nodiscard]] QLabel* undoLink() const { return m_undoLink; }
 
     /// @brief Undo the import, as Undo Import does
     void undoImport();
 
     /// @brief What the import added; empty before it
-    const Outcome& outcome() const { return m_outcome; }
+    [[nodiscard]] const Outcome& outcome() const { return m_outcome; }
 
    protected:
     /// @brief Import the texts

@@ -104,7 +104,7 @@ public:
 
     /// @brief Get current text source
     /// @return Pointer to text source, or nullptr if not set
-    ITextSource* textSource() const { return m_textSource.get(); }
+    [[nodiscard]] ITextSource* textSource() const { return m_textSource.get(); }
 
     // =========================================================================
     // Render Context (Stage 2)
@@ -116,7 +116,7 @@ public:
 
     /// @brief Get current render context
     /// @return Reference to current context
-    const RenderContext& context() const { return m_context; }
+    [[nodiscard]] const RenderContext& context() const { return m_context; }
 
     /// @brief Get mutable context (for in-place modifications)
     /// @return Reference to context
@@ -128,7 +128,7 @@ public:
     // =========================================================================
 
     /// @brief Get current zoom factor
-    double zoomFactor() const { return m_context.zoomFactor; }
+    [[nodiscard]] double zoomFactor() const { return m_context.zoomFactor; }
 
     /// @brief Set view mode
     void setViewMode(ViewMode mode);
@@ -218,7 +218,7 @@ public:
     /// @brief Whether the numbers on the margin painted last are out of date: blocks above
     ///        the view were laid out since (the numbers in the view go on from the lines
     ///        above it, estimated while they wait for layout)
-    bool marginNumbersOutdated() const;
+    [[nodiscard]] bool marginNumbersOutdated() const;
 
     /// @brief Show or hide the frame around the text area of the pages (repaint only)
     /// @param show Whether the frame is drawn
@@ -267,7 +267,7 @@ public:
     void setCursorPosition(const CursorPosition& position);
 
     /// @brief Get cursor position
-    const CursorPosition& cursorPosition() const { return m_cursorPosition; }
+    [[nodiscard]] const CursorPosition& cursorPosition() const { return m_cursorPosition; }
 
     /// @brief Set cursor visibility
     void setCursorVisible(bool visible);
@@ -287,33 +287,33 @@ public:
     void setSelection(const SelectionRange& selection);
 
     /// @brief Get selection range
-    const SelectionRange& selection() const { return m_selection; }
+    [[nodiscard]] const SelectionRange& selection() const { return m_selection; }
 
     /// @brief Check if there is an active selection
-    bool hasSelection() const;
+    [[nodiscard]] bool hasSelection() const;
 
     /// @brief Clear selection
     void clearSelection();
 
     /// @brief Get cursor rectangle in widget coordinates
-    QRectF cursorRect() const;
+    [[nodiscard]] QRectF cursorRect() const;
 
     /// @brief Rectangle of a caret line at a position, in widget coordinates
-    QRectF caretRect(const CursorPosition& position) const;
+    [[nodiscard]] QRectF caretRect(const CursorPosition& position) const;
 
     /// @brief Rectangle of a place of the text, as tall as its line, in widget coordinates
     /// @param position The place
     /// @param afterText true: the place ends the text before it (as a fragment's end): at
     ///        the end of a wrapped line it is there, not at the start of the next line
-    QRectF placeRect(const CursorPosition& position, bool afterText) const;
+    [[nodiscard]] QRectF placeRect(const CursorPosition& position, bool afterText) const;
 
     /// @brief The annotation whose mark is at a widget point (the visible paragraphs)
     /// @return Its id; empty when no mark is there
-    QString annotationMarkAt(const QPointF& point) const;
+    [[nodiscard]] QString annotationMarkAt(const QPointF& point) const;
 
     /// @brief The mark at a widget point, with its annotation's text and author
     /// @return std::nullopt when no mark is there
-    std::optional<AnnotationMark> annotationMarkDetailsAt(const QPointF& point) const;
+    [[nodiscard]] std::optional<AnnotationMark> annotationMarkDetailsAt(const QPointF& point) const;
 
     /// @brief Set the marks beside the paragraphs and the icons they show, drawn in the color
     ///        of the text (repaint only)
@@ -326,18 +326,20 @@ public:
                            const QHash<QString, QIcon>& cardIcons = {});
 
     /// @brief The marks beside the paragraphs
-    const std::vector<ParagraphMark>& paragraphMarks() const { return m_paragraphMarks; }
+    [[nodiscard]] const std::vector<ParagraphMark>& paragraphMarks() const {
+        return m_paragraphMarks;
+    }
 
     /// @brief The mark beside a paragraph at a widget point (the visible paragraphs)
     /// @return std::nullopt when no mark is there
-    std::optional<ParagraphMark> paragraphMarkAt(const QPointF& point) const;
+    [[nodiscard]] std::optional<ParagraphMark> paragraphMarkAt(const QPointF& point) const;
 
     /// @brief Where the mark beside a paragraph is drawn, in widget coordinates: in the left
     ///        margin, beside its first line, left of the numbers on the margin when they are
     ///        shown (empty for a paragraph not laid out)
     /// @param slot Which of the marks of the paragraph: 0 nearest to the text, the next ones
     ///        further to the left
-    QRectF paragraphMarkRect(std::size_t paragraph, std::size_t slot = 0) const;
+    [[nodiscard]] QRectF paragraphMarkRect(std::size_t paragraph, std::size_t slot = 0) const;
 
     /// @brief Show where dragged text would be dropped (std::nullopt hides it)
     ///
@@ -348,7 +350,7 @@ public:
     /// @brief Area the cursor is painted in (cursorRect() adjusted to the cursor style)
     ///
     /// Also the area to repaint when the cursor blinks or moves.
-    QRectF cursorPaintRect() const;
+    [[nodiscard]] QRectF cursorPaintRect() const;
 
     // =========================================================================
     // Integration with other components
@@ -480,36 +482,36 @@ public:
 
     /// @brief Widget position of a document position (scroll and zoom applied, and the
     /// shift of its page: see shiftAtY())
-    QPointF documentToWidget(const QPointF& point) const;
+    [[nodiscard]] QPointF documentToWidget(const QPointF& point) const;
 
     /// @brief A rectangle of a paragraph, in its coordinates (as its lines are placed), in
     ///        the widget
-    QRectF paragraphRectToWidget(size_t paragraph, const QRectF& rect) const;
+    [[nodiscard]] QRectF paragraphRectToWidget(size_t paragraph, const QRectF& rect) const;
 
     /// @brief Document position shown at a widget position
-    QPointF widgetToDocument(const QPointF& point) const;
+    [[nodiscard]] QPointF widgetToDocument(const QPointF& point) const;
 
     /// @brief How far right of page 1's the text of a page is (document units)
     ///
     /// The document is one column of text. With mirror margins the page view's pages 2,
     /// 4, ... have the left and right margins of page 1 swapped: their text is shown by the
     /// difference of the two margins further right (or left). 0 in the other views.
-    double pageShiftX(int page) const;
+    [[nodiscard]] double pageShiftX(int page) const;
 
     /// @brief pageShiftX() of the page whose sheet holds document y
-    double shiftAtY(double y) const;
+    [[nodiscard]] double shiftAtY(double y) const;
 
     /// @brief Number of pages (page mode; 1 in the other modes)
-    int pageCount() const;
+    [[nodiscard]] int pageCount() const;
 
     /// @brief Page (0-based) whose sheet holds document y, or the nearest page
-    int pageAtDocumentY(double y) const;
+    [[nodiscard]] int pageAtDocumentY(double y) const;
 
     /// @brief Document y of the top of a page's text area
-    double pageTextTop(int page) const;
+    [[nodiscard]] double pageTextTop(int page) const;
 
     /// @brief Largest horizontal scroll offset (pixels; 0 when the page fits the view)
-    double maxScrollX() const;
+    [[nodiscard]] double maxScrollX() const;
 
 signals:
     /// @brief Emitted when repaint is needed
@@ -661,7 +663,8 @@ private:
     };
 
     /// @brief Parts of a text range of one paragraph, one per line it runs on
-    std::vector<LinePiece> linePieces(size_t paraIndex, int startOffset, int endOffset) const;
+    [[nodiscard]] std::vector<LinePiece> linePieces(size_t paraIndex, int startOffset,
+                                                    int endOffset) const;
 
     /// @brief Fill the background of a text range of one paragraph, line by line
     /// @param lineBoxes Whole line boxes (lines join up) instead of the text height
@@ -673,7 +676,7 @@ private:
 
     /// @brief Highlights of the visible paragraphs: the text source's check results (of the
     ///        paragraphs in the clip rect), search matches, spoken word, repeated words
-    std::vector<ParagraphHighlight> visibleHighlights(const QRect& clipRect) const;
+    [[nodiscard]] std::vector<ParagraphHighlight> visibleHighlights(const QRect& clipRect) const;
 
     /// @brief Add the search matches in the visible paragraphs to @p highlights
     void addSearchMatches(std::vector<ParagraphHighlight>& highlights) const;
@@ -746,10 +749,11 @@ private:
     };
 
     /// @brief The marks of the annotations of a paragraph, as they are drawn
-    std::vector<AnnotationMarkShape> annotationMarkShapes(size_t paragraph) const;
+    [[nodiscard]] std::vector<AnnotationMarkShape> annotationMarkShapes(size_t paragraph) const;
 
     /// @brief The mark at a widget point (std::nullopt: none)
-    std::optional<AnnotationMarkShape> annotationMarkShapeAt(const QPointF& point) const;
+    [[nodiscard]] std::optional<AnnotationMarkShape> annotationMarkShapeAt(
+        const QPointF& point) const;
 
     /// @brief Draw the marks of the annotations (under the text, which stays readable)
     void renderAnnotationMarks(QPainter* painter, const QRect& clipRect) const;
@@ -783,34 +787,34 @@ private:
                           double paragraphY, const QTextLine& line, const QRect& clipRect) const;
 
     /// @brief Number (from 1 in the chapter) of the first line of a page (page mode)
-    int firstLineOfPage(int page) const;
+    [[nodiscard]] int firstLineOfPage(int page) const;
 
     /// @brief The largest number on the margin of the text: of its lines or its paragraphs
     [[nodiscard]] int largestMarginNumber() const;
 
     /// @brief The font of the numbers on the margin, in points (the painter zooms it)
-    QFont marginNumberFont() const;
+    [[nodiscard]] QFont marginNumberFont() const;
 
     /// @brief The gap between the numbers on the margin and the text of a page, in document
     ///        units: MARGIN_NUMBER_GAP_MM, at most half the page's left margin, but never less
     ///        than MIN_MARGIN_NUMBER_GAP_MM (a narrow margin leaves the numbers on the desk)
-    double marginNumberGap(int page) const;
+    [[nodiscard]] double marginNumberGap(int page) const;
 
     /// @brief The gap of marginNumberGap() for a left margin of @p margin document units
-    double marginNumberGapFor(double margin) const;
+    [[nodiscard]] double marginNumberGapFor(double margin) const;
 
     /// @brief The room the numbers on the margin need on the desk left of the page, in
     ///        document units: where the narrowest left margin is narrower than they are with
     ///        their gap; 0 without numbers
-    double marginNumbersRoom() const;
+    [[nodiscard]] double marginNumbersRoom() const;
 
     /// @brief Where the column of the numbers on the margin starts at document y, in widget
     ///        x: as wide as the largest number of the text, right-aligned a gap before it
-    double marginNumbersLeft(double documentY) const;
+    [[nodiscard]] double marginNumbersLeft(double documentY) const;
 
     /// @brief The first paragraph to lay out for the view: @p first, or for the lines
     ///        numbered from 1 on every page the first one of its page
-    size_t firstParagraphToLayOut(size_t first) const;
+    [[nodiscard]] size_t firstParagraphToLayOut(size_t first) const;
 
     // =========================================================================
     // The settings and what they compute (editor_render_pipeline_settings.cpp)

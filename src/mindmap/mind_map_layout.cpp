@@ -91,7 +91,7 @@ public:
 
 private:
     /// The nodes inside node @p id that show
-    QStringList shown(const QString& id) const {
+    [[nodiscard]] QStringList shown(const QString& id) const {
         const MindMapNode* node = m_map.node(id);
         return node != nullptr && (!node->collapsed || m_options.everyNode) ? node->children
                                                                             : QStringList();

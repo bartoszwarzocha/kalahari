@@ -44,16 +44,14 @@ namespace {
 struct BookFolder {
     QTemporaryDir dir;
 
-    QString path() const { return dir.path(); }
+    [[nodiscard]] QString path() const { return dir.path(); }
 
     /// Save a picture of one color in the folder of images
-    QString addPicture(const QString& name, const QSize& size) const {
+    void addPicture(const QString& name, const QSize& size) const {
         QDir(dir.path()).mkpath(QStringLiteral("images"));
         QImage picture(size, QImage::Format_RGB32);
         picture.fill(Qt::red);
-        const QString source = QStringLiteral("images/") + name;
-        REQUIRE(picture.save(dir.path() + QLatin1Char('/') + source));
-        return source;
+        REQUIRE(picture.save(dir.path() + QStringLiteral("/images/") + name));
     }
 };
 

@@ -142,7 +142,7 @@ public:
     void setSideMargin(qreal margin) { m_sideMargin = margin; }
 
     /// @brief The height of a line of the cards' text (document units)
-    qreal lineHeight() const;
+    [[nodiscard]] qreal lineHeight() const;
 
     /// @brief The color of a kind on the paper
     [[nodiscard]] QColor kindColor(AnnotationKind kind) const;
@@ -208,7 +208,7 @@ public:
 
     /// @brief Where the text of the card written on is (the frame lies over it), in the
     ///        coordinates of its paragraph; empty: none of the paragraph's cards is written on
-    QRectF writingTextRect(const QTextBlock& block, qreal top, qreal width) const;
+    [[nodiscard]] QRectF writingTextRect(const QTextBlock& block, qreal top, qreal width) const;
 
     /// @brief Draw a paragraph's cards
     void paint(QPainter* painter, const QTextBlock& block, qreal top, qreal width) const;

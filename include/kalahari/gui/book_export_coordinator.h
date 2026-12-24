@@ -97,7 +97,7 @@ public:
     [[nodiscard]] QString whyNotExport() const;
 
     /// @brief Why File > Print is greyed out; empty when it works
-    QString whyNotPrint() const;
+    [[nodiscard]] QString whyNotPrint() const;
 
     /// @brief Open the window of the export, with @p format chosen
     void exportBook(editor::ExportFormat format);
@@ -125,11 +125,12 @@ public:
 
     /// @brief The export of the texts and the layout of @p layout, as a PDF has them: the
     ///        texts of the book as the program has them, the styles and the page
-    editor::BookExport bookExport(const dialogs::BookOutputDialog::Layout& layout) const;
+    [[nodiscard]] editor::BookExport bookExport(
+        const dialogs::BookOutputDialog::Layout& layout) const;
 
     /// @brief The pages of the texts of @p layout for the print, without links, as on paper;
     ///        the page of the cursor of the text in front among them
-    dialogs::PrintBookDialog::LaidOut printedPages(
+    [[nodiscard]] dialogs::PrintBookDialog::LaidOut printedPages(
         const dialogs::BookOutputDialog::Layout& layout) const;
 
     /// @brief The printers of the system, the default one first, with what each can do
@@ -191,7 +192,7 @@ private:
 
     /// @brief A text of the book: as its editor in @p open has it, else as the program keeps
     ///        it, with the numbers of its captions and notes
-    editor::ExportItem textItem(const core::ProjectElement& element,
+    [[nodiscard]] editor::ExportItem textItem(const core::ProjectElement& element,
                                 const QHash<QString, const editor::BookEditor*>& open) const;
 
     /// @brief A spread of the book with its look, its caption numbered in the book around it
