@@ -741,7 +741,7 @@ struct Navigator {
 
     /// Press @p key with @p modifiers in the tree, on its current item
     /// @return Whether the tree took the key before the window's commands
-    bool press(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
+    bool press(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
         QKeyEvent override(QEvent::ShortcutOverride, key, modifiers);
@@ -773,7 +773,7 @@ struct Navigator {
 
     /// Choose the action @p text of the menu of the item of element @p id
     /// @return Whether the menu had the action, enabled
-    bool chooseInMenu(const QString& id, const QString& text) {
+    bool chooseInMenu(const QString& id, const QString& text) const {
         QTreeWidgetItem* found = item(id);
         REQUIRE(found != nullptr);
         return inMenuOf(found, text);

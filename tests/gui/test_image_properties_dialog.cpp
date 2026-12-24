@@ -256,8 +256,8 @@ QImage halves(const QSize& size)
 struct Pictures {
     QTemporaryDir dir;
 
-    /// The path of a new picture in images/ (not const: it writes the file)
-    QString add(const QString& name, const QSize& size)
+    /// The path of a new picture in images/
+    QString add(const QString& name, const QSize& size) const
     {
         QDir(dir.path()).mkpath(QStringLiteral("images"));
         const QString path = dir.path() + QStringLiteral("/images/") + name;

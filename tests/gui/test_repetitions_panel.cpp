@@ -241,7 +241,7 @@ struct Desk {
 
     /// Open a document with the paragraphs in a tab of its own, in front
     editor::BookEditor* open(const QStringList& paragraphs,
-                             const QString& title = QStringLiteral("Document")) {
+                             const QString& title = QStringLiteral("Document")) const {
         auto* document = new EditorPanel(kalahari::test::book(), kalahari::test::commands());
         document->setContent(kmlOf(paragraphs));
         tabs->setCurrentIndex(tabs->addTab(document, title));
@@ -249,7 +249,7 @@ struct Desk {
     }
 
     /// Open a chapter of the book from its file, as the Navigator does
-    editor::BookEditor* openChapter(const QString& elementId) {
+    editor::BookEditor* openChapter(const QString& elementId) const {
         auto& pm = test::book();
         const core::ProjectElement* element = pm.findElement(elementId);
         REQUIRE(element != nullptr);

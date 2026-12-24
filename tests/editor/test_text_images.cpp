@@ -59,8 +59,7 @@ struct BookFolder {
     [[nodiscard]] QString path() const { return dir.path(); }
 
     /// Save a picture of one color in the folder of images
-    // Not const: it writes a file into the folder
-    QString addPicture(const QString& name, const QSize& size, const QColor& color) {
+    QString addPicture(const QString& name, const QSize& size, const QColor& color) const {
         QDir(dir.path()).mkpath(QStringLiteral("images"));
         QImage picture(size, QImage::Format_RGB32);
         picture.fill(color);

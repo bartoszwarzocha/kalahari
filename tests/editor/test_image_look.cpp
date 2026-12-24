@@ -73,8 +73,8 @@ struct BookFolder {
 
     [[nodiscard]] QString path() const { return dir.path(); }
 
-    // Not const: it writes a file into the folder
-    QString add(const QString& name, const QImage& picture) {
+    /// Save @p picture as @p name in the folder of images: its source in a text
+    QString add(const QString& name, const QImage& picture) const {
         QDir(dir.path()).mkpath(QStringLiteral("images"));
         const QString source = QStringLiteral("images/") + name;
         REQUIRE(picture.save(dir.path() + QLatin1Char('/') + source));

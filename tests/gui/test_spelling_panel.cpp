@@ -362,7 +362,9 @@ struct Desk {
     }
 
     /// Open a document with the paragraphs in a tab of its own, in front
-    editor::BookEditor* open(const QStringList& paragraphs) { return openKml(kmlOf(paragraphs)); }
+    editor::BookEditor* open(const QStringList& paragraphs) const {
+        return openKml(kmlOf(paragraphs));
+    }
 
     /// Open a document with a text in KML in a tab of its own, in front; with
     /// @p elementId, as a chapter of the book
