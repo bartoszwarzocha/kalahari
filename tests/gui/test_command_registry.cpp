@@ -41,12 +41,14 @@
 
 namespace kalahari::gui {
 
+namespace {
+
 // =============================================================================
 // Helper Functions
 // =============================================================================
 
 /// @brief Create sample command for testing
-static Command createTestCommand(const std::string& id, const std::string& category = "Test") {
+Command createTestCommand(const std::string& id, const std::string& category = "Test") {
     Command cmd;
     cmd.id = id;
     cmd.label = "Test Command " + id;
@@ -55,6 +57,8 @@ static Command createTestCommand(const std::string& id, const std::string& categ
     cmd.execute = []() { /* no-op */ };
     return cmd;
 }
+
+}  // namespace
 
 // =============================================================================
 // Singleton Pattern Tests

@@ -248,9 +248,11 @@ TEST_CASE("ClipboardHandler: the line ends of a text are read off its HTML",
 // Clipboard Paste Tests (require QApplication)
 // =============================================================================
 
+namespace {
+
 /// @brief Helper to check if clipboard is functional in current environment
 /// @return true if clipboard operations work, false otherwise (e.g., headless)
-static bool isClipboardFunctional() {
+bool isClipboardFunctional() {
     if (QGuiApplication::instance() == nullptr) {
         return false;
     }
@@ -269,6 +271,8 @@ static bool isClipboardFunctional() {
     }
     return works;
 }
+
+}  // namespace
 
 TEST_CASE("ClipboardHandler paste operations", "[editor][clipboard]") {
     // These tests require a QApplication instance

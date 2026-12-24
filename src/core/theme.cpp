@@ -115,8 +115,10 @@ QColor readableColor(const QColor& color, const QColor& background, double ratio
 // Helper Functions
 // ============================================================================
 
+namespace {
+
 /// @brief Parse QColor from hex string
-static QColor parseColor(const std::string& hexColor) {
+QColor parseColor(const std::string& hexColor) {
     QColor color(QString::fromStdString(hexColor));
     if (!color.isValid()) {
         throw std::runtime_error("Invalid color format: " + hexColor);
@@ -125,18 +127,16 @@ static QColor parseColor(const std::string& hexColor) {
 }
 
 /// @brief Convert QColor to hex string
-static std::string colorToHex(const QColor& color) {
+std::string colorToHex(const QColor& color) {
     return color.name(QColor::HexRgb).toStdString();
 }
 
 /// @brief Check if background color is dark
-static bool isDarkBackground(const QColor& bg) {
+bool isDarkBackground(const QColor& bg) {
     // Using relative luminance formula
     const int luminance = ((bg.red() * 299) + (bg.green() * 587) + (bg.blue() * 114)) / 1000;
     return luminance < HALF_OF_CHANNEL;
 }
-
-namespace {
 
 /// @brief The main colors of a theme, "colors"
 Theme::Colors readColors(const nlohmann::json& colors) {

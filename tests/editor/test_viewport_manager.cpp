@@ -21,6 +21,8 @@
 
 namespace kalahari::editor {
 
+namespace {
+
 // =============================================================================
 // Helper: Create document with test paragraphs
 // =============================================================================
@@ -28,7 +30,7 @@ namespace kalahari::editor {
 /// @brief Create a test document with fixed block heights
 /// @note QTextDocument uses actual font metrics for height. In tests without
 /// a QApplication/QGuiApplication, heights will use the estimated fallback (20.0).
-static std::unique_ptr<QTextDocument> createTestDocument(size_t paragraphCount) {
+std::unique_ptr<QTextDocument> createTestDocument(size_t paragraphCount) {
     auto doc = std::make_unique<QTextDocument>();
     QStringList paragraphs;
     for (size_t i = 0; i < paragraphCount; ++i) {
@@ -40,7 +42,7 @@ static std::unique_ptr<QTextDocument> createTestDocument(size_t paragraphCount) 
 
 /// @brief Get actual block height from document (for test expectations)
 /// @note Returns estimated height (20.0) when layout not available
-static double getBlockHeight(QTextDocument* doc, int blockIndex) {
+double getBlockHeight(QTextDocument* doc, int blockIndex) {
     if (doc == nullptr) {
         return 20.0;
     }
@@ -63,7 +65,7 @@ static double getBlockHeight(QTextDocument* doc, int blockIndex) {
 }
 
 /// @brief Get total document height (for test expectations)
-static double getTotalHeight(QTextDocument* doc) {
+double getTotalHeight(QTextDocument* doc) {
     if (doc == nullptr) {
         return 0.0;
     }
@@ -81,6 +83,8 @@ static double getTotalHeight(QTextDocument* doc) {
     }
     return total;
 }
+
+}  // namespace
 
 // =============================================================================
 // Constructor / Destructor Tests

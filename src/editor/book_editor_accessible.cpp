@@ -464,7 +464,10 @@ QString BookEditorAccessible::documentText() const
 // Factory Registration
 // =========================================================================
 
-static QAccessibleInterface* bookEditorAccessibleFactory(const QString& classname, QObject* object)
+namespace {
+
+/// The accessibility interface of a BookEditor, for Qt's factory of interfaces
+QAccessibleInterface* bookEditorAccessibleFactory(const QString& classname, QObject* object)
 {
     if (classname == QLatin1String("kalahari::editor::BookEditor") && object != nullptr &&
         object->isWidgetType()) {
@@ -475,6 +478,8 @@ static QAccessibleInterface* bookEditorAccessibleFactory(const QString& classnam
     }
     return nullptr;
 }
+
+}  // namespace
 
 void installBookEditorAccessibility()
 {

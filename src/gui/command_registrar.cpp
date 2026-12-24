@@ -25,25 +25,25 @@
 
 namespace kalahari::gui {
 
+namespace {
+
 // Helper function for tr() - must be in a QObject context
 // We use QCoreApplication::translate() as a workaround.
 // lupdate cannot see a label passed through a macro parameter, so every call site
 // marks its label with QT_TRANSLATE_NOOP("CommandRegistrar", ...). The label is the menu
 // text, with its access key: unique in its menu, in each language (test_menu_access_keys).
-static QString tr(const char* sourceText) {
+QString tr(const char* sourceText) {
     return QCoreApplication::translate("CommandRegistrar", sourceText);
 }
 
 // A command's texts from its translated menu text, with its access key ("Save &As..."): the
 // label and the tooltip are without it
-static void setTexts(Command& cmd, const char* menuText) {
+void setTexts(Command& cmd, const char* menuText) {
     const QString text = tr(menuText);
     cmd.menuText = text.toStdString();
     cmd.label = withoutAccessKey(text).toStdString();
     cmd.tooltip = cmd.label;
 }
-
-namespace {
 
 /// The place of Link to a Template Point in the Tools menu
 constexpr int LINK_TO_POINT_MENU_ORDER = 80;

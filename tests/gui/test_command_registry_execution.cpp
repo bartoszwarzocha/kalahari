@@ -18,59 +18,71 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
 #include <stdexcept>
 #include <string>
 
 namespace kalahari::gui {
 
+namespace {
+
 // =============================================================================
 // Helper Functions and State Tracking
 // =============================================================================
 
-/// @brief Global counter for command execution
-static int g_executionCount = 0;
-
-/// @brief Reset global counter
-static void resetExecutionCount() {
-    g_executionCount = 0;
-}
-
-/// @brief Sample command that increments counter
-static void incrementCounter() {
-    g_executionCount++;
-}
+/// @brief Command that does nothing
+void doNothing() {}
 
 /// @brief Command that throws std::exception
-static void throwStdException() {
+void throwStdException() {
     throw std::runtime_error("Test exception");
 }
 
 /// @brief Command that throws unknown exception
-static void throwUnknownException() {
+void throwUnknownException() {
     throw 42; // Non-std::exception
 }
 
-/// @brief Error handler state tracker
-struct ErrorHandlerState {
-    std::string lastCommandId;
-    std::string lastErrorMessage;
-    int callCount = 0;
+/// @brief The errors the registry reports to its error handler while this lives: it is the
+///        handler, and the registry has none after it
+class ReportedErrors {
+public:
+    explicit ReportedErrors(CommandRegistry& registry) : m_registry(&registry) {
+        registry.setErrorHandler(
+            [reported = m_reported](const std::string& cmdId, const std::string& msg) {
+                reported->lastCommandId = cmdId;
+                reported->lastErrorMessage = msg;
+                ++reported->count;
+            });
+    }
+    ~ReportedErrors() { m_registry->setErrorHandler(nullptr); }
+    ReportedErrors(const ReportedErrors&) = delete;
+    ReportedErrors& operator=(const ReportedErrors&) = delete;
+    ReportedErrors(ReportedErrors&&) = delete;
+    ReportedErrors& operator=(ReportedErrors&&) = delete;
 
-    void reset() {
-        lastCommandId.clear();
-        lastErrorMessage.clear();
-        callCount = 0;
+    /// @brief How many errors were reported
+    [[nodiscard]] int count() const { return m_reported->count; }
+    /// @brief The command of the last error
+    [[nodiscard]] const std::string& lastCommandId() const { return m_reported->lastCommandId; }
+    /// @brief The message of the last error
+    [[nodiscard]] const std::string& lastErrorMessage() const {
+        return m_reported->lastErrorMessage;
     }
 
-    void handleError(const std::string& cmdId, const std::string& msg) {
-        lastCommandId = cmdId;
-        lastErrorMessage = msg;
-        callCount++;
-    }
+private:
+    /// @brief What the handler was told, shared with it
+    struct Reported {
+        std::string lastCommandId;     ///< The command of the last error
+        std::string lastErrorMessage;  ///< The message of the last error
+        int count = 0;                 ///< How many errors were reported
+    };
+
+    CommandRegistry* m_registry;  ///< The registry whose errors these are
+    std::shared_ptr<Reported> m_reported = std::make_shared<Reported>();  ///< The errors so far
 };
 
-/// @brief Global error handler state
-static ErrorHandlerState g_errorState;
+}  // namespace
 
 // =============================================================================
 // Test: Successful Execution
@@ -79,18 +91,18 @@ static ErrorHandlerState g_errorState;
 TEST_CASE("CommandRegistry executeCommand - success", "[gui][command][registry][execution]") {
     CommandRegistry& registry = kalahari::test::commands();
     registry.clear();
-    resetExecutionCount();
+    int executions = 0;
 
     Command cmd;
     cmd.id = "test.increment";
-    cmd.execute = incrementCounter;
+    cmd.execute = [&executions]() { ++executions; };
     registry.registerCommand(cmd);
 
     SECTION("executeCommand returns Success for valid command") {
         CommandExecutionResult result = registry.executeCommand("test.increment");
 
         REQUIRE(result == CommandExecutionResult::Success);
-        REQUIRE(g_executionCount == 1);
+        REQUIRE(executions == 1);
     }
 
     SECTION("executeCommand can be called multiple times") {
@@ -98,7 +110,7 @@ TEST_CASE("CommandRegistry executeCommand - success", "[gui][command][registry][
         registry.executeCommand("test.increment");
         registry.executeCommand("test.increment");
 
-        REQUIRE(g_executionCount == 3);
+        REQUIRE(executions == 3);
     }
 
     registry.clear();
@@ -134,11 +146,12 @@ TEST_CASE("CommandRegistry executeCommand - not found", "[gui][command][registry
 TEST_CASE("CommandRegistry executeCommand - disabled", "[gui][command][registry][execution]") {
     CommandRegistry& registry = kalahari::test::commands();
     registry.clear();
-    resetExecutionCount();
+    int executions = 0;
+    const auto countExecution = [&executions]() { ++executions; };
 
     Command cmd;
     cmd.id = "test.disabled";
-    cmd.execute = incrementCounter;
+    cmd.execute = countExecution;
     cmd.isEnabled = []() { return false; }; // Always disabled
     registry.registerCommand(cmd);
 
@@ -146,27 +159,27 @@ TEST_CASE("CommandRegistry executeCommand - disabled", "[gui][command][registry]
         CommandExecutionResult result = registry.executeCommand("test.disabled");
 
         REQUIRE(result == CommandExecutionResult::CommandDisabled);
-        REQUIRE(g_executionCount == 0); // Not executed
+        REQUIRE(executions == 0); // Not executed
     }
 
     SECTION("executeCommand respects dynamic enable state") {
         bool enabled = false;
         Command dynCmd;
         dynCmd.id = "test.dynamic";
-        dynCmd.execute = incrementCounter;
+        dynCmd.execute = countExecution;
         dynCmd.isEnabled = [&enabled]() { return enabled; };
         registry.registerCommand(dynCmd);
 
         // Try when disabled
         CommandExecutionResult result1 = registry.executeCommand("test.dynamic");
         REQUIRE(result1 == CommandExecutionResult::CommandDisabled);
-        REQUIRE(g_executionCount == 0);
+        REQUIRE(executions == 0);
 
         // Enable and try again
         enabled = true;
         CommandExecutionResult result2 = registry.executeCommand("test.dynamic");
         REQUIRE(result2 == CommandExecutionResult::Success);
-        REQUIRE(g_executionCount == 1);
+        REQUIRE(executions == 1);
     }
 
     registry.clear();
@@ -238,7 +251,7 @@ TEST_CASE("CommandRegistry canExecute", "[gui][command][registry][execution]") {
     SECTION("canExecute returns true for executable command") {
         Command cmd;
         cmd.id = "test.executable";
-        cmd.execute = incrementCounter;
+        cmd.execute = doNothing;
         registry.registerCommand(cmd);
 
         REQUIRE(registry.canExecute("test.executable"));
@@ -259,7 +272,7 @@ TEST_CASE("CommandRegistry canExecute", "[gui][command][registry][execution]") {
     SECTION("canExecute returns false when disabled") {
         Command cmd;
         cmd.id = "test.disabled";
-        cmd.execute = incrementCounter;
+        cmd.execute = doNothing;
         cmd.isEnabled = []() { return false; };
         registry.registerCommand(cmd);
 
@@ -269,7 +282,7 @@ TEST_CASE("CommandRegistry canExecute", "[gui][command][registry][execution]") {
     SECTION("canExecute respects all preconditions") {
         Command cmd;
         cmd.id = "test.full";
-        cmd.execute = incrementCounter;
+        cmd.execute = doNothing;
         cmd.isEnabled = []() { return true; };
         registry.registerCommand(cmd);
 
@@ -340,7 +353,6 @@ TEST_CASE("CommandRegistry isChecked", "[gui][command][registry][execution]") {
 TEST_CASE("CommandRegistry error handler", "[gui][command][registry][execution][error]") {
     CommandRegistry& registry = kalahari::test::commands();
     registry.clear();
-    g_errorState.reset();
 
     SECTION("setErrorHandler and getErrorHandler") {
         auto handler = [](const std::string&, const std::string&) {};
@@ -355,33 +367,29 @@ TEST_CASE("CommandRegistry error handler", "[gui][command][registry][execution][
     }
 
     SECTION("error handler called on CommandNotFound") {
-        registry.setErrorHandler([](const std::string& id, const std::string& msg) {
-            g_errorState.handleError(id, msg);
-        });
+        const ReportedErrors errors(registry);
 
         registry.executeCommand("non.existent");
 
-        REQUIRE(g_errorState.callCount == 1);
-        REQUIRE(g_errorState.lastCommandId == "non.existent");
-        REQUIRE(g_errorState.lastErrorMessage == "Command not found");
+        REQUIRE(errors.count() == 1);
+        REQUIRE(errors.lastCommandId() == "non.existent");
+        REQUIRE(errors.lastErrorMessage() == "Command not found");
     }
 
     SECTION("error handler called on CommandDisabled") {
         Command cmd;
         cmd.id = "test.disabled";
-        cmd.execute = incrementCounter;
+        cmd.execute = doNothing;
         cmd.isEnabled = []() { return false; };
         registry.registerCommand(cmd);
 
-        registry.setErrorHandler([](const std::string& id, const std::string& msg) {
-            g_errorState.handleError(id, msg);
-        });
+        const ReportedErrors errors(registry);
 
         registry.executeCommand("test.disabled");
 
-        REQUIRE(g_errorState.callCount == 1);
-        REQUIRE(g_errorState.lastCommandId == "test.disabled");
-        REQUIRE(g_errorState.lastErrorMessage == "Command is disabled");
+        REQUIRE(errors.count() == 1);
+        REQUIRE(errors.lastCommandId() == "test.disabled");
+        REQUIRE(errors.lastErrorMessage() == "Command is disabled");
     }
 
     SECTION("error handler called on NoExecuteCallback") {
@@ -389,15 +397,13 @@ TEST_CASE("CommandRegistry error handler", "[gui][command][registry][execution][
         cmd.id = "test.nocallback";
         registry.registerCommand(cmd);
 
-        registry.setErrorHandler([](const std::string& id, const std::string& msg) {
-            g_errorState.handleError(id, msg);
-        });
+        const ReportedErrors errors(registry);
 
         registry.executeCommand("test.nocallback");
 
-        REQUIRE(g_errorState.callCount == 1);
-        REQUIRE(g_errorState.lastCommandId == "test.nocallback");
-        REQUIRE(g_errorState.lastErrorMessage == "Command has no execute callback");
+        REQUIRE(errors.count() == 1);
+        REQUIRE(errors.lastCommandId() == "test.nocallback");
+        REQUIRE(errors.lastErrorMessage() == "Command has no execute callback");
     }
 
     SECTION("error handler called on ExecutionFailed (std::exception)") {
@@ -406,31 +412,27 @@ TEST_CASE("CommandRegistry error handler", "[gui][command][registry][execution][
         cmd.execute = throwStdException;
         registry.registerCommand(cmd);
 
-        registry.setErrorHandler([](const std::string& id, const std::string& msg) {
-            g_errorState.handleError(id, msg);
-        });
+        const ReportedErrors errors(registry);
 
         registry.executeCommand("test.throws");
 
-        REQUIRE(g_errorState.callCount == 1);
-        REQUIRE(g_errorState.lastCommandId == "test.throws");
-        REQUIRE(g_errorState.lastErrorMessage.find("Execution failed") != std::string::npos);
-        REQUIRE(g_errorState.lastErrorMessage.find("Test exception") != std::string::npos);
+        REQUIRE(errors.count() == 1);
+        REQUIRE(errors.lastCommandId() == "test.throws");
+        REQUIRE(errors.lastErrorMessage().find("Execution failed") != std::string::npos);
+        REQUIRE(errors.lastErrorMessage().find("Test exception") != std::string::npos);
     }
 
     SECTION("error handler NOT called on success") {
         Command cmd;
         cmd.id = "test.success";
-        cmd.execute = incrementCounter;
+        cmd.execute = doNothing;
         registry.registerCommand(cmd);
 
-        registry.setErrorHandler([](const std::string& id, const std::string& msg) {
-            g_errorState.handleError(id, msg);
-        });
+        const ReportedErrors errors(registry);
 
         registry.executeCommand("test.success");
 
-        REQUIRE(g_errorState.callCount == 0);
+        REQUIRE(errors.count() == 0);
     }
 
     registry.clear();

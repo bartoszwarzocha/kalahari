@@ -52,20 +52,18 @@ LoadedKml loadKml(const QString& kml) {
     return loaded;
 }
 
-}  // anonymous namespace
-
 // =============================================================================
 // Helper Functions
 // =============================================================================
 
 /// @brief Get plain text from a QTextDocument
-static QString getPlainText(QTextDocument* doc)
+QString getPlainText(QTextDocument* doc)
 {
     return doc != nullptr ? doc->toPlainText() : QString();
 }
 
 /// @brief Get character format at a specific position
-static QTextCharFormat getFormatAt(QTextDocument* doc, int position)
+QTextCharFormat getFormatAt(QTextDocument* doc, int position)
 {
     if (doc == nullptr) {
         return {};
@@ -77,13 +75,13 @@ static QTextCharFormat getFormatAt(QTextDocument* doc, int position)
 }
 
 /// @brief Count number of blocks (paragraphs) in document
-static int blockCount(QTextDocument* doc)
+int blockCount(QTextDocument* doc)
 {
     return doc != nullptr ? doc->blockCount() : 0;
 }
 
 /// @brief Get text of a specific block
-static QString blockText(QTextDocument* doc, int index)
+QString blockText(QTextDocument* doc, int index)
 {
     if (doc == nullptr || index < 0) {
         return {};
@@ -96,7 +94,7 @@ static QString blockText(QTextDocument* doc, int index)
 }
 
 /// @brief Create QTextDocument with plain text
-static QTextDocument* createDocWithText(const QString& text)
+QTextDocument* createDocWithText(const QString& text)
 {
     auto* doc = new QTextDocument();
     QTextCursor cursor(doc);
@@ -105,7 +103,7 @@ static QTextDocument* createDocWithText(const QString& text)
 }
 
 /// @brief Create QTextDocument with bold text
-static QTextDocument* createDocWithBold(const QString& text)
+QTextDocument* createDocWithBold(const QString& text)
 {
     auto* doc = new QTextDocument();
     QTextCursor cursor(doc);
@@ -116,7 +114,7 @@ static QTextDocument* createDocWithBold(const QString& text)
 }
 
 /// @brief Create QTextDocument with italic text
-static QTextDocument* createDocWithItalic(const QString& text)
+QTextDocument* createDocWithItalic(const QString& text)
 {
     auto* doc = new QTextDocument();
     QTextCursor cursor(doc);
@@ -125,6 +123,8 @@ static QTextDocument* createDocWithItalic(const QString& text)
     cursor.insertText(text, fmt);
     return doc;
 }
+
+}  // anonymous namespace
 
 // =============================================================================
 // Basic Serialization Tests
