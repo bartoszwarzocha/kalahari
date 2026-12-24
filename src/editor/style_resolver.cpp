@@ -15,9 +15,44 @@
 #include <QList>
 #include <QSet>
 
+#include <optional>
 #include <ranges>
 
 namespace kalahari::editor {
+
+namespace {
+
+/// The alignment named @p name: left, center, right or justify, in any case; none for another
+/// name
+std::optional<Qt::Alignment> alignmentNamed(const QString& name)
+{
+    const QString lower = name.toLower();
+    if (lower == "left") {
+        return Qt::AlignLeft;
+    }
+    if (lower == "center") {
+        return Qt::AlignHCenter;
+    }
+    if (lower == "right") {
+        return Qt::AlignRight;
+    }
+    if (lower == "justify") {
+        return Qt::AlignJustify;
+    }
+    return std::nullopt;
+}
+
+/// The colour of property @p key of @p properties; none when the property is missing or empty
+std::optional<QColor> colorProperty(const QVariantMap& properties, const QString& key)
+{
+    const QString name = properties.value(key).toString();
+    if (name.isEmpty()) {
+        return std::nullopt;
+    }
+    return QColor(name);
+}
+
+}  // namespace
 
 // =============================================================================
 // ResolvedParagraphStyle Conversion Methods
@@ -360,17 +395,9 @@ void StyleResolver::extractFontProperties(const QVariantMap& properties,
 void StyleResolver::extractParagraphProperties(const QVariantMap& properties,
                                                ResolvedParagraphStyle& style)
 {
-    if (properties.contains("alignment")) {
-        const QString alignStr = properties.value("alignment").toString().toLower();
-        if (alignStr == "left") {
-            style.alignment = Qt::AlignLeft;
-        } else if (alignStr == "center") {
-            style.alignment = Qt::AlignHCenter;
-        } else if (alignStr == "right") {
-            style.alignment = Qt::AlignRight;
-        } else if (alignStr == "justify") {
-            style.alignment = Qt::AlignJustify;
-        }
+    if (const std::optional<Qt::Alignment> alignment =
+            alignmentNamed(properties.value("alignment").toString())) {
+        style.alignment = *alignment;
     }
 
     if (properties.contains("firstLineIndent")) {
@@ -425,18 +452,12 @@ void StyleResolver::extractCharProperties(const QVariantMap& properties,
         style.strikethrough = properties.value("strikethrough").toBool();
     }
 
-    if (properties.contains("textColor")) {
-        const QString colorStr = properties.value("textColor").toString();
-        if (!colorStr.isEmpty()) {
-            style.textColor = QColor(colorStr);
-        }
+    if (const std::optional<QColor> color = colorProperty(properties, "textColor")) {
+        style.textColor = *color;
     }
 
-    if (properties.contains("backgroundColor")) {
-        const QString colorStr = properties.value("backgroundColor").toString();
-        if (!colorStr.isEmpty()) {
-            style.backgroundColor = QColor(colorStr);
-        }
+    if (const std::optional<QColor> color = colorProperty(properties, "backgroundColor")) {
+        style.backgroundColor = *color;
     }
 }
 

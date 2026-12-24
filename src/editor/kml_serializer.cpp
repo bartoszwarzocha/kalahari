@@ -526,6 +526,30 @@ QString cellStartTag(const QTextTableCell& cell, const TableCellRange& cells, in
     return tag + attributesText(cellKmlAttributes(cellPropertiesOf(cell))) + QLatin1Char('>');
 }
 
+/// @brief The colour attributes of a run: its text colour when set and not the default black,
+///        its background when set and not transparent
+QString colorAttributes(const QTextCharFormat& format)
+{
+    QString attrs;
+    if (format.foreground().style() != Qt::NoBrush) {
+        const QColor color = format.foreground().color();
+        if (color.isValid() && color != QColor(Qt::black)) {
+            attrs += QStringLiteral(" color=\"") +
+                     color.name() +
+                     QStringLiteral("\"");
+        }
+    }
+    if (format.background().style() != Qt::NoBrush) {
+        const QColor bgColor = format.background().color();
+        if (bgColor.isValid() && bgColor.alpha() > 0) {
+            attrs += QStringLiteral(" bg=\"") +
+                     bgColor.name() +
+                     QStringLiteral("\"");
+        }
+    }
+    return attrs;
+}
+
 }  // anonymous namespace
 
 QString KmlSerializer::cellsToKml(const QTextTable& table, const TableCellRange& cells, int from,
@@ -717,25 +741,8 @@ QString KmlSerializer::buildInlineStyleAttributes(const QTextCharFormat& format)
                  QStringLiteral("\"");
     }
 
-    // Text color — emit when explicitly set and not default black
-    if (format.foreground().style() != Qt::NoBrush) {
-        const QColor color = format.foreground().color();
-        if (color.isValid() && color != QColor(Qt::black)) {
-            attrs += QStringLiteral(" color=\"") +
-                     color.name() +
-                     QStringLiteral("\"");
-        }
-    }
-
-    // Background color — emit when explicitly set and not transparent
-    if (format.background().style() != Qt::NoBrush) {
-        const QColor bgColor = format.background().color();
-        if (bgColor.isValid() && bgColor.alpha() > 0) {
-            attrs += QStringLiteral(" bg=\"") +
-                     bgColor.name() +
-                     QStringLiteral("\"");
-        }
-    }
+    // Text and background colors
+    attrs += colorAttributes(format);
 
     // Small or all capitals
     if (format.fontCapitalization() == QFont::SmallCaps) {

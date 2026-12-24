@@ -274,18 +274,8 @@ private:
             case MARK_UNDERLINE_END:
                 m_underline = text.at(i).unicode() == MARK_UNDERLINE_START;
                 return i;
-            case MARK_NOTE_START: {
-                const qsizetype end = text.indexOf(QChar(MARK_NOTE_END), i);
-                const int reference = end > i ? text.mid(i + 1, end - i - 1).toInt() : -1;
-                if (reference >= 0 && static_cast<size_t>(reference) < m_noteOfReference.size() &&
-                    !inNote) {
-                    ImportRun run = runOf(ImportRun::Kind::Note);
-                    run.index = m_noteOfReference[static_cast<size_t>(reference)];
-                    run.format = look;
-                    paragraph.runs.push_back(run);
-                }
-                return std::max(end, i);
-            }
+            case MARK_NOTE_START:
+                return readNoteMark(text, i, paragraph, look, inNote);
             case u'\t':
                 paragraph.runs.push_back(runOf(ImportRun::Kind::Tab));
                 return i;
@@ -294,6 +284,23 @@ private:
                 paragraph.runs.push_back(runOf(ImportRun::Kind::LineBreak));
                 return i + 1 < text.size() && text.at(i + 1) == QLatin1Char(' ') ? i + 1 : i;
         }
+    }
+
+    /// The reference of a note at @p i of @p text, up to its end mark: a run of the note with
+    /// format @p look, except in a note's own text (@p inNote)
+    /// @return The position of its end mark; @p i without one
+    qsizetype readNoteMark(const QString& text, qsizetype i, ImportBlock& paragraph,
+                           const ImportCharFormat& look, bool inNote) {
+        const qsizetype end = text.indexOf(QChar(MARK_NOTE_END), i);
+        const int reference = end > i ? text.mid(i + 1, end - i - 1).toInt() : -1;
+        if (reference >= 0 && static_cast<size_t>(reference) < m_noteOfReference.size() &&
+            !inNote) {
+            ImportRun run = runOf(ImportRun::Kind::Note);
+            run.index = m_noteOfReference[static_cast<size_t>(reference)];
+            run.format = look;
+            paragraph.runs.push_back(run);
+        }
+        return std::max(end, i);
     }
 
     void addImage(const QTextImageFormat& format, ImportBlock& paragraph, const QString& link) {

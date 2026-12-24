@@ -77,6 +77,24 @@ void paintGap(QPainter& painter, const QRectF& rect, const TimelineLook& look) {
     painter.drawLine(rect.topRight(), rect.bottomRight());
 }
 
+/// The text in the corner of the axis: the scale of the axis
+QString cornerText(TimelineView::Scale scale) {
+    switch (scale) {
+        case TimelineView::Scale::Order:
+            //: The corner of the axis of a timeline in the order of the story. In Polish:
+            //: kolejność
+            return TimelineAxisView::tr("order");
+        case TimelineView::Scale::Days:
+            //: The corner of the axis of a timeline in days of the story. In Polish: dni
+            //: opowieści
+            return TimelineAxisView::tr("days of the story");
+        case TimelineView::Scale::Dates:
+            break;
+    }
+    //: The corner of the axis of a timeline in dates. In Polish: daty
+    return TimelineAxisView::tr("dates");
+}
+
 }  // namespace
 
 void TimelineAxisView::paintEvent(QPaintEvent* /*event*/) {
@@ -126,27 +144,10 @@ void TimelineAxisView::paintHeader(QPainter& painter) const {
     // The corner: what the axis measures
     painter.setFont(m_scene->smallFont());
     painter.setPen(m_look.mutedText);
-    const TimelineView::Scale scale = m_document.timeline().view().scale;
-    QString corner;
-    switch (scale) {
-        case TimelineView::Scale::Order:
-            //: The corner of the axis of a timeline in the order of the story. In Polish:
-            //: kolejność
-            corner = tr("order");
-            break;
-        case TimelineView::Scale::Days:
-            //: The corner of the axis of a timeline in days of the story. In Polish: dni
-            //: opowieści
-            corner = tr("days of the story");
-            break;
-        case TimelineView::Scale::Dates:
-            //: The corner of the axis of a timeline in dates. In Polish: daty
-            corner = tr("dates");
-            break;
-    }
     painter.drawText(QRectF(HEAD_PADDING, 0.0, TimelineScene::HEAD_WIDTH - (2 * HEAD_PADDING),
                             TimelineScene::AXIS_HEIGHT),
-                     Qt::AlignLeft | Qt::AlignVCenter, corner);
+                     Qt::AlignLeft | Qt::AlignVCenter,
+                     cornerText(m_document.timeline().view().scale));
     painter.drawLine(QPointF(TimelineScene::HEAD_WIDTH, 0.0),
                      QPointF(TimelineScene::HEAD_WIDTH, TimelineScene::AXIS_HEIGHT));
 

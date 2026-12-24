@@ -316,24 +316,33 @@ private:
             case ImportRun::Kind::Image:
                 return imageKml(run.index);
             case ImportRun::Kind::Field:
-                return run.text.isEmpty()
-                           ? QString()
-                           : QStringLiteral("<field") + attribute(QStringLiteral("type"), run.text) +
-                                 (run.field.isEmpty() ? QString() : attribute(QStringLiteral("format"), run.field)) +
-                                 QStringLiteral("/>");
-            case ImportRun::Kind::CaptionNumber: {
-                const QString label = run.text.trimmed();
-                return label.isEmpty() ? QString()
-                                       : QStringLiteral("<caption-number") +
-                                             attribute(QStringLiteral("label"), label.left(MAX_CAPTION_LABEL)) +
-                                             QStringLiteral("/>");
-            }
+                return fieldKml(run);
+            case ImportRun::Kind::CaptionNumber:
+                return captionNumberKml(run);
             case ImportRun::Kind::LineBreak:
             case ImportRun::Kind::Tab:
             case ImportRun::Kind::Annotation:
                 break;
         }
         return {};
+    }
+
+    /// The KML of a field of the text; empty: a field without its type
+    static QString fieldKml(const ImportRun& run) {
+        return run.text.isEmpty()
+                   ? QString()
+                   : QStringLiteral("<field") + attribute(QStringLiteral("type"), run.text) +
+                         (run.field.isEmpty() ? QString() : attribute(QStringLiteral("format"), run.field)) +
+                         QStringLiteral("/>");
+    }
+
+    /// The KML of the number of a caption; empty: a number without its label
+    static QString captionNumberKml(const ImportRun& run) {
+        const QString label = run.text.trimmed();
+        return label.isEmpty() ? QString()
+                               : QStringLiteral("<caption-number") +
+                                     attribute(QStringLiteral("label"), label.left(MAX_CAPTION_LABEL)) +
+                                     QStringLiteral("/>");
     }
 
     /// A run's content in the elements of its format, its link and its annotations

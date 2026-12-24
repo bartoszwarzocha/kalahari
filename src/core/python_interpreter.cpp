@@ -367,11 +367,12 @@ test_name = test_dict['name']
 // Private helpers
 // =============================================================================
 
-std::filesystem::path PythonInterpreter::detectPythonHome() {
-    // AUTO-DETECT Python location based on executable path
-    // This MUST work in both development and production without user configuration
+namespace {
 
 #ifdef _WIN32
+/// The Python home on Windows: the Python bundled next to the program, else vcpkg's Python of
+/// the build
+std::filesystem::path windowsPythonHome() {
     // Windows: Get executable directory
     wchar_t exePath[MAX_PATH];
     GetModuleFileNameW(NULL, exePath, MAX_PATH);
@@ -408,8 +409,10 @@ std::filesystem::path PythonInterpreter::detectPythonHome() {
     throw std::runtime_error("Python installation not found! Searched:\n" +
                              pathText(bundledLib) + "\n" +
                              pathText(vcpkgPython));
-
+}
 #elif defined(__APPLE__)
+/// The Python home on macOS: the first installation whose stdlib matches the linked libpython
+std::filesystem::path macPythonHome() {
     // macOS: accept only an installation whose stdlib matches the linked libpython
     const std::string stdlibName = std::string("python") + LINKED_PYTHON_VERSION;
     auto hasStdlib = [&stdlibName](const std::filesystem::path& home) {
@@ -454,8 +457,38 @@ std::filesystem::path PythonInterpreter::detectPythonHome() {
     Logger::getInstance().warn("No Python {} installation found, falling back to /usr/local",
                                LINKED_PYTHON_VERSION);
     return "/usr/local";
-
+}
 #else
+/// The Python home of the libpython that the program is linked with, e.g.
+/// /usr/lib/x86_64-linux-gnu/libpython3.11.so -> /usr (system Python) or
+/// /opt/hostedtoolcache/Python/3.11.x/x64/lib/libpython3.11.so -> .../x64 (CI); none when no
+/// folder above it holds the stdlib
+std::optional<std::filesystem::path> linkedPythonHome() {
+    Dl_info info{};
+    // dladdr() takes the address of the function as a pointer to data
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+    if (dladdr(reinterpret_cast<void*>(&Py_Initialize), &info) == 0 || info.dli_fname == nullptr) {
+        return std::nullopt;
+    }
+    std::error_code ec;
+    std::filesystem::path dir = std::filesystem::canonical(info.dli_fname, ec).parent_path();
+    const std::string stdlibName = std::string("python") + LINKED_PYTHON_VERSION;
+    while (!ec && !dir.empty()) {
+        if (std::filesystem::exists(dir / "lib" / stdlibName)) {
+            Logger::getInstance().info("Found Python home of linked libpython: {}", pathText(dir));
+            return dir;
+        }
+        if (dir == dir.parent_path()) {
+            break;
+        }
+        dir = dir.parent_path();
+    }
+    return std::nullopt;
+}
+
+/// The Python home on Linux: vcpkg's Python of the build, else the installation of the linked
+/// libpython, else the system's
+std::filesystem::path linuxPythonHome() {
     // Linux: Check vcpkg first, then system
     std::error_code error;
     const std::filesystem::path exePath = std::filesystem::read_symlink("/proc/self/exe", error);
@@ -470,30 +503,26 @@ std::filesystem::path PythonInterpreter::detectPythonHome() {
         }
     }
 
-    // The installation that provides the linked libpython, e.g.
-    // /usr/lib/x86_64-linux-gnu/libpython3.11.so -> /usr (system Python) or
-    // /opt/hostedtoolcache/Python/3.11.x/x64/lib/libpython3.11.so -> .../x64 (CI)
-    Dl_info info{};
-    // dladdr() takes the address of the function as a pointer to data
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    if (dladdr(reinterpret_cast<void*>(&Py_Initialize), &info) != 0 && info.dli_fname != nullptr) {
-        std::error_code ec;
-        std::filesystem::path dir = std::filesystem::canonical(info.dli_fname, ec).parent_path();
-        const std::string stdlibName = std::string("python") + LINKED_PYTHON_VERSION;
-        while (!ec && !dir.empty()) {
-            if (std::filesystem::exists(dir / "lib" / stdlibName)) {
-                Logger::getInstance().info("Found Python home of linked libpython: {}", pathText(dir));
-                return dir;
-            }
-            if (dir == dir.parent_path()) {
-                break;
-            }
-            dir = dir.parent_path();
-        }
+    if (const std::optional<std::filesystem::path> linked = linkedPythonHome()) {
+        return *linked;
     }
 
     // Production: System Python
     return "/usr";
+}
+#endif
+
+} // namespace
+
+std::filesystem::path PythonInterpreter::detectPythonHome() {
+    // AUTO-DETECT Python location based on executable path
+    // This MUST work in both development and production without user configuration
+#ifdef _WIN32
+    return windowsPythonHome();
+#elif defined(__APPLE__)
+    return macPythonHome();
+#else
+    return linuxPythonHome();
 #endif
 }
 

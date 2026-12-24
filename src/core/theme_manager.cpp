@@ -23,6 +23,7 @@
 #include <QStringView>
 #include <QToolTip>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <exception>
@@ -203,6 +204,18 @@ Theme fallbackTheme() {
     theme.log.debug = QColor("#666666");
     theme.log.background = QColor("#F5F5F5");
     return theme;
+}
+
+/// Whether one of the @p changedSettings is a color of the theme whose settings begin with
+/// @p themePrefix that its file does not list (@p listed): the parts that show such a color
+/// derive it from the theme's colors, or take the setting
+bool changesUnlistedColor(const std::set<std::string>& changedSettings,
+                          const std::string& themePrefix,
+                          const std::map<std::string, QColor>& listed) {
+    return std::ranges::any_of(changedSettings, [&themePrefix, &listed](const std::string& setting) {
+        return setting.starts_with(themePrefix) &&
+               !listed.contains(setting.substr(themePrefix.size()));
+    });
 }
 
 }  // namespace
@@ -540,14 +553,10 @@ void ThemeManager::reloadEditorColors() {
             changed = true;
         }
     }
-    // A color of the theme in use that the theme file does not list: the parts that show it
-    // derive it from the theme's colors, or take the setting
-    const std::string themePrefix = editorColorSetting(m_currentTheme.name, std::string());
-    for (const std::string& setting : changedSettings) {
-        if (setting.starts_with(themePrefix) &&
-            !m_baseTheme.editor.contains(setting.substr(themePrefix.size()))) {
-            changed = true;
-        }
+    if (changesUnlistedColor(changedSettings,
+                             editorColorSetting(m_currentTheme.name, std::string()),
+                             m_baseTheme.editor)) {
+        changed = true;
     }
     // The colors are shown otherwise with "Optimize colors in themes" changed
     const bool optimizes = optimizesEditorColors();

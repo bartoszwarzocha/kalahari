@@ -10,8 +10,12 @@
 #include "kalahari/core/logger.h"
 
 #include <QCoreApplication>
+#include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QUrl>
+
+#include <array>
+#include <cstdint>
 
 namespace kalahari::core {
 
@@ -23,6 +27,73 @@ namespace {
     /// @brief A message for the writer, translated (lupdate finds it in gui/utils/core_texts.cpp)
     QString message(const char* source) {
         return QCoreApplication::translate("kalahari::core::IconDownloader", source);
+    }
+
+    /// @brief What went wrong with a download, as the writer is told
+    enum class Failure : std::uint8_t {
+        NotFound,
+        AccessDenied,
+        NoAnswer,
+        NoConnection,
+        Proxy,
+        Secure,
+        Other  ///< An error without words of its own: Qt's description tells it
+    };
+
+    /// @brief An error of the network that the writer is told about in words of its own
+    struct KnownFailure {
+        QNetworkReply::NetworkError error;
+        Failure failure;
+    };
+
+    /// @brief The errors of the network with words of their own
+    constexpr auto KNOWN_FAILURES = std::to_array<KnownFailure>({
+        {.error = QNetworkReply::ContentNotFoundError, .failure = Failure::NotFound},
+        {.error = QNetworkReply::ContentAccessDenied, .failure = Failure::AccessDenied},
+        {.error = QNetworkReply::TimeoutError, .failure = Failure::NoAnswer},
+        {.error = QNetworkReply::OperationCanceledError, .failure = Failure::NoAnswer},
+        {.error = QNetworkReply::HostNotFoundError, .failure = Failure::NoConnection},
+        {.error = QNetworkReply::ConnectionRefusedError, .failure = Failure::NoConnection},
+        {.error = QNetworkReply::RemoteHostClosedError, .failure = Failure::NoConnection},
+        {.error = QNetworkReply::ProxyConnectionRefusedError, .failure = Failure::Proxy},
+        {.error = QNetworkReply::ProxyConnectionClosedError, .failure = Failure::Proxy},
+        {.error = QNetworkReply::ProxyNotFoundError, .failure = Failure::Proxy},
+        {.error = QNetworkReply::ProxyTimeoutError, .failure = Failure::Proxy},
+        {.error = QNetworkReply::ProxyAuthenticationRequiredError, .failure = Failure::Proxy},
+        {.error = QNetworkReply::SslHandshakeFailedError, .failure = Failure::Secure},
+    });
+
+    /// @brief The failure of @p error
+    Failure failureOf(QNetworkReply::NetworkError error) {
+        for (const KnownFailure& known : KNOWN_FAILURES) {
+            if (known.error == error) {
+                return known.failure;
+            }
+        }
+        return Failure::Other;
+    }
+
+    /// @brief Why the download of @p url by @p reply failed, for the writer
+    QString failureMessage(const QNetworkReply& reply, const QString& url) {
+        switch (failureOf(reply.error())) {
+            case Failure::NotFound:
+                return message("Not found (404): %1").arg(url);
+            case Failure::AccessDenied:
+                return message("Access denied (403): %1").arg(url);
+            case Failure::NoAnswer:
+                return message("The server did not answer within %1 seconds")
+                    .arg(DOWNLOAD_TIMEOUT_SECONDS);
+            case Failure::NoConnection:
+                return message("Cannot connect to the server");
+            case Failure::Proxy:
+                return message("The proxy server did not let the connection through");
+            case Failure::Secure:
+                return message("A secure connection to the server failed");
+            case Failure::Other:
+                break;
+        }
+        // Qt's own description of the problem stays as the detail
+        return message("Download failed: %1").arg(reply.errorString());
     }
 } // namespace
 
@@ -108,47 +179,7 @@ void IconDownloader::onReplyFinished() {
 
     // Check for errors
     if (reply->error() != QNetworkReply::NoError) {
-        QString errorMsg;
-
-        switch (reply->error()) {
-            case QNetworkReply::ContentNotFoundError:
-                errorMsg = message("Not found (404): %1").arg(url);
-                break;
-
-            case QNetworkReply::ContentAccessDenied:
-                errorMsg = message("Access denied (403): %1").arg(url);
-                break;
-
-            case QNetworkReply::TimeoutError:
-            case QNetworkReply::OperationCanceledError:
-                errorMsg = message("The server did not answer within %1 seconds")
-                               .arg(DOWNLOAD_TIMEOUT_SECONDS);
-                break;
-
-            case QNetworkReply::HostNotFoundError:
-            case QNetworkReply::ConnectionRefusedError:
-            case QNetworkReply::RemoteHostClosedError:
-                errorMsg = message("Cannot connect to the server");
-                break;
-
-            case QNetworkReply::ProxyConnectionRefusedError:
-            case QNetworkReply::ProxyConnectionClosedError:
-            case QNetworkReply::ProxyNotFoundError:
-            case QNetworkReply::ProxyTimeoutError:
-            case QNetworkReply::ProxyAuthenticationRequiredError:
-                errorMsg = message("The proxy server did not let the connection through");
-                break;
-
-            case QNetworkReply::SslHandshakeFailedError:
-                errorMsg = message("A secure connection to the server failed");
-                break;
-
-            default:
-                // Qt's own description of the problem stays as the detail
-                errorMsg = message("Download failed: %1").arg(reply->errorString());
-                break;
-        }
-
+        const QString errorMsg = failureMessage(*reply, url);
         Logger::getInstance().error("IconDownloader: Download failed (network error {}): {}",
                                     static_cast<int>(reply->error()), errorMsg.toStdString());
         emit downloadError(url, errorMsg);
