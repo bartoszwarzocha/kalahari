@@ -335,9 +335,7 @@ void BookEditor::setAppearance(const EditorAppearance& appearance)
         m_renderPipeline->setConfigFormattingMarks(m_appearance.showFormattingMarks);
         m_renderPipeline->setConfigMarginNumbers(m_appearance.marginNumbers);
         m_renderPipeline->setConfigAnnotationMarkScale(m_appearance.annotationMarkScale);
-        m_renderPipeline->setConfigTextFrameBorder(m_appearance.textFrameBorder.show,
-                                                   m_appearance.textFrameBorder.color,
-                                                   m_appearance.textFrameBorder.width);
+        m_renderPipeline->setConfigTextFrameBorder(m_appearance.textFrameBorder);
 
         // The page's size and margins, in every view
         applyPageLayout();

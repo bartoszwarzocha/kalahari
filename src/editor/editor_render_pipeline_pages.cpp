@@ -106,10 +106,10 @@ void EditorRenderPipeline::renderPages(QPainter* painter, const QRect& clipRect)
         renderTabGuides(painter, textRect, clipRect);
 
         // Text frame border if enabled
-        if (m_context.showTextFrameBorder) {
+        if (m_context.textFrameBorder.show) {
             painter->save();
-            QPen framePen(m_context.textFrameBorderColor);
-            framePen.setWidth(m_context.textFrameBorderWidth);
+            QPen framePen(m_context.textFrameBorder.color);
+            framePen.setWidth(m_context.textFrameBorder.width);
             painter->setPen(framePen);
             painter->setBrush(Qt::NoBrush);
             painter->drawRect(textRect);
@@ -249,13 +249,14 @@ QRectF EditorRenderPipeline::endlessTextArea() const {
 
 void EditorRenderPipeline::renderTextFrameBorder(QPainter* painter, const QRectF& frame,
                                                  const QRect& clipRect) const {
-    if (!m_context.showTextFrameBorder) {
+    const TextFrameBorder& border = m_context.textFrameBorder;
+    if (!border.show) {
         return;
     }
 
     // A chapter's frame is far taller than the view: its sides are cut to the clip rect,
     // so the coordinates stay small, and its top and bottom are drawn only where they are
-    const double room = m_context.textFrameBorderWidth + 1.0;
+    const double room = border.width + 1.0;
     const double shownTop = clipRect.top() - room;
     const double shownBottom = clipRect.bottom() + 1.0 + room;
     const double top = std::max(frame.top(), shownTop);
@@ -265,7 +266,7 @@ void EditorRenderPipeline::renderTextFrameBorder(QPainter* painter, const QRectF
     }
 
     painter->save();
-    painter->setPen(QPen(m_context.textFrameBorderColor, m_context.textFrameBorderWidth));
+    painter->setPen(QPen(border.color, border.width));
     painter->drawLine(QPointF(frame.left(), top), QPointF(frame.left(), bottom));
     painter->drawLine(QPointF(frame.right(), top), QPointF(frame.right(), bottom));
     if (frame.top() >= shownTop) {

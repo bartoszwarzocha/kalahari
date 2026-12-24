@@ -458,15 +458,12 @@ void EditorRenderPipeline::setConfigAnnotationMarkScale(double scale) {
     markAllDirty();
 }
 
-void EditorRenderPipeline::setConfigTextFrameBorder(bool show, const QColor& color, int width) {
-    if (m_context.showTextFrameBorder == show && m_context.textFrameBorderColor == color &&
-        m_context.textFrameBorderWidth == width) {
+void EditorRenderPipeline::setConfigTextFrameBorder(const TextFrameBorder& border) {
+    if (m_context.textFrameBorder == border) {
         return;
     }
 
-    m_context.showTextFrameBorder = show;
-    m_context.textFrameBorderColor = color;
-    m_context.textFrameBorderWidth = width;
+    m_context.textFrameBorder = border;
     markAllDirty();
 }
 

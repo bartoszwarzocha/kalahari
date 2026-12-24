@@ -436,8 +436,10 @@ struct PageLayout {
 
 /// @brief Typewriter scrolling (a toggle in every view mode)
 struct TypewriterSettings {
+    static constexpr qreal DEFAULT_FOCUS_POSITION = 0.5;  ///< focusPosition by default: the middle
+
     bool enabled{false};                       ///< Typewriter scrolling on
-    qreal focusPosition{0.5};                  ///< Height of the cursor line (0-1, 0.5 = middle)
+    qreal focusPosition{DEFAULT_FOCUS_POSITION};  ///< Height of the cursor line (0-1)
     bool smoothScroll{true};                   ///< Smooth scrolling animation
     int scrollDuration{150};                   ///< Scroll animation duration in ms
 };
@@ -495,9 +497,13 @@ struct AnnotationCardSettings {
 ///
 /// A frame around the text area of the pages, to show where the margins are.
 struct TextFrameBorder {
+    static constexpr QRgb DEFAULT_COLOR = qRgb(180, 180, 180);  ///< color by default: light grey
+
     bool show = false;              ///< Show border around text area
-    QColor color{180, 180, 180};    ///< Border color
-    int width = 1;                  ///< Border width in pixels
+    QColor color{DEFAULT_COLOR};    ///< Border color
+    int width = 1;                  ///< Border width in pixels of the screen, at any zoom
+
+    bool operator==(const TextFrameBorder&) const = default;
 };
 
 /// @brief Cursor style enumeration
@@ -509,12 +515,16 @@ enum class CursorStyle {
 
 /// @brief Settings for cursor appearance
 struct CursorSettings {
+    static constexpr QRgb DEFAULT_CUSTOM_COLOR = qRgb(255, 255, 255);  ///< customColor by default
+    static constexpr int DEFAULT_BLINK_INTERVAL = 500;  ///< blinkInterval by default
+    static constexpr int DEFAULT_LINE_WIDTH = 2;        ///< lineWidth by default
+
     CursorStyle style{CursorStyle::Line};      ///< Cursor shape
     bool useCustomColor{false};                ///< Use custom color instead of text color
-    QColor customColor{255, 255, 255};         ///< Custom cursor color (if useCustomColor)
+    QColor customColor{DEFAULT_CUSTOM_COLOR};  ///< Custom cursor color (if useCustomColor)
     bool blinking{true};                       ///< Enable cursor blinking
-    int blinkInterval{500};                    ///< Blink interval in milliseconds
-    int lineWidth{2};                          ///< Width for Line cursor in pixels
+    int blinkInterval{DEFAULT_BLINK_INTERVAL};  ///< Blink interval in milliseconds
+    int lineWidth{DEFAULT_LINE_WIDTH};         ///< Width for Line cursor in pixels
 };
 
 // =============================================================================
@@ -577,13 +587,17 @@ inline MarginNumbering marginNumberingFromName(const QString& name) {
 /// counted from 1 in every chapter, the same in every view; with restartEachPage the lines
 /// are counted from 1 on every page of the page view.
 struct MarginNumbers {
+    static constexpr const char* DEFAULT_FONT_FAMILY = "Courier New";  ///< fontFamily by default
+    static constexpr int DEFAULT_POINT_SIZE = 8;  ///< pointSize by default (whole points)
+    static constexpr QRgb DEFAULT_COLOR = qRgb(128, 128, 128);  ///< color by default: grey
+
     MarginNumbering numbering{MarginNumbering::None};  ///< What is numbered
     int interval{1};                   ///< A number every this many lines or paragraphs
     bool restartEachPage{false};       ///< Lines from 1 on every page (page view)
-    QString fontFamily{QStringLiteral("Courier New")};  ///< Font of the numbers
-    qreal pointSize{8.0};              ///< Size of the numbers at 100% zoom (they zoom with
-                                       ///< the text)
-    QColor color{128, 128, 128};       ///< The same on the light and the dark paper
+    QString fontFamily{QString::fromLatin1(DEFAULT_FONT_FAMILY)};  ///< Font of the numbers
+    qreal pointSize{DEFAULT_POINT_SIZE};  ///< Size of the numbers at 100% zoom (they zoom with
+                                          ///< the text)
+    QColor color{DEFAULT_COLOR};       ///< The same on the light and the dark paper
 
     bool operator==(const MarginNumbers&) const = default;
 };

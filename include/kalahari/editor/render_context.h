@@ -143,7 +143,7 @@ struct RenderColors {
 
 /// @brief Cursor rendering configuration
 struct CursorConfig {
-    double width = 2.0;                        ///< Cursor width in pixels
+    double width = CursorSettings::DEFAULT_LINE_WIDTH;  ///< Cursor width in pixels
     bool visible = true;                       ///< Whether cursor is visible
     bool blinkState = true;                    ///< Current blink state (for rendering)
 };
@@ -178,7 +178,8 @@ struct PageModeConfig {
 /// first line and below the last one lets those lines reach it too.
 struct TypewriterConfig {
     bool enabled = false;                      ///< Whether typewriter scrolling is on
-    double focusPosition = 0.5;                ///< Height of the cursor line (0 = top, 1 = bottom)
+    /// Height of the cursor line (0 = top, 1 = bottom)
+    double focusPosition = TypewriterSettings::DEFAULT_FOCUS_POSITION;
 };
 
 /// @brief Complete rendering context - pure data structure
@@ -264,9 +265,7 @@ struct RenderContext {
     // Text Frame Border
     // -------------------------------------------------------------------------
 
-    bool showTextFrameBorder = false;          ///< Show border around text area
-    QColor textFrameBorderColor{180, 180, 180}; ///< Border color
-    int textFrameBorderWidth = 1;              ///< Border width in pixels
+    TextFrameBorder textFrameBorder;           ///< The frame around the text area
 
     // -------------------------------------------------------------------------
     // Scroll State

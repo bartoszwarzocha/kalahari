@@ -11,6 +11,8 @@
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_tables.h>
 
+#include <QColor>
+
 #include <nlohmann/json_fwd.hpp>
 
 #include <algorithm>
@@ -23,6 +25,11 @@ namespace kalahari::core::settings_schema {
 namespace {
 
 using json = nlohmann::json;
+
+/// A color of the settings by its name (#rrggbb), as the Settings dialog writes it
+std::string colorName(QRgb color) {
+    return QColor(color).name().toStdString();
+}
 
 /// The default target lengths of the texts for publishers without a template: a sentence
 /// about the book (about two lines) and a synopsis (a standard page)
@@ -695,10 +702,10 @@ std::map<std::string, json> editorViewDefaults() {
         // Editor: cursor
         {"editor.cursor.style", 0},
         {"editor.cursor.useCustomColor", false},
-        {"editor.cursor.customColor", "#ffffff"},
+        {"editor.cursor.customColor", colorName(editor::CursorSettings::DEFAULT_CUSTOM_COLOR)},
         {"editor.cursor.blinking", true},
-        {"editor.cursor.blinkInterval", 500},
-        {"editor.cursor.lineWidth", 2},
+        {"editor.cursor.blinkInterval", editor::CursorSettings::DEFAULT_BLINK_INTERVAL},
+        {"editor.cursor.lineWidth", editor::CursorSettings::DEFAULT_LINE_WIDTH},
 
         // Editor: page margins in millimetres. Mirror margins: the inner one at the binding,
         // the outer one at the edge; the first page of a text is a left or a right one as the
@@ -727,7 +734,7 @@ std::map<std::string, json> editorViewDefaults() {
 
         // Editor: typewriter scrolling
         {"editor.typewriter.enabled", false},
-        {"editor.typewriter.focusPosition", 0.5},
+        {"editor.typewriter.focusPosition", editor::TypewriterSettings::DEFAULT_FOCUS_POSITION},
         {"editor.typewriter.smoothScroll", true},
 
         // Editor: Focus (View > Focus dims every paragraph but the cursor's)
@@ -761,9 +768,9 @@ std::map<std::string, json> editorViewDefaults() {
         {"editor.marginNumbers.mode", "none"},
         {"editor.marginNumbers.interval", 1},
         {"editor.marginNumbers.restartEachPage", false},
-        {"editor.marginNumbers.font", "Courier New"},
-        {"editor.marginNumbers.size", 8},
-        {"editor.marginNumbers.color", "#808080"},
+        {"editor.marginNumbers.font", editor::MarginNumbers::DEFAULT_FONT_FAMILY},
+        {"editor.marginNumbers.size", editor::MarginNumbers::DEFAULT_POINT_SIZE},
+        {"editor.marginNumbers.color", colorName(editor::MarginNumbers::DEFAULT_COLOR)},
 
         // Editor: how the scene breaks look: "asterisks" (* * *), "asterism" (⁂), "fleuron"
         // (❦), "line" (a short line) or "blank" (an empty line); the files keep the breaks
@@ -771,7 +778,7 @@ std::map<std::string, json> editorViewDefaults() {
 
         // Editor: text frame border
         {"editor.textFrameBorder.show", false},
-        {"editor.textFrameBorder.color", "#b4b4b4"},
+        {"editor.textFrameBorder.color", colorName(editor::TextFrameBorder::DEFAULT_COLOR)},
         {"editor.textFrameBorder.width", 1},
 
         // Editor: the size of the annotations' marks in the text, in percent of the size

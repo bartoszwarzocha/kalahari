@@ -221,10 +221,7 @@ public:
     [[nodiscard]] bool marginNumbersOutdated() const;
 
     /// @brief Show or hide the frame around the text area of the pages (repaint only)
-    /// @param show Whether the frame is drawn
-    /// @param color Its color
-    /// @param width Its width in pixels of the screen, at any zoom
-    void setConfigTextFrameBorder(bool show, const QColor& color, int width);
+    void setConfigTextFrameBorder(const TextFrameBorder& border);
 
     /// @brief Set the horizontal scroll offset in pixels (zoomed page wider than the view;
     ///        clamped to [0, maxScrollX()])
