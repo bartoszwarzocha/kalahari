@@ -17,6 +17,7 @@
 #include <kalahari/core/publishing_texts.h>
 #include <kalahari/core/settings_manager.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QDir>
@@ -52,6 +53,7 @@ using kalahari::core::PublishingTemplate;
 using kalahari::core::PublishingTemplatePoint;
 using kalahari::core::PublishingTexts;
 using kalahari::core::SettingsManager;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
@@ -126,7 +128,7 @@ LocalizedText english(const char* text) {
 
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }
@@ -714,7 +716,7 @@ TEST_CASE("Texts for publishers: the set as plain text and as Markdown", "[core]
 
 TEST_CASE("Texts for publishers: the templates of the book types", "[core][publishing]") {
     BookTypeRegistry registry;
-    registry.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    registry.load({builtInBookTypes()});
     REQUIRE(registry.problems().isEmpty());
     const auto referencesOf = [&registry](const char* type) {
         QStringList references;

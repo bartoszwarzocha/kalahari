@@ -15,6 +15,7 @@
 #include <kalahari/core/publishing_texts.h>
 #include <kalahari/core/volume_materials.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QByteArray>
@@ -41,6 +42,7 @@ using kalahari::core::PublishingSet;
 using kalahari::core::PublishingSetPart;
 using kalahari::core::PublishingTexts;
 using kalahari::core::VolumeMaterials;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
@@ -92,7 +94,7 @@ const ProjectElement& elementIn(const BookProject& project, const char* id) {
 
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }

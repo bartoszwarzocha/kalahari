@@ -10,6 +10,7 @@
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/polish.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include "kalahari/core/book_dictionary.h"
@@ -93,7 +94,6 @@ namespace kalahari {
 
 namespace {
 
-constexpr const char* BUILT_IN = KALAHARI_SOURCE_DIR "/resources/booktypes";
 
 /// The tests of the keys need an active window; the offscreen platform has one without a
 /// window on screen
@@ -371,7 +371,7 @@ struct ReadOnlyNovel {
     ReadOnlyNovel() {
         REQUIRE(booksDir.isValid());
         REQUIRE(typesDir.isValid());
-        core::ProjectManager::loadBookTypes({QString::fromUtf8(BUILT_IN)});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,
@@ -395,7 +395,7 @@ struct ReadOnlyNovel {
 
         // Another computer, without the novel
         const QString types = typesDir.filePath(QStringLiteral("booktypes"));
-        copyFolder(QString::fromUtf8(BUILT_IN), types);
+        copyFolder(test::builtInBookTypes(), types);
         for (const char* id : {"kalahari.novel", "kalahari.short_stories"}) {
             REQUIRE(QDir(QDir(types).filePath(QLatin1String(id))).removeRecursively());
         }
@@ -408,7 +408,7 @@ struct ReadOnlyNovel {
             if (pm.isProjectOpen()) {
                 pm.closeProject(false);
             }
-            core::ProjectManager::loadBookTypes({QString::fromUtf8(BUILT_IN)});
+            core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         } catch (...) {
             // A destructor may not throw: the later tests then find this book or its types
             static_cast<void>(std::fputs(

@@ -22,6 +22,7 @@
 #include "kalahari/gui/repetitions_coordinator.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -290,8 +291,7 @@ struct Novel {
 
     Novel(const QStringList& first, const QStringList& second) {
         REQUIRE(dir.isValid());
-        core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Rain"),
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,

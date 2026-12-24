@@ -25,6 +25,7 @@
 #include "kalahari/gui/widgets/element_place_picker.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -86,7 +87,7 @@ void type(QLineEdit* field, const QString& letter) {
 const kalahari::core::BookTypeRegistry& builtInTypes() {
     static const kalahari::core::BookTypeRegistry registry = [] {
         kalahari::core::BookTypeRegistry loaded;
-        loaded.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        loaded.load({test::builtInBookTypes()});
         return loaded;
     }();
     return registry;
@@ -433,8 +434,7 @@ namespace {
 /// @brief The New Book window with the built-in book types, and its fields of sections
 struct NewBook {
     NewBook() {
-        kalahari::core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        kalahari::core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         dialog = std::make_unique<NewItemDialog>(NewItemMode::Project);
         sections = dialog->findChild<QComboBox*>(QStringLiteral("newBookSectionsCombo"));
         namesRow = dialog->findChild<QWidget*>(QStringLiteral("newBookSectionNames"));

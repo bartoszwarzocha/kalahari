@@ -16,6 +16,7 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QDir>
@@ -48,6 +49,7 @@ using kalahari::core::ProjectElement;
 using kalahari::core::ProjectManager;
 using kalahari::core::SettingsManager;
 using kalahari::core::WorkshopGroup;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
@@ -71,7 +73,7 @@ QByteArray projectWith(const QByteArray& elements) {
 const BookTypeRegistry& builtIn() {
     static BookTypeRegistry registry;
     if (registry.packages().isEmpty()) {
-        registry.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        registry.load({builtInBookTypes()});
     }
     REQUIRE(registry.problems().isEmpty());
     return registry;
@@ -476,7 +478,7 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
           "[core][cards][project_manager]") {
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cards", .author = "Anna",
                               .language = "pl", .typeId = "kalahari.novel"}));
@@ -589,7 +591,7 @@ TEST_CASE("Cards: the names that a field of a card suggests, and the pictures of
           "[core][cards][project_manager]") {
     const QTemporaryDir dir;
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
 
     // Without a book: none
     REQUIRE_FALSE(pm.isProjectOpen());

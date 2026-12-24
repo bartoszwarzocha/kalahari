@@ -28,6 +28,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/plugin_importer.h"
 #include "kalahari_tests/test_support/scrivener_project.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -157,8 +158,7 @@ class Novel {
    public:
     Novel() {
         REQUIRE(m_folder.isValid());
-        core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(test::book().createProject({.parentDir = m_folder.path(),
                                             .title = QStringLiteral("Szkło"),
                                             .author = QStringLiteral("Anna"),

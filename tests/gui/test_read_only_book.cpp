@@ -10,6 +10,7 @@
 
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
@@ -56,9 +57,6 @@ using test::Window;
 
 namespace {
 
-QString builtInDirectory() {
-    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
-}
 constexpr QLatin1String READ_ONLY("The book is open read-only");
 
 /// Copy folder @p from, with the folders in it, to @p to
@@ -114,7 +112,7 @@ struct ReadOnlyNovel {
         REQUIRE(booksDir.isValid());
         REQUIRE(typesDir.isValid());
         gui::registerAllIcons();  // the cards take the icons of the program along
-        core::ProjectManager::loadBookTypes({builtInDirectory()});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,
@@ -134,7 +132,7 @@ struct ReadOnlyNovel {
 
         // Another computer
         const QString types = typesDir.filePath(QStringLiteral("booktypes"));
-        copyFolder(builtInDirectory(), types);
+        copyFolder(test::builtInBookTypes(), types);
         if (missing == Missing::Type) {
             for (const char* id : {"kalahari.novel", "kalahari.short_stories"}) {
                 REQUIRE(QDir(QDir(types).filePath(QLatin1String(id))).removeRecursively());
@@ -152,7 +150,7 @@ struct ReadOnlyNovel {
             if (pm.isProjectOpen()) {
                 pm.closeProject(false);
             }
-            core::ProjectManager::loadBookTypes({builtInDirectory()});
+            core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         } catch (...) {
             // A destructor may not throw: the later tests then find this book or its types
             static_cast<void>(

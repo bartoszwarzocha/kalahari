@@ -5,6 +5,7 @@
 /// @file test_old_book_conversion.cpp
 /// @brief Books of the first .klh format, converted to the book project of this version
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/chapter_document.h>
@@ -31,7 +32,7 @@ namespace kalahari::core {
 namespace {
 
 void loadBuiltIn(BookTypeRegistry& registry) {
-    registry.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    registry.load({test::builtInBookTypes()});
     REQUIRE(registry.problems().isEmpty());
 }
 

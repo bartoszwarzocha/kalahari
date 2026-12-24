@@ -6,6 +6,7 @@
 /// @brief Names of kinds in the program's sentences: the forms of the packages, the markers of
 /// the sentences and of their translations
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/kind_words.h>
@@ -66,10 +67,6 @@ std::string problemsOf(const char* text, QStringList* nouns = nullptr) {
     return wordMarkerProblems(QString::fromUtf8(text), nouns)
         .join(QStringLiteral("; "))
         .toStdString();
-}
-
-QString builtInDirectory() {
-    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
 }
 
 const ElementKind& builtInKind(const BookTypeRegistry& registry, const char* package,
@@ -229,7 +226,7 @@ TEST_CASE("Kind words: the forms of a kind in a language", "[core][kindwords]") 
 TEST_CASE("Built-in book types: every kind has the forms of its name in Polish and English",
           "[core][kindwords][booktypes]") {
     BookTypeRegistry registry;
-    registry.load({builtInDirectory()});
+    registry.load({test::builtInBookTypes()});
     REQUIRE(registry.problems().isEmpty());
 
     const QStringList polishForms{QStringLiteral("singular"),     QStringLiteral("plural"),
@@ -240,8 +237,8 @@ TEST_CASE("Built-in book types: every kind has the forms of its name in Polish a
                                    QStringLiteral("indefinite")};
     for (const BookTypePackage* package : registry.packages()) {
         // The gender is in the package: a kind without it would be masculine
-        QFile file(QDir(builtInDirectory())
-                       .filePath(package->id + QStringLiteral("/booktype.json")));
+        QFile file(
+            QDir(test::builtInBookTypes()).filePath(package->id + QStringLiteral("/booktype.json")));
         REQUIRE(file.open(QIODevice::ReadOnly));
         const QJsonObject kinds = QJsonDocument::fromJson(file.readAll())
                                       .object()
@@ -273,7 +270,7 @@ TEST_CASE("Built-in book types: every kind has the forms of its name in Polish a
 TEST_CASE("Built-in book types: the names of kinds in the program's sentences",
           "[core][kindwords][booktypes]") {
     BookTypeRegistry registry;
-    registry.load({builtInDirectory()});
+    registry.load({test::builtInBookTypes()});
     REQUIRE(registry.problems().isEmpty());
 
     const auto in = [&registry](const char* package, const char* kind, const char* language) {

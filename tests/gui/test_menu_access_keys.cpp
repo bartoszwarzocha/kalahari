@@ -52,6 +52,7 @@
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -382,7 +383,7 @@ void checkEveryMenu() {
     CHECK(newTextMenuText({}) == commandText);
     CHECK(textBreakMenuText({}) == breakText);
     core::BookTypeRegistry types;
-    types.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    types.load({test::builtInBookTypes()});
     const QList<core::KindRef> kinds = types.allKinds();
     CHECK(kinds.size() > 20);
     for (const core::KindRef& kind : kinds) {
@@ -485,8 +486,7 @@ QList<test::MenuItem> fieldMenu(QWidget* field, QWidget* owner) {
 /// The kinds of cards of Create Card as the texts of a book offer them (CardNamesCoordinator):
 /// their names, with keys free among them
 QList<editor::BookEditor::CardKindChoice> cardKindChoices() {
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     QStringList kindNames;
     for (const char* id : {"character", "location", "item"}) {
         const core::KindRef kind = core::ProjectManager::installedBookTypes().findKind(
@@ -1069,8 +1069,7 @@ void checkNavigatorMenus(QStringList& problems) {
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     core::ProjectManager& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     // A novel starts with a title page and Chapter 1
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Book"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),

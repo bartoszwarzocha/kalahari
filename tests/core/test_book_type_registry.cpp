@@ -5,6 +5,7 @@
 /// @file test_book_type_registry.cpp
 /// @brief Book type packages: the built-in Base and five types, and packages with problems
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/icon_registry.h>
@@ -32,10 +33,6 @@
 namespace kalahari::core {
 
 namespace {
-
-QString builtInDirectory() {
-    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
-}
 
 std::string joined(const QStringList& list) {
     return list.join(QStringLiteral(", ")).toStdString();
@@ -77,7 +74,7 @@ bool hasProblem(const BookTypeRegistry& registry, const QString& folder, const Q
 }
 
 void loadBuiltIn(BookTypeRegistry& registry) {
-    registry.load({builtInDirectory()});
+    registry.load({test::builtInBookTypes()});
     INFO(problemsOf(registry));
     REQUIRE(registry.problems().isEmpty());
 }

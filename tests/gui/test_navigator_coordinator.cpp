@@ -7,6 +7,7 @@
 /// deleting elements, which ProjectManager saves at once, and the files that no element has
 
 #include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/book_dictionary.h>
@@ -460,8 +461,7 @@ struct OpenNovel {
     core::ProjectManager& pm = test::book();
 
     OpenNovel() {
-        core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = dir.path(),
                                   .title = QStringLiteral("Navigator Test"),
                                   .author = QStringLiteral("Author"),

@@ -7,6 +7,7 @@
 /// and the data of their chapter files
 
 #include "kalahari_tests/core/other_program.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/archive_problem.h>
 #include <kalahari/core/backup_manager.h>
@@ -68,7 +69,7 @@ namespace {
 /// ProjectManager with the built-in book types of the source tree
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }

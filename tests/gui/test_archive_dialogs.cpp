@@ -16,6 +16,7 @@
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/export_samples.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -65,7 +66,7 @@ namespace {
 const core::BookTypeRegistry& builtInTypes() {
     static const core::BookTypeRegistry registry = [] {
         core::BookTypeRegistry loaded;
-        loaded.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        loaded.load({test::builtInBookTypes()});
         return loaded;
     }();
     return registry;
@@ -171,8 +172,7 @@ void writeArchive(const QString& path, const QByteArray& name, const QByteArray&
 /// @brief An archive of the new novel "Travels" by Anna, in @p dir
 QString novelArchive(const QTemporaryDir& dir) {
     auto& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Travels", .author = "Anna",
                               .language = "en", .typeId = "kalahari.novel"}));
     const QString archive = QDir(dir.path()).filePath(QStringLiteral("Travels.klh.zip"));
@@ -1071,7 +1071,7 @@ TEST_CASE("Import Project Archive: a book of a type that the program does not ha
         element(QStringLiteral("kalahari.novel"), QStringLiteral("prologue"), 1));
     QList<std::pair<QByteArray, QByteArray>> entries{
         {"Travels.klh", QJsonDocument(project->toJson()).toJson()}};
-    const QDir source(QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes"));
+    const QDir source(test::builtInBookTypes());
     core::BookTypeRegistry builtIn;
     builtIn.load({source.path()});
     for (const char* id : {"kalahari.base", "kalahari.novel"}) {

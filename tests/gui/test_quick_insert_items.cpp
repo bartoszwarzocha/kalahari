@@ -6,6 +6,7 @@
 /// @brief Quick insert in the program: the cards of the Workshop, the fragments and the
 ///        characters of the settings, the page Settings > Editor > Quick Insert and its window
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_dictionary.h>
 #include <kalahari/core/book_project.h>
@@ -172,8 +173,7 @@ TEST_CASE("Quick insert items: the names of the cards of the Workshop, a group f
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Cards"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
                               .createSubfolder = false,
@@ -394,8 +394,7 @@ TEST_CASE("Quick insert items: @ offers the names of the book dictionary before 
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Names"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("pl"),
                               .createSubfolder = false,

@@ -7,6 +7,7 @@
 /// a new book created without opening while another book is open
 
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -60,7 +61,7 @@ namespace {
 const core::BookTypeRegistry& builtInTypes() {
     static const core::BookTypeRegistry registry = [] {
         core::BookTypeRegistry loaded;
-        loaded.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        loaded.load({test::builtInBookTypes()});
         return loaded;
     }();
     return registry;
@@ -824,7 +825,7 @@ TEST_CASE("New Book: a book type that the program does not have is not on the li
     // The program has no novel (nor the collection of stories, which uses it)
     const QTemporaryDir installed;
     REQUIRE(installed.isValid());
-    const QDir source(QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes"));
+    const QDir source(test::builtInBookTypes());
     for (const QString& package : source.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         if (package == QLatin1String("kalahari.novel") ||
             package == QLatin1String("kalahari.short_stories")) {
@@ -866,8 +867,7 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
     if (pm.isProjectOpen()) {
         REQUIRE(pm.closeProject(false));
     }
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     QTemporaryDir folder;
     REQUIRE(folder.isValid());
     test::Window window;

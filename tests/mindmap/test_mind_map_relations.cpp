@@ -7,6 +7,7 @@
 /// grid, the new relations of the cards, the offer after the first relation and the commands of
 /// the module
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
@@ -55,6 +56,7 @@ using kalahari::mindmap::registerMindMapModule;
 using kalahari::mindmap::relationMapCards;
 using kalahari::mindmap::RelationMapOffer;
 using kalahari::mindmap::RelationMapOptions;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
@@ -94,7 +96,7 @@ TEST_CASE("Mind map of relations: the cards with their relations, in generations
 
     const QTemporaryDir dir;
     auto& book = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Anna",
                                 .language = "pl", .typeId = "kalahari.novel"}));
     const kalahari::core::WindowEditorContext context{.book = &book,
@@ -243,7 +245,7 @@ TEST_CASE("Mind map of relations: the cards in a grid by kind, then arranged in 
 
     const QTemporaryDir dir;
     auto& book = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Karawana", .author = "Anna",
                                 .language = "pl", .typeId = "kalahari.novel"}));
 

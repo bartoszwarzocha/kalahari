@@ -10,6 +10,7 @@
 /// server, the writer's own words)
 
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
@@ -112,7 +113,7 @@ private:
 
 /// A new novel titled @p title in @p dir, closed; its .klh file
 QString novel(const QTemporaryDir& dir, const QString& title) {
-    core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     core::ProjectManager pm;
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = title,
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
@@ -625,8 +626,7 @@ TEST_CASE("Book windows: a command that runs is not greyed out in the menus for 
     // their callbacks came after the menus were made, and their items were never told
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     auto window = std::make_unique<MainWindow>();
     window->show();
     QCoreApplication::processEvents();
@@ -753,8 +753,7 @@ TEST_CASE("Book windows: a greyed out item of the menus says why", "[gui][window
              "QT_QPA_PLATFORM=offscreen");
     }
     const QTemporaryDir folder;
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     auto window = std::make_unique<MainWindow>();
     window->show();
     window->activateWindow();

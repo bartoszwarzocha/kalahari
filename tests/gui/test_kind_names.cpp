@@ -6,6 +6,7 @@
 /// @brief The names of kinds in the texts of menu commands, and of types and kinds that the
 /// program does not have
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
@@ -55,7 +56,7 @@ TEST_CASE("Kind names: a type and a kind that the program does not have are name
           "book's card of their package",
           "[gui][kindwords]") {
     core::BookTypeRegistry registry;
-    registry.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    registry.load({test::builtInBookTypes()});
     REQUIRE(registry.problems().isEmpty());
 
     core::BookProject project;

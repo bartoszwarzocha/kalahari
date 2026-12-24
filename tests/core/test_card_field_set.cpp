@@ -18,6 +18,7 @@
 #include <kalahari/core/project_manager.h>
 
 #include "kalahari_tests/changed_setting.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QFile>
@@ -42,6 +43,7 @@ using kalahari::core::KindRef;
 using kalahari::core::LocalizedText;
 using kalahari::core::OwnRelation;
 using kalahari::core::ProjectManager;
+using kalahari::test::builtInBookTypes;
 namespace card_fields = kalahari::core::card_fields;
 
 namespace {
@@ -51,7 +53,7 @@ const char* const CHARACTER = "kalahari.base:character";
 
 /// The built-in book types, loaded once
 void loadBookTypes() {
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
 }
 

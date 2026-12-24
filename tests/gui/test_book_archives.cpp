@@ -9,6 +9,7 @@
 
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
@@ -88,8 +89,7 @@ void runArchiveWindow(const std::function<void()>& command, const QString& archi
 /// @brief The archive of a new novel "Travels" in @p dir; no book is open after it
 QString travelsArchive(const QTemporaryDir& dir) {
     auto& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     const QString place = QDir(dir.path()).filePath(QStringLiteral("Original"));
     REQUIRE(QDir().mkpath(place));
     REQUIRE(pm.createProject({.parentDir = place, .title = QStringLiteral("Travels"),

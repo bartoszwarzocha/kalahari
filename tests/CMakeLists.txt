@@ -9,6 +9,7 @@ set(TEST_SOURCES
     test_main.cpp
     test_support/reset_singletons.cpp  # Sub-Project C WS4.1: singleton reset hook
     test_support/window_parts.cpp      # The book and the commands of the window of the tests
+    test_support/built_in_book_types.cpp # The book types that come with the program, in its sources
     test_support/plugin_signing.cpp    # The tests' own publisher key (only signed plugins load)
     test_support/export_samples.cpp    # The sample book of the export tests
     test_support/dialog_checks.cpp     # The keys and the size of the windows of the tests

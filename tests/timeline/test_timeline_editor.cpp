@@ -33,6 +33,7 @@
 #include <kalahari/timeline/timeline_scene.h>
 #include <kalahari/timeline/timeline_settings_page.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QAction>
@@ -170,8 +171,7 @@ struct TimelineOfBook {
         kalahari::gui::registerAllIcons();
         registerTimelineModule();
         auto& book = kalahari::test::book();
-        kalahari::core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        kalahari::core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(book.createProject({.parentDir = dir.path(),
                                     .title = "Times",
                                     .author = "Anna",
@@ -808,8 +808,7 @@ TEST_CASE("Timeline module: the program finds its editor, its new files and its 
     // A timeline added to the Workshop gets its file from the module, and opens on its tab
     const QTemporaryDir dir;
     auto& book = kalahari::test::book();
-    kalahari::core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    kalahari::core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Times", .author = "Anna",
                                 .language = "pl", .typeId = "kalahari.novel"}));
     const kalahari::core::KindRef kind =

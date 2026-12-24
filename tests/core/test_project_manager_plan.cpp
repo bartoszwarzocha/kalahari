@@ -6,6 +6,7 @@
 /// @brief ProjectManager: the texts in the plan of the book, and the elements put back where
 ///        they were, also when their files cannot be written
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -29,6 +30,7 @@ namespace core = kalahari::core;
 using core::BookPlace;
 using core::ElementPlace;
 using core::ProjectElement;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
@@ -46,7 +48,7 @@ class Novel {
 public:
     Novel() {
         REQUIRE(m_dir.isValid());
-        core::ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({builtInBookTypes()});
         REQUIRE(m_pm.createProject({.parentDir = m_dir.path(), .title = QStringLiteral("Rain"),
                                     .author = QStringLiteral("Author"),
                                     .language = QStringLiteral("en"), .createSubfolder = false,

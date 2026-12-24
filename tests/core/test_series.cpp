@@ -14,6 +14,7 @@
 #include <kalahari/core/chapter_document.h>
 #include <kalahari/core/project_manager.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QDir>
@@ -39,12 +40,13 @@ using kalahari::core::NewBook;
 using kalahari::core::ProjectBook;
 using kalahari::core::ProjectElement;
 using kalahari::core::ProjectManager;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }

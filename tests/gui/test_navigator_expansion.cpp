@@ -6,6 +6,7 @@
 /// @brief Navigator tree expansion state survives closing and reopening a book; the
 ///        elements' status shows in the program's language
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
@@ -30,7 +31,7 @@ namespace {
 const core::BookTypeRegistry& registry() {
     static const core::BookTypeRegistry packages = [] {
         core::BookTypeRegistry loaded;
-        loaded.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        loaded.load({test::builtInBookTypes()});
         return loaded;
     }();
     return packages;

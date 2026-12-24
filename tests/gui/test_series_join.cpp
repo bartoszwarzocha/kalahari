@@ -11,6 +11,7 @@
 #include "kalahari_tests/gui/dialog_checks.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/polish.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
@@ -158,8 +159,7 @@ QString writeBook(const QString& folder, const QString& title, const QStringList
                   const QStringList& volumes = {},
                   const QString& type = QStringLiteral("kalahari.novel")) {
     core::ProjectManager other;
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(other.createProject({.parentDir = folder, .title = title,
                                  .author = QStringLiteral("Author"),
                                  .language = QStringLiteral("en"), .createSubfolder = false,

@@ -10,6 +10,7 @@
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/mindmap/registered_mind_maps.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include "kalahari/core/book_type_package.h"
@@ -145,7 +146,7 @@ struct Caravan {
     QString compass;
 
     Caravan() {
-        ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(dir.isValid());
         REQUIRE(book.createProject({.parentDir = dir.path(), .title = QStringLiteral("Karawana"),
                                     .author = QStringLiteral("Anna"),

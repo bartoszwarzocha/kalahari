@@ -15,6 +15,7 @@
 #include <kalahari/core/name_declension.h>
 #include <kalahari/core/project_manager.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QObject>
@@ -31,6 +32,7 @@ using kalahari::core::NameDeclension;
 using kalahari::core::NameKind;
 using kalahari::core::NameVariant;
 using kalahari::core::ProjectManager;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
@@ -41,7 +43,7 @@ QString text(const char* utf8) {
 
 /// A new book in @p dir open in @p pm, with the built-in book types
 void openBook(ProjectManager& pm, const QTemporaryDir& dir) {
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Names", .author = "Anna",
                               .language = "pl", .typeId = "kalahari.novel"}));

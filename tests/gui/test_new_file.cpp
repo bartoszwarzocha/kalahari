@@ -9,6 +9,7 @@
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include <kalahari_tests/own_file_dialogs.h>
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -1041,8 +1042,7 @@ TEST_CASE("New File: Add to Book puts a new file into the open book at once, ask
     auto& pm = test::book();
     const QTemporaryDir books;
     REQUIRE(books.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = books.path(), .title = QStringLiteral("Rain"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
                               .typeId = QStringLiteral("kalahari.novel")}));
@@ -1132,8 +1132,7 @@ TEST_CASE("New File: a book opened from Recent Books leaves the changed files ou
     auto& pm = test::book();
     const QTemporaryDir books;
     REQUIRE(books.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = books.path(), .title = QStringLiteral("Rain"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
                               .typeId = QStringLiteral("kalahari.novel")}));
@@ -1167,8 +1166,7 @@ TEST_CASE("New File: a book opened from its card on the Dashboard leaves the cha
     auto& pm = test::book();
     const QTemporaryDir books;
     REQUIRE(books.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = books.path(), .title = QStringLiteral("Rain"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
                               .typeId = QStringLiteral("kalahari.novel")}));
@@ -1903,8 +1901,7 @@ TEST_CASE("Add Element: in Polish the sections are chosen with Alt+P, G, K and W
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Deszcz"),
                               .author = QStringLiteral("Autor"), .language = QStringLiteral("pl"),
                               .createSubfolder = false,

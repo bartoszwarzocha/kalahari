@@ -12,6 +12,7 @@
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include <kalahari_tests/own_file_dialogs.h>
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/chapter_document.h>
@@ -135,8 +136,7 @@ TEST_CASE("Opening another book asks only about the changes of the open book",
     auto& pm = test::book();
     const QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = otherFolder.path(),
                               .title = QStringLiteral("Other Book"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
@@ -175,8 +175,7 @@ TEST_CASE("Opening another book over a changed one: Cancel keeps the open book w
     auto& pm = test::book();
     const QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = otherFolder.path(),
                               .title = QStringLiteral("Other Book"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
@@ -318,8 +317,7 @@ TEST_CASE("Opening a file that is not a book, or a book whose database cannot be
     SECTION("A book whose database is not a file") {
         const QTemporaryDir files;
         REQUIRE(files.isValid());
-        core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = files.path(), .title = QStringLiteral("No Database"),
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,
@@ -345,8 +343,7 @@ TEST_CASE("Opening a book of an older version converts it when the writer agrees
           "[gui][save]") {
     const RecentBooks recent;
     auto& pm = test::book();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QDir folder(files.path());
@@ -578,8 +575,7 @@ TEST_CASE("Opening a book that another Kalahari program has open says so, with T
     auto& pm = test::book();
     const QTemporaryDir otherFolder;
     REQUIRE(otherFolder.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = otherFolder.path(), .title = QStringLiteral("Storm"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
                               .createSubfolder = false,

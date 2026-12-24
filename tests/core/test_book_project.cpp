@@ -6,6 +6,7 @@
 /// @brief Book project and its .klh file: every field, kinds of other types and of packages
 /// that are not installed, files with problems and the example project
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
@@ -33,10 +34,6 @@ namespace kalahari::core {
 
 namespace {
 
-QString builtInDirectory() {
-    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
-}
-
 std::string joined(const QStringList& list) {
     return list.join(QStringLiteral(", ")).toStdString();
 }
@@ -51,7 +48,7 @@ std::string references(const QList<KindRef>& kinds) {
 }
 
 void loadBuiltIn(BookTypeRegistry& registry) {
-    registry.load({builtInDirectory()});
+    registry.load({test::builtInBookTypes()});
     REQUIRE(registry.problems().isEmpty());
 }
 

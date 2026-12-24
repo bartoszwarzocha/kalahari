@@ -22,6 +22,7 @@
 #include <kalahari/core/volume_copies.h>
 #include <kalahari/core/writing_goals.h>
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QByteArray>
@@ -66,12 +67,13 @@ using kalahari::core::ProjectElement;
 using kalahari::core::ProjectManager;
 using kalahari::core::VersionOrigin;
 using kalahari::core::VolumeCopies;
+using kalahari::test::builtInBookTypes;
 
 namespace {
 
 ProjectManager& projects() {
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     return pm;
 }

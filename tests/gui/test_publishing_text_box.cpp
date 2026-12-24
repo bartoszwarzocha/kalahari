@@ -27,6 +27,7 @@
 #include "kalahari/gui/widgets/length_meter.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -379,8 +380,7 @@ TEST_CASE("Texts for publishers: in the book window a synopsis and its points ar
     const test::RecentBooks recent;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     auto window = std::make_unique<gui::MainWindow>();
     window->show();
     auto& pm = window->book();

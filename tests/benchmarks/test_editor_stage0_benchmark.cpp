@@ -55,6 +55,7 @@
 #include "kalahari_tests/benchmarks/test_document_generator.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/project_manager.h>
@@ -155,7 +156,7 @@ QString generateKml(int words) {
 const ParagraphStyleSet& bookStyles() {
     static const ParagraphStyleSet styles = [] {
         kalahari::core::BookTypeRegistry registry;
-        registry.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        registry.load({test::builtInBookTypes()});
         return ParagraphStyleSet::fromPackage(
             registry.paragraphStyles(QString::fromLatin1(kalahari::core::ProjectManager::BASE_PACKAGE)),
             QStringLiteral("pl"));

@@ -5,6 +5,7 @@
 /// @file test_navigator_panel.cpp
 /// @brief The Navigator's tree of a book project and the places elements are dragged to
 
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -36,7 +37,7 @@ namespace {
 const core::BookTypeRegistry& registry() {
     static const core::BookTypeRegistry packages = [] {
         core::BookTypeRegistry loaded;
-        loaded.load({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        loaded.load({test::builtInBookTypes()});
         return loaded;
     }();
     return packages;

@@ -10,6 +10,7 @@
 #define KALAHARI_TESTS_GUI_DOCUMENT_WINDOW_H
 
 #include "kalahari_tests/own_file_dialogs.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/recent_books_manager.h>
@@ -227,8 +228,7 @@ struct OpenNovel {
     /// @brief A new novel @p title with its chapter The Storm, open
     explicit OpenNovel(const QString& title) {
         REQUIRE(dir.isValid());
-        core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = dir.path(), .title = title,
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,

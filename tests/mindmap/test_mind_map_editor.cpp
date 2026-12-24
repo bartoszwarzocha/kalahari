@@ -7,6 +7,7 @@
 /// the list worked with the keys and the mouse, Node Properties and the module the program knows
 
 #include <kalahari/core/book_type_package.h>
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
@@ -625,8 +626,7 @@ TEST_CASE("Mind map module: the program finds its editor, its new files and its 
     // A mind map added to the Workshop gets its file from the module, and opens on its tab
     const QTemporaryDir dir;
     auto& book = kalahari::test::book();
-    kalahari::core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    kalahari::core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     REQUIRE(book.createProject({.parentDir = dir.path(), .title = "Maps", .author = "Anna",
                                 .language = "pl", .typeId = "kalahari.novel"}));
     const kalahari::core::KindRef kind =

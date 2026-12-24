@@ -7,6 +7,7 @@
 ///        saved, and its status
 
 #include "kalahari_tests/changed_setting.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -28,6 +29,7 @@ using kalahari::core::BookPlace;
 using kalahari::core::KindRef;
 using kalahari::core::ProjectManager;
 using kalahari::core::SpreadData;
+using kalahari::test::builtInBookTypes;
 using kalahari::test::ChangedSetting;
 
 namespace {
@@ -99,7 +101,7 @@ TEST_CASE("Spread: a new one as the Settings say, its changes saved", "[core][sp
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     auto& pm = kalahari::test::book();
-    ProjectManager::loadBookTypes({QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    ProjectManager::loadBookTypes({builtInBookTypes()});
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = QStringLiteral("Caravan"),
                               .author = QStringLiteral("Author"), .language = QStringLiteral("en"),
                               .createSubfolder = false,

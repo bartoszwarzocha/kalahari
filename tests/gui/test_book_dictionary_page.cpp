@@ -32,6 +32,7 @@
 #include "kalahari/gui/spelling_coordinator.h"
 #include "kalahari/gui/utils/language_names.h"
 #include "kalahari/gui/widgets/central_tabs.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <QApplication>
@@ -73,16 +74,12 @@ using core::SpellingRule;
 using gui::BookDictionaryCoordinator;
 using gui::BookDictionaryPanel;
 using gui::dialogs::KalahariDialog;
+using kalahari::test::builtInBookTypes;
 using kalahari::test::DICTIONARY_WAIT_MS;
 using kalahari::test::waitUntil;
 using Part = gui::BookDictionaryPanel::Part;
 
 namespace {
-
-/// The folder of the book types that come with the program
-QString builtInTypes() {
-    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
-}
 
 core::SettingsManager& settings() {
     return core::SettingsManager::getInstance();
@@ -343,7 +340,7 @@ struct ReadOnlyNovel {
         REQUIRE(booksDir.isValid());
         REQUIRE(typesDir.isValid());
         REQUIRE(pm.closeProject(false));
-        core::ProjectManager::loadBookTypes({builtInTypes()});
+        core::ProjectManager::loadBookTypes({builtInBookTypes()});
         REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,
@@ -357,7 +354,7 @@ struct ReadOnlyNovel {
 
         // Another computer
         const QString types = typesDir.filePath(QStringLiteral("booktypes"));
-        copyFolder(builtInTypes(), types);
+        copyFolder(builtInBookTypes(), types);
         for (const char* id : {"kalahari.novel", "kalahari.short_stories"}) {
             REQUIRE(QDir(QDir(types).filePath(QLatin1String(id))).removeRecursively());
         }
@@ -368,7 +365,7 @@ struct ReadOnlyNovel {
     ~ReadOnlyNovel() {
         try {
             pm.closeProject(false);
-            core::ProjectManager::loadBookTypes({builtInTypes()});
+            core::ProjectManager::loadBookTypes({builtInBookTypes()});
         } catch (...) {
             // A destructor may not throw: the later tests then find this book or its types
             static_cast<void>(
@@ -1044,7 +1041,7 @@ TEST_CASE("Book dictionary: in the book window", "[gui][dictionary][window]") {
     const KeptSettings kept;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
-    core::ProjectManager::loadBookTypes({builtInTypes()});
+    core::ProjectManager::loadBookTypes({builtInBookTypes()});
     auto window = std::make_unique<gui::MainWindow>();
     window->show();
     REQUIRE(window->book().createProject({.parentDir = folder.path(),

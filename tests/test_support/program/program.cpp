@@ -8,6 +8,7 @@
 #include "kalahari_tests/program/program.h"
 
 #include "kalahari_tests/program/own_process.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/icon_registry.h>
@@ -70,8 +71,7 @@ Program::Program()
     core::IconRegistry::getInstance().initialize();
     core::ArtProvider::getInstance().initialize();
     core::ThemeManager::getInstance().refreshTheme();
-    core::ProjectManager::loadBookTypes(
-        {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+    core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
     QApplication::setCursorFlashTime(0);
 }
 

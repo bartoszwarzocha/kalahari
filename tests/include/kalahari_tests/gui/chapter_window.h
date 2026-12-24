@@ -11,6 +11,7 @@
 
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/project_manager.h>
 #include <kalahari/editor/book_editor.h>
 #include <kalahari/gui/command.h>
@@ -42,8 +43,7 @@ class ChapterWindow {
 public:
     /// Make the novel, open the chapter and give it the keys
     ChapterWindow() {
-        core::ProjectManager::loadBookTypes(
-            {QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes")});
+        core::ProjectManager::loadBookTypes({test::builtInBookTypes()});
         m_window = std::make_unique<gui::MainWindow>();
         m_window->show();
         m_window->activateWindow();
