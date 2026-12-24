@@ -1,9 +1,24 @@
 # The list of the widths of a border's line, in one widget
 
-**Status:** Draft
+**Status:** Approved
 **Author:** thread "Poprawić 12 160 uwag SonarQube" (step 2 of the plan of 2026-12-23), 2026-12-24
 **Mockup:** none
-**Review:** <filled in by the review: verdict, who reviewed, date, link>
+**Review:** approved - review thread "Sprawdzić projekt wspólnej funkcji kolorów", 2026-12-24, [project thread](https://claude.ai/code/project/chan_01DwhKYSCXto9UcW9aFD3UW4?thread=cmsg_01DwhKYSCXto9UcW9aFD3UW4Ec7gUori3TRvCs1oMCNSyC). Checked on cea11f0e:
+the two copies have the same nine widths, the same text and the same insertion in place
+(`image_properties_dialog.cpp:119/150-154/708-717/760-765/1275-1278`,
+`table_dialogs.cpp:88/163-168/1076-1092/1134-1137`); the only difference is the match, and
+the table's tolerance gives the image's list the same result: the dialog gets its image from
+`BookEditor::imagePropertiesData()` (`book_editor_images.cpp:507-516`, `imageAt()`, which
+returns `normalizedImage()`, `text_images.cpp:235`), and its own changes go through
+`normalizedImage()` again (`image_properties_dialog.cpp:684`, `image_properties_dialog_size.cpp`),
+so the width is always in hundredths (`text_images.cpp:115-119/427`), and two hundredths that
+differ are at least 0.01 pt apart. No such widget in `gui/widgets/` or `docs/ARCHITECTURE.md`
+yet; `QComboBox` as the base keeps the tests that find the lists; module, name, form and test
+fit. Note for the code, not a change of the design: `setLineWidth()` changes the current
+index, so `lineWidthChanged` may come from it as well; both callers are safe as today (the
+image's window ignores it while `m_updating`, the table's window sets the width before it
+connects the signal) - keep that order in the table's window. The checklist of
+`docs/design/README.md` is met.
 
 ## 1. Goal
 
