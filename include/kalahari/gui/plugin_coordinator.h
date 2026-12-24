@@ -34,17 +34,15 @@ class QMainWindow;
 class QMenu;
 class QTextBrowser;
 
-namespace kalahari {
-
-namespace core {
+namespace kalahari::core {
 class ProjectManager;
-}
+}  // namespace kalahari::core
 
-namespace editor {
+namespace kalahari::editor {
 struct BookExport;
-}
+}  // namespace kalahari::editor
 
-namespace gui {
+namespace kalahari::gui {
 
 class CommandRegistry;
 class DockCoordinator;
@@ -180,7 +178,6 @@ void loadPlugins();
 /// @brief Unload all plugins, after the windows that show their commands and panels are gone
 void unloadPlugins();
 
-}  // namespace gui
-}  // namespace kalahari
+}  // namespace kalahari::gui
 
 #endif  // KALAHARI_GUI_PLUGIN_COORDINATOR_H
