@@ -115,6 +115,12 @@ public:
     /// @brief Deletes the actions of its commands
     ~CommandRegistry() override;
 
+    // Each book window has its own: neither copied nor moved
+    CommandRegistry(const CommandRegistry&) = delete;
+    CommandRegistry& operator=(const CommandRegistry&) = delete;
+    CommandRegistry(CommandRegistry&&) = delete;
+    CommandRegistry& operator=(CommandRegistry&&) = delete;
+
     /// @brief The registries there are now, one for each book window, in the order they were
     ///        made; the user's keys of the commands are given to all of them
     [[nodiscard]] static QList<CommandRegistry*> registries();
@@ -312,11 +318,6 @@ signals:
     void shortcutsChanged();
 
 private:
-    CommandRegistry(const CommandRegistry&) = delete;
-    CommandRegistry& operator=(const CommandRegistry&) = delete;
-    CommandRegistry(CommandRegistry&&) = delete;
-    CommandRegistry& operator=(CommandRegistry&&) = delete;
-
     /// @brief Create QAction for command (internal helper)
     /// @param commandId Command ID
     /// @param cmd Command reference

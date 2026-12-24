@@ -75,6 +75,12 @@ public:
     /// @brief Get singleton instance
     static ArtProvider& getInstance();
 
+    // Prevent copy and move (singleton)
+    ArtProvider(const ArtProvider&) = delete;
+    ArtProvider& operator=(const ArtProvider&) = delete;
+    ArtProvider(ArtProvider&&) = delete;
+    ArtProvider& operator=(ArtProvider&&) = delete;
+
     /// @brief Initialize ArtProvider (call once at startup)
     /// @note Must be called after IconRegistry::initialize() and ThemeManager setup
     void initialize();
@@ -264,10 +270,6 @@ public slots:
 private:
     ArtProvider();
     ~ArtProvider() override = default;
-    ArtProvider(const ArtProvider&) = delete;
-    ArtProvider& operator=(const ArtProvider&) = delete;
-    ArtProvider(ArtProvider&&) = delete;
-    ArtProvider& operator=(ArtProvider&&) = delete;
 
     /// @brief Refresh icon for a managed action
     void refreshAction(QAction* action);

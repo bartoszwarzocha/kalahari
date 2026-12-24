@@ -41,6 +41,12 @@ public:
     /// @return Reference to the singleton instance
     static RecentBooksManager& getInstance();
 
+    // Prevent copy and move (singleton)
+    RecentBooksManager(const RecentBooksManager&) = delete;
+    RecentBooksManager& operator=(const RecentBooksManager&) = delete;
+    RecentBooksManager(RecentBooksManager&&) = delete;
+    RecentBooksManager& operator=(RecentBooksManager&&) = delete;
+
     /// @brief Every book @p book opens, or creates and opens, goes to the top of the list and is
     /// the book opened at startup; each book window gives its book
     void follow(const ProjectManager& book);
@@ -103,11 +109,6 @@ private:
 
     /// @brief Destructor
     ~RecentBooksManager() override = default;
-
-    RecentBooksManager(const RecentBooksManager&) = delete;
-    RecentBooksManager& operator=(const RecentBooksManager&) = delete;
-    RecentBooksManager(RecentBooksManager&&) = delete;
-    RecentBooksManager& operator=(RecentBooksManager&&) = delete;
 
     /// @brief Load recent files from the settings
     void loadRecentFiles();

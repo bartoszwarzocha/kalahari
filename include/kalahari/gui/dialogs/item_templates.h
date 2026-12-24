@@ -82,6 +82,12 @@ public:
     /// @return Reference to the singleton TemplateRegistry
     static TemplateRegistry& getInstance();
 
+    // Prevent copy and move (singleton)
+    TemplateRegistry(const TemplateRegistry&) = delete;
+    TemplateRegistry& operator=(const TemplateRegistry&) = delete;
+    TemplateRegistry(TemplateRegistry&&) = delete;
+    TemplateRegistry& operator=(TemplateRegistry&&) = delete;
+
     // ========================================================================
     // Plugin-friendly registration API
     // ========================================================================
@@ -147,11 +153,6 @@ private:
 
     /// @brief Destructor
     ~TemplateRegistry() = default;
-
-    TemplateRegistry(const TemplateRegistry&) = delete;
-    TemplateRegistry& operator=(const TemplateRegistry&) = delete;
-    TemplateRegistry(TemplateRegistry&&) = delete;
-    TemplateRegistry& operator=(TemplateRegistry&&) = delete;
 
     /// @brief Load built-in project and file templates
     void loadBuiltinTemplates();

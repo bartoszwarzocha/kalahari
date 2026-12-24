@@ -64,7 +64,7 @@ public:
     /// @return Reference to the singleton SettingsManager
     static SettingsManager& getInstance();
 
-    // Prevent copy and move
+    // Prevent copy and move (singleton)
     SettingsManager(const SettingsManager&) = delete;
     SettingsManager& operator=(const SettingsManager&) = delete;
     SettingsManager(SettingsManager&&) = delete;

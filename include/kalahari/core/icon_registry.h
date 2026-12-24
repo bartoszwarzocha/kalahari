@@ -131,6 +131,12 @@ public:
     /// @brief Get singleton instance
     static IconRegistry& getInstance();
 
+    // Prevent copy and move (singleton)
+    IconRegistry(const IconRegistry&) = delete;
+    IconRegistry& operator=(const IconRegistry&) = delete;
+    IconRegistry(IconRegistry&&) = delete;
+    IconRegistry& operator=(IconRegistry&&) = delete;
+
     /// @brief Initialize registry (load settings, log initialization)
     /// @note Called once at application startup
     void initialize();
@@ -264,10 +270,6 @@ public slots:
 private:
     IconRegistry();
     ~IconRegistry() override = default;
-    IconRegistry(const IconRegistry&) = delete;
-    IconRegistry& operator=(const IconRegistry&) = delete;
-    IconRegistry(IconRegistry&&) = delete;
-    IconRegistry& operator=(IconRegistry&&) = delete;
 
     // ========================================================================
     // Internal Helpers

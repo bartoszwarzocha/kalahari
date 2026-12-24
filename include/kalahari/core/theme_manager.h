@@ -38,7 +38,7 @@ public:
     /// @brief Get ThemeManager singleton instance
     static ThemeManager& getInstance();
 
-    // Delete copy/move constructors (singleton)
+    // Prevent copy and move (singleton)
     ThemeManager(const ThemeManager&) = delete;
     ThemeManager& operator=(const ThemeManager&) = delete;
     ThemeManager(ThemeManager&&) = delete;
