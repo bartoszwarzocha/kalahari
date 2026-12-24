@@ -23,6 +23,7 @@
 #include <tlhelp32.h>
 #else
 #include <signal.h>
+#include <sys/types.h>
 #endif
 #ifdef Q_OS_MACOS
 #include <libproc.h>

@@ -39,7 +39,9 @@
 #include <windows.h>
 #elif defined(Q_OS_LINUX)
 #include <csignal>
+#include <linux/prctl.h>
 #include <sys/prctl.h>
+#include <sys/types.h>
 #include <unistd.h>
 #elif defined(Q_OS_MACOS)
 #include <cerrno>
