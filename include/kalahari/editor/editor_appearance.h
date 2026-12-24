@@ -47,29 +47,33 @@ enum class EditorColorMode {
 // The Theme's Editor Colors
 // =============================================================================
 
-/// @brief The names of the colors of one paper in the theme files' "editor" sections, kept for
-/// each theme (core::ThemeManager::editorColor())
-struct PaperColorKeys {
-    const char* paper;            ///< The paper
-    const char* text;             ///< The text on it
-    const char* focusDimmed;      ///< The paragraphs Focus dims
-    const char* formattingMarks;  ///< The formatting marks
-    const char* link;             ///< The text of links, unless it has a color of its own
-    const char* desk;             ///< Around the paper: beside and between the sheets
-    const char* tableLines;       ///< The borders of tables of the color "Automatic"
-    const char* tableHeader;      ///< The background of the header rows of tables
-    const char* tableGridlines;   ///< The faint lines where a table has no border
-    const char* imageCropMarks;   ///< The marks of an image being cropped in the text
-    const char* imageMissing;     ///< The frame of an image whose file is missing
-    const char* field;            ///< The background of a caption's number, a cross-reference
-    const char* brokenField;      ///< The background of a cross-reference to a caption the
-                                  ///< book does not have
-    const char* noteLine;         ///< The line above the notes
-    const char* noteFrame;        ///< The frame a note's text is written in
-    const char* tabGuide;         ///< The dashed lines of the tab guides
-    const char* spreadFold;       ///< The band of the spine on the card of a spread
-    const char* spreadGuide;      ///< The frame of the picture's area on the card of a spread
+/// @brief One value for each color of one paper: its name in the theme files' "editor"
+/// sections, kept for each theme (core::ThemeManager::editorColor()), or its color
+template <typename Value>
+struct PaperColors {
+    Value paper;            ///< The paper
+    Value text;             ///< The text on it
+    Value focusDimmed;      ///< The paragraphs Focus dims
+    Value formattingMarks;  ///< The formatting marks
+    Value link;             ///< The text of links, unless it has a color of its own
+    Value desk;             ///< Around the paper: beside and between the sheets
+    Value tableLines;       ///< The borders of tables of the color "Automatic"
+    Value tableHeader;      ///< The background of the header rows of tables
+    Value tableGridlines;   ///< The faint lines where a table has no border
+    Value imageCropMarks;   ///< The marks of an image being cropped in the text
+    Value imageMissing;     ///< The frame of an image whose file is missing
+    Value field;            ///< The background of a caption's number, a cross-reference
+    Value brokenField;      ///< The background of a cross-reference to a caption the
+                            ///< book does not have
+    Value noteLine;         ///< The line above the notes
+    Value noteFrame;        ///< The frame a note's text is written in
+    Value tabGuide;         ///< The dashed lines of the tab guides
+    Value spreadFold;       ///< The band of the spine on the card of a spread
+    Value spreadGuide;      ///< The frame of the picture's area on the card of a spread
 };
+
+/// @brief The names of the colors of one paper in the theme files' "editor" sections
+using PaperColorKeys = PaperColors<const char*>;
 
 /// @brief The names of the light paper's colors
 inline constexpr PaperColorKeys LIGHT_PAPER_COLOR_KEYS{.paper = "paperLight",
@@ -111,12 +115,63 @@ inline constexpr PaperColorKeys DARK_PAPER_COLOR_KEYS{.paper = "paperDark",
                                                       .spreadFold = "spreadFoldDark",
                                                       .spreadGuide = "spreadGuideDark"};
 
+/// @brief The colors of the light paper until the theme gives them (EditorColors): those of
+/// the themes' files
+inline constexpr PaperColors<QRgb> LIGHT_PAPER_DEFAULT_COLORS{
+    .paper = qRgb(255, 255, 255),
+    .text = qRgb(30, 30, 30),
+    .focusDimmed = qRgb(170, 170, 170),
+    .formattingMarks = qRgb(91, 127, 192),
+    .link = qRgb(5, 99, 193),
+    .desk = qRgb(216, 216, 216),
+    .tableLines = qRgb(154, 154, 154),
+    .tableHeader = qRgb(242, 242, 242),
+    .tableGridlines = qRgb(180, 198, 231),
+    .imageCropMarks = qRgb(17, 17, 17),
+    .imageMissing = qRgb(122, 122, 122),
+    .field = qRgb(217, 217, 217),
+    .brokenField = qRgb(255, 199, 199),
+    .noteLine = qRgb(85, 85, 85),
+    .noteFrame = qRgb(47, 127, 208),
+    .tabGuide = qRgb(143, 168, 208),
+    .spreadFold = qRgb(217, 72, 15),
+    .spreadGuide = qRgb(29, 111, 196)};
+
+/// @brief The colors of the dark paper until the theme gives them (EditorColors): those of
+/// the themes' files
+inline constexpr PaperColors<QRgb> DARK_PAPER_DEFAULT_COLORS{
+    .paper = qRgb(35, 35, 40),
+    .text = qRgb(224, 224, 224),
+    .focusDimmed = qRgb(120, 120, 125),
+    .formattingMarks = qRgb(122, 150, 208),
+    .link = qRgb(138, 180, 248),
+    .desk = qRgb(56, 56, 64),
+    .tableLines = qRgb(120, 120, 123),
+    .tableHeader = qRgb(46, 46, 51),
+    .tableGridlines = qRgb(74, 88, 120),
+    .imageCropMarks = qRgb(242, 242, 242),
+    .imageMissing = qRgb(154, 154, 160),
+    .field = qRgb(62, 62, 69),
+    .brokenField = qRgb(110, 44, 44),
+    .noteLine = qRgb(106, 106, 114),
+    .noteFrame = qRgb(90, 155, 224),
+    .tabGuide = qRgb(111, 134, 176),
+    .spreadFold = qRgb(255, 138, 80),
+    .spreadGuide = qRgb(108, 182, 255)};
+
 /// @brief The name of the color of the selection, drawn under the text on both papers
 inline constexpr const char* SELECTION_COLOR_KEY = "selection";
 /// @brief The name of the color of the search's hits, drawn under the text on both papers
 inline constexpr const char* SEARCH_MATCH_COLOR_KEY = "searchMatch";
 /// @brief The name of the color of the current search hit, drawn under the text on both papers
 inline constexpr const char* CURRENT_SEARCH_MATCH_COLOR_KEY = "currentSearchMatch";
+
+/// @brief The selection until the theme gives its color (EditorColors): that of the themes' files
+inline constexpr QRgb DEFAULT_SELECTION_COLOR = qRgb(66, 133, 244);
+/// @brief The search's hits until the theme gives their color: that of the themes' files
+inline constexpr QRgb DEFAULT_SEARCH_MATCH_COLOR = qRgb(255, 214, 0);
+/// @brief The current search hit until the theme gives its color: that of the themes' files
+inline constexpr QRgb DEFAULT_CURRENT_SEARCH_MATCH_COLOR = qRgb(255, 140, 0);
 
 /// @brief How opaque the selection is drawn under the text (0-255): its color tints the light and
 /// the dark paper alike, and the text stays readable on it
@@ -138,23 +193,35 @@ inline QColor underTextColor(QColor color, int opacity) {
 
 /// @brief Colors of the editor, for the light and the dark paper
 ///
-/// The defaults are those of the themes' files: EditorPanel sets the colors of the theme in use.
+/// The defaults are those of the themes' files (LIGHT_PAPER_DEFAULT_COLORS,
+/// DARK_PAPER_DEFAULT_COLORS, DEFAULT_SELECTION_COLOR...): EditorPanel sets the colors of the
+/// theme in use.
 struct EditorColors {
-    QColor selection{66, 133, 244, SELECTION_OPACITY};             ///< Selection highlight
-    QColor searchMatch{255, 214, 0, SEARCH_MATCH_OPACITY};         ///< The search's hits
-    QColor currentSearchMatch{255, 140, 0, CURRENT_SEARCH_MATCH_OPACITY};  ///< The current hit
+    /// Selection highlight
+    QColor selection = underTextColor(DEFAULT_SELECTION_COLOR, SELECTION_OPACITY);
+    /// The search's hits
+    QColor searchMatch = underTextColor(DEFAULT_SEARCH_MATCH_COLOR, SEARCH_MATCH_OPACITY);
+    /// The current hit
+    QColor currentSearchMatch =
+        underTextColor(DEFAULT_CURRENT_SEARCH_MATCH_COLOR, CURRENT_SEARCH_MATCH_OPACITY);
     QColor pageShadow{0, 0, 0, 60};            ///< Shade of the view's sides in Distraction-Free
 
     /// @brief The paper, its text and the desk around it
     struct ContinuousColors {
         // Light mode
-        QColor backgroundLight{255, 255, 255};   ///< Background - light mode
-        QColor textLight{30, 30, 30};            ///< Text - light mode
-        QColor deskLight{216, 216, 216};         ///< Around the paper - light mode
+        /// Background - light mode
+        QColor backgroundLight{LIGHT_PAPER_DEFAULT_COLORS.paper};
+        /// Text - light mode
+        QColor textLight{LIGHT_PAPER_DEFAULT_COLORS.text};
+        /// Around the paper - light mode
+        QColor deskLight{LIGHT_PAPER_DEFAULT_COLORS.desk};
         // Dark mode
-        QColor backgroundDark{35, 35, 40};       ///< Background - dark mode
-        QColor textDark{224, 224, 224};          ///< Text - dark mode
-        QColor deskDark{56, 56, 64};             ///< Around the paper - dark mode
+        /// Background - dark mode
+        QColor backgroundDark{DARK_PAPER_DEFAULT_COLORS.paper};
+        /// Text - dark mode
+        QColor textDark{DARK_PAPER_DEFAULT_COLORS.text};
+        /// Around the paper - dark mode
+        QColor deskDark{DARK_PAPER_DEFAULT_COLORS.desk};
     } continuous;
 
     /// @brief The paragraphs Focus dims
@@ -162,8 +229,10 @@ struct EditorColors {
         // Inactive paragraph colors - must be between background and text for visibility
         // Light mode: text is dark (30), inactive should be lighter gray
         // Dark mode: text is light (224), inactive should be darker but still visible
-        QColor inactiveLight{170, 170, 170};     ///< Inactive text - light mode
-        QColor inactiveDark{120, 120, 125};      ///< Inactive text - dark mode (visible on dark bg)
+        /// Inactive text - light mode
+        QColor inactiveLight{LIGHT_PAPER_DEFAULT_COLORS.focusDimmed};
+        /// Inactive text - dark mode (visible on dark bg)
+        QColor inactiveDark{DARK_PAPER_DEFAULT_COLORS.focusDimmed};
     } focus;
 
     /// @brief Get background color for current mode
@@ -194,8 +263,8 @@ struct EditorColors {
 
     /// @brief The formatting marks (View > Show Formatting Marks: ¶ · ° → ↵ ¬)
     struct FormattingMarkColors {
-        QColor light{91, 127, 192};              ///< On the light paper
-        QColor dark{122, 150, 208};              ///< On the dark paper
+        QColor light{LIGHT_PAPER_DEFAULT_COLORS.formattingMarks};  ///< On the light paper
+        QColor dark{DARK_PAPER_DEFAULT_COLORS.formattingMarks};    ///< On the dark paper
     } formattingMarks;
 
     /// @brief The formatting marks' color on the paper of a mode
@@ -205,8 +274,8 @@ struct EditorColors {
 
     /// @brief The text of links, unless it has a color of its own
     struct LinkColors {
-        QColor light{5, 99, 193};                ///< On the light paper (as in Word)
-        QColor dark{138, 180, 248};              ///< On the dark paper
+        QColor light{LIGHT_PAPER_DEFAULT_COLORS.link};  ///< On the light paper (as in Word)
+        QColor dark{DARK_PAPER_DEFAULT_COLORS.link};    ///< On the dark paper
     } links;
 
     /// @brief The links' color on the paper of a mode
@@ -217,21 +286,31 @@ struct EditorColors {
     /// @brief The tables: the lines of their borders (the color "Automatic"), the background
     ///        of their header rows, and the faint lines shown where a table has no border
     struct TableColors {
-        QColor linesLight{154, 154, 154};      ///< Borders ("Automatic") on the light paper
-        QColor linesDark{120, 120, 123};       ///< Borders ("Automatic") on the dark paper
-        QColor headerLight{242, 242, 242};     ///< Header rows on the light paper
-        QColor headerDark{46, 46, 51};         ///< Header rows on the dark paper
-        QColor gridlinesLight{180, 198, 231};  ///< Gridlines (no border) on the light paper
-        QColor gridlinesDark{74, 88, 120};     ///< Gridlines (no border) on the dark paper
+        /// Borders ("Automatic") on the light paper
+        QColor linesLight{LIGHT_PAPER_DEFAULT_COLORS.tableLines};
+        /// Borders ("Automatic") on the dark paper
+        QColor linesDark{DARK_PAPER_DEFAULT_COLORS.tableLines};
+        /// Header rows on the light paper
+        QColor headerLight{LIGHT_PAPER_DEFAULT_COLORS.tableHeader};
+        /// Header rows on the dark paper
+        QColor headerDark{DARK_PAPER_DEFAULT_COLORS.tableHeader};
+        /// Gridlines (no border) on the light paper
+        QColor gridlinesLight{LIGHT_PAPER_DEFAULT_COLORS.tableGridlines};
+        /// Gridlines (no border) on the dark paper
+        QColor gridlinesDark{DARK_PAPER_DEFAULT_COLORS.tableGridlines};
     } tables;
 
     /// @brief The images: the marks at the sides of one being cropped in the text, the frame
     /// of one whose file is missing
     struct ImageColors {
-        QColor cropMarksLight{17, 17, 17};    ///< Crop marks on the light paper
-        QColor cropMarksDark{242, 242, 242};  ///< Crop marks on the dark paper
-        QColor missingLight{122, 122, 122};   ///< The frame of a missing image on the light paper
-        QColor missingDark{154, 154, 160};    ///< The frame of a missing image on the dark paper
+        /// Crop marks on the light paper
+        QColor cropMarksLight{LIGHT_PAPER_DEFAULT_COLORS.imageCropMarks};
+        /// Crop marks on the dark paper
+        QColor cropMarksDark{DARK_PAPER_DEFAULT_COLORS.imageCropMarks};
+        /// The frame of a missing image on the light paper
+        QColor missingLight{LIGHT_PAPER_DEFAULT_COLORS.imageMissing};
+        /// The frame of a missing image on the dark paper
+        QColor missingDark{DARK_PAPER_DEFAULT_COLORS.imageMissing};
     } images;
 
     /// @brief The color of the marks of an image being cropped, on the paper of a mode
@@ -247,18 +326,26 @@ struct EditorColors {
     /// @brief The backgrounds of the fields (a caption's number, a cross-reference) and of a
     /// cross-reference to a caption the book does not have
     struct FieldColors {
-        QColor light{217, 217, 217};        ///< A field on the light paper
-        QColor dark{62, 62, 69};            ///< A field on the dark paper
-        QColor brokenLight{255, 199, 199};  ///< A broken cross-reference on the light paper
-        QColor brokenDark{110, 44, 44};     ///< A broken cross-reference on the dark paper
+        /// A field on the light paper
+        QColor light{LIGHT_PAPER_DEFAULT_COLORS.field};
+        /// A field on the dark paper
+        QColor dark{DARK_PAPER_DEFAULT_COLORS.field};
+        /// A broken cross-reference on the light paper
+        QColor brokenLight{LIGHT_PAPER_DEFAULT_COLORS.brokenField};
+        /// A broken cross-reference on the dark paper
+        QColor brokenDark{DARK_PAPER_DEFAULT_COLORS.brokenField};
     } fields;
 
     /// @brief The notes: the line above them, the frame a note's text is written in
     struct FootnoteColors {
-        QColor lineLight{85, 85, 85};     ///< The line above the notes on the light paper
-        QColor lineDark{106, 106, 114};   ///< The line above the notes on the dark paper
-        QColor frameLight{47, 127, 208};  ///< The frame of a note's text on the light paper
-        QColor frameDark{90, 155, 224};   ///< The frame of a note's text on the dark paper
+        /// The line above the notes on the light paper
+        QColor lineLight{LIGHT_PAPER_DEFAULT_COLORS.noteLine};
+        /// The line above the notes on the dark paper
+        QColor lineDark{DARK_PAPER_DEFAULT_COLORS.noteLine};
+        /// The frame of a note's text on the light paper
+        QColor frameLight{LIGHT_PAPER_DEFAULT_COLORS.noteFrame};
+        /// The frame of a note's text on the dark paper
+        QColor frameDark{DARK_PAPER_DEFAULT_COLORS.noteFrame};
     } footnotes;
 
     /// @brief The color of the line above the notes, on the paper of a mode
@@ -273,10 +360,8 @@ struct EditorColors {
 
     /// @brief The dashed lines of the tab guides across the pages
     struct TabGuideColors {
-        static constexpr QRgb DEFAULT_LIGHT = qRgb(143, 168, 208);  ///< light by default
-        static constexpr QRgb DEFAULT_DARK = qRgb(111, 134, 176);   ///< dark by default
-        QColor light{DEFAULT_LIGHT};  ///< On the light paper
-        QColor dark{DEFAULT_DARK};    ///< On the dark paper
+        QColor light{LIGHT_PAPER_DEFAULT_COLORS.tabGuide};  ///< On the light paper
+        QColor dark{DARK_PAPER_DEFAULT_COLORS.tabGuide};    ///< On the dark paper
     } tabGuides;
 
     /// @brief The tab guides' color on the paper of a mode
@@ -287,14 +372,14 @@ struct EditorColors {
     /// @brief The hints of the card of a spread, which only the program shows: the band of the
     /// spine and the frame of the picture's area
     struct SpreadColors {
-        static constexpr QRgb DEFAULT_FOLD_LIGHT = qRgb(217, 72, 15);    ///< foldLight by default
-        static constexpr QRgb DEFAULT_FOLD_DARK = qRgb(255, 138, 80);    ///< foldDark by default
-        static constexpr QRgb DEFAULT_GUIDE_LIGHT = qRgb(29, 111, 196);  ///< guideLight by default
-        static constexpr QRgb DEFAULT_GUIDE_DARK = qRgb(108, 182, 255);  ///< guideDark by default
-        QColor foldLight{DEFAULT_FOLD_LIGHT};    ///< The band of the spine on the light paper
-        QColor foldDark{DEFAULT_FOLD_DARK};      ///< On the dark paper
-        QColor guideLight{DEFAULT_GUIDE_LIGHT};  ///< The frame of the area on the light paper
-        QColor guideDark{DEFAULT_GUIDE_DARK};    ///< On the dark paper
+        /// The band of the spine on the light paper
+        QColor foldLight{LIGHT_PAPER_DEFAULT_COLORS.spreadFold};
+        /// The band of the spine on the dark paper
+        QColor foldDark{DARK_PAPER_DEFAULT_COLORS.spreadFold};
+        /// The frame of the area on the light paper
+        QColor guideLight{LIGHT_PAPER_DEFAULT_COLORS.spreadGuide};
+        /// The frame of the area on the dark paper
+        QColor guideDark{DARK_PAPER_DEFAULT_COLORS.spreadGuide};
     } spreads;
 
     /// @brief The band of the spine of a spread on the paper of a mode
@@ -348,8 +433,8 @@ struct EditorColors {
 
 /// @brief Canonical default editor text font. Single source of truth: the editor, the
 /// settings (settings_schema.cpp), the settings dialog (SettingsCoordinator) and the toolbar
-/// font combo all read their fallback from here. When these drifted apart (dialog defaulted to Consolas
-/// 12 while the editor used Georgia 14), saving settings silently changed the
+/// font combo all read their fallback from here. When these drifted apart (dialog defaulted
+/// to Consolas 12 while the editor used Georgia 14), saving settings silently changed the
 /// editor font, because the dialog persisted its own default on every save.
 inline constexpr const char* DEFAULT_TEXT_FONT_FAMILY = "Georgia";
 /// @brief The default size of the editor's text font, from the same single source

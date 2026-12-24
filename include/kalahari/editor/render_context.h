@@ -78,29 +78,41 @@ constexpr double SAME_PLACE = 0.5;
 /// @brief The wave under a place breaking a spelling rule of the book's dictionary until the
 /// theme gives its color (RenderColors::bookRule): that of the light theme
 constexpr QRgb DEFAULT_BOOK_RULE_COLOR = qRgb(130, 80, 223);
+/// @brief The wave under the misspelled words until the theme gives its color
+/// (RenderColors::spellError): that of both themes
+constexpr QRgb DEFAULT_SPELLING_COLOR = qRgb(255, 0, 0);
+/// @brief The wave under the grammar issues until the theme gives its color
+/// (RenderColors::grammarWarning): that of both themes
+constexpr QRgb DEFAULT_GRAMMAR_COLOR = qRgb(0, 100, 255);
+/// @brief The wave of the repeated words until the theme gives its color
+/// (RenderColors::repetition)
+constexpr QRgb DEFAULT_REPETITION_COLOR = qRgb(230, 130, 40);
 
 /// @brief Color scheme for text rendering
 ///
 /// Defines all colors used in text rendering.
-/// Colors are applied in the render stage of the pipeline.
+/// Colors are applied in the render stage of the pipeline. By default those of the light paper
+/// as EditorColors has them (LIGHT_PAPER_DEFAULT_COLORS, DEFAULT_SELECTION_COLOR...) until the
+/// editor and the print give the theme's.
 struct RenderColors {
-    QColor text{30, 30, 30};                   ///< Default text color
-    QColor background{255, 255, 255};          ///< Background color
+    QColor text{LIGHT_PAPER_DEFAULT_COLORS.text};          ///< Default text color
+    QColor background{LIGHT_PAPER_DEFAULT_COLORS.paper};   ///< Background color
     QColor desk;                               ///< Around the paper (not valid: a shade of it)
-    QColor cursor{30, 30, 30};                 ///< Cursor color
-    QColor selection{51, 153, 255, 127};       ///< Selection highlight color
-    QColor selectionText{255, 255, 255};       ///< Selected text color
-    QColor inactiveText{150, 150, 150};        ///< Dimmed text (focus mode)
-    QColor lineHighlight{245, 245, 245};       ///< Current line highlight
+    QColor cursor{LIGHT_PAPER_DEFAULT_COLORS.text};        ///< Cursor color
+    /// Selection highlight color
+    QColor selection = underTextColor(DEFAULT_SELECTION_COLOR, SELECTION_OPACITY);
+    QColor inactiveText{LIGHT_PAPER_DEFAULT_COLORS.focusDimmed};  ///< Dimmed text (focus mode)
 
-    /// @brief Search highlight colors (translucent: drawn under the text, they suit light and
+    /// @brief Search match background (translucent: drawn under the text, it suits light and
     /// dark backgrounds alike)
-    QColor searchHighlight{255, 214, 0, 96};   ///< Search match background
-    QColor currentMatch{255, 140, 0, 140};     ///< Current search match background
+    QColor searchHighlight = underTextColor(DEFAULT_SEARCH_MATCH_COLOR, SEARCH_MATCH_OPACITY);
+    /// @brief Current search match background, translucent as well
+    QColor currentMatch =
+        underTextColor(DEFAULT_CURRENT_SEARCH_MATCH_COLOR, CURRENT_SEARCH_MATCH_OPACITY);
 
     /// @brief Spell/grammar check colors
-    QColor spellError{255, 0, 0};              ///< Spelling error underline
-    QColor grammarWarning{0, 100, 255};        ///< Grammar warning underline
+    QColor spellError{DEFAULT_SPELLING_COLOR};    ///< Spelling error underline
+    QColor grammarWarning{DEFAULT_GRAMMAR_COLOR};  ///< Grammar warning underline
     QColor bookRule{DEFAULT_BOOK_RULE_COLOR};  ///< Underline of a place breaking a book rule
 
     /// @brief Word being read aloud (background)
@@ -108,7 +120,7 @@ struct RenderColors {
 
     /// @brief Repeated words (the Repetitions panel): their wave and the frame of the chosen
     /// ones; their background is this color made translucent
-    QColor repetition{230, 130, 40};
+    QColor repetition{DEFAULT_REPETITION_COLOR};
 
     /// @brief The marks of the annotations, by kind (the theme's colors for the paper; not
     /// valid: the text color)
@@ -117,21 +129,21 @@ struct RenderColors {
     QColor annotationNote;     ///< Of a note
 
     /// @brief The formatting marks (¶ · ° → ↵ ¬)
-    QColor formattingMarks{91, 127, 192};
+    QColor formattingMarks{LIGHT_PAPER_DEFAULT_COLORS.formattingMarks};
 
     /// @brief The text of links (underlined in it), unless it has a color of its own
-    QColor link{5, 99, 193};
+    QColor link{LIGHT_PAPER_DEFAULT_COLORS.link};
 
     /// @brief The lines of the tables' borders (of the color "Automatic"), the background of
     ///        their header rows, and the faint lines shown where a table has no border
-    QColor tableLines{154, 154, 154};      ///< Of the borders
-    QColor tableHeader{242, 242, 242};     ///< Of the header rows
-    QColor tableGridlines{180, 198, 231};  ///< Where a table has no border
+    QColor tableLines{LIGHT_PAPER_DEFAULT_COLORS.tableLines};          ///< Of the borders
+    QColor tableHeader{LIGHT_PAPER_DEFAULT_COLORS.tableHeader};        ///< Of the header rows
+    QColor tableGridlines{LIGHT_PAPER_DEFAULT_COLORS.tableGridlines};  ///< Without borders
 
     /// @brief The background of the fields (a caption's number, a cross-reference) and of a
     ///        cross-reference to a caption the book does not have
-    QColor field{217, 217, 217};        ///< Of the fields
-    QColor brokenField{255, 199, 199};  ///< Of a broken cross-reference
+    QColor field{LIGHT_PAPER_DEFAULT_COLORS.field};              ///< Of the fields
+    QColor brokenField{LIGHT_PAPER_DEFAULT_COLORS.brokenField};  ///< Of a broken cross-reference
 
     /// @brief The dashed lines of the tab guides across the pages (not valid: none drawn, as on
     ///        the printed pages)
