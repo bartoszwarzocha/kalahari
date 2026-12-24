@@ -80,8 +80,8 @@ void ToolButtonColumns::arrange()
     const int columns = columnsFor(height());
     const int rows = cell.height() > 0 ? std::max(1, height() / cell.height()) : 1;
     for (int i = 0; i < m_buttons.size(); ++i) {
-        const int column = static_cast<int>(i) / rows;
-        const int row = static_cast<int>(i) % rows;
+        const int column = i / rows;
+        const int row = i % rows;
         m_buttons[i]->setGeometry(QRect(QPoint(column * cell.width(), row * cell.height()), cell));
     }
     if (columns != m_columns) {

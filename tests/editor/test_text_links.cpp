@@ -421,7 +421,7 @@ TEST_CASE("Links: drawn in the link color of the paper, underlined", "[editor][l
 
     // The text source gives the pipeline the link's run
     auto editor = editorWith(kml("<p>A <a href=\"https://example.com\">link</a></p>"));
-    const QTextDocumentSource source(const_cast<QTextDocument*>(editor->textDocument()));
+    const QTextDocumentSource source(editor->textDocument());
     const std::vector<ColoredText> runs = source.paragraphColors(0);
     REQUIRE(runs.size() == 1);
     CHECK(runs.front().start == 2);
