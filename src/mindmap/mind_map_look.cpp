@@ -185,6 +185,8 @@ QColor MindMapLook::paletteColor(const QString& key) const {
 
 QColor MindMapLook::markerColor(const QString& marker) const {
     const auto& ids = markerIds();
+    // An iterator of std::array, which is not a pointer with every compiler
+    // NOLINTNEXTLINE(readability-qualified-auto)
     const auto found = std::ranges::find_if(ids, [&marker](const char* id) {
         return marker == QLatin1String(id);
     });

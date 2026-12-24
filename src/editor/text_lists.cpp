@@ -615,6 +615,8 @@ void readBullet(ListLevel& format, const QString& type) {
     format.suffix.clear();
     format.bullet = QString(QChar(BULLET_DISC));
     const QString name = type.toLower();
+    // An iterator of std::array, which is not a pointer with every compiler
+    // NOLINTNEXTLINE(readability-qualified-auto)
     const auto known = std::ranges::find_if(
         BULLET_NAMES, [&name](const BulletName& bullet) { return name == QLatin1String(bullet.name); });
     if (known != BULLET_NAMES.end()) {
@@ -658,6 +660,8 @@ QString kmlAttribute(const char* name, const QString& value) {
 
 /// @brief The attributes of a bulleted level: its bullet, but the disc
 QString bulletAttributes(const ListLevel& level) {
+    // An iterator of std::array, which is not a pointer with every compiler
+    // NOLINTNEXTLINE(readability-qualified-auto)
     const auto known = std::ranges::find_if(BULLET_NAMES, [&level](const BulletName& bullet) {
         return level.bullet == QString(QChar(bullet.bullet));
     });

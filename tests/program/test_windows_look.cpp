@@ -664,6 +664,8 @@ private:
     /// Command @p id works in no place of the sample book and has no way there: done by
     /// another suite, or a failure
     void noteNowhere(const std::string& id) {
+        // An iterator of std::array, which is not a pointer with every compiler
+        // NOLINTNEXTLINE(readability-qualified-auto)
         const auto elsewhere = std::ranges::find(COMMANDS_DONE_ELSEWHERE, std::string_view(id),
                                                  &CommandDoneElsewhere::command);
         if (elsewhere == COMMANDS_DONE_ELSEWHERE.cend()) {

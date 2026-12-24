@@ -238,6 +238,8 @@ private:
     /// package that OLD_TYPES names; none for another type
     [[nodiscard]] KindRef kindOf(const QString& type) const {
         KindRef kind;
+        // An iterator of std::array, which is not a pointer with every compiler
+        // NOLINTNEXTLINE(readability-qualified-auto)
         const auto old = std::ranges::find_if(OLD_TYPES, [&type](const OldType& known) {
             return type == QLatin1String(known.type);
         });

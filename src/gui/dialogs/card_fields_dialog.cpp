@@ -264,6 +264,7 @@ std::optional<Qt::Key> tableKeyOf(const QEvent* event) {
     }
     const auto* key = static_cast<const QKeyEvent*>(event);
     // An iterator of std::array, which is not a pointer with every compiler
+    // NOLINTNEXTLINE(readability-qualified-auto)
     const auto found = std::ranges::find_if(
         TABLE_KEYS, [key](Qt::Key which) { return card::isListKey(key, which); });
     return found != TABLE_KEYS.end() ? std::optional<Qt::Key>(*found) : std::nullopt;

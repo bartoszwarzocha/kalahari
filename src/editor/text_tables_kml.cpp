@@ -175,6 +175,8 @@ int borderLinesOfNames(const QString& lines)
     TableBorders known{.lines = BORDER_NONE};
     bool unknown = false;
     for (const QString& name : lines.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+        // An iterator of std::array, which is not a pointer with every compiler
+        // NOLINTNEXTLINE(readability-qualified-auto)
         const auto line = std::ranges::find_if(
             BORDER_LINE_NAMES, [&name](const auto& entry) { return name == QLatin1String(entry.second); });
         if (line == BORDER_LINE_NAMES.end()) {
