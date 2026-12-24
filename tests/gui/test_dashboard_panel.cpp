@@ -23,6 +23,8 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
+#include <catch2/matchers/catch_matchers_container_properties.hpp>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -289,7 +291,7 @@ TEST_CASE("Dashboard: nothing is cut off on a small screen", "[gui][dashboard]")
         for (const QSize size : {AT_125_PANELS_CLOSED, AT_125_PANELS_OPEN, AT_150_PANELS_CLOSED,
                                  AT_150_PANELS_OPEN, QSize(600, 457)}) {
             INFO("panel " << size.width() << "x" << size.height());
-            CHECK(cutOffText(dashboard, size) == std::string());
+            CHECK_THAT(cutOffText(dashboard, size), Catch::Matchers::IsEmpty());
         }
     }
 
@@ -301,7 +303,7 @@ TEST_CASE("Dashboard: nothing is cut off on a small screen", "[gui][dashboard]")
         showOffScreen(dashboard);
         for (const QSize size : {AT_125_PANELS_OPEN, AT_150_PANELS_OPEN}) {
             INFO("panel " << size.width() << "x" << size.height());
-            CHECK(cutOffText(dashboard, size) == std::string());
+            CHECK_THAT(cutOffText(dashboard, size), Catch::Matchers::IsEmpty());
             CHECK_FALSE(scrollAreaOf(dashboard)->horizontalScrollBar()->isVisible());
         }
     }
@@ -314,7 +316,7 @@ TEST_CASE("Dashboard: nothing is cut off on a small screen", "[gui][dashboard]")
             showOffScreen(dashboard);
             for (const QSize size : {AT_125_PANELS_OPEN, AT_150_PANELS_OPEN}) {
                 INFO("panel " << size.width() << "x" << size.height());
-                CHECK(cutOffText(dashboard, size) == std::string());
+                CHECK_THAT(cutOffText(dashboard, size), Catch::Matchers::IsEmpty());
             }
         }
         QCoreApplication::removeTranslator(&longerTexts);
@@ -350,7 +352,7 @@ TEST_CASE("Dashboard: the checkbox keeps its size where the style puts margins a
     showOffScreen(dashboard);
     for (const QSize size : {AT_125_PANELS_OPEN, AT_150_PANELS_OPEN}) {
         INFO("panel " << size.width() << "x" << size.height());
-        CHECK(cutOffText(dashboard, size) == std::string());
+        CHECK_THAT(cutOffText(dashboard, size), Catch::Matchers::IsEmpty());
         CHECK(checkBox->size() == checkBox->sizeHint());
     }
 }

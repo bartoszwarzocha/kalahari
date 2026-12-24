@@ -193,7 +193,7 @@ TEST_CASE("BackupManager manages database backups", "[database][backup]") {
         REQUIRE_FALSE(backupPath.isEmpty());
 
         const QStringList backups = backupMgr.availableBackups();
-        REQUIRE(backups.size() >= 1);
+        REQUIRE_FALSE(backups.empty());
         REQUIRE(backups.contains(backupPath));
     }
 

@@ -185,7 +185,7 @@ TEST_CASE("Type-safe plugin retrieval", "[extension-points][type-casting]") {
         REQUIRE(assistants.size() == 1);
 
         auto panels = registry.getPluginsOfType<IPanelProvider>();
-        REQUIRE(panels.size() == 0);
+        REQUIRE(panels.empty());
     }
 }
 
@@ -217,7 +217,7 @@ TEST_CASE("Registry queries", "[extension-points][queries]") {
         REQUIRE(registry.getAllPlugins().size() == 2);
 
         registry.clearAll();
-        REQUIRE(registry.getAllPlugins().size() == 0);
+        REQUIRE(registry.getAllPlugins().empty());
     }
 }
 
