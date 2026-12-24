@@ -19,6 +19,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 class Hunspell;  // hunspell/hunspell.hxx
@@ -39,7 +40,8 @@ struct SpellErrorInfo {
 
     SpellErrorInfo() = default;
     /// @brief The misspelled word @p w, @p len characters from @p start
-    SpellErrorInfo(int start, int len, const QString& w) : startPos(start), length(len), word(w) {}
+    SpellErrorInfo(int start, int len, QString w)
+        : startPos(start), length(len), word(std::move(w)) {}
 
     bool operator==(const SpellErrorInfo& other) const = default;
 };

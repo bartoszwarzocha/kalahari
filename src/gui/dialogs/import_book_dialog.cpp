@@ -169,11 +169,11 @@ ImportBookDialog::ImportBookDialog(const Book& book, const core::BookTypeRegistr
     : ImportBookDialog(book, registry, ImportFormat::Plugin, plugin, files, std::move(actions),
                        parent) {}
 
-ImportBookDialog::ImportBookDialog(const Book& book, const core::BookTypeRegistry& registry,
+ImportBookDialog::ImportBookDialog(Book book, const core::BookTypeRegistry& registry,
                                    ImportFormat format, const QString& plugin,
                                    const QStringList& files, Actions actions, QWidget* parent)
     : ArchiveDialog(parent),
-      m_book(book),
+      m_book(std::move(book)),
       m_registry(registry),
       m_actions(std::move(actions)),
       m_types(bookTypes(registry)),

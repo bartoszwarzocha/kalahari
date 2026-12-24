@@ -77,7 +77,7 @@ public:
     /// @param book The kinds the element can have and the parts of the book
     /// @param registry Kinds of the elements; it must outlive the dialog
     /// @param parent Parent widget
-    AddToBookDialog(const File& file, const Book& book, const core::BookTypeRegistry& registry,
+    AddToBookDialog(File file, const Book& book, const core::BookTypeRegistry& registry,
                     QWidget* parent = nullptr);
 
     /// @brief The kind of the new element (one of the choices)

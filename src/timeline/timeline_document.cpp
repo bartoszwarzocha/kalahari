@@ -13,11 +13,12 @@
 #include <QFileInfo>
 
 #include <functional>
+#include <utility>
 
 namespace kalahari::timeline {
 
-TimelineDocument::TimelineDocument(const QString& path, QObject* parent)
-    : QObject(parent), m_path(path) {}
+TimelineDocument::TimelineDocument(QString path, QObject* parent)
+    : QObject(parent), m_path(std::move(path)) {}
 
 bool TimelineDocument::load(QString* error) {
     Timeline loaded;

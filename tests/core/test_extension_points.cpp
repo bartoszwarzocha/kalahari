@@ -21,6 +21,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace kalahari::core {
@@ -31,8 +32,8 @@ namespace kalahari::core {
 
 class TestPlugin : public IPlugin {
 public:
-    TestPlugin(const std::string& id = "test-plugin", const std::string& version = "1.0.0")
-        : m_id(id), m_version(version) {}
+    TestPlugin(std::string id = "test-plugin", std::string version = "1.0.0")
+        : m_id(std::move(id)), m_version(std::move(version)) {}
 
     [[nodiscard]] std::string getPluginId() const override { return m_id; }
     [[nodiscard]] std::string getVersion() const override { return m_version; }
@@ -51,8 +52,8 @@ private:
 
 class TestExporter : public IExporter {
 public:
-    TestExporter(const std::string& id = "test-exporter")
-        : m_id(id) {}
+    TestExporter(std::string id = "test-exporter")
+        : m_id(std::move(id)) {}
 
     [[nodiscard]] std::string getPluginId() const override { return m_id; }
     [[nodiscard]] std::string getVersion() const override { return "1.0.0"; }
@@ -71,8 +72,8 @@ private:
 
 class TestAssistant : public IAssistant {
 public:
-    TestAssistant(const std::string& id = "test-assistant")
-        : m_id(id) {}
+    TestAssistant(std::string id = "test-assistant")
+        : m_id(std::move(id)) {}
 
     [[nodiscard]] std::string getPluginId() const override { return m_id; }
     [[nodiscard]] std::string getVersion() const override { return "1.0.0"; }

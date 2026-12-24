@@ -71,7 +71,7 @@ public:
     /// @param content The element, its files and where they can go
     /// @param registry Kinds of the elements: their names and icons; it must outlive the window
     /// @param parent Parent widget
-    DeleteFromBookDialog(const Content& content, const core::BookTypeRegistry& registry,
+    DeleteFromBookDialog(Content content, const core::BookTypeRegistry& registry,
                          QWidget* parent = nullptr);
 
     /// @brief Whether the files go too ("Also delete the files" is checked)

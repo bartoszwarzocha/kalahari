@@ -183,7 +183,8 @@ private:
 /// the marks in it say (underline, line breaks, tabs, notes) and their images
 class MarkdownRuns {
 public:
-    MarkdownRuns(ImportDocument& document, const QString& folder) : m_document(&document), m_folder(folder) {}
+    MarkdownRuns(ImportDocument& document, QString folder)
+        : m_document(&document), m_folder(std::move(folder)) {}
 
     /// The note @p note is that of the next reference of the text
     void addNoteOfReference(int note) { m_noteOfReference.push_back(note); }

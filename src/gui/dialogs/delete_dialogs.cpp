@@ -36,6 +36,7 @@
 #include <algorithm>
 #include <functional>
 #include <iterator>
+#include <utility>
 
 namespace kalahari::gui::dialogs {
 
@@ -126,11 +127,11 @@ core::KindWords trashWords() {
 // DeleteFromBookDialog
 // =============================================================================
 
-DeleteFromBookDialog::DeleteFromBookDialog(const Content& content,
+DeleteFromBookDialog::DeleteFromBookDialog(Content content,
                                            const core::BookTypeRegistry& registry,
                                            QWidget* parent)
     : KalahariDialog(parent)
-    , m_content(content)
+    , m_content(std::move(content))
     , m_registry(&registry)
 {
     auto& artProvider = core::ArtProvider::getInstance();

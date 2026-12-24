@@ -49,9 +49,9 @@ constexpr int DETAILS_SPACING = 12;
 /// @brief The graph of the day: the words of each piece, on a fine grid
 class DayGraph : public QWidget {
 public:
-    DayGraph(const SessionSummary& summary, QWidget* parent)
+    DayGraph(SessionSummary summary, QWidget* parent)
         : QWidget(parent)
-        , m_summary(summary)
+        , m_summary(std::move(summary))
     {
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setMinimumHeight((captionHeight() * 2) + PLOT_HEIGHT);

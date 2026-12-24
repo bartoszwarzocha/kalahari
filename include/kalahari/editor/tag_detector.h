@@ -21,6 +21,8 @@
 #include <QObject>
 #include <QString>
 
+#include <utility>
+
 // Forward declarations
 namespace kalahari::editor {
 class BookEditor;
@@ -54,13 +56,13 @@ struct DetectedTag {
 
     /// @brief Construct with all fields
     DetectedTag(TagType t, int paraIdx, int start, int len,
-                const QString& kw, const QString& cont, int line)
+                QString kw, QString cont, int line)
         : type(t)
         , paragraphIndex(paraIdx)
         , startPos(start)
         , length(len)
-        , keyword(kw)
-        , content(cont)
+        , keyword(std::move(kw))
+        , content(std::move(cont))
         , lineNumber(line)
     {}
 

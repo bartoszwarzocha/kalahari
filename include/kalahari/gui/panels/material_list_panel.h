@@ -96,7 +96,7 @@ public:
     static constexpr int HEADING_LEVEL_ROLE = Qt::UserRole + 11;
 
     /// @brief The list @p list (MaterialList::kinds(), MaterialList::ALL)
-    explicit MaterialListPanel(core::ProjectManager& book, const QString& list,
+    explicit MaterialListPanel(core::ProjectManager& book, QString list,
                                QWidget* parent = nullptr);
     ~MaterialListPanel() override;
 

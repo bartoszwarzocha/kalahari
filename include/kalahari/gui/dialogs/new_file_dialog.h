@@ -215,7 +215,7 @@ public:
     /// @param book The kinds and the parts of the book
     /// @param registry Kinds of the elements; it must outlive the dialog
     /// @param parent Parent widget
-    NewFileDialog(const Book& book, const core::BookTypeRegistry& registry,
+    NewFileDialog(Book book, const core::BookTypeRegistry& registry,
                   QWidget* parent = nullptr);
 
     /// @brief The kind of the new element; none when no tile is chosen and for an empty text

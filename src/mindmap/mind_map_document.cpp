@@ -20,8 +20,9 @@
 
 namespace kalahari::mindmap {
 
-MindMapDocument::MindMapDocument(const QString& path, QObject* parent)
-    : QObject(parent), m_path(path), m_selected(m_map.root()), m_selection{m_map.root()} {}
+MindMapDocument::MindMapDocument(QString path, QObject* parent)
+    : QObject(parent), m_path(std::move(path)), m_selected(m_map.root()),
+      m_selection{m_map.root()} {}
 
 bool MindMapDocument::load(QString* error) {
     MindMap loaded;

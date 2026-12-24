@@ -11,6 +11,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <utility>
+
 namespace kalahari::editor {
 
 /// @brief What kind of issue LanguageTool found
@@ -39,8 +41,8 @@ struct GrammarError {
 
     GrammarError() = default;
     /// @brief An issue of @p len characters from @p start: @p txt
-    GrammarError(int start, int len, const QString& txt)
-        : startPos(start), length(len), text(txt) {}
+    GrammarError(int start, int len, QString txt)
+        : startPos(start), length(len), text(std::move(txt)) {}
 
     /// @brief The same place, text and rule
     bool operator==(const GrammarError& other) const {

@@ -50,7 +50,7 @@ public:
 
     /// @brief The channel @p key; the default one is the same for every start of this program
     /// file by this writer
-    explicit ProgramInstance(const QString& key = defaultKey(), QObject* parent = nullptr);
+    explicit ProgramInstance(QString key = defaultKey(), QObject* parent = nullptr);
     ~ProgramInstance() override;
 
     ProgramInstance(const ProgramInstance&) = delete;

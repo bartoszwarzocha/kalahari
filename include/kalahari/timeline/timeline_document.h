@@ -31,7 +31,7 @@ class TimelineDocument : public QObject {
 
 public:
     /// @brief The timeline of file @p path, empty until load()
-    explicit TimelineDocument(const QString& path, QObject* parent = nullptr);
+    explicit TimelineDocument(QString path, QObject* parent = nullptr);
 
     /// @brief Read the file; a file that is missing or cannot be read leaves an empty timeline
     /// @return Whether the file was read

@@ -105,9 +105,9 @@ QList<std::pair<QChar, QString>> bulletTiles()
 /// @brief A tile of a format: three items with their numbers or bullets
 class ListFormatTile : public QAbstractButton {
 public:
-    ListFormatTile(const ListLevel& level, const QString& name, QWidget* parent)
+    ListFormatTile(ListLevel level, const QString& name, QWidget* parent)
         : QAbstractButton(parent)
-        , m_level(level)
+        , m_level(std::move(level))
     {
         setCheckable(true);
         setFocusPolicy(Qt::StrongFocus);
@@ -486,10 +486,10 @@ void ListSetNameDialog::setPlace(ListSetPlace place)
 // BulletsNumberingDialog
 // =============================================================================
 
-BulletsNumberingDialog::BulletsNumberingDialog(const ListDefinition& definition, int level,
+BulletsNumberingDialog::BulletsNumberingDialog(ListDefinition definition, int level,
                                                QWidget* parent)
     : KalahariDialog(parent)
-    , m_definition(definition)
+    , m_definition(std::move(definition))
     , m_level(std::clamp(level, 0, editor::LIST_LEVELS - 1))
 {
     setHeading(tr("Bullets and Numbering"),

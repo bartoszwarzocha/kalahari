@@ -106,10 +106,10 @@ QString withMnemonic(const QString& name, QString& taken)
 
 } // anonymous namespace
 
-NewFileDialog::NewFileDialog(const Book& book, const core::BookTypeRegistry& registry,
+NewFileDialog::NewFileDialog(Book book, const core::BookTypeRegistry& registry,
                              QWidget* parent)
     : KalahariDialog(parent)
-    , m_book(book)
+    , m_book(std::move(book))
     , m_registry(&registry)
 {
     if (m_book.adding) {

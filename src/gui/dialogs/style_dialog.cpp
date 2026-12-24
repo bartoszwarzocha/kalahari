@@ -134,11 +134,11 @@ QString normalId() {
 // StyleDialog
 // =============================================================================
 
-StyleDialog::StyleDialog(const StyleDraft& draft, const QString& typeName, bool offerApply,
+StyleDialog::StyleDialog(const StyleDraft& draft, QString typeName, bool offerApply,
                          QWidget* parent)
     : KalahariDialog(parent)
     , m_draft(draft)
-    , m_typeName(typeName)
+    , m_typeName(std::move(typeName))
     , m_offerApply(offerApply && draft.kind() == StyleDraft::Kind::New)
     , m_variant(savedVariant()) {
     const bool isNew = m_draft.kind() == StyleDraft::Kind::New;

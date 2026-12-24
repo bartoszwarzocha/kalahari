@@ -283,9 +283,9 @@ class MarginNumbersPreview : public QWidget {
 public:
     /// @param lines The two lines of the paragraph
     /// @param captions The names of the light and of the dark paper
-    MarginNumbersPreview(const QStringList& lines, const QStringList& captions,
+    MarginNumbersPreview(QStringList lines, QStringList captions,
                          QWidget* parent = nullptr)
-        : QWidget(parent), m_lines(lines), m_captions(captions) {
+        : QWidget(parent), m_lines(std::move(lines)), m_captions(std::move(captions)) {
         QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Preferred);
         policy.setHeightForWidth(true);
         setSizePolicy(policy);

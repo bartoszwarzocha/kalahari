@@ -79,9 +79,9 @@ constexpr int ROW_ICON = 16;
 
 }  // namespace
 
-MaterialListPanel::MaterialListPanel(core::ProjectManager& book, const QString& list,
+MaterialListPanel::MaterialListPanel(core::ProjectManager& book, QString list,
                                      QWidget* parent)
-    : QWidget(parent), m_list(list), m_book(book) {
+    : QWidget(parent), m_list(std::move(list)), m_book(book) {
     setObjectName(QStringLiteral("materialList"));
     m_model = new MaterialListModel(this);
     m_filter = new MaterialListFilter(this);

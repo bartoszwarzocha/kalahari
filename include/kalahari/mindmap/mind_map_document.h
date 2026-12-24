@@ -40,7 +40,7 @@ public:
     using ShownText = std::function<QString(const MindMapNode& node)>;
 
     /// @brief The map of file @p path, empty until load()
-    explicit MindMapDocument(const QString& path, QObject* parent = nullptr);
+    explicit MindMapDocument(QString path, QObject* parent = nullptr);
 
     /// @brief Read the file; a file that is missing or cannot be read leaves an empty map
     /// @return Whether the file was read

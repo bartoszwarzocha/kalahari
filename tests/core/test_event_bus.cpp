@@ -25,6 +25,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace kalahari::core {
@@ -35,8 +36,8 @@ namespace kalahari::core {
 
 class EventCounter {
 public:
-    EventCounter(const std::string& expectedType = "")
-        : m_expected_type(expectedType), m_count(0) {}
+    EventCounter(std::string expectedType = "")
+        : m_expected_type(std::move(expectedType)), m_count(0) {}
 
     void onEvent(const Event& evt) {
         if (m_expected_type.empty() || evt.type == m_expected_type) {

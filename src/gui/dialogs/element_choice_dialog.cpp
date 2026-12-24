@@ -24,6 +24,7 @@
 #include <QVBoxLayout>
 
 #include <functional>
+#include <utility>
 
 namespace kalahari {
 namespace gui {
@@ -39,8 +40,8 @@ constexpr int LEAST_HEIGHT = 300;
 
 ElementChoiceDialog::ElementChoiceDialog(const core::ProjectManager& book, const QString& title,
                                          const QString& description, const QString& current,
-                                         const QStringList& excluded, QWidget* parent)
-    : KalahariDialog(parent), m_book(book), m_excluded(excluded) {
+                                         QStringList excluded, QWidget* parent)
+    : KalahariDialog(parent), m_book(book), m_excluded(std::move(excluded)) {
     setHeading(title, description);
     setHeadingIcon(QStringLiteral("common.link"));
 

@@ -28,6 +28,7 @@
 #include <chrono>
 #include <memory>
 #include <thread>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -76,9 +77,9 @@ int remainingMs(const QDeadlineTimer& deadline)
 
 } // anonymous namespace
 
-ProgramInstance::ProgramInstance(const QString& key, QObject* parent)
+ProgramInstance::ProgramInstance(QString key, QObject* parent)
     : QObject(parent)
-    , m_key(key)
+    , m_key(std::move(key))
 {
     if (QCoreApplication* application = QCoreApplication::instance()) {
         application->installEventFilter(this);

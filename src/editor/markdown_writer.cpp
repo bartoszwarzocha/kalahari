@@ -36,6 +36,7 @@
 #include <memory>
 #include <optional>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 
@@ -154,8 +155,8 @@ struct Heading {
 class MarkdownWriter {
 public:
     MarkdownWriter(const BookExport& book, const QString& path, const QString& imagesFolderName,
-                   const ExportProgress& progress)
-        : m_book(book), m_progress(progress),
+                   ExportProgress progress)
+        : m_book(book), m_progress(std::move(progress)),
           m_images(book, QFileInfo(path).absolutePath(), imagesFolderName) {}
 
     /// @brief The file's text, the images written to their folder

@@ -129,10 +129,10 @@ AddToBookDialog::Book AddToBookDialog::openBook(const core::ProjectManager& proj
     return book;
 }
 
-AddToBookDialog::AddToBookDialog(const File& file, const Book& book,
+AddToBookDialog::AddToBookDialog(File file, const Book& book,
                                  const core::BookTypeRegistry& registry, QWidget* parent)
     : KalahariDialog(parent)
-    , m_file(file)
+    , m_file(std::move(file))
     , m_book(book)
     , m_current(book.choices.isEmpty()
                     ? -1

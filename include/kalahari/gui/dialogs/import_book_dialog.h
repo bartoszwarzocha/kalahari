@@ -415,7 +415,7 @@ class ImportBookDialog : public ArchiveDialog {
 
    private:
     /// @brief Create the window of @p format; of ImportFormat::Plugin, of the format @p plugin
-    ImportBookDialog(const Book& book, const core::BookTypeRegistry& registry, ImportFormat format,
+    ImportBookDialog(Book book, const core::BookTypeRegistry& registry, ImportFormat format,
                      const QString& plugin, const QStringList& files, Actions actions,
                      QWidget* parent);
 

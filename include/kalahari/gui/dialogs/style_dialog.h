@@ -141,7 +141,7 @@ public:
     /// @param typeName The name of the book's type ("Novel"), for a style of the type
     /// @param offerApply Whether to offer giving the new style to the paragraph at the cursor
     /// @param parent Parent widget
-    StyleDialog(const StyleDraft& draft, const QString& typeName, bool offerApply,
+    StyleDialog(const StyleDraft& draft, QString typeName, bool offerApply,
                 QWidget* parent = nullptr);
 
     /// @brief The style as the window changed it

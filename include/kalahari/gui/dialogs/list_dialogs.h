@@ -155,7 +155,7 @@ public:
     /// @brief The window of a list
     /// @param definition The formats of its levels
     /// @param level The level shown first (0 to 8), on the tab of its kind
-    BulletsNumberingDialog(const editor::ListDefinition& definition, int level,
+    BulletsNumberingDialog(editor::ListDefinition definition, int level,
                            QWidget* parent = nullptr);
 
     /// @brief The formats as the writer left them

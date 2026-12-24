@@ -45,7 +45,7 @@ public:
     /// @param excluded Elements that cannot be chosen (the map itself)
     ElementChoiceDialog(const core::ProjectManager& book, const QString& title,
                         const QString& description, const QString& current,
-                        const QStringList& excluded, QWidget* parent = nullptr);
+                        QStringList excluded, QWidget* parent = nullptr);
 
     /// @brief The element chosen; empty: none
     [[nodiscard]] QString chosen() const;
