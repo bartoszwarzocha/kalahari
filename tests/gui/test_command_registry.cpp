@@ -39,7 +39,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 // =============================================================================
 // Helper Functions
@@ -491,3 +491,5 @@ TEST_CASE("Menu paths: the menu, the submenus and the command", "[gui][command][
     CHECK(MenuBuilder::submenusOf("FILE/Save").empty());
     CHECK(MenuBuilder::submenusOf("FILE").empty());
 }
+
+}  // namespace kalahari::gui

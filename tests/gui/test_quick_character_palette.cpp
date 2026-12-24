@@ -29,8 +29,7 @@
 
 #include <memory>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -258,3 +257,5 @@ TEST_CASE("Quick character palette: Insert > Quick Character in the text in fron
     CHECK(coordinator.quickPalette() == nullptr);
     CHECK(window.statusBar()->currentMessage() == QStringLiteral("The book is open read-only"));
 }
+
+}  // namespace kalahari::gui

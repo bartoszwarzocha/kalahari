@@ -34,8 +34,13 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::DICTIONARY_WAIT_MS;
+using test::FakeLanguageTool;
+using test::kmlOf;
+using test::runEventLoop;
+using test::waitUntil;
 
 namespace {
 
@@ -647,3 +652,5 @@ TEST_CASE("Issues: the themes have a color for each kind of wave, seen on both p
         }
     }
 }
+
+}  // namespace kalahari::editor

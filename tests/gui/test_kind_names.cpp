@@ -15,7 +15,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -97,3 +97,5 @@ TEST_CASE("Kind names: a type and a kind that the program does not have are name
     card.name.values = {{QStringLiteral("en"), QStringLiteral("Old Novel")}};
     CHECK(gui::typeNameOf(registry, project, &card) == QStringLiteral("Novel"));
 }
+
+}  // namespace kalahari

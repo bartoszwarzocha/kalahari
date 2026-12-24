@@ -40,7 +40,8 @@
 
 #include <cmath>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::dialogs::MessageDialog;
 using test::accepting;
 using test::answering;
@@ -642,3 +643,5 @@ TEST_CASE("Opening a book that another Kalahari program has open says so, with T
         pm.closeProject(false);
     }
 }
+
+}  // namespace kalahari

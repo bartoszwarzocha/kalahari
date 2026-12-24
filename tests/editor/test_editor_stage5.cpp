@@ -44,8 +44,13 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
+using test::runEventLoop;
+using test::waitUntil;
+
 using Catch::Approx;
 
 namespace {
@@ -1228,3 +1233,5 @@ TEST_CASE("Stage5 first show: a zoom asked for stays", "[editor][stage5][zoom]")
         CHECK(editor->zoomFactor() == asked);
     }
 }
+
+}  // namespace kalahari::editor

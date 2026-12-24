@@ -37,7 +37,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -742,3 +742,5 @@ TEST_CASE("Package cards: the cards of the book of an archive are unpacked befor
     CHECK_FALSE(ProjectManager::unpackArchiveCards(QDir(projectDir).filePath("Travels.klh"),
                                                    empty.path()));
 }
+
+}  // namespace kalahari::core

@@ -14,7 +14,7 @@
 #include <QRegularExpression>
 #include <QXmlStreamReader>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -243,3 +243,5 @@ double SvgConverter::getOpacityFromAttributes(const QString& elementAttributes) 
     // No opacity attribute found = fully opaque
     return 1.0;
 }
+
+}  // namespace kalahari::core

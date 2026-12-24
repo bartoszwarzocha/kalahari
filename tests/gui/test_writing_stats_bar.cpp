@@ -32,7 +32,8 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::WritingStatsBar;
 using gui::WritingStatsModel;
 namespace stats_painter = gui::stats_painter;
@@ -450,3 +451,5 @@ TEST_CASE("Statistics bar: the tooltip of the texts says what they mean", "[gui]
     CHECK(tip.contains(QStringLiteral("Time of writing today: 0:10")));
     CHECK(tip.contains(QStringLiteral("Writing days in a row: 3")));
 }
+
+}  // namespace kalahari

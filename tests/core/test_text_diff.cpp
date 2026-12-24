@@ -13,16 +13,16 @@
 #include <algorithm>
 #include <string>
 
-using namespace kalahari::core;
-
 namespace Catch {
 template <>
-struct StringMaker<DiffChange> {
-    static std::string convert(const DiffChange& change) {
+struct StringMaker<kalahari::core::DiffChange> {
+    static std::string convert(const kalahari::core::DiffChange& change) {
         return "{" + std::to_string(change.paragraph) + ", " + std::to_string(change.piece) + "}";
     }
 };
 }  // namespace Catch
+
+namespace kalahari::core {
 
 namespace {
 
@@ -240,3 +240,5 @@ TEST_CASE("A long text is compared in reasonable time", "[core][text_diff]") {
     CHECK(diff.addedWords >= 3);
     checkBothTexts(older, newer);
 }
+
+}  // namespace kalahari::core

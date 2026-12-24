@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <array>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -303,3 +303,5 @@ TEST_CASE("Writing awards: the journal keeps the badges, the goals of the days, 
     CHECK(challenges[0].target == 5000);
     CHECK(challenges[0].done == QDate(2026, 11, 14));
 }
+
+}  // namespace kalahari::core

@@ -57,8 +57,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using kalahari::test::kmlOf;
 using kalahari::test::waitUntil;
 
@@ -868,3 +868,5 @@ TEST_CASE("Repetitions: the page of the settings", "[gui][repetitions][settings]
     CHECK(options.skipped == QSet<QString>{QStringLiteral("looked")});
     CHECK(options.language == QStringLiteral("en_US"));
 }
+
+}  // namespace kalahari::gui

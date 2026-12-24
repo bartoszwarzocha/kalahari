@@ -26,7 +26,7 @@
 #include <QTemporaryFile>
 #include <QTextStream>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -801,3 +801,5 @@ void IconRegistry::onThemeChanged(const Theme& theme) {
             m_theme.primaryColor.name().toStdString());
     }
 }
+
+}  // namespace kalahari::core

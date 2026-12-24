@@ -41,8 +41,12 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::LaidOutBlockCounter;
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -520,3 +524,5 @@ TEST_CASE("Stage0 layout: Qt's own drawing and sizing of the text and its object
     CHECK(clipped < whole);
     d.layout->draw(nullptr, context);  // nothing to draw on
 }
+
+}  // namespace kalahari::editor

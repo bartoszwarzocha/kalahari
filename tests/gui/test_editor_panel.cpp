@@ -32,7 +32,8 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using Catch::Approx;
 
 TEST_CASE("Editor panel: the paper chosen in the editor is kept in the settings", "[gui][editor]") {
@@ -239,3 +240,5 @@ TEST_CASE("Editor panel: says whether its text differs from the saved text", "[g
     CHECK_FALSE(panel.isModified());
     CHECK(test::waitUntil([&said]() { return !said.back(); }));
 }
+
+}  // namespace kalahari

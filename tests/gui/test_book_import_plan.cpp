@@ -28,8 +28,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -532,3 +531,5 @@ TEST_CASE("Import plan: the notes of a document of Scrivener", "[import][gui][sc
     material.notes = QStringLiteral("Z archiwum.");
     CHECK(materialNotes(material) == QStringLiteral("Z archiwum."));
 }
+
+}  // namespace kalahari::gui

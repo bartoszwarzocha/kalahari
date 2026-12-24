@@ -31,7 +31,7 @@
 #include <random>
 #include <vector>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // SearchMatch Tests
@@ -1052,3 +1052,5 @@ TEST_CASE("SearchEngine announces the matches of an edit once the edit is laid o
     CHECK(announced > 0);
     CHECK(unlaid == 0);
 }
+
+}  // namespace kalahari::editor

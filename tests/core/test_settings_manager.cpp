@@ -36,7 +36,7 @@
 #include <thread>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 /// Run the event loop, so a scheduled save can happen
@@ -502,3 +502,4 @@ TEST_CASE("SettingsManager stores binary values as base64", "[settings][api]") {
     settings.resetToDefaults();
 }
 
+}  // namespace kalahari::core

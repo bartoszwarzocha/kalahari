@@ -38,8 +38,7 @@
 
 #include <algorithm>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -548,3 +547,5 @@ TEST_CASE("Toolbar fields: the font and the size go on the text also on a Format
         CHECK(text->currentFontFamily() == font->itemText(other));
     }
 }
+
+}  // namespace kalahari::gui

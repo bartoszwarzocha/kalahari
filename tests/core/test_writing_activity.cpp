@@ -9,7 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -205,3 +205,5 @@ TEST_CASE("Writing recorder: taking what is collected", "[core][statistics]")
     REQUIRE(recorder.activeMs() == 0);
     REQUIRE(recorder.pending().size() == 1);
 }
+
+}  // namespace kalahari::core

@@ -47,7 +47,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using editor::NoteKind;
 using gui::CommandRegistry;
 using gui::FootnoteCoordinator;
@@ -729,3 +730,5 @@ TEST_CASE("Notes in the book: the window in Polish, its keys, its gear, a small 
     CHECK(dialog.sizeHint().width() <= 911);
     CHECK(dialog.sizeHint().height() <= MAX_HEIGHT);
 }
+
+}  // namespace kalahari

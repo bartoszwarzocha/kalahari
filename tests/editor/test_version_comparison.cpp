@@ -18,8 +18,10 @@
 #include <cstddef>
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::formatOfFragmentContaining;
+using test::kmlOf;
 
 namespace {
 
@@ -182,3 +184,5 @@ TEST_CASE("Version comparison: an empty version against a text, and a text again
     CHECK(paragraphs.contains(QStringLiteral("One.")));
     CHECK(paragraphs.contains(QStringLiteral("Two.")));
 }
+
+}  // namespace kalahari::editor

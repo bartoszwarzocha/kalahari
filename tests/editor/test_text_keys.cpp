@@ -31,8 +31,11 @@
 #include <cmath>
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
+using test::waitUntil;
 
 namespace {
 
@@ -752,3 +755,5 @@ TEST_CASE("Text keys: the help of the screen readers names the keys of the syste
         CHECK(keyFor(Action::DocumentStart).keys == QKeyCombination(CTRL, Qt::Key_Home));
     }
 }
+
+}  // namespace kalahari::editor

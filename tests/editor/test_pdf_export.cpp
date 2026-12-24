@@ -34,8 +34,15 @@
 #include <cstddef>
 #endif
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::bookOf;
+using test::keepSample;
+using test::longKml;
+using test::sampleBook;
+using test::textItem;
+using test::writeRedSquare;
+
 #ifdef KALAHARI_HAS_PDF
 using kalahari::gui::PdfContentsEntry;
 using kalahari::gui::PdfDocument;
@@ -408,3 +415,5 @@ TEST_CASE("PDF: the texts on the pages of the book", "[export][pdf]") {
         CHECK(margins(2) == std::make_pair(true, true));    // the next one
     }
 }
+
+}  // namespace kalahari::editor

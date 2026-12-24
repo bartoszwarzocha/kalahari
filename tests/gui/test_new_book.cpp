@@ -43,7 +43,8 @@
 #include <optional>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
+
 using core::BookPlace;
 using core::KindRef;
 using core::PaletteChoice;
@@ -989,3 +990,5 @@ TEST_CASE("New Book: with a book open, the window of the kinds of a user project
     CHECK(saved.kinds.size() == 30);
     CHECK(titlesOf(saved.books.first().mainElements) == "Chapter 1");
 }
+
+}  // namespace kalahari

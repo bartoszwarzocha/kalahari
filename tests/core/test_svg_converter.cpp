@@ -14,7 +14,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 // =============================================================================
 // Test Cases
@@ -257,3 +257,5 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
     }
 }
+
+}  // namespace kalahari::core

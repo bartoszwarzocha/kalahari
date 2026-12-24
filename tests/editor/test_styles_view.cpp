@@ -39,8 +39,10 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -527,3 +529,5 @@ TEST_CASE("Formatting marks: drawn over the text in their color, only when shown
     CHECK(blockOf(*editor, 0).layout()->lineAt(0).naturalTextWidth() == width);
     CHECK(marksIn(editorImage(*editor)) == 0);
 }
+
+}  // namespace kalahari::editor

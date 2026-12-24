@@ -19,8 +19,10 @@
 
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
 
 namespace {
 
@@ -119,3 +121,5 @@ TEST_CASE("Inserted characters: a read-only text refuses them", "[editor][charac
     CHECK(editor->plainText() == QStringLiteral("Ala"));
     CHECK(refused == 1);
 }
+
+}  // namespace kalahari::editor

@@ -49,7 +49,7 @@
 #include <memory>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -936,3 +936,5 @@ TEST_CASE("Format > Page Size and Margins... opens Settings > Editor > Pages and
     gui::SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     REQUIRE(dialog.openPage(QString::fromLatin1(gui::SettingsDialog::PAGES_PAGE)));
 }
+
+}  // namespace kalahari

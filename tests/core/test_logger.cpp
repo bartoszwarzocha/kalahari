@@ -17,7 +17,8 @@
 #include <string>
 #include <system_error>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 namespace fs = std::filesystem;
 
 namespace {
@@ -96,3 +97,5 @@ TEST_CASE("Logger keeps the messages until the start opens the log file", "[logg
     std::error_code ec;
     fs::remove(path, ec);
 }
+
+}  // namespace kalahari::core

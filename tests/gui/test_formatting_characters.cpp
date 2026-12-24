@@ -24,7 +24,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -115,3 +115,5 @@ TEST_CASE("Formatting characters: without a text to insert into they are greyed 
         CHECK_FALSE(action->isEnabled());
     }
 }
+
+}  // namespace kalahari::gui

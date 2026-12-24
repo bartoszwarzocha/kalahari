@@ -17,7 +17,8 @@
 
 #include <optional>
 
-using namespace kalahari::timeline;
+namespace kalahari::timeline {
+
 using Catch::Matchers::WithinAbs;
 
 namespace {
@@ -403,3 +404,5 @@ TEST_CASE("The length of a gap without events", "[story_time]") {
     CHECK(StoryTime::lengthText(80, TimeLanguage::English) == QStringLiteral("≈ 3 months"));
     CHECK(StoryTime::lengthText(1, TimeLanguage::English) == QStringLiteral("1 day"));
 }
+
+}  // namespace kalahari::timeline

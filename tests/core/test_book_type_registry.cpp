@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -1901,3 +1901,5 @@ TEST_CASE("Book type packages: a manifest that is not JSON", "[core][booktypes]"
     CHECK(hasProblem(registry, QStringLiteral("test.type"),
                      QStringLiteral("booktype.json: not valid JSON")));
 }
+
+}  // namespace kalahari::core

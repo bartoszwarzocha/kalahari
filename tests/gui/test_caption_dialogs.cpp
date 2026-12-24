@@ -36,7 +36,8 @@
 #include <map>
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
+
 using editor::CaptionNumbering;
 using editor::ImageCaption;
 using editor::ReferenceShows;
@@ -677,3 +678,5 @@ TEST_CASE("Insert Cross-Reference window in Polish: keys of its own, Latin lette
     CHECK(foreignKeys(dialog).isEmpty());
     checkFitsSmallScreen(dialog);
 }
+
+}  // namespace kalahari

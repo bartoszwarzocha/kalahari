@@ -47,7 +47,8 @@
 #include <functional>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::dialogs::MessageDialog;
 using test::answering;
 using test::OpenNovel;
@@ -761,3 +762,5 @@ TEST_CASE("Book tabs: after a save, a change is a change of the text saved last"
     CHECK(tabs.window.documents.unsavedDocumentNames().isEmpty());
     CHECK(waitFor([&tabs]() { return tabs.showNoChanges(); }));
 }
+
+}  // namespace kalahari

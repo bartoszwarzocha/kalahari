@@ -75,8 +75,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using editor::TextIssueKind;
 using kalahari::test::DICTIONARY_WAIT_MS;
 using kalahari::test::FakeIssue;
@@ -1743,3 +1743,5 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
         CHECK(desk.dock->isHidden());
     }
 }
+
+}  // namespace kalahari::gui

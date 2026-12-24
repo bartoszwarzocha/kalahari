@@ -15,7 +15,8 @@
 
 #include <utility>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 using Catch::Approx;
 
 namespace {
@@ -497,3 +498,5 @@ TEST_CASE("Writing statistics: the record of only the texts of a volume of a ser
     CHECK(stats.ofTexts({QString()}).record().isEmpty());
     CHECK(stats.ofTexts({}).record().isEmpty());
 }
+
+}  // namespace kalahari::core

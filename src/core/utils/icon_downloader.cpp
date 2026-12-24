@@ -13,7 +13,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
     /// @brief How long a download may wait for the server
@@ -195,3 +195,5 @@ void IconDownloader::onReplyFinished() {
 
     reply->deleteLater();
 }
+
+}  // namespace kalahari::core

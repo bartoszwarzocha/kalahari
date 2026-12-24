@@ -18,7 +18,7 @@
 #include <cstddef>
 #include <filesystem>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -190,3 +190,5 @@ TEST_CASE("Plugin Manager - Full Lifecycle", "[plugin]") {
         REQUIRE(manager.isPluginLoaded("org.kalahari.test.hello"));
     }
 }
+
+}  // namespace kalahari::core

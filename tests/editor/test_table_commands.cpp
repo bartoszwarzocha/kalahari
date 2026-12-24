@@ -43,8 +43,10 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -1716,3 +1718,5 @@ TEST_CASE("Table caption: at the start of the text and between two tables the em
     CHECK_FALSE(isCaptionBlock(document.firstBlock()));
     CHECK(tableOf(document.findBlockByNumber(1)) != nullptr);
 }
+
+}  // namespace kalahari::editor

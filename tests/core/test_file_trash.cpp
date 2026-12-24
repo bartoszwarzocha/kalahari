@@ -28,7 +28,7 @@
 #include <windows.h>
 #endif
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -309,3 +309,5 @@ TEST_CASE("A test puts its own Trash in place of the system's", "[file_trash]") 
         CHECK(QFileInfo::exists(path));
     }
 }
+
+}  // namespace kalahari::core

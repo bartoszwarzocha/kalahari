@@ -51,7 +51,8 @@
 #include <algorithm>
 #include <functional>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::WritingGoalsTab;
 using gui::WritingStatsModel;
 using gui::dialogs::BookPart;
@@ -671,3 +672,5 @@ TEST_CASE("Writing goals: the current volume of a series chooses the goals and t
     CHECK(model.goals().targetWords == 90000);
     CHECK(model.bookWords() == sandWords);
 }
+
+}  // namespace kalahari

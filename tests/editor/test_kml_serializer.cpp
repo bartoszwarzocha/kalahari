@@ -32,7 +32,7 @@
 #include <memory>
 #include <optional>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 namespace {
 
@@ -1383,3 +1383,5 @@ TEST_CASE("KmlSerializer - Backward compatibility", "[editor][kml_serializer][ro
         REQUIRE(fmt2.fontFamilies().toStringList().contains("Arial"));
     }
 }
+
+}  // namespace kalahari::editor

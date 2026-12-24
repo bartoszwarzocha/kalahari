@@ -20,7 +20,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -149,3 +149,5 @@ TEST_CASE("WrappingButton: one line where it has room, more where it has less",
     CHECK(button->text().contains(QLatin1Char('\n')));
     CHECK(button->fullText() == BUTTON_TEXT);
 }
+
+}  // namespace kalahari::gui

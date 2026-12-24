@@ -13,7 +13,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // Helper Functions Tests
@@ -129,3 +129,5 @@ TEST_CASE("Buffer commands edge cases", "[editor][buffer_commands][edge]") {
         REQUIRE(pos.paragraph == 0);
     }
 }
+
+}  // namespace kalahari::editor

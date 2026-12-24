@@ -36,7 +36,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using editor::QuickInsertItem;
 using editor::QuickInsertSource;
 namespace keys = gui::quick_insert_keys;
@@ -443,3 +444,5 @@ TEST_CASE("Quick insert items: @ offers the names of the book dictionary before 
           -1);
     pm.closeProject(false);
 }
+
+}  // namespace kalahari

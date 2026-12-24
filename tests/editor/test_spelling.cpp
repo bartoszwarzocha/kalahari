@@ -34,8 +34,16 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::DICTIONARY_WAIT_MS;
+using test::isFindingWords;
+using test::kmlOf;
+using test::OffScreenPopups;
+using test::PopupMenuKey;
+using test::runEventLoop;
+using test::runPopupMenu;
+using test::waitUntil;
 
 namespace {
 
@@ -728,3 +736,5 @@ TEST_CASE("Spelling benchmark: a 150k-word chapter", "[.][benchmark][spelling]")
 
     WARN(lines.join(QLatin1Char('\n')).toStdString());
 }
+
+}  // namespace kalahari::editor

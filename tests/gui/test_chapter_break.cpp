@@ -31,7 +31,8 @@
 
 #include <functional>
 
-using namespace kalahari;
+namespace kalahari {
+
 using editor::BookEditor;
 using editor::CursorPosition;
 using gui::ChapterBreakCoordinator;
@@ -479,3 +480,5 @@ TEST_CASE("Chapter Break: the title of the new text is a heading at its start",
                                  "<h1>After the image</h1></kml>"),
                   {1, 0}).empty());
 }
+
+}  // namespace kalahari

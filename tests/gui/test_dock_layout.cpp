@@ -66,8 +66,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -1063,3 +1062,5 @@ TEST_CASE("Panels: a panel that its content made wider takes its width back",
     layOut();
     CHECK(navigator->width() == before + 20);
 }
+
+}  // namespace kalahari::gui

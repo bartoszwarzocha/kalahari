@@ -83,7 +83,8 @@ Q_GUI_EXPORT bool qt_sendShortcutOverrideEvent(QObject* o, ulong timestamp, int 
                                                const QString& text = QString(),
                                                bool autorep = false, ushort count = 1);
 
-using namespace kalahari;
+namespace kalahari {
+
 using core::BookPlace;
 using gui::dialogs::NewFileDialog;
 using test::onScreen;
@@ -1983,3 +1984,5 @@ TEST_CASE("Add Element: a material of the cover with its kind, source, title and
     CHECK(last.coverPart() == QStringLiteral("blurb"));
     settings.set<std::string>(NewFileDialog::COVER_PART_SETTING, part);
 }
+
+}  // namespace kalahari

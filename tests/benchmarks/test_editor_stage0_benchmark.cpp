@@ -115,14 +115,18 @@
 #include <unistd.h>
 #endif
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
-using kalahari::benchmarks::TestDocumentGenerator;
-using kalahari::gui::BookSearchCoordinator;
-using kalahari::gui::ChapterBreakCoordinator;
-using kalahari::gui::chapterBreakTitle;
-using kalahari::gui::SearchPanelHit;
-using kalahari::gui::shownSearchHit;
+namespace kalahari::editor {
+
+using benchmarks::TestDocumentGenerator;
+using gui::BookSearchCoordinator;
+using gui::ChapterBreakCoordinator;
+using gui::chapterBreakTitle;
+using gui::SearchPanelHit;
+using gui::shownSearchHit;
+using test::LaidOutBlockCounter;
+using test::OpenNovel;
+using test::resizeWidget;
+using test::Window;
 
 namespace {
 
@@ -1693,3 +1697,5 @@ TEST_CASE("Paste Special and Go To benchmark: a 150k-word chapter with headings 
 
     report(rows, header, QStringLiteral("paste_goto_benchmark_results.md"));
 }
+
+}  // namespace kalahari::editor

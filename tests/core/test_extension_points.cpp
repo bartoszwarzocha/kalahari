@@ -23,7 +23,7 @@
 #include <thread>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 // =============================================================================
 // Mock Plugin Classes for Testing
@@ -294,3 +294,5 @@ TEST_CASE("Plugin replacement", "[extension-points][replacement]") {
         REQUIRE(retrieved->getVersion() == "2.0.0");
     }
 }
+
+}  // namespace kalahari::core

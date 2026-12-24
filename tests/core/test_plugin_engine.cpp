@@ -39,7 +39,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 namespace fs = std::filesystem;
 namespace py = pybind11;
 using nlohmann::json;
@@ -615,3 +616,5 @@ TEST_CASE("Plugin engine: a plugin is installed into the user's folder, replaced
     manager.setPluginFolders({});
     settings.setSettingsFilePathForTests(before);
 }
+
+}  // namespace kalahari::core

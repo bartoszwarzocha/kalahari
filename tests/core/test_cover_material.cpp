@@ -21,7 +21,7 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -353,3 +353,5 @@ TEST_CASE("Cover parts: problems of their data", "[core][cover]") {
     CHECK(problemOf(R"({ "backEndpaper": { "color": "#12345" } })") ==
           QStringLiteral("books[0].coverParts.backEndpaper.color: must be a color: \"#RRGGBB\""));
 }
+
+}  // namespace kalahari::core

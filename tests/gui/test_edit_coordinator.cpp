@@ -49,8 +49,8 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using Edit = EditCoordinator::Edit;
 
 namespace {
@@ -772,3 +772,5 @@ TEST_CASE("Edit commands: the text's context menu gives them to its text with th
     CHECK(clipboardText() == "Onetwo two");
     CHECK(field->text() == QStringLiteral("Field"));
 }
+
+}  // namespace kalahari::gui

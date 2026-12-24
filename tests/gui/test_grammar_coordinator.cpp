@@ -70,11 +70,27 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari;
-using namespace kalahari::gui;
-using namespace kalahari::test;
+namespace kalahari::gui {
+
 using dialogs::GrammarSetupDialog;
 using dialogs::MessageDialog;
+using test::downloadOf;
+using test::FakeDownloads;
+using test::FakeIssue;
+using test::FakeJavaLibraries;
+using test::fakeJavaProgram;
+using test::FakeLanguageTool;
+using test::javaFileName;
+using test::javaProgramName;
+using test::javaZip;
+using test::KeptGrammarSettings;
+using test::kmlOf;
+using test::languageToolFileName;
+using test::languageToolZip;
+using test::runEventLoop;
+using test::ScopedEnvironment;
+using test::TemporaryGrammarFolder;
+using test::waitUntil;
 using Readiness = GrammarCoordinator::Readiness;
 using ServerState = LanguageToolServer::State;
 
@@ -1286,3 +1302,5 @@ TEST_CASE("Grammar settings: the page is under Editor, after Spelling",
     CHECK(page->prepareButton()->isVisibleTo(page));
     CHECK_FALSE(dialog.hasChanges());
 }
+
+}  // namespace kalahari::gui

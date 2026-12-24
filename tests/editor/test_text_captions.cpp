@@ -31,8 +31,10 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+using test::runEventLoop;
 
 namespace {
 
@@ -621,3 +623,5 @@ TEST_CASE("Captions: the editor announces a change of its captions", "[editor][c
     runEventLoop(10);
     CHECK(changes == 1);
 }
+
+}  // namespace kalahari::editor

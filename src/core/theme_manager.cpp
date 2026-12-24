@@ -36,7 +36,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -658,3 +658,5 @@ void ThemeManager::resetColorOverrides() {
     Logger::getInstance().info("ThemeManager: Reset all color overrides");
     emit themeChanged(m_currentTheme);
 }
+
+}  // namespace kalahari::core

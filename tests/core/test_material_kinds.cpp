@@ -14,7 +14,7 @@
 #include <QImage>
 #include <QTemporaryDir>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -100,3 +100,5 @@ TEST_CASE("Material kinds: the kind of a source, and a picture by its address",
     CHECK(MaterialKinds::all() == QStringList{"quote", "web_page", "picture", "document",
                                               "publication", "recording", "other_file"});
 }
+
+}  // namespace kalahari::core

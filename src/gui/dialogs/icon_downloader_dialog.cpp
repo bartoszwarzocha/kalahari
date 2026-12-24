@@ -30,8 +30,7 @@
 #include <QTextEdit>
 #include <QVBoxLayout>
 
-using namespace kalahari::gui;
-using namespace kalahari::core;
+namespace kalahari::gui {
 
 namespace {
 
@@ -53,10 +52,10 @@ IconDownloaderDialog::IconDownloaderDialog(QWidget* parent)
     setupUi();
 
     // Initialize downloader and converter
-    m_downloader = new IconDownloader(this);
-    m_converter = new SvgConverter();
+    m_downloader = new core::IconDownloader(this);
+    m_converter = new core::SvgConverter();
 
-    Logger::getInstance().debug("IconDownloaderDialog initialized");
+    core::Logger::getInstance().debug("IconDownloaderDialog initialized");
 }
 
 IconDownloaderDialog::~IconDownloaderDialog() {
@@ -167,7 +166,7 @@ void IconDownloaderDialog::setupUi() {
 
 void IconDownloaderDialog::accept() {
     if (m_isDownloading) {
-        Logger::getInstance().warn("IconDownloaderDialog: Download already in progress");
+        core::Logger::getInstance().warn("IconDownloaderDialog: Download already in progress");
         return;
     }
 
@@ -188,9 +187,9 @@ void IconDownloaderDialog::accept() {
     m_totalDownloads = 1;
 
     // Connect downloader signals
-    connect(m_downloader, &IconDownloader::downloadComplete,
+    connect(m_downloader, &core::IconDownloader::downloadComplete,
             this, &IconDownloaderDialog::onDownloadComplete, Qt::UniqueConnection);
-    connect(m_downloader, &IconDownloader::downloadError,
+    connect(m_downloader, &core::IconDownloader::downloadError,
             this, &IconDownloaderDialog::onDownloadError, Qt::UniqueConnection);
 
     // Update UI state
@@ -198,7 +197,8 @@ void IconDownloaderDialog::accept() {
     acceptButton()->setEnabled(false);
     m_statusLabel->setText(tr("Downloading..."));
 
-    Logger::getInstance().info("IconDownloaderDialog: Downloading from {}", url.toStdString());
+    core::Logger::getInstance().info("IconDownloaderDialog: Downloading from {}",
+                                     url.toStdString());
 
     // Start download
     m_downloader->downloadFromUrl(url, theme);
@@ -215,12 +215,12 @@ void IconDownloaderDialog::reject() {
         }
     }
 
-    Logger::getInstance().info("IconDownloaderDialog: Closing dialog");
+    core::Logger::getInstance().info("IconDownloaderDialog: Closing dialog");
     KalahariDialog::reject();
 }
 
 void IconDownloaderDialog::onDownloadComplete(const QString& theme, const QString& svgData) {
-    Logger::getInstance().info("IconDownloaderDialog: Download complete for theme '{}'",
+    core::Logger::getInstance().info("IconDownloaderDialog: Download complete for theme '{}'",
                                theme.toStdString());
 
     // Convert SVG to template format
@@ -256,7 +256,7 @@ void IconDownloaderDialog::onDownloadComplete(const QString& theme, const QStrin
     file.write(conversionResult.svg.toUtf8());
     file.close();
 
-    Logger::getInstance().info("IconDownloaderDialog: Saved {}", filePath.toStdString());
+    core::Logger::getInstance().info("IconDownloaderDialog: Saved {}", filePath.toStdString());
 
     // Update preview
     updatePreview(conversionResult.svg);
@@ -266,7 +266,8 @@ void IconDownloaderDialog::onDownloadComplete(const QString& theme, const QStrin
 }
 
 void IconDownloaderDialog::onDownloadError(const QString& /*url*/, const QString& errorMessage) {
-    Logger::getInstance().error("IconDownloaderDialog: Download error: {}", errorMessage.toStdString());
+    core::Logger::getInstance().error("IconDownloaderDialog: Download error: {}",
+                                      errorMessage.toStdString());
 
     addError(errorMessage);
     m_failedDownloads++;
@@ -289,10 +290,10 @@ void IconDownloaderDialog::checkDownloadComplete() {
 
         if (m_failedDownloads == 0) {
             m_statusLabel->setText(QStringLiteral("✓ ") + tr("Downloaded and saved successfully"));
-            Logger::getInstance().info("IconDownloaderDialog: Download successful");
+            core::Logger::getInstance().info("IconDownloaderDialog: Download successful");
         } else {
             m_statusLabel->setText(QStringLiteral("✗ ") + tr("Download failed"));
-            Logger::getInstance().warn("IconDownloaderDialog: Download failed");
+            core::Logger::getInstance().warn("IconDownloaderDialog: Download failed");
         }
     }
 }
@@ -335,14 +336,14 @@ void IconDownloaderDialog::updatePreview(const QString& svgData) {
     }
 
     // Replace placeholders with the colors of the icons
-    const auto& art = ArtProvider::getInstance();
+    const auto& art = core::ArtProvider::getInstance();
     QString previewSvg = svgData;
     previewSvg.replace("{COLOR_PRIMARY}", art.getPrimaryColor().name());
     previewSvg.replace("{COLOR_SECONDARY}", art.getSecondaryColor().name());
 
     m_previewWidget->load(previewSvg.toUtf8());
 
-    Logger::getInstance().debug("IconDownloaderDialog: Preview updated");
+    core::Logger::getInstance().debug("IconDownloaderDialog: Preview updated");
 }
 
 void IconDownloaderDialog::clearErrors() {
@@ -361,3 +362,5 @@ void IconDownloaderDialog::addError(const QString& error) {
     cursor.movePosition(QTextCursor::End);
     m_errorDisplay->setTextCursor(cursor);
 }
+
+}  // namespace kalahari::gui

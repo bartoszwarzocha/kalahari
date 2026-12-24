@@ -49,7 +49,8 @@
 #include <optional>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using editor::SearchMatch;
 using editor::SearchOptions;
 using gui::BookSearchCoordinator;
@@ -1277,3 +1278,5 @@ TEST_CASE("Find in Book: a series, in the current volume or in the whole series"
     CHECK_FALSE(series->isChecked());
     CHECK_FALSE(search.panel.wholeSeries());
 }
+
+}  // namespace kalahari

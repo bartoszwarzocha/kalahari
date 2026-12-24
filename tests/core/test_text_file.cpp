@@ -13,7 +13,7 @@
 #include <QStringEncoder>
 #include <QTemporaryDir>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -182,3 +182,5 @@ TEST_CASE("Text files that cannot be read or written give the reason", "[core][t
     CHECK_FALSE(writeTextFile(dir.filePath("no/such/folder/file.txt"), "text", format, &error));
     CHECK_FALSE(error.isEmpty());
 }
+
+}  // namespace kalahari::core

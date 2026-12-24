@@ -14,7 +14,7 @@
 #include <QString>
 #include <QStringList>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     SECTION("Parse with no arguments") {
@@ -179,3 +179,5 @@ TEST_CASE("The program version comes from the project version", "[cmdline][versi
     REQUIRE(QCoreApplication::applicationVersion() == shown);
     REQUIRE(QCoreApplication::applicationName() == testProgramName);
 }
+
+}  // namespace kalahari::core

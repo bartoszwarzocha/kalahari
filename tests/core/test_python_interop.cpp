@@ -15,7 +15,7 @@
 #include <pybind11/embed.h>
 
 namespace py = pybind11;
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -71,3 +71,5 @@ TEST_CASE("Python interop: Logger accessible from C++", "[python-interop]") {
     REQUIRE_NOTHROW(logger.info("Test from C++"));
     REQUIRE_NOTHROW(logger.debug("Debug from C++"));
 }
+
+}  // namespace kalahari::core

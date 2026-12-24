@@ -29,8 +29,7 @@
 
 #include <string>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -237,3 +236,5 @@ TEST_CASE("Text Style menu: the other styles of the text come after Code", "[gui
         CHECK_FALSE(action->toolTip().isEmpty());
     }
 }
+
+}  // namespace kalahari::gui

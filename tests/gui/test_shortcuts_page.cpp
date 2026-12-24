@@ -49,7 +49,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -1326,3 +1326,5 @@ TEST_CASE("Shortcuts page: the muted and the changed texts can be read in every 
         CHECK(contrastRatio(note, window) >= MIN_TEXT_CONTRAST);
     }
 }
+
+}  // namespace kalahari::gui

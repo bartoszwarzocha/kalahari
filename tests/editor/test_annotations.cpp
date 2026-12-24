@@ -27,8 +27,10 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::annotationIds;
+using test::kmlOf;
 
 namespace {
 
@@ -1068,3 +1070,5 @@ TEST_CASE("Annotations editing: replacing found text keeps the annotations",
         CHECK(places(*editor) == QStringLiteral("a 4-9, p @10"));
     }
 }
+
+}  // namespace kalahari::editor

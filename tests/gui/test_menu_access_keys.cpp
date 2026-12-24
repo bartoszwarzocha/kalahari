@@ -103,8 +103,7 @@
 #include <string_view>
 #include <utility>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -1651,3 +1650,5 @@ TEST_CASE("Menu access keys: free keys for names that share letters", "[gui][men
     CHECK(withFreeAccessKeys({QStringLiteral("X"), QStringLiteral("Y")}, used) ==
           QStringList{QStringLiteral("X (&A)"), QStringLiteral("&Y")});
 }
+
+}  // namespace kalahari::gui

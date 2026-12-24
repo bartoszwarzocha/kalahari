@@ -17,8 +17,9 @@
 
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
 
 namespace {
 
@@ -126,3 +127,5 @@ TEST_CASE("Clear Formatting: a read-only text keeps its formatting", "[editor][f
     editor->clearFormatting();
     CHECK(editor->toKml() == kml);
 }
+
+}  // namespace kalahari::editor

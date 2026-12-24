@@ -41,7 +41,8 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using kalahari::core::SettingsManager;
 using kalahari::core::ThemeManager;
 using kalahari::editor::AnnotationKind;
@@ -674,3 +675,5 @@ TEST_CASE("Settings: Reset to Theme Defaults removes a stored selection the same
     clear();
     themes.reloadTheme(theme);
 }
+
+}  // namespace kalahari::gui

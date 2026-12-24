@@ -35,8 +35,10 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -636,3 +638,5 @@ TEST_CASE("Margin numbers: with no left margin they are on the desk beside the p
         CHECK(inkRight < line.left() - 5.0);
     }
 }
+
+}  // namespace kalahari::editor

@@ -20,7 +20,8 @@
 
 #include <optional>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::StyleDraft;
 
 namespace {
@@ -244,3 +245,5 @@ TEST_CASE("Style draft: the settings in words", "[gui][styles]") {
     CHECK(StyleDraft::defaultValue(QStringLiteral("widowControl")).toBool());
     CHECK_FALSE(StyleDraft::defaultValue(QStringLiteral("nothing")).isValid());
 }
+
+}  // namespace kalahari

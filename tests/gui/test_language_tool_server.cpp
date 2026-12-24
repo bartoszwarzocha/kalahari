@@ -27,8 +27,13 @@
 #include <limits>
 #include <string>
 
-using namespace kalahari::gui;
-using namespace kalahari::test;
+namespace kalahari::gui {
+
+using test::fakeJavaProgram;
+using test::FakeLanguageTool;
+using test::runEventLoop;
+using test::ScopedEnvironment;
+using test::waitUntil;
 
 namespace {
 
@@ -385,3 +390,5 @@ TEST_CASE("LanguageTool server: Java ends with the program that started it, also
     REQUIRE(program.waitForFinished(START_MS));
     CHECK(waitUntil([port]() { return !answers(port); }, START_MS));
 }
+
+}  // namespace kalahari::gui

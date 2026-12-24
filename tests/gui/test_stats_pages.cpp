@@ -31,7 +31,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::SettingsDialog;
 
 namespace {
@@ -318,3 +319,5 @@ TEST_CASE("Statistics colors: the grid, the frame and the lines follow the theme
     CHECK(colorChanges == 2);
     CHECK(gui::StatsColors::current().line == theme.colors.primary);
 }
+
+}  // namespace kalahari

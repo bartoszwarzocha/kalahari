@@ -42,7 +42,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui::dialogs;
+namespace kalahari::gui::dialogs {
 
 namespace {
 
@@ -884,3 +884,5 @@ TEST_CASE("Own messages: a window uses the height of the screen before it scroll
     colors.hide();
     forgetColorChoices();
 }
+
+}  // namespace kalahari::gui::dialogs

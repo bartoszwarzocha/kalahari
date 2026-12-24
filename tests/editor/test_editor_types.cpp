@@ -9,7 +9,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // CursorPosition Tests
@@ -133,3 +133,5 @@ TEST_CASE("SelectionRange operations", "[editor][selection]") {
         REQUIRE(norm.end.offset == 10);
     }
 }
+
+}  // namespace kalahari::editor

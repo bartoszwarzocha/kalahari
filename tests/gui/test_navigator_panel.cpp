@@ -26,7 +26,8 @@
 
 #include <optional>
 
-using namespace kalahari;
+namespace kalahari {
+
 using Spot = gui::NavigatorPanel::DropSpot;
 
 namespace {
@@ -601,3 +602,5 @@ TEST_CASE("Navigator: an element is dragged to any place its kind can have",
                                                  findSection(tree, "section_body"),
                                                  item("Chapter 1"), Spot::Above));
 }
+
+}  // namespace kalahari

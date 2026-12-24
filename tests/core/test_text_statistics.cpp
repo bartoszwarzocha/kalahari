@@ -12,7 +12,7 @@
 
 #include <QString>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -229,3 +229,5 @@ TEST_CASE("wordCountRules follow the setting", "[core][text_statistics]") {
     CHECK_FALSE(wordCountRules().dashesAreWords);
     CHECK(wordCountRules() == WordCountRules{});
 }
+
+}  // namespace kalahari::core

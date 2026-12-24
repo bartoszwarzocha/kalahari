@@ -16,7 +16,8 @@
 
 #include <cstddef>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 using kalahari::editor::KmlDocumentModel;
 
 namespace {
@@ -235,3 +236,5 @@ TEST_CASE("A plain text file loses all but the text of the paragraphs",
                   .formatting);
     }
 }
+
+}  // namespace kalahari::core

@@ -22,7 +22,7 @@
 
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -230,3 +230,5 @@ TEST_CASE("Navigator shows the elements' status in the program's language", "[gu
     CHECK(findItem(tree, "ch-002")->text(0) == QStringLiteral("Chapter 2 [Poprawki]"));
     CHECK(findItem(tree, "ch-003")->text(0) == QStringLiteral("Chapter 3"));
 }
+
+}  // namespace kalahari

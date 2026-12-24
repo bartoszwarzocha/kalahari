@@ -33,7 +33,7 @@
 
 using kalahari::core::Theme;
 using kalahari::core::ThemeManager;
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 TEST_CASE("ThemeManager applies a theme with overrides in one pass",
           "[core][theme]") {
@@ -587,3 +587,5 @@ TEST_CASE("The selection and the links follow the writer's color of the icons, u
         CHECK(themes.getCurrentTheme().palette.highlightedText == QColor(Qt::white));
     }
 }
+
+}  // namespace kalahari::editor

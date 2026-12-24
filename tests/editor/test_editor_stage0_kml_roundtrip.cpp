@@ -32,8 +32,10 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::annotationIds;
+using test::formatOfFragmentContaining;
 
 namespace {
 
@@ -400,3 +402,5 @@ TEST_CASE("Stage0 KML: the chapters of the example project are saved unchanged",
         }
     }
 }
+
+}  // namespace kalahari::editor

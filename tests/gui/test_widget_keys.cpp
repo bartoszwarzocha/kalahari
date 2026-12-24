@@ -57,8 +57,7 @@ Q_GUI_EXPORT bool qt_sendShortcutOverrideEvent(QObject* o, ulong timestamp, int 
                                                const QString& text = QString(),
                                                bool autorep = false, ushort count = 1);
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -863,3 +862,5 @@ TEST_CASE("The filter of macOS changes nothing", "[gui][widget_keys]") {
         CHECK(after->actions().at(i)->text() == before->actions().at(i)->text());
     }
 }
+
+}  // namespace kalahari::gui

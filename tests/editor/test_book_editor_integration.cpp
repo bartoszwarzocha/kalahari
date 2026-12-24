@@ -17,7 +17,7 @@
 #include <QClipboard>
 #include <QTextDocument>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // ============================================================================
 // Full Document Workflow: Create, Edit, Serialize, Parse
@@ -244,3 +244,5 @@ TEST_CASE("Integration: Complex editing scenarios", "[integration][editor]") {
         REQUIRE(editor.paragraphPlainText(0) == "Fird");
     }
 }
+
+}  // namespace kalahari::editor

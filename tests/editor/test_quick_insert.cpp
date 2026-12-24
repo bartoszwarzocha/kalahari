@@ -25,8 +25,11 @@
 
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
+using test::waitUntil;
 
 namespace {
 
@@ -473,3 +476,5 @@ TEST_CASE("Quick insert: the names of the cards with their colors", "[editor][qu
         CHECK(tree->topLevelItem(i)->icon(0).isNull());
     }
 }
+
+}  // namespace kalahari::editor

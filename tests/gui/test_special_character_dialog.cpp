@@ -53,8 +53,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using kalahari::gui::dialogs::CharacterTarget;
 using kalahari::gui::dialogs::SpecialCharacterDialog;
 
@@ -719,3 +719,5 @@ TEST_CASE("Special characters: the window of a character's keys names the comman
         return label->text().contains(QStringLiteral("belongs to <b>"));
     }));
 }
+
+}  // namespace kalahari::gui

@@ -101,7 +101,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -4188,3 +4188,5 @@ TEST_CASE("Navigator: materials dropped or pasted, each in the Add Element windo
         CHECK(lastMaterial().title == QStringLiteral("The Red Dunes"));
     }
 }
+
+}  // namespace kalahari

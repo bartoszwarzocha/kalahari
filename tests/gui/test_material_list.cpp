@@ -51,7 +51,8 @@
 #include <algorithm>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::MaterialList;
 using gui::MaterialListPanel;
 
@@ -713,3 +714,5 @@ TEST_CASE("Navigator: the settings of the Materials, their materials under their
     CHECK(lists.list(0)->list() == listOf(core::MaterialKinds::QUOTE));
     CHECK(tabs->tabText(0) == QStringLiteral("Quotes"));
 }
+
+}  // namespace kalahari

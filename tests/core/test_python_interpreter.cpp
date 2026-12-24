@@ -16,7 +16,8 @@
 #include <filesystem>
 #include <string>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 namespace py = pybind11;
 
 TEST_CASE("PythonInterpreter initialization", "[python]") {
@@ -77,3 +78,5 @@ TEST_CASE("Python keeps its compiled modules in the cache of the user", "[python
     REQUIRE_FALSE(prefix.is_none());
     CHECK(pathOfText(prefix.cast<std::string>()) == folder);
 }
+
+}  // namespace kalahari::core

@@ -54,8 +54,8 @@
 #include <optional>
 #include <string>
 
-using namespace kalahari;
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using Catch::Approx;
 using kalahari::gui::IMAGE_SPACE_ABOVE_KEY;
 using kalahari::gui::IMAGE_SPACE_BESIDE_KEY;
@@ -1277,3 +1277,5 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look as one ste
     panel.showImagePropertiesDialog(0);
     CHECK(test::shownDialog() == nullptr);
 }
+
+}  // namespace kalahari::editor

@@ -42,7 +42,8 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
-using namespace kalahari::gui::dialogs;
+namespace kalahari::gui::dialogs {
+
 using kalahari::gui::utils::scaledFont;
 
 namespace {
@@ -701,3 +702,5 @@ QWidget* AboutDialog::createLicenseTab() {
     widget->setLayout(layout);
     return widget;
 }
+
+}  // namespace kalahari::gui::dialogs

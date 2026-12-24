@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <utility>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 namespace {
 
@@ -230,3 +230,5 @@ TEST_CASE("Repetitions: the text of a card, its words marked", "[editor][repetit
     CHECK(shortened.text.endsWith(QStringLiteral(" Rano deszcz.")));
     CHECK(shortened.text.size() < far.first().size());
 }
+
+}  // namespace kalahari::editor

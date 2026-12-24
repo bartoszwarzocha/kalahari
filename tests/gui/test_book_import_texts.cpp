@@ -28,8 +28,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -359,3 +358,5 @@ TEST_CASE("Import into a book: the materials of the Workshop, of the kinds it ha
     CHECK_FALSE(QFileInfo::exists(mapFile));
     CHECK(QFileInfo::exists(picture.file));
 }
+
+}  // namespace kalahari::gui

@@ -26,7 +26,7 @@
 #include <optional>
 #include <string>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -456,3 +456,5 @@ TEST_CASE("The copy of the old file of a book has a name of its own", "[old_book
     CHECK(OldBookConversion::copyPathFor(manifest) ==
           folder.filePath(QStringLiteral("My Book.format1-3.klh.bak")));
 }
+
+}  // namespace kalahari::core

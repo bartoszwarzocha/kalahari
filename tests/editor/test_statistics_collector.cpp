@@ -24,7 +24,7 @@
 
 #include <memory>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // Helper: Create KML for testing
@@ -806,3 +806,5 @@ TEST_CASE("StatisticsCollector: a paste keeps its words while another text is fo
     collector.endSession();
     collector.setBookEditor(nullptr);
 }
+
+}  // namespace kalahari::editor

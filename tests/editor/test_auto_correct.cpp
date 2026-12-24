@@ -34,8 +34,10 @@
 #include <memory>
 #include <optional>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
 
 namespace {
 
@@ -937,3 +939,5 @@ TEST_CASE("Autocorrect: text composed with an input method", "[editor][autocorre
     editor->undo();
     CHECK(editor->plainText() == QStringLiteral("„Tak…\""));
 }
+
+}  // namespace kalahari::editor

@@ -31,7 +31,7 @@
 #include <QPair>
 #include <QString>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -161,3 +161,5 @@ TEST_CASE("Save All: its icon is two diskettes, as Save's, in every icon style",
         CHECK(image.pixelColor(16, 22).alpha() == 0);
     }
 }
+
+}  // namespace kalahari::gui

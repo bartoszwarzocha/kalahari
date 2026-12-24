@@ -31,8 +31,9 @@
 
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
 
 namespace {
 
@@ -921,3 +922,5 @@ TEST_CASE("Objects: a scene break keeps what it says of its scene", "[editor][ob
         CHECK_FALSE(editor->goToScene(3));
     }
 }
+
+}  // namespace kalahari::editor

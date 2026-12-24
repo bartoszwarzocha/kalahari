@@ -63,7 +63,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::MainWindow;
 using gui::dialogs::MessageDialog;
 using gui::dialogs::OpenBookDialog;
@@ -836,3 +837,5 @@ TEST_CASE("Book windows: View > Show Status Bar hides it and shows it, the Toolb
     REQUIRE(panels + 1 < items.size());
     CHECK(items.at(panels + 1) == QStringLiteral("Toolbars"));
 }
+
+}  // namespace kalahari

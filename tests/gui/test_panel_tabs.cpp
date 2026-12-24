@@ -34,8 +34,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -553,3 +552,5 @@ TEST_CASE("Panel tabs: a group with a panel without the program's tabs keeps Qt'
         CHECK_FALSE(panels.tabs->tabBar(panels.front())->isHidden());
     }
 }
+
+}  // namespace kalahari::gui

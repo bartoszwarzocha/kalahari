@@ -14,7 +14,7 @@
 
 #include <memory>
 
-using namespace kalahari;
+namespace kalahari {
 
 TEST_CASE("Setting toggles: checked while the setting is on, whatever changes it", "[gui][settings]") {
     auto& settings = core::SettingsManager::getInstance();
@@ -65,3 +65,5 @@ TEST_CASE("Setting toggles: a deleted toggle no longer follows its setting", "[g
     settings.set<bool>("editor.darkMode", darkBefore);
     CHECK(settings.get<bool>("editor.darkMode", !darkBefore) == darkBefore);
 }
+
+}  // namespace kalahari

@@ -33,7 +33,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -384,3 +384,5 @@ TEST_CASE("Dashboard: the X of a recent book's card takes the book off the list,
     CHECK(books.lastOpenedBook() == snow);
     settings.set<std::string>("startup.lastBook", lastBook);
 }
+
+}  // namespace kalahari

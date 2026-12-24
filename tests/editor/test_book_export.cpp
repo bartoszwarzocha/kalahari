@@ -26,8 +26,16 @@
 
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::bookOf;
+using test::count;
+using test::keepSample;
+using test::sampleBook;
+using test::textItem;
+using test::wellFormed;
+using test::writeRedSquare;
+using test::zipEntries;
 
 TEST_CASE("DOCX: a package Word reads, with the book's structure", "[export][docx]") {
     const QTemporaryDir folder;
@@ -694,3 +702,5 @@ TEST_CASE("Export: multilevel lists and the book's own fields in DOCX, EPUB and 
         CHECK(markdown.contains(QStringLiteral("Told by Hilary for \\[Publisher\\].")));
     }
 }
+
+}  // namespace kalahari::editor

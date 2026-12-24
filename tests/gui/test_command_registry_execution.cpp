@@ -21,7 +21,7 @@
 #include <stdexcept>
 #include <string>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 // =============================================================================
 // Helper Functions and State Tracking
@@ -436,3 +436,5 @@ TEST_CASE("CommandRegistry error handler", "[gui][command][registry][execution][
     registry.clear();
     registry.setErrorHandler(nullptr);
 }
+
+}  // namespace kalahari::gui

@@ -42,7 +42,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 namespace {
 
@@ -1914,3 +1914,5 @@ TEST_CASE("Import: a document after another, its notes, images, annotations and 
     CHECK(blocks[1].table->rows[0].cells[0].blocks[0].runs[0].index == 2);
     CHECK(shared->rows[0].cells[0].blocks[0].runs[0].index == 0);
 }
+
+}  // namespace kalahari::editor

@@ -32,7 +32,7 @@
 #include <filesystem>
 #include <optional>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 // =============================================================================
 // Construction Tests
@@ -1099,3 +1099,5 @@ TEST_CASE("ChapterDocument: a scene moved to another text takes its annotations 
                         .has_value());
     }
 }
+
+}  // namespace kalahari::core

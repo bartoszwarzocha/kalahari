@@ -23,9 +23,20 @@
 #include <QPushButton>
 #include <QTcpServer>
 
-using namespace kalahari::gui;
-using namespace kalahari::test;
-using kalahari::gui::dialogs::GrammarSetupDialog;
+namespace kalahari::gui {
+
+using dialogs::GrammarSetupDialog;
+using test::downloadOf;
+using test::FakeDownloads;
+using test::FakeJavaLibraries;
+using test::javaFileName;
+using test::javaZip;
+using test::languageToolFileName;
+using test::languageToolZip;
+using test::runEventLoop;
+using test::ScopedEnvironment;
+using test::TemporaryGrammarFolder;
+using test::waitUntil;
 
 namespace {
 
@@ -340,3 +351,5 @@ TEST_CASE("Grammar setup window: Cancel breaks the preparation off, closing the 
     CHECK(again.result() == QDialog::Rejected);
     preparation.site.release();
 }
+
+}  // namespace kalahari::gui

@@ -55,8 +55,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -944,3 +943,5 @@ TEST_CASE("Dashboard: the card of a book being opened is darkened with a spinner
     settle();
     CHECK(dashboard.findChildren<QWidget*>(QStringLiteral("recentFileCard")).size() == 2);
 }
+
+}  // namespace kalahari::gui

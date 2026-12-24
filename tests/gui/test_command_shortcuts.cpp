@@ -33,7 +33,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 TEST_CASE("Command shortcuts: no two commands share a shortcut", "[gui][command][shortcuts]") {
     // Regression: F3 was both Find Next and the Properties panel toggle. Find Next had no
@@ -485,3 +485,5 @@ TEST_CASE("Command shortcuts: no key is the system's own", "[gui][command][short
     INFO("Keys of the system:" << list);
     CHECK(list.empty());
 }
+
+}  // namespace kalahari::gui

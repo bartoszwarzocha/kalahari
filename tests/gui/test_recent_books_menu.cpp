@@ -17,7 +17,7 @@
 #include <QDir>
 #include <QMenu>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -113,3 +113,5 @@ TEST_CASE("Recent Books menu: before Close Book whatever its text", "[gui][recen
         registry.unregisterCommand("file.close");
     }
 }
+
+}  // namespace kalahari

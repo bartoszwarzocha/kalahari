@@ -32,8 +32,10 @@
 #include <optional>
 #include <utility>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -599,3 +601,5 @@ TEST_CASE("Image space: a new image keeps the room of the settings unless it has
     CHECK(image->spaceBeside == Approx(20.0));
     CHECK(editor->toKml().contains(QStringLiteral("space-above=\"14pt\"")));
 }
+
+}  // namespace kalahari::editor

@@ -59,7 +59,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -4399,3 +4399,5 @@ TEST_CASE("ProjectManager chooses the materials of the cover", "[project_manager
     CHECK(saved.findElement(first)->cover.state.isEmpty());
     CHECK(saved.findElement(first)->cover.place == CoverMaterial::BACK);
 }
+
+}  // namespace kalahari::core

@@ -17,7 +17,7 @@
 #include <QStringList>
 #include <QTranslator>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -234,3 +234,5 @@ TEST_CASE("SpecialCharacters: codes", "[gui][special-characters]") {
     CHECK_FALSE(SpecialCharacters::codeOf(QStringLiteral("U+0378")));  // not assigned
     CHECK_FALSE(SpecialCharacters::codeOf(QStringLiteral("٢٠١٤")));    // Arabic digits
 }
+
+}  // namespace kalahari::gui

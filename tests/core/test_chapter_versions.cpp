@@ -23,7 +23,7 @@
 
 #include <string>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -474,3 +474,5 @@ TEST_CASE("The names of the origins of versions", "[core][versions]") {
     CHECK_FALSE(versionOriginNamed("Manual"));
     CHECK_FALSE(versionOriginNamed(QString()));
 }
+
+}  // namespace kalahari::core

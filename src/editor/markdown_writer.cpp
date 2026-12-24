@@ -43,7 +43,16 @@ namespace kalahari::editor {
 
 namespace {
 
-using namespace exporting;
+using exporting::ExportText;
+using exporting::headingLevelOfStyle;
+using exporting::isStyleBasedOn;
+using exporting::Piece;
+using exporting::piecesOf;
+using exporting::plainTextOf;
+using exporting::shownStyleOf;
+using exporting::startsWithHeading;
+using exporting::titleStyleOf;
+using exporting::writeExportFile;
 using markdown::destination;
 using markdown::escaped;
 using markdown::escapedLineStarts;

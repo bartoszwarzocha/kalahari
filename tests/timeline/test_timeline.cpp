@@ -19,7 +19,8 @@
 #include <QStringList>
 #include <QTemporaryDir>
 
-using namespace kalahari::timeline;
+namespace kalahari::timeline {
+
 using Catch::Matchers::WithinAbs;
 
 namespace {
@@ -229,3 +230,5 @@ TEST_CASE("A time axis draws long gaps short", "[timeline]") {
         CHECK(TimeAxis::pixelsPerDayOf(4) == 30.0);
     }
 }
+
+}  // namespace kalahari::timeline

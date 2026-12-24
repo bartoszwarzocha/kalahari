@@ -60,7 +60,7 @@
 #include <optional>
 #include <string>
 
-using namespace kalahari::timeline;
+namespace kalahari::timeline {
 
 namespace {
 
@@ -1073,3 +1073,5 @@ TEST_CASE("Timeline editor: opens on the view of the settings, keeps the threads
     CHECK(document.timeline().threads().size() == added.size());
     CHECK(document.timeline().threads().back().name == QStringLiteral("New thread"));
 }
+
+}  // namespace kalahari::timeline

@@ -17,7 +17,7 @@
 #include <QMainWindow>
 #include <QTabBar>
 
-using namespace kalahari::gui::utils;
+namespace kalahari::gui::utils {
 
 namespace {
 
@@ -145,3 +145,5 @@ TEST_CASE("Panel toggles: checked while the panel is open, also under another ta
         CHECK(toggles[2]->isChecked());
     }
 }
+
+}  // namespace kalahari::gui::utils

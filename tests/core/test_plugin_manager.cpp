@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 TEST_CASE("PluginManager: Singleton pattern", "[plugin-manager]") {
     PluginManager& manager1 = PluginManager::getInstance();
@@ -75,3 +75,5 @@ TEST_CASE("PluginManager: unloadPlugin works", "[plugin-manager]") {
     // Unloading a plugin that is not loaded is a no-op
     REQUIRE_NOTHROW(manager.unloadPlugin("test-plugin"));
 }
+
+}  // namespace kalahari::core

@@ -39,7 +39,8 @@
 #include <functional>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::ProgramFolders;
 using Operation = gui::ProgramFolders::Operation;
 
@@ -573,3 +574,5 @@ TEST_CASE("New Book: the book starts in the folder the last book was created in"
     REQUIRE(location != nullptr);
     CHECK(location->text() == QDir::toNativeSeparators(root.filePath("Books")));
 }
+
+}  // namespace kalahari

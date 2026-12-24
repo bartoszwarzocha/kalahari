@@ -37,8 +37,9 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
 
 namespace {
 
@@ -993,3 +994,5 @@ TEST_CASE("Paste Special: the forms of the content, each pasted as it alone is",
         CHECK(utf8(editor->toKml()) == utf8(kml("<p><i>xA By</i></p>")));
     }
 }
+
+}  // namespace kalahari::editor

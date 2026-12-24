@@ -51,7 +51,8 @@
 #include <optional>
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::dialogs::ArchiveDialog;
 using gui::dialogs::ExportArchiveDialog;
 using gui::dialogs::ImportArchiveDialog;
@@ -1462,3 +1463,5 @@ TEST_CASE("Import Project Archive: a changed field takes away the failure of the
     CHECK_FALSE(showsText(dialog, QStringLiteral("This archive is damaged.")));
     CHECK(showsText(dialog, hint));
 }
+
+}  // namespace kalahari

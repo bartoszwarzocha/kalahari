@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -92,3 +92,5 @@ TEST_CASE("TrustedKeys: only the keys built into the program are loaded",
         CHECK(publisher.publicKey != keyOf(0));
     }
 }
+
+}  // namespace kalahari::core

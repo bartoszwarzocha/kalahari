@@ -29,9 +29,13 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-
 namespace kalahari::test {
+
+using editor::AnnotationKind;
+using editor::BookExport;
+using editor::ExportItem;
+using editor::ExportItemKind;
+using editor::ParagraphStyleSet;
 
 namespace {
 

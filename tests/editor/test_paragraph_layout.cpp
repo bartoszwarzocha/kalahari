@@ -37,8 +37,10 @@
 #include <optional>
 #include <utility>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -328,3 +330,5 @@ TEST_CASE("Paragraph layout: the letter spacing of text, in points", "[editor][f
     CHECK(expanded - normal == Approx(6 * 3 * pixelsPerPoint).margin(1.0));
     CHECK(normal - condensed == Approx(6 * 1 * pixelsPerPoint).margin(1.0));
 }
+
+}  // namespace kalahari::editor

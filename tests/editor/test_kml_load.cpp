@@ -26,7 +26,7 @@
 #include <optional>
 #include <vector>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 namespace {
 
@@ -444,3 +444,5 @@ TEST_CASE("KML load: the example of docs/kml_format.md is written back unchanged
     }
     REQUIRE(editor.toKml() == written);
 }
+
+}  // namespace kalahari::editor

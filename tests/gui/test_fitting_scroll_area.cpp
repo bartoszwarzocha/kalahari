@@ -30,7 +30,8 @@
 
 #include <algorithm>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using kalahari::gui::dialogs::KalahariDialog;
 
 namespace {
@@ -419,3 +420,5 @@ TEST_CASE("Own dialogs: a dialog as high as the screen keeps its title bar on th
                   << ", screen " << available.top() << ".." << available.bottom());
     CHECK(available.contains(dialog.frameGeometry()));
 }
+
+}  // namespace kalahari::gui

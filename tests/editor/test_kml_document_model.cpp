@@ -26,7 +26,7 @@
 #include <cstddef>
 #include <cstdint>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // Test KML Samples
@@ -500,3 +500,5 @@ TEST_CASE("KmlDocumentModel - Benchmarks", "[editor][KmlDocumentModel][.benchmar
     };
 }
 #endif
+
+}  // namespace kalahari::editor

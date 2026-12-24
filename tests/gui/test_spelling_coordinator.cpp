@@ -56,8 +56,8 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using kalahari::test::DICTIONARY_WAIT_MS;
 using kalahari::test::kmlOf;
 using kalahari::test::waitUntil;
@@ -840,3 +840,5 @@ TEST_CASE("Spelling commands: each has an icon of its own in every icon theme",
         }
     }
 }
+
+}  // namespace kalahari::gui

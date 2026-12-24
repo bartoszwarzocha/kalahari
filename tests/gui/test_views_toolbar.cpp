@@ -60,7 +60,7 @@
 #include <array>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -1463,3 +1463,5 @@ TEST_CASE("View menu: Margin Numbering, a submenu after the text frame border, w
         }
     }
 }
+
+}  // namespace kalahari::gui

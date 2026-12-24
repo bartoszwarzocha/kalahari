@@ -63,7 +63,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -1477,3 +1477,5 @@ TEST_CASE("clearLayout hides the widgets it removes", "[gui][settings]") {
     CHECK(layout->count() == 0);
     CHECK(icon->isHidden());
 }
+
+}  // namespace kalahari::gui

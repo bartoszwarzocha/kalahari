@@ -497,12 +497,12 @@ TEST_CASE("Own windows: the Icon Downloader stays open after Download", "[gui][d
 }
 
 TEST_CASE("Own windows: a window that got the heading is higher by it", "[gui][dialogs]") {
-    using namespace kalahari;
-    gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
-    gui::registerAllIcons();
-    const test::OpenNovel book(QStringLiteral("Rain"));
+    kalahari::gui::registerAllCommands(kalahari::test::commands(),
+                                       kalahari::gui::CommandCallbacks{});
+    kalahari::gui::registerAllIcons();
+    const kalahari::test::OpenNovel book(QStringLiteral("Rain"));
     QMainWindow window;
-    gui::ToolbarManager toolbars(kalahari::test::commands(), &window);
+    kalahari::gui::ToolbarManager toolbars(kalahari::test::commands(), &window);
     toolbars.createToolbars();
 
     // The default size the window had before its heading, higher by the heading and the line
@@ -523,13 +523,13 @@ TEST_CASE("Own windows: a window that got the heading is higher by it", "[gui][d
         CHECK(dialog.height() == std::min(higher, room.height()));
     };
 
-    gui::dialogs::NewItemDialog newBook(gui::dialogs::NewItemMode::Project);
+    kalahari::gui::dialogs::NewItemDialog newBook(kalahari::gui::dialogs::NewItemMode::Project);
     check(newBook, QSize(850, 620));
-    gui::dialogs::NewFileDialog newFile(gui::dialogs::NewFileDialog::openBook(
-                                            kalahari::test::book()),
-                                        core::ProjectManager::installedBookTypes());
+    kalahari::gui::dialogs::NewFileDialog newFile(
+        kalahari::gui::dialogs::NewFileDialog::openBook(kalahari::test::book()),
+        kalahari::core::ProjectManager::installedBookTypes());
     check(newFile, QSize(880, 740));
-    gui::dialogs::ToolbarManagerDialog toolbarManager(&toolbars, &window);
+    kalahari::gui::dialogs::ToolbarManagerDialog toolbarManager(&toolbars, &window);
     check(toolbarManager, QSize(1000, 650));
     IconDownloaderDialog iconDownloader;
     check(iconDownloader, QSize(600, 650));

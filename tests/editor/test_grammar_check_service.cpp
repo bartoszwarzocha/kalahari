@@ -23,8 +23,11 @@
 #include <map>
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::FakeLanguageTool;
+using test::runEventLoop;
+using test::waitUntil;
 
 namespace {
 
@@ -550,3 +553,5 @@ TEST_CASE("Grammar service: an issue", "[editor][grammar]") {
     CHECK(first == same);
     CHECK_FALSE(first == other);
 }
+
+}  // namespace kalahari::editor

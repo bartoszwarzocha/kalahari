@@ -29,8 +29,8 @@
 #include <functional>
 #include <utility>
 
-using namespace kalahari;
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using kalahari::gui::SettingsDialog;
 using kalahari::gui::dialogs::KalahariDialog;
 using kalahari::gui::dialogs::HyperlinkDialog;
@@ -239,3 +239,5 @@ TEST_CASE("Editor panel: a link to another address than a page or an e-mail is n
           QStringLiteral("Kalahari opens only the addresses of web pages and e-mail addresses: "
                          "file:///C:/Windows/notepad.exe"));
 }
+
+}  // namespace kalahari::editor

@@ -34,9 +34,11 @@
 
 #include <memory>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
-using kalahari::core::ChapterDocument;
+namespace kalahari::editor {
+
+using core::ChapterDocument;
+using test::kmlOf;
+using test::resizeWidget;
 
 namespace {
 
@@ -455,3 +457,5 @@ TEST_CASE("Line breaks: a TODO in the text ends with its line", "[editor][linebr
     REQUIRE(detector.allTags().size() == 1);
     CHECK(detector.allTags().front().content == QStringLiteral("check the rhyme"));
 }
+
+}  // namespace kalahari::editor

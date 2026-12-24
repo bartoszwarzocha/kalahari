@@ -22,8 +22,11 @@
 #include <optional>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::PopupMenuReader;
+using test::resizeWidget;
 
 namespace {
 
@@ -416,3 +419,5 @@ TEST_CASE("Lists: a number written in the format of its level", "[editor][lists]
     CHECK_FALSE(listNumberFromText(QStringLiteral("40000"), ListNumberFormat::Decimal));
     CHECK_FALSE(listNumberFromText(QString(), ListNumberFormat::Decimal));
 }
+
+}  // namespace kalahari::editor

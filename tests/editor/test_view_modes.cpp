@@ -16,7 +16,7 @@
 #include <QApplication>
 #include <QList>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // EditorAppearance Tests
@@ -226,3 +226,5 @@ TEST_CASE("BookEditor setAppearance emits signal", "[editor][appearance][signals
     editor.setAppearance(appearance);
     REQUIRE(signalCount == 3);
 }
+
+}  // namespace kalahari::editor

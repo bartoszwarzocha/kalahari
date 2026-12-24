@@ -41,10 +41,16 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::annotationIds;
+using test::formatOfFragmentContaining;
+using test::kmlOf;
+using test::resizeWidget;
+using test::runEventLoop;
+using test::waitUntil;
+
 using Catch::Approx;
-namespace core = kalahari::core;
 
 namespace {
 
@@ -831,3 +837,5 @@ TEST_CASE("Stage1 DPI: an A4 page has its true size at the screen DPI", "[editor
     CHECK(pipeline.context().computed.pageWidthPixels == Approx(1190.6).margin(0.1));
     CHECK(pipeline.context().computed.pageHeightPixels == Approx(1683.8).margin(0.1));
 }
+
+}  // namespace kalahari::editor

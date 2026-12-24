@@ -23,7 +23,7 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -359,3 +359,5 @@ TEST_CASE("Translations: the markers of the names of kinds", "[core][kindwords][
     REQUIRE_FALSE(reader.hasError());
     CHECK(sentences > 0);
 }
+
+}  // namespace kalahari::core

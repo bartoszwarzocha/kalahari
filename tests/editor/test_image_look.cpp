@@ -32,8 +32,10 @@
 #include <memory>
 #include <optional>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+
 using Catch::Approx;
 
 namespace {
@@ -853,3 +855,5 @@ TEST_CASE("Image look: one filter for every image of the text, one step of Undo"
     CHECK(editor->setAllImagesFilter(ImageFilter::Sepia, DEFAULT_IMAGE_THRESHOLD) == 0);
     CHECK(editor->toKml() == kml);
 }
+
+}  // namespace kalahari::editor

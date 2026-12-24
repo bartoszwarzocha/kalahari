@@ -31,7 +31,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -434,3 +434,5 @@ TEST_CASE("Save commands: a key given to Save All says why it is greyed out",
 
     registry.clear();
 }
+
+}  // namespace kalahari::gui

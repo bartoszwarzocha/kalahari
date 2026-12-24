@@ -42,8 +42,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using Catch::Approx;
 using kalahari::gui::LengthSpinBox;
 using kalahari::gui::dialogs::KalahariDialog;
@@ -846,3 +846,5 @@ TEST_CASE("Editor panel: the windows of the Table menu change the text", "[gui][
         CHECK(editor.tablePropertiesData()->columnWidths.size() == 2);
     }
 }
+
+}  // namespace kalahari::editor

@@ -62,7 +62,8 @@
 #include <optional>
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
+
 using core::BadgeKind;
 using core::ChallengeKind;
 using core::EarnedBadge;
@@ -859,3 +860,5 @@ TEST_CASE("Writing awards: the page fills the whole width of the window",
         CHECK(key->mapTo(tab, QPoint(key->width(), 0)).x() >= width - 60);
     }
 }
+
+}  // namespace kalahari

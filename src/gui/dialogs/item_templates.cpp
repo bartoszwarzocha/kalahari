@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <vector>
 
-using namespace kalahari::gui::dialogs;
+namespace kalahari::gui::dialogs {
 
 // ============================================================================
 // Singleton Implementation
@@ -450,3 +450,5 @@ void TemplateRegistry::loadBuiltinFileTemplates() {
         registerFileTemplate(info);
     }
 }
+
+}  // namespace kalahari::gui::dialogs

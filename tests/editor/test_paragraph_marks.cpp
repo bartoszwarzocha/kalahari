@@ -31,8 +31,11 @@
 #include <optional>
 #include <utility>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
+using test::runPopupMenu;
 
 namespace {
 
@@ -567,3 +570,5 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
         CHECK(chooser.texts == QStringList{QStringLiteral("Map")});
     }
 }
+
+}  // namespace kalahari::editor

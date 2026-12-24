@@ -38,7 +38,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::CaptionCoordinator;
 using gui::ImageFilterCoordinator;
 using test::OpenNovel;
@@ -656,3 +657,5 @@ TEST_CASE("Same filter for all images: Black and White takes its threshold",
     CHECK(ImageFilterCoordinator::filterName(editor::ImageFilter::None) == QStringLiteral("Original"));
     CHECK(ImageFilterCoordinator::filterName(editor::ImageFilter::Wash) == QStringLiteral("Washout"));
 }
+
+}  // namespace kalahari

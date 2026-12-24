@@ -67,7 +67,8 @@
 #include <optional>
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::dialogs::VersionHistoryDialog;
 using gui::dialogs::VersionNameDialog;
 using test::OpenNovel;
@@ -1292,3 +1293,5 @@ TEST_CASE("Versions: the bar under the text says what was done, with its button"
     button->click();
     CHECK(notice == 1);
 }
+
+}  // namespace kalahari

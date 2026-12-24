@@ -57,7 +57,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::BookExportCoordinator;
 using gui::SectionHeader;
 using gui::dialogs::PrintBookDialog;
@@ -1383,3 +1384,5 @@ TEST_CASE("Print: the command waits for a book or a text", "[gui][print]") {
                                       []() { return nullptr; }, nullptr, nullptr);
     CHECK(coordinator.whyNotPrint() == QStringLiteral("Open a book or a text to print"));
 }
+
+}  // namespace kalahari

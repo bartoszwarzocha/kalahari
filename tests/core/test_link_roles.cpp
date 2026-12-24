@@ -12,7 +12,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -93,3 +93,5 @@ TEST_CASE("Link roles: the paragraph a link names follows the text", "[core][lin
         CHECK(LinkRoles::paragraphOf({}, linkTo(1, QString())) == 0);
     }
 }
+
+}  // namespace kalahari::core

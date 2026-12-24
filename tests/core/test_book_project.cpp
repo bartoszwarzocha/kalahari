@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -2188,3 +2188,5 @@ TEST_CASE("Book project: the numbering of a book's notes and the place of its en
               {QStringLiteral("endnotes"), QJsonObject{{QStringLiteral("perChapter"), 1}}}}) ==
           QStringLiteral("books[0].footnotes.endnotes.perChapter: must be true or false"));
 }
+
+}  // namespace kalahari::core

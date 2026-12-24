@@ -51,7 +51,8 @@
 #include <functional>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::StyleCoordinator;
 using gui::StyleDraft;
 using gui::dialogs::FontDialog;
@@ -875,3 +876,5 @@ TEST_CASE("Paragraph and Styles: a style the book does not have is made for its 
     CHECK(list->item(row)->data(gui::StyleTagDelegate::TAG_ROLE).toString() ==
           QStringLiteral("own"));
 }
+
+}  // namespace kalahari

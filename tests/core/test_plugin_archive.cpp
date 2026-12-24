@@ -37,7 +37,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 namespace fs = std::filesystem;
 
 namespace {
@@ -337,3 +338,5 @@ TEST_CASE("Plugin Manager: a plugin that is not unpacked is not loaded, and says
     }
     manager.discoverPlugins();
 }
+
+}  // namespace kalahari::core

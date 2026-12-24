@@ -33,8 +33,12 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::FakeLanguageTool;
+using test::kmlOf;
+using test::runEventLoop;
+using test::waitUntil;
 
 namespace {
 
@@ -710,3 +714,5 @@ TEST_CASE("Grammar: the paragraphs around the view are checked", "[editor][gramm
                       10000));
     CHECK(grammarWaves(*editor, 200).isEmpty());
 }
+
+}  // namespace kalahari::editor

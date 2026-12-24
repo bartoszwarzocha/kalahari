@@ -16,7 +16,7 @@
 #include <QGuiApplication>
 #include <QMimeData>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // Format Conversion Tests
@@ -316,3 +316,5 @@ TEST_CASE("ClipboardHandler paste operations", "[editor][clipboard]") {
         REQUIRE(result.contains("Plain text"));
     }
 }
+
+}  // namespace kalahari::editor

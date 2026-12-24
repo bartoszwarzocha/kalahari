@@ -62,7 +62,7 @@
 #include <memory>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -1405,3 +1405,5 @@ TEST_CASE("Material card: on its tab the card fills the whole width", "[gui][mat
         CHECK(card.page()->width() == card.viewport()->width() - 32);
     }
 }
+
+}  // namespace kalahari

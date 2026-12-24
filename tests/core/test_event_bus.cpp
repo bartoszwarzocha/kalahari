@@ -27,7 +27,7 @@
 #include <thread>
 #include <vector>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 // =============================================================================
 // Test Fixtures and Helpers
@@ -369,3 +369,5 @@ TEST_CASE("Async event publishing (queuing)", "[event-bus][async]") {
     QCoreApplication::processEvents();
     bus.clearAll();
 }
+
+}  // namespace kalahari::core

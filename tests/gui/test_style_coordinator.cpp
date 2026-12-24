@@ -28,7 +28,8 @@
 #include <functional>
 #include <utility>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::StyleCoordinator;
 using gui::StyleDraft;
 using test::OpenNovel;
@@ -306,3 +307,5 @@ TEST_CASE("Style coordinator: the commands follow the book and the text in front
     }
     CHECK_FALSE(action("format.style.new")->isEnabled());
 }
+
+}  // namespace kalahari

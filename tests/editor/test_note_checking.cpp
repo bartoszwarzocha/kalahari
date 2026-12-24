@@ -37,8 +37,15 @@
 #include <optional>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::DICTIONARY_WAIT_MS;
+using test::FakeIssue;
+using test::FakeLanguageTool;
+using test::isFindingWords;
+using test::OffScreenPopups;
+using test::resizeWidget;
+using test::waitUntil;
 
 namespace {
 
@@ -557,3 +564,5 @@ TEST_CASE("Notes: the grammar of the notes' texts, a paragraph at a time",
         CHECK(issuesOf(*editor) == QStringList{all.at(0)});
     }
 }
+
+}  // namespace kalahari::editor

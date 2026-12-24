@@ -49,8 +49,11 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::DICTIONARY_WAIT_MS;
+using test::resizeWidget;
+using test::waitUntil;
 
 namespace {
 
@@ -1512,3 +1515,5 @@ TEST_CASE("Tables: a misspelled word in a cell gets its wave", "[editor][tables]
     }
     CHECK(wavy == QStringList{QStringLiteral("narator")});
 }
+
+}  // namespace kalahari::editor

@@ -35,8 +35,10 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::PopupMenuReader;
+using test::resizeWidget;
 
 namespace {
 
@@ -1121,3 +1123,5 @@ TEST_CASE("Notes: the notes of a text's KML with the words before their numbers"
         CHECK(plain[i] == notes[i].note);
     }
 }
+
+}  // namespace kalahari::editor

@@ -57,8 +57,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using kalahari::gui::LengthSpinBox;
 using kalahari::gui::dialogs::BulletsNumberingDialog;
 using kalahari::gui::dialogs::ListNumberSpinBox;
@@ -802,3 +802,5 @@ TEST_CASE("Settings > Editor > Lists: a set renamed, the sets of the book, a fil
     page.apply();
     CHECK(gui::list_sets::program().isEmpty());
 }
+
+}  // namespace kalahari::editor

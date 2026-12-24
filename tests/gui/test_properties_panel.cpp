@@ -40,7 +40,7 @@
 
 #include <algorithm>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -364,3 +364,5 @@ TEST_CASE("Properties panel: the counts of a section and of a part by the status
     CHECK(shows(panel, QStringLiteral("Elements:")));
     CHECK_FALSE(shows(panel, QStringLiteral("Chapters:")));
 }
+
+}  // namespace kalahari

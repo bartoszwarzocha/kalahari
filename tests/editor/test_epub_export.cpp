@@ -29,8 +29,16 @@
 
 #include <utility>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::count;
+using test::keepSample;
+using test::sampleBook;
+using test::spineOf;
+using test::textItem;
+using test::wellFormed;
+using test::writeRedSquare;
+using test::zipEntries;
 
 namespace {
 
@@ -483,3 +491,5 @@ TEST_CASE("EPUB: an ISBN, or the book's own identifier", "[export][epub]") {
               .contains(QStringLiteral("<dc:identifier id=\"book-id\">urn:uuid:"
                                        "5f0c3a52-8d1e-4f7a-9b20-6c1d2e3f4a5b</dc:identifier>")));
 }
+
+}  // namespace kalahari::editor

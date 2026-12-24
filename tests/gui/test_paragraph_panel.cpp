@@ -29,7 +29,7 @@
 
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -310,3 +310,5 @@ TEST_CASE("Paragraph and Styles: in the Properties panel it folds to its band", 
     CHECK_FALSE(window.panel->isFolded());
     CHECK(window.shows("paragraphStyleList"));
 }
+
+}  // namespace kalahari

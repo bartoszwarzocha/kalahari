@@ -30,7 +30,8 @@
 #include <system_error>
 
 using Catch::Approx;
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using kalahari::core::CharacterStyle;
 using kalahari::core::ParagraphStyle;
 using kalahari::core::ProjectDatabase;
@@ -369,3 +370,5 @@ TEST_CASE("StyleResolver resolves a stored character style", "[editor][style][re
     REQUIRE(resolved.italic);
     REQUIRE(resolved.textColor == QColor("#FF0000"));
 }
+
+}  // namespace kalahari::editor

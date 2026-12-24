@@ -48,7 +48,8 @@
 #include <algorithm>
 #include <cstdio>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::dialogs::MessageDialog;
 using test::MenuItem;
 using test::Window;
@@ -389,3 +390,5 @@ TEST_CASE("Read-only book: the Navigator's menus open and show, and change nothi
     CHECK(requests == 0);
     CHECK(window.navigatorPanel->isReadOnly());
 }
+
+}  // namespace kalahari

@@ -28,8 +28,11 @@
 #include <initializer_list>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::bookOf;
+using test::longKml;
+using test::textItem;
 
 namespace {
 
@@ -360,3 +363,5 @@ TEST_CASE("Print: the marks of a scene break as large as the text", "[print]") {
         CHECK(mark.rectangles.value(0).height() < textHeight * 1.2);
     }
 }
+
+}  // namespace kalahari::editor

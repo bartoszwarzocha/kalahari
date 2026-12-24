@@ -38,7 +38,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using editor::CharacterFormat;
 using editor::LineSpacing;
 using editor::LineSpacingRule;
@@ -539,3 +540,5 @@ TEST_CASE("Editor panel: Font and Paragraph change the text at the cursor",
     panel.showParagraphDialog();
     CHECK(editor->toKml().toStdString() == kml.toStdString());
 }
+
+}  // namespace kalahari

@@ -38,7 +38,7 @@
 #include <optional>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
 
 namespace {
 
@@ -451,3 +451,5 @@ TEST_CASE("Material card: a page, a picture on the web with and without its copy
     const gui::MaterialCardPanel pictureCard(kalahari::test::book(), pictureId);
     CHECK(pictureCard.property("tabIconId").toString() == QStringLiteral("material.webPicture"));
 }
+
+}  // namespace kalahari

@@ -19,7 +19,7 @@
 #include <cstddef>
 #include <memory>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // Helper: Create document with test paragraphs
@@ -626,3 +626,5 @@ TEST_CASE("ViewportManager - Edge Cases", "[viewport_manager]") {
         REQUIRE(result == viewport.scrollPosition());  // No change
     }
 }
+
+}  // namespace kalahari::editor

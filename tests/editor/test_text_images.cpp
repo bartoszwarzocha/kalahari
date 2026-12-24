@@ -42,8 +42,12 @@
 #include <optional>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+using test::runPopupMenu;
+using test::waitUntil;
+
 using Catch::Approx;
 
 namespace {
@@ -1129,3 +1133,5 @@ TEST_CASE("Images: a file saved in another folder takes its images along",
     editor->moveImagesFolder(after.path());
     CHECK(changes == 1);
 }
+
+}  // namespace kalahari::editor

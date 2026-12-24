@@ -74,7 +74,8 @@ Q_GUI_EXPORT bool qt_sendShortcutOverrideEvent(QObject* o, ulong timestamp, int 
                                                const QString& text = QString(),
                                                bool autorep = false, ushort count = 1);
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::BookExportCoordinator;
 using gui::dialogs::ExportBookDialog;
 using test::AppFontOfPixels;
@@ -1627,3 +1628,5 @@ TEST_CASE("Export Book: the commands wait for a book or a text", "[gui][export]"
                                       []() { return nullptr; }, nullptr, nullptr);
     CHECK(coordinator.whyNotExport() == QStringLiteral("Open a book or a text to export"));
 }
+
+}  // namespace kalahari

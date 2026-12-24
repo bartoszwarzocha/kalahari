@@ -22,7 +22,7 @@
 
 #include <memory>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -238,3 +238,5 @@ TEST_CASE("Info bar: without a book its button is greyed out and says why", "[gu
     CHECK(action->toolTip() == QStringLiteral("Add the file to the open book as a new element"));
     CHECK(action->grab().toImage() == clickable);
 }
+
+}  // namespace kalahari::gui

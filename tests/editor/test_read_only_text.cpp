@@ -21,7 +21,7 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 namespace {
 
@@ -177,3 +177,5 @@ TEST_CASE("Read-only text: it is selected, copied and searched", "[editor][reado
     CHECK(editor->testAttribute(Qt::WA_InputMethodEnabled));
     CHECK(editor->inputMethodQuery(Qt::ImEnabled).toBool());
 }
+
+}  // namespace kalahari::editor

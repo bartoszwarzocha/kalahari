@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 namespace {
 
@@ -482,3 +482,5 @@ TEST_CASE("Lists in KML: the text before the number and the levels shown",
     CHECK(roundTrip(QStringLiteral("<kml><ol show-levels=\"x\"><li>One</li></ol></kml>")) ==
           QStringLiteral("<kml><ol><li>One</li></ol></kml>"));
 }
+
+}  // namespace kalahari::editor

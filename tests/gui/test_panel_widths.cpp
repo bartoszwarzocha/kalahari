@@ -49,8 +49,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -380,3 +379,5 @@ TEST_CASE("Settings: the color of the notes is readable on the lists and cards o
         }
     }
 }
+
+}  // namespace kalahari::gui

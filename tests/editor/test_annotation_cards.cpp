@@ -37,8 +37,11 @@
 #include <optional>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::resizeWidget;
+using test::runPopupMenu;
+
 using Catch::Approx;
 
 namespace {
@@ -789,3 +792,5 @@ TEST_CASE("Annotation cards: their text smaller than the text by default, drawn 
     const qreal scale = editor->annotationCardLineHeight() / cards.lineHeight();
     CHECK(written.pointSizeF() == Approx(cards.cardFontAt(scale).pointSizeF()));
 }
+
+}  // namespace kalahari::editor

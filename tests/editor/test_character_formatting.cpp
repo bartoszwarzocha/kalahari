@@ -21,9 +21,9 @@
 #include <memory>
 #include <string>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
 
+using test::resizeWidget;
 
 namespace {
 
@@ -413,3 +413,5 @@ TEST_CASE("Character formatting: the editor draws colored text readable on dark 
     CHECK(lightRed);
     CHECK(editor->toKml().contains(QStringLiteral("color=\"#550000\"")));
 }
+
+}  // namespace kalahari::editor

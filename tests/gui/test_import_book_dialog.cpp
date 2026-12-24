@@ -72,7 +72,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::BookImportCoordinator;
 using gui::ImportFormat;
 using gui::dialogs::ImportBookDialog;
@@ -1619,3 +1620,5 @@ TEST_CASE("Import Scrivener: the texts of a project, its notes, snapshots and re
     CHECK(next.scenesBox()->currentData().toInt() ==
           static_cast<int>(editor::ScrivenerDraftOptions::Scenes::Titles));
 }
+
+}  // namespace kalahari

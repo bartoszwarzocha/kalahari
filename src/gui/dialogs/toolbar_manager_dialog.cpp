@@ -30,7 +30,7 @@
 
 #include <optional>
 
-using namespace kalahari::gui::dialogs;
+namespace kalahari::gui::dialogs {
 
 namespace {
 
@@ -966,3 +966,5 @@ void ToolbarManagerDialog::refreshButtonIcons() {
     m_moveDownBtn->setIcon(art.getIcon("navigation.down", kalahari::core::IconContext::Button));
     m_removeBtn->setIcon(art.getIcon("action.delete", kalahari::core::IconContext::Button));
 }
+
+}  // namespace kalahari::gui::dialogs

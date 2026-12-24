@@ -44,7 +44,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
+namespace kalahari {
+
 using core::CoverMaterial;
 using gui::CoverNames;
 using gui::MaterialList;
@@ -445,3 +446,5 @@ TEST_CASE("Cover materials: the text, its counts and target, and the data on the
     CHECK_FALSE(other.coverGroup()->isVisibleTo(&other));
     CHECK_FALSE(other.countsLabel()->isVisibleTo(&other));
 }
+
+}  // namespace kalahari

@@ -23,8 +23,8 @@
 #include <QTimer>
 #include <QToolButton>
 
-using namespace kalahari;
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using kalahari::gui::dialogs::InsertTableDialog;
 using kalahari::gui::dialogs::KalahariDialog;
 
@@ -128,3 +128,5 @@ TEST_CASE("Editor panel: Insert > Table puts the window's table at the cursor",
     panel.showInsertTableDialog();
     QApplication::processEvents();
 }
+
+}  // namespace kalahari::editor

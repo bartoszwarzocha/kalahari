@@ -34,8 +34,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -393,3 +392,5 @@ TEST_CASE("Plugins in a window: the book of an export as the plugins see it", "[
     CHECK(seen.items[1].kml == "<kml><p>Ala ma kota.</p></kml>");
     CHECK(seen.items[1].text == "Ala ma kota.");
 }
+
+}  // namespace kalahari::gui

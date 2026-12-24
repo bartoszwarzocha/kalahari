@@ -69,8 +69,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using editor::AnnotationKind;
 
 namespace {
@@ -1899,3 +1899,5 @@ TEST_CASE("Annotations: a narrow panel puts its buttons in more rows", "[gui][an
     CHECK(layout->totalHeightForWidth(panel.minimumSizeHint().width()) >
           layout->totalHeightForWidth(600));
 }
+
+}  // namespace kalahari::gui

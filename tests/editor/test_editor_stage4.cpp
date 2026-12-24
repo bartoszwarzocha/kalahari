@@ -41,8 +41,13 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
+using test::runEventLoop;
+using test::waitUntil;
+
 using Catch::Approx;
 
 namespace {
@@ -1355,3 +1360,5 @@ TEST_CASE("Stage4 render: page mode and the scroll modes paint at every zoom",
         CHECK(distinctColors(shot(*editor, QStringLiteral("continuous_%1").arg(qRound(zoom * 100)))) > 4);
     }
 }
+
+}  // namespace kalahari::editor

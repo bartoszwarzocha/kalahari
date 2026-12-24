@@ -16,8 +16,10 @@
 #include <QFileInfo>
 #include <QUrlQuery>
 
-using namespace kalahari::gui;
-using namespace kalahari::test;
+namespace kalahari::gui {
+
+using test::javaProgramName;
+using test::TemporaryGrammarFolder;
 
 namespace {
 
@@ -245,3 +247,5 @@ TEST_CASE("Grammar components: the files downloaded, in a folder of the program,
     CHECK(GrammarComponents::removeDownloaded());
     CHECK_FALSE(folder.exists());
 }
+
+}  // namespace kalahari::gui

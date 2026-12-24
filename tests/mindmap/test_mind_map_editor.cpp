@@ -45,7 +45,7 @@
 #include <memory>
 #include <optional>
 
-using namespace kalahari::mindmap;
+namespace kalahari::mindmap {
 
 namespace {
 
@@ -682,3 +682,5 @@ TEST_CASE("Mind map module: the program finds its editor, its new files and its 
     kalahari::core::ExtensionPointRegistry::getInstance().unregisterPlugin("kalahari.mindmaps");
     CHECK(kalahari::core::windowEditorProvider(QStringLiteral("mindmap")) == nullptr);
 }
+
+}  // namespace kalahari::mindmap

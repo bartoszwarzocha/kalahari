@@ -27,7 +27,8 @@
 
 #include <string>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using ShortcutMap = CommandRegistry::ShortcutMap;
 
 namespace {
@@ -284,3 +285,5 @@ TEST_CASE("Custom shortcuts: the texts that name the keys follow them",
     registry.setCustomShortcuts({});
     CHECK_FALSE(section->isHidden());
 }
+
+}  // namespace kalahari::gui

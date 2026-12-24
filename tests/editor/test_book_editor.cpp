@@ -26,7 +26,7 @@
 #include <algorithm>
 #include <vector>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
 
 // =============================================================================
 // Test Fixtures and Helpers
@@ -638,3 +638,5 @@ TEST_CASE("BookEditor: text typed into an empty editor and deleted leaves it unm
     editor.deleteBackward();
     CHECK_FALSE(editor.isModified());
 }
+
+}  // namespace kalahari::editor

@@ -55,7 +55,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui::dialogs;
+namespace kalahari::gui::dialogs {
+
 using kalahari::core::BookPlace;
 using kalahari::core::ElementPlace;
 using kalahari::core::KindRef;
@@ -1361,3 +1362,5 @@ TEST_CASE("Element choice: the elements of the book inside their groups, in thei
     CHECK(storm->parent() == partItem->parent());
     CHECK(storm->flags() == Qt::NoItemFlags);
 }
+
+}  // namespace kalahari::gui::dialogs

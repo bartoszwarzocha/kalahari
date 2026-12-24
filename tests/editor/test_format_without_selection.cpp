@@ -30,8 +30,10 @@
 #include <memory>
 #include <optional>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
 
 namespace {
 
@@ -512,3 +514,5 @@ TEST_CASE("Undo of a format brings back the cursor and the selection it was give
         CHECK(editor->selectedText() == QStringLiteral("two"));
     }
 }
+
+}  // namespace kalahari::editor

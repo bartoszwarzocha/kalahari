@@ -40,7 +40,8 @@
 #include <utility>
 #include <vector>
 
-using namespace kalahari::gui::dialogs;
+namespace kalahari::gui::dialogs {
+
 using kalahari::gui::ProgramFolders;
 
 namespace {
@@ -806,3 +807,5 @@ void NewItemDialog::onThemeChanged() {
         updateDescription(templateId);
     }
 }
+
+}  // namespace kalahari::gui::dialogs

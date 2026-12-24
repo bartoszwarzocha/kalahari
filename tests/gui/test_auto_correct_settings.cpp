@@ -61,8 +61,7 @@
 #include <string>
 #include <utility>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -991,3 +990,5 @@ TEST_CASE("Autocorrect: a word typed with Caps Lock on turns it off, or the writ
                          "off."));
     setCapsLockForTests({});
 }
+
+}  // namespace kalahari::gui

@@ -32,7 +32,8 @@
 #include <filesystem>
 #include <system_error>
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 namespace fs = std::filesystem;
 
 // =============================================================================
@@ -504,3 +505,5 @@ TEST_CASE("ProjectDatabase auto-creates database if missing", "[database][autocr
 
     db.close();
 }
+
+}  // namespace kalahari::core

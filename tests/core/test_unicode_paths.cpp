@@ -42,7 +42,8 @@
 #include <cstdlib>  // std::getenv, setenv, unsetenv
 #endif
 
-using namespace kalahari::core;
+namespace kalahari::core {
+
 namespace fs = std::filesystem;
 
 namespace {
@@ -253,3 +254,5 @@ TEST_CASE("Paths: the log in a temp directory whose name is outside the code pag
     CHECK(opened == pathText(temp / "kalahari.log"));
 #endif
 }
+
+}  // namespace kalahari::core

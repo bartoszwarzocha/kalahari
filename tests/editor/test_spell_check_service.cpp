@@ -20,7 +20,8 @@
 #include <memory>
 #include <optional>
 
-using namespace kalahari::editor;
+namespace kalahari::editor {
+
 using kalahari::test::DICTIONARY_WAIT_MS;
 using kalahari::test::runEventLoop;
 using kalahari::test::waitUntil;
@@ -622,3 +623,5 @@ TEST_CASE("SpellErrorInfo", "[editor][spell_check]") {
     CHECK(info == SpellErrorInfo(5, 7, QStringLiteral("misspel")));
     CHECK_FALSE(info == SpellErrorInfo(6, 7, QStringLiteral("misspel")));
 }
+
+}  // namespace kalahari::editor

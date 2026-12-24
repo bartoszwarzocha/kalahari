@@ -25,7 +25,8 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::gui;
+namespace kalahari::gui {
+
 using Result = KeyCheck::Result;
 
 namespace {
@@ -506,3 +507,5 @@ TEST_CASE("Shortcut rules: a command's keys as a key press brings them and as te
     CHECK(ShortcutRules::shortcutText(save) == ShortcutRules::keysText(pressed));
     CHECK(ShortcutRules::shortcutText(KeyboardShortcut()).isEmpty());
 }
+
+}  // namespace kalahari::gui

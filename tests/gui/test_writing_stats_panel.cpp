@@ -26,7 +26,8 @@
 #include <QToolButton>
 #include <QToolTip>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::WritingStatsModel;
 using gui::WritingStatsPanel;
 using View = WritingStatsPanel::View;
@@ -286,3 +287,5 @@ TEST_CASE("Statistics panel: without statistics", "[gui][statistics]")
     CHECK(panel.numbers().isEmpty());
     CHECK(panel.viewList()->count() == 6);
 }
+
+}  // namespace kalahari

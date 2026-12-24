@@ -35,7 +35,8 @@
 #include <memory>
 #include <string>
 
-using namespace kalahari;
+namespace kalahari {
+
 using gui::DetachedWindow;
 using gui::DocumentWindows;
 using gui::EditorPanel;
@@ -607,3 +608,5 @@ TEST_CASE("Windows: in more rows of tabs, a tab dragged off them or its menu mov
         CHECK(rows->tab(i).name == book.tabs->tabText(i));
     }
 }
+
+}  // namespace kalahari

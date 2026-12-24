@@ -37,8 +37,14 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::LaidOutBlockCounter;
+using test::resizeWidget;
+using test::runEventLoop;
+using test::waitUntil;
+
 using Catch::Approx;
 
 namespace {
@@ -1172,3 +1178,5 @@ TEST_CASE("Stage2 on demand: justified lines reach the right edge without cached
     CHECK(*narrowest >= textRight - 4);
     CHECK(*widest <= textRight + 1);
 }
+
+}  // namespace kalahari::editor

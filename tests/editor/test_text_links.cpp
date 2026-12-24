@@ -32,8 +32,10 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::PopupMenuReader;
+using test::resizeWidget;
 
 namespace {
 
@@ -500,3 +502,5 @@ TEST_CASE("Autocorrect: an Internet address typed in the text becomes a link",
         CHECK(linksOf(*editor, 0).front().address == QStringLiteral("https://kalahari.example"));
     }
 }
+
+}  // namespace kalahari::editor

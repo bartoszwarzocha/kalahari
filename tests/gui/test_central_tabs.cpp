@@ -31,8 +31,7 @@
 #include <string>
 #include <vector>
 
-using namespace kalahari;
-using namespace kalahari::gui;
+namespace kalahari::gui {
 
 namespace {
 
@@ -434,3 +433,5 @@ TEST_CASE("Central tabs: the list of all the tabs, from its button and with Alt+
     QApplication::sendEvent(page, &override);
     CHECK_FALSE(override.isAccepted());
 }
+
+}  // namespace kalahari::gui

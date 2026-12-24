@@ -20,7 +20,7 @@
 
 #include <utility>
 
-using namespace kalahari::mindmap;
+namespace kalahari::mindmap {
 
 namespace {
 
@@ -473,3 +473,5 @@ TEST_CASE("A mind map file keeps the frames, the rows, the attributes and the sc
         CHECK(mended.frames().first().title == QStringLiteral("Wyprawa"));
     }
 }
+
+}  // namespace kalahari::mindmap

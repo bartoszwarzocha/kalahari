@@ -19,7 +19,7 @@
 #include <QSqlQuery>
 #include <QTemporaryDir>
 
-using namespace kalahari::core;
+namespace kalahari::core {
 
 namespace {
 
@@ -256,3 +256,5 @@ TEST_CASE("Writing goals: each volume of a series keeps its goals in a setting o
           dunes);
     db.close();
 }
+
+}  // namespace kalahari::core

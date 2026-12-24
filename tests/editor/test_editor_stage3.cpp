@@ -56,8 +56,13 @@
 #include <memory>
 #include <vector>
 
-using namespace kalahari::editor;
-using namespace kalahari::test;
+namespace kalahari::editor {
+
+using test::kmlOf;
+using test::resizeWidget;
+using test::runEventLoop;
+using test::waitUntil;
+
 using Catch::Approx;
 
 namespace {
@@ -1928,3 +1933,5 @@ TEST_CASE("Stage3 cursor: the cursor shape and width follow the settings and the
         CHECK(boxAt({0, 0}).width() == width);
     }
 }
+
+}  // namespace kalahari::editor
