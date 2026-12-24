@@ -17,15 +17,13 @@ class QLineEdit;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace kalahari {
-namespace core {
+namespace kalahari::core {
 class ProjectManager;
 struct BookProject;
 struct ProjectElement;
-}  // namespace core
+}  // namespace kalahari::core
 
-namespace gui {
-namespace dialogs {
+namespace kalahari::gui::dialogs {
 
 /// @brief Choose one element of the open book: what a node of a mind map is about, a chapter
 /// an event of a timeline is told in...
@@ -67,8 +65,6 @@ private:
     QTreeWidget* m_tree = nullptr;
 };
 
-}  // namespace dialogs
-}  // namespace gui
-}  // namespace kalahari
+}  // namespace kalahari::gui::dialogs
 
 #endif  // KALAHARI_GUI_DIALOGS_ELEMENT_CHOICE_DIALOG_H

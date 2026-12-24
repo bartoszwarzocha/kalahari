@@ -27,8 +27,7 @@
 #include <array>
 #include <string>
 
-namespace kalahari {
-namespace gui {
+namespace kalahari::gui {
 
 namespace {
 
@@ -255,5 +254,4 @@ void ImportPage::addFormats()
                       "the paragraphs in the style Code."));
 }
 
-}  // namespace gui
-}  // namespace kalahari
+}  // namespace kalahari::gui

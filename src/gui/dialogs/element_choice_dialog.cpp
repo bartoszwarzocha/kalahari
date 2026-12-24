@@ -26,9 +26,7 @@
 #include <functional>
 #include <utility>
 
-namespace kalahari {
-namespace gui {
-namespace dialogs {
+namespace kalahari::gui::dialogs {
 
 namespace {
 
@@ -186,6 +184,4 @@ bool ElementChoiceDialog::eventFilter(QObject* watched, QEvent* event) {
     return KalahariDialog::eventFilter(watched, event);
 }
 
-}  // namespace dialogs
-}  // namespace gui
-}  // namespace kalahari
+}  // namespace kalahari::gui::dialogs

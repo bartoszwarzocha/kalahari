@@ -30,9 +30,7 @@ class QTabWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace kalahari {
-namespace gui {
-namespace dialogs {
+namespace kalahari::gui::dialogs {
 
 class KalahariDialog;
 class RowList;
@@ -347,8 +345,6 @@ private:
     FieldNote m_pageNote;
 };
 
-} // namespace dialogs
-} // namespace gui
-} // namespace kalahari
+}  // namespace kalahari::gui::dialogs
 
 #endif  // KALAHARI_GUI_DIALOGS_BOOK_OUTPUT_DIALOG_H

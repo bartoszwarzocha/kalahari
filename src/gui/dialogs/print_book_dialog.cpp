@@ -51,9 +51,7 @@
 #include <utility>
 #include <vector>
 
-namespace kalahari {
-namespace gui {
-namespace dialogs {
+namespace kalahari::gui::dialogs {
 
 namespace {
 
@@ -1231,6 +1229,4 @@ void PrintBookDialog::rememberChoices() const
     settings.set<bool>("print.sheet.cropMarks", m_cropMarksBox->isChecked());
 }
 
-} // namespace dialogs
-} // namespace gui
-} // namespace kalahari
+}  // namespace kalahari::gui::dialogs

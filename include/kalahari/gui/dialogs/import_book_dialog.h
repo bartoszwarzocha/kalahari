@@ -45,9 +45,7 @@ class QTabWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-namespace kalahari {
-namespace gui {
-namespace dialogs {
+namespace kalahari::gui::dialogs {
 
 class RowList;
 
@@ -779,8 +777,6 @@ class ImportBookDialog : public ArchiveDialog {
     QLabel* m_undoLink = nullptr;
 };
 
-}  // namespace dialogs
-}  // namespace gui
-}  // namespace kalahari
+}  // namespace kalahari::gui::dialogs
 
 #endif  // KALAHARI_GUI_DIALOGS_IMPORT_BOOK_DIALOG_H

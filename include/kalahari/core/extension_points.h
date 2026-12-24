@@ -49,8 +49,7 @@
 // Forward declarations
 class QWidget;
 
-namespace kalahari {
-namespace core {
+namespace kalahari::core {
 
 /// @brief Base interface for all plugins
 ///
@@ -475,7 +474,6 @@ private:
     mutable std::mutex m_mutex;
 };
 
-} // namespace core
-} // namespace kalahari
+}  // namespace kalahari::core
 
 #endif  // KALAHARI_CORE_EXTENSION_POINTS_H

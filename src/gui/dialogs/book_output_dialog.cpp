@@ -40,9 +40,7 @@
 #include <string>
 #include <utility>
 
-namespace kalahari {
-namespace gui {
-namespace dialogs {
+namespace kalahari::gui::dialogs {
 
 namespace {
 
@@ -883,6 +881,4 @@ QString BookOutputDialog::shownPageText() const
     return m_pageLabel != nullptr ? m_pageLabel->text() : QString();
 }
 
-} // namespace dialogs
-} // namespace gui
-} // namespace kalahari
+}  // namespace kalahari::gui::dialogs
