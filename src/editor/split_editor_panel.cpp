@@ -49,10 +49,8 @@ SplitEditorPanel::SplitEditorPanel(QWidget* parent)
     updateActiveIndicators();
 }
 
-SplitEditorPanel::~SplitEditorPanel()
-{
-    // Qt handles child widget cleanup
-}
+// Qt deletes the child widgets
+SplitEditorPanel::~SplitEditorPanel() = default;
 
 // =============================================================================
 // Content Management (Phase 11: KML-based API)

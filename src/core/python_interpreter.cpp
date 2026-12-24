@@ -110,10 +110,9 @@ PythonInterpreter& PythonInterpreter::getInstance() {
 // Constructor / Destructor
 // =============================================================================
 
-PythonInterpreter::PythonInterpreter() {
-    // Don't initialize here - too early in startup
-    // Call initialize() explicitly after Logger is ready
-}
+// Python does not start here (too early in startup): initialize() starts it once the Logger
+// is ready
+PythonInterpreter::PythonInterpreter() = default;
 
 PythonInterpreter::~PythonInterpreter() {
     if (m_initialized) {
