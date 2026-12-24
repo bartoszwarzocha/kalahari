@@ -743,6 +743,8 @@ struct Navigator {
 
     /// Press @p key with @p modifiers in the tree, on its current item
     /// @return Whether the tree took the key before the window's commands
+    // It presses the key; the answer is for the calls that check it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     bool press(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
@@ -775,6 +777,8 @@ struct Navigator {
 
     /// Choose the action @p text of the menu of the item of element @p id
     /// @return Whether the menu had the action, enabled
+    // It chooses the action; the answer is for the calls that check it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     bool chooseInMenu(const QString& id, const QString& text) const {
         QTreeWidgetItem* found = item(id);
         REQUIRE(found != nullptr);

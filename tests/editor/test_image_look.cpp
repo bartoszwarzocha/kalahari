@@ -74,6 +74,8 @@ struct BookFolder {
     [[nodiscard]] QString path() const { return dir.path(); }
 
     /// Save @p picture as @p name in the folder of images: its source in a text
+    // It saves; the source is for the calls that want it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     QString add(const QString& name, const QImage& picture) const {
         QDir(dir.path()).mkpath(QStringLiteral("images"));
         const QString source = QStringLiteral("images/") + name;

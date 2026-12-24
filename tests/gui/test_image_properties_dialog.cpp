@@ -258,6 +258,8 @@ struct Pictures {
     QTemporaryDir dir;
 
     /// The path of a new picture in images/
+    // It makes the picture; the path is for the calls that want it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     QString add(const QString& name, const QSize& size) const
     {
         QDir(dir.path()).mkpath(QStringLiteral("images"));

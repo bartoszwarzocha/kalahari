@@ -93,8 +93,8 @@ public:
 
     /// @brief The plain chapter of the book (SampleBook::plainChapterTitle()) in front, the
     ///        cursor at the end of its text and the keys in it, as the writer goes on writing
-    /// @return Its text
-    editor::BookEditor& goOnWriting() const;
+    /// @return Its text, for the calls that want it: the call acts on the window
+    editor::BookEditor& goOnWriting() const;  // NOLINT(modernize-use-nodiscard)
 
     /// @brief Whether command @p id works now
     [[nodiscard]] bool enabled(const std::string& id) const;
@@ -104,7 +104,8 @@ public:
     [[nodiscard]] std::optional<Place> placeFor(const std::string& id) const;
 
     /// @brief Run command @p id as its menu item does
-    gui::CommandExecutionResult run(const std::string& id) const;
+    /// @return The result, for the calls that want it: the call acts on the window
+    gui::CommandExecutionResult run(const std::string& id) const;  // NOLINT(modernize-use-nodiscard)
 
     /// @brief The texts of the book as the editor shows them, by their titles: each opened in
     ///        front in turn, then the chapter with every kind of element in front again
@@ -128,8 +129,8 @@ public:
 
     /// @brief The keys in the Navigator and its item titled @p title chosen, as the writer
     ///        comes to it with the keys
-    /// @return The tree of the Navigator
-    QTreeWidget& chooseInNavigator(const QString& title) const;
+    /// @return The tree of the Navigator, for the calls that want it: the call acts on the window
+    QTreeWidget& chooseInNavigator(const QString& title) const;  // NOLINT(modernize-use-nodiscard)
 
     /// @brief Each element of the book opened from the Navigator as the writer opens it, by
     ///        Enter or a double click

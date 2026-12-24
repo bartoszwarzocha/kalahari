@@ -324,6 +324,8 @@ struct Desk {
     }
 
     /// Open a document with the paragraphs in a tab of its own, in front
+    // It opens the text; the editor is for the calls that use it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     editor::BookEditor* open(const QStringList& paragraphs) const {
         return openKml(kmlOf(paragraphs));
     }

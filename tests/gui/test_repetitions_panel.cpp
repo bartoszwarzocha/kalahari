@@ -210,6 +210,8 @@ struct Desk {
     }
 
     /// Open a document with the paragraphs in a tab of its own, in front
+    // It opens the text; the editor is for the calls that use it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     editor::BookEditor* open(const QStringList& paragraphs,
                              const QString& title = QStringLiteral("Document")) const {
         auto* document = new EditorPanel(kalahari::test::book(), kalahari::test::commands());
@@ -219,6 +221,8 @@ struct Desk {
     }
 
     /// Open a chapter of the book from its file, as the Navigator does
+    // It opens the text; the editor is for the calls that use it
+    // NOLINTNEXTLINE(modernize-use-nodiscard)
     editor::BookEditor* openChapter(const QString& elementId) const {
         auto& pm = test::book();
         const core::ProjectElement* element = pm.findElement(elementId);
