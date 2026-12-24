@@ -173,7 +173,7 @@ public:
     }
 
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
-                                 const QModelIndex&) const override
+                                 const QModelIndex& /*index*/) const override
     {
         return cellSize(option.font);
     }
@@ -376,7 +376,7 @@ public:
     }
 
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& option,
-                                 const QModelIndex&) const override
+                                 const QModelIndex& /*index*/) const override
     {
         return {ROW_WIDTH, rowHeight(option.font)};
     }
@@ -567,7 +567,7 @@ protected:
         }
     }
 
-    void paintEvent(QPaintEvent*) override
+    void paintEvent(QPaintEvent* /*event*/) override
     {
         QPainter painter(this);
         layoutEntries(&painter);

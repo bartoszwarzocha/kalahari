@@ -810,7 +810,7 @@ TEST_CASE("Export Project Archive: a window that cannot grow for its content sta
     // Counts the layouts the window asks for
     struct LayoutRequests : QObject {
         int count = 0;
-        bool eventFilter(QObject*, QEvent* event) override {
+        bool eventFilter(QObject* /*watched*/, QEvent* event) override {
             if (event->type() == QEvent::LayoutRequest) {
                 ++count;
             }
