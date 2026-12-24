@@ -23,7 +23,7 @@ namespace kalahari::core {
 namespace {
 
 using dictionary::capitalFirst;
-using dictionary::isWordCharacter;
+using dictionary::isWordLetter;
 using dictionary::smallFirst;
 using dictionary::TextWord;
 using dictionary::wordsOf;
@@ -208,7 +208,7 @@ std::pair<QStringList, QStringList> baseCandidates(const SpellingRule& rule) {
     const QString& right = rule.right;
     for (qsizetype start = 1; start + MIN_PART <= right.size(); ++start) {
         const QString tail = right.mid(start);
-        if (tail.front().isLetter() && std::ranges::all_of(tail, isWordCharacter)) {
+        if (tail.front().isLetter() && std::ranges::all_of(tail, isWordLetter)) {
             patterns.append(tail);
         }
     }
@@ -252,7 +252,7 @@ void addFormsOf(SpellingRule& rule, const QString& base, const AffixExpander& di
 
 namespace dictionary {
 
-bool isWordCharacter(QChar character) {
+bool isWordLetter(QChar character) {
     return character.isLetter() || character.isMark();
 }
 
@@ -266,7 +266,7 @@ QList<TextWord> wordsOf(const QString& text) {
         }
         qsizetype end = index;
         while (end < text.size() &&
-               (isWordCharacter(text.at(end)) ||
+               (isWordLetter(text.at(end)) ||
                 (isJoiner(text.at(end)) && end + 1 < text.size() && text.at(end + 1).isLetter()))) {
             ++end;
         }

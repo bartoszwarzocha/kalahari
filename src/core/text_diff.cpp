@@ -8,6 +8,7 @@
 #include <kalahari/core/text_diff.h>
 
 #include <kalahari/core/text_statistics.h>
+#include <kalahari/core/word_characters.h>
 
 #include <QHash>
 
@@ -224,9 +225,10 @@ Pairs commonPairs(const std::vector<T>& a, const std::vector<T>& b) {
     return pairs;
 }
 
-/// Whether @p c is a character of a word: a letter, a digit or a mark on a letter
-bool isWordCharacter(QChar c) {
-    return c.isLetterOrNumber() || c.isMark() || c == QLatin1Char('_');
+/// Whether @p c is kept in one word when texts are compared: a character words are made of
+/// (core::isWordCharacter()) or an underscore
+bool isComparedWordCharacter(QChar c) {
+    return isWordCharacter(c) || c == QLatin1Char('_');
 }
 
 /// A piece of a paragraph: a word or another character, with the whitespace after it
@@ -257,8 +259,8 @@ QList<Token> tokensOf(const QString& text) {
     while (i < size) {
         const QChar c = text.at(i);
         qsizetype next = i + 1;
-        if (isWordCharacter(c)) {
-            while (next < size && isWordCharacter(text.at(next))) {
+        if (isComparedWordCharacter(c)) {
+            while (next < size && isComparedWordCharacter(text.at(next))) {
                 ++next;
             }
         } else if (c.isHighSurrogate() && next < size && text.at(next).isLowSurrogate()) {
@@ -464,7 +466,7 @@ QList<DiffPiece> diffParagraph(const QString& older, const QString& newer) {
 QHash<QString, int> wordsOf(const QString& text) {
     QHash<QString, int> words;
     for (const Token& token : tokensOf(text)) {
-        if (isWordCharacter(token.text.front())) {
+        if (isComparedWordCharacter(token.text.front())) {
             ++words[token.text.toLower()];
         }
     }

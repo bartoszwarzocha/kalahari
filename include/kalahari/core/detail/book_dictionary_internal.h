@@ -25,8 +25,9 @@ struct TextWord {
     qsizetype length = 0;  ///< How long it is
 };
 
-/// @brief Whether @p character belongs to a word: a letter or an accent
-[[nodiscard]] bool isWordCharacter(QChar character);
+/// @brief Whether @p character is one the words of the dictionary are made of: a letter or a
+///        mark over a letter, and not a digit as in core::isWordCharacter()
+[[nodiscard]] bool isWordLetter(QChar character);
 
 /// @brief The words of @p text: letters, also joined by apostrophes and hyphens
 [[nodiscard]] QList<TextWord> wordsOf(const QString& text);
