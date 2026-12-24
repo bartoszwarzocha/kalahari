@@ -286,7 +286,7 @@ TEST_CASE("BookEditor appearance", "[editor][book_editor]") {
     BookEditor editor;
 
     SECTION("Get default appearance") {
-        const EditorAppearance appearance = editor.appearance();
+        const EditorAppearance& appearance = editor.appearance();
         // Should have some default values
         REQUIRE(appearance.typography.textFont.pointSize() > 0);
     }
