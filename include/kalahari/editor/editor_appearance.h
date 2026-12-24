@@ -546,6 +546,8 @@ struct TypewriterSettings {
     bool enabled{false};                       ///< Typewriter scrolling on
     qreal focusPosition{DEFAULT_FOCUS_POSITION};  ///< Height of the cursor line (0-1)
     bool smoothScroll{true};                   ///< Smooth scrolling animation
+    // A value of the program, not a setting: the field names it (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(*-magic-numbers)
     int scrollDuration{150};                   ///< Scroll animation duration in ms
 };
 
@@ -558,7 +560,10 @@ struct FocusModeSettings {
 struct DistractionFreeSettings {
     bool showWordCount{true};                  ///< Show word count at bottom
     bool showClock{false};                     ///< Show clock
+    // Values of the program, not settings: the fields name them (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(*-magic-numbers)
     qreal textWidth{0.6};                      ///< Width of the undarkened middle (0-1 of the view)
+    // NOLINTNEXTLINE(*-magic-numbers)
     int uiFadeTimeout{2000};                   ///< UI fade timeout in ms
     bool fadeOnMouseMove{true};                ///< Show UI on mouse move to edges
 };

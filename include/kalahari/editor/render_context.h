@@ -243,6 +243,8 @@ struct RenderContext {
     // Typography
     // -------------------------------------------------------------------------
 
+    // Stands in until the editor or BookPages sets the text's font (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(*-magic-numbers)
     QFont font{"Segoe UI", 11};               ///< Base font for text
 
     /// Line spacing, paragraph spacing and first-line indent; lengths in pixels at 100% zoom
@@ -319,6 +321,11 @@ struct RenderContext {
         /// reference size of its lengths
         LayoutTypography typography;
 
+        // The numbers from here to the end of the view mapping stand in until configure()
+        // computes the values; the tests that lay out a text without an editor use them
+        // (docs/QUALITY_GATE.md)
+        // NOLINTBEGIN(*-magic-numbers)
+
         // ---------------------------------------------------------------------
         // Effective margins (document units: pixels at 100% zoom): the page's, in every view
         // ---------------------------------------------------------------------
@@ -359,6 +366,8 @@ struct RenderContext {
         double originY = 30.0;                  ///< Widget y of document y = scrollY
         double scrollPaddingTop = 30.0;         ///< Scroll room above the text (document units)
         double scrollPaddingBottom = 30.0;      ///< Scroll room below the text (document units)
+
+        // NOLINTEND(*-magic-numbers)
 
         // ---------------------------------------------------------------------
         // Unified scale factor for rendering

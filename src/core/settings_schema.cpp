@@ -4,6 +4,10 @@
 
 /// @file settings_schema.cpp
 /// @brief Default values of all application settings
+///
+/// A number in these lists is the default of the setting named beside it, used nowhere else;
+/// a name of its own would only repeat the key, so such a line is marked for the magic-numbers
+/// checks (docs/QUALITY_GATE.md). A default that other code uses too has a named constant.
 
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/settings_schema.h>
@@ -57,10 +61,10 @@ std::map<std::string, json> windowDefaults() {
     const IconSizeConfig icons;
     return {
         // Main window
-        {"window.width", 1280},
-        {"window.height", 800},
-        {"window.x", 100},
-        {"window.y", 100},
+        {"window.width", 1280},  // NOLINT(*-magic-numbers)
+        {"window.height", 800},  // NOLINT(*-magic-numbers)
+        {"window.x", 100},  // NOLINT(*-magic-numbers)
+        {"window.y", 100},  // NOLINT(*-magic-numbers)
         {"window.maximized", false},
         {"window.geometry", ""},  // QMainWindow::saveGeometry() as base64
         {"window.state", ""},     // QMainWindow::saveState() as base64 (bars and panels)
@@ -111,7 +115,7 @@ std::map<std::string, json> windowDefaults() {
         // ("tabs") or the short one with a wide preview ("short")
         {"ui.styleWindow", "tabs"},
         {"appearance.theme", "Light"},
-        {"appearance.uiFontSize", 12},
+        {"appearance.uiFontSize", 12},  // NOLINT(*-magic-numbers)
         {"appearance.iconTheme", "twotone"},
 
         // Icons
@@ -148,11 +152,11 @@ std::map<std::string, json> windowDefaults() {
         {"specialCharacters.view", "grid"},
 
         // Log panel
-        {"log.bufferSize", 500},
+        {"log.bufferSize", 500},  // NOLINT(*-magic-numbers)
 
         // Dashboard and startup
-        {"dashboard.maxItems", 5},
-        {"dashboard.iconSize", 48},
+        {"dashboard.maxItems", 5},  // NOLINT(*-magic-numbers)
+        {"dashboard.iconSize", 48},  // NOLINT(*-magic-numbers)
         {"dashboard.showKalahariNews", true},
         {"dashboard.showRecentFiles", true},
         {"startup.autoLoadLastProject", false},
@@ -216,16 +220,16 @@ std::map<std::string, json> statisticsDefaults() {
         // on the graph switches it.
         {"stats.bar.show", true},
         {"stats.bar.mode", "graph"},
-        {"stats.bar.height", 83},
+        {"stats.bar.height", 83},  // NOLINT(*-magic-numbers)
         {"stats.bar.textSide", "right"},
         {"stats.bar.showWords", true},
         {"stats.bar.showTime", true},
         {"stats.bar.showStreak", true},
         {"stats.bar.miniGraph", "7"},
         {"stats.bar.graphMode", "day"},
-        {"stats.bar.fromHour", 6},
-        {"stats.bar.toHour", 24},
-        {"stats.bar.pieceMinutes", 10},
+        {"stats.bar.fromHour", 6},  // NOLINT(*-magic-numbers)
+        {"stats.bar.toHour", 24},  // NOLINT(*-magic-numbers)
+        {"stats.bar.pieceMinutes", 10},  // NOLINT(*-magic-numbers)
         {"stats.bar.showPieces", true},
         {"stats.bar.showCumulative", true},
         // The views of the Statistics panel, and the time of writing and the days in a row in
@@ -434,7 +438,7 @@ std::map<std::string, json> filesDefaults() {
         // book
         {"project.backupFolder", ""},
         // How many of the newest database backups of each book are kept
-        {"project.backupCount", 5},
+        {"project.backupCount", 5},  // NOLINT(*-magic-numbers)
         // The folders the windows of these operations used last (empty: none yet)
         {"project.lastFolders.newBook", ""},
         {"project.lastFolders.openBook", ""},
@@ -613,7 +617,7 @@ std::map<std::string, json> editorTextDefaults() {
         {"editor.images.captionLabel", ""},
         {"editor.images.askCaption", true},
         {"editor.images.downscale", false},
-        {"editor.images.maxDpi", 300},
+        {"editor.images.maxDpi", 300},  // NOLINT(*-magic-numbers)
         {"editor.images.manuscript", "inline"},
         // New spreads (Settings > Editor > Images, Spreads; core/spread.h): the picture within
         // the margins ("margins") or to the edges of paper ("edge"), the whole picture
@@ -927,7 +931,7 @@ std::map<std::string, json> editorTypingDefaults() {
         // count; skipped: the writer's words that do not count, in lower case. highlight: the
         // words too close are marked in the text in front, the panel shown or not, with a
         // "background" or a "wave"
-        {"editor.repetitions.distance", 30},
+        {"editor.repetitions.distance", 30},  // NOLINT(*-magic-numbers)
         {"editor.repetitions.minLength", 3},
         {"editor.repetitions.mergeForms", true},
         {"editor.repetitions.skipCommon", true},
@@ -947,9 +951,9 @@ std::map<std::string, json> editorTypingDefaults() {
         {"editor.versions.enabled", true},
         {"editor.versions.askName", true},
         {"editor.versions.onSave", true},
-        {"editor.versions.onSaveMinutes", 60},
+        {"editor.versions.onSaveMinutes", 60},  // NOLINT(*-magic-numbers)
         {"editor.versions.beforeReplaceAll", true},
-        {"editor.versions.keepAutomatic", 20},
+        {"editor.versions.keepAutomatic", 20},  // NOLINT(*-magic-numbers)
         {"editor.versions.buttons", "ownToolbar"},
     };
 }
