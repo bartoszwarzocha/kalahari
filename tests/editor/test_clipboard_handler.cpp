@@ -37,9 +37,8 @@ TEST_CASE("ClipboardHandler textToKml conversion", "[editor][clipboard]") {
 
     SECTION("Multiple lines create multiple paragraphs") {
         const QString result = ClipboardHandler::textToKml("Line 1\nLine 2\nLine 3");
-        // Count paragraph tags
-        const int pCount = result.count("<p>");
-        REQUIRE(pCount == 3);
+        // A paragraph for each line
+        REQUIRE(result.count("<p>") == 3);
         REQUIRE(result.contains("Line 1"));
         REQUIRE(result.contains("Line 2"));
         REQUIRE(result.contains("Line 3"));

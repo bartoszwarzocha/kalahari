@@ -524,7 +524,7 @@ QString IconRegistry::resolveSVGPath(const QString& filePath) {
     QString resolvedPath;
     if (filePath.startsWith("resources/icons/")) {
         const QString relativePart = filePath.mid(16);  // Remove "resources/icons/"
-        const int slashPos = relativePart.indexOf('/');
+        const qsizetype slashPos = relativePart.indexOf('/');
         if (slashPos > 0) {
             const QString iconTheme = relativePart.left(slashPos);
             const QString iconName = relativePart.mid(slashPos + 1);
@@ -567,8 +567,8 @@ QString IconRegistry::replaceColorPlaceholders(const QString& svgContent,
     QString result = svgContent;
 
     // Count placeholders before replacement for diagnostic
-    int primaryCount = result.count("{COLOR_PRIMARY}");
-    int secondaryCount = result.count("{COLOR_SECONDARY}");
+    const qsizetype primaryCount = result.count("{COLOR_PRIMARY}");
+    const qsizetype secondaryCount = result.count("{COLOR_SECONDARY}");
 
     result.replace("{COLOR_PRIMARY}", primary.name());
     result.replace("{COLOR_SECONDARY}", secondary.name());

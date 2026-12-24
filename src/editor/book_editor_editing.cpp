@@ -590,7 +590,8 @@ void BookEditor::deleteForward()
         return;
     }
 
-    const int paraLen = paragraphText(m_textBuffer.get(), m_cursorPosition.paragraph).length();
+    const qsizetype paraLen =
+        paragraphText(m_textBuffer.get(), m_cursorPosition.paragraph).length();
     // An image right after the cursor goes with its caption
     if (m_cursorPosition.offset < paraLen &&
         removeImageWithCaption(calculateAbsolutePosition(m_cursorPosition))) {

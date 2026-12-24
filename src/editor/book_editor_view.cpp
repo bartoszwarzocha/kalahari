@@ -1041,7 +1041,9 @@ void BookEditor::paintDistractionFreeOverlay(QPainter& painter)
     const auto drawLabel = [&painter, &area, &textColor, &plateColor](Qt::Alignment alignment,
                                                                     const QString& text) {
         constexpr qreal padding = 8.0;  // around the text, on the plate
-        const QRectF plate = painter.boundingRect(area, alignment, text)
+        // QPainter takes the alignment as the int of its flags
+        const auto flags = static_cast<int>(alignment.toInt());
+        const QRectF plate = painter.boundingRect(area, flags, text)
                                  .adjusted(-padding, -padding / 2, padding, padding / 2);
         painter.save();
         painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1050,7 +1052,7 @@ void BookEditor::paintDistractionFreeOverlay(QPainter& painter)
         painter.drawRoundedRect(plate, padding / 2, padding / 2);
         painter.restore();
         painter.setPen(textColor);
-        painter.drawText(area, alignment, text);
+        painter.drawText(area, flags, text);
     };
     if (m_appearance.distractionFree.showWordCount) {
         // As the status bar writes the number (3 480 in Polish, 3,480 in English)

@@ -14,6 +14,7 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QByteArrayView>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -376,7 +377,7 @@ TEST_CASE("LanguageTool server: Java ends with the program that started it, also
             const qsizetype at = said.indexOf(PORT_SAID);
             const qsizetype end = at < 0 ? -1 : said.indexOf('\n', at);
             if (end >= 0) {
-                const qsizetype from = at + qstrlen(PORT_SAID);
+                const qsizetype from = at + QByteArrayView(PORT_SAID).size();
                 port = said.mid(from, end - from).trimmed().toInt();
             }
             return port > 0 || program.state() == QProcess::NotRunning;

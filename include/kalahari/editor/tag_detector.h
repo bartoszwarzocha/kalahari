@@ -162,7 +162,7 @@ public:
 
     /// @brief Get count of all tags
     /// @return Total number of detected tags
-    [[nodiscard]] int tagCount() const { return m_tags.size(); }
+    [[nodiscard]] int tagCount() const { return static_cast<int>(m_tags.size()); }
 
     /// @brief Get count of tags of a specific type
     /// @param type The tag type to count

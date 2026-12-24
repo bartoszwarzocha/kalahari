@@ -90,7 +90,7 @@ signals:
     /// @param current Current icon index (1-based)
     /// @param total Total number of icons
     /// @param url Current URL
-    void progress(int current, int total, const QString& url);
+    void progress(qsizetype current, qsizetype total, const QString& url);
 
 private slots:
     /// @brief Handle QNetworkReply finished signal
@@ -102,8 +102,8 @@ private:
     // Batch download state
     QStringList m_batchUrls;                 ///< Remaining URLs in batch
     QStringList m_batchThemes;               ///< Themes for batch download
-    int m_batchTotal = 0;                    ///< Total icons in batch
-    int m_batchCurrent = 0;                  ///< Current icon index (0-based)
+    qsizetype m_batchTotal = 0;              ///< Total icons in batch
+    qsizetype m_batchCurrent = 0;            ///< Current icon index (0-based)
 
     // Track pending requests
     QMap<QNetworkReply*, QPair<QString, QString>> m_pendingRequests; ///< reply → (url, theme)

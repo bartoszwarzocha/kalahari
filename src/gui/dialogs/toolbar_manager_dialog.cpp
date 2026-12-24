@@ -719,12 +719,9 @@ void ToolbarManagerDialog::onAddSeparator() {
         return;
     }
 
-    int insertPos = m_currentToolbar->currentRow();
-    if (insertPos < 0) {
-        insertPos = m_pendingChanges[m_selectedToolbarId].count();
-    } else {
-        insertPos++; // Insert after current selection
-    }
+    // After the current selection, or at the end when nothing is selected
+    const int currentRow = m_currentToolbar->currentRow();
+    const int insertPos = currentRow < 0 ? m_currentToolbar->count() : currentRow + 1;
 
     m_pendingChanges[m_selectedToolbarId].insert(insertPos,
                                                 QString::fromLatin1(ToolbarManager::SEPARATOR_ID));

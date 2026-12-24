@@ -213,8 +213,8 @@ void TagDetector::detectTagsInText(const QString& text, int paragraphIndex)
 
         const QString keyword = match.captured(1).toUpper();
         const QString content = match.captured(2).trimmed();
-        int startPos = match.capturedStart(0);
-        const int keywordLength = match.captured(1).length();
+        const int startPos = static_cast<int>(match.capturedStart(0));
+        const int keywordLength = static_cast<int>(match.capturedLength(1));
 
         const TagType type = typeFromKeyword(keyword);
         const int lineNumber = calculateLineNumber(paragraphIndex);

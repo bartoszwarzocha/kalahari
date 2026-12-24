@@ -7,6 +7,7 @@
 
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/theme.h>
+#include <kalahari/gui/utils/text_flags.h>
 #include <kalahari/mindmap/mind_map_content.h>
 #include <kalahari/mindmap/mind_map_document.h>
 #include <kalahari/mindmap/mind_map_look.h>
@@ -392,12 +393,14 @@ void MindMapView::paintRelationsRow(QPainter& painter, const NodeRow& row, const
                                     const QFontMetricsF& metrics) const {
     // The relations: their name at the side of their socket, how many on the other
     const bool right = row.right && !row.left;
+    const Qt::Alignment nameSide = right ? Qt::AlignRight : Qt::AlignLeft;
+    const Qt::Alignment countSide = right ? Qt::AlignLeft : Qt::AlignRight;
     painter.setPen(m_look.text);
-    painter.drawText(inner, (right ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter,
+    painter.drawText(inner, gui::utils::textFlags(nameSide | Qt::AlignVCenter, {}),
                      metrics.elidedText(row.label, Qt::ElideRight, inner.width()));
     if (!row.value.isEmpty()) {
         painter.setPen(m_look.mutedText);
-        painter.drawText(inner, (right ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
+        painter.drawText(inner, gui::utils::textFlags(countSide | Qt::AlignVCenter, {}),
                          row.value);
     }
 }
@@ -414,9 +417,10 @@ void MindMapView::paintFieldRow(QPainter& painter, const NodeRow& row, const QRe
                          metrics.elidedText(row.label, Qt::ElideRight, labelWidth));
     }
     const double valueWidth = inner.width() - labelWidth - (row.label.isEmpty() ? 0 : ROW_GAP);
+    const Qt::Alignment valueSide = row.label.isEmpty() ? Qt::AlignLeft : Qt::AlignRight;
     painter.setPen(m_look.text);
     painter.drawText(QRectF(inner.right() - valueWidth, inner.top(), valueWidth, inner.height()),
-                     (row.label.isEmpty() ? Qt::AlignLeft : Qt::AlignRight) | Qt::AlignVCenter,
+                     gui::utils::textFlags(valueSide | Qt::AlignVCenter, {}),
                      metrics.elidedText(row.value, Qt::ElideRight, valueWidth));
 }
 

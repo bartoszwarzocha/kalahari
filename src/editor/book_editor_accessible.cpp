@@ -28,6 +28,11 @@ namespace kalahari::editor {
 
 namespace {
 
+/// The length of @p text as an offset of Qt's accessibility interface, which counts in int
+int offsetLength(const QString& text) {
+    return static_cast<int>(text.length());
+}
+
 /// The key that moves the cursor where the action goes, as the system writes it
 QString keyText(TextKeyAction action) {
     for (const TextKey& textKey : textKeys(isMacOS())) {
@@ -194,22 +199,18 @@ void BookEditorAccessible::setCursorPosition(int position)
 QString BookEditorAccessible::text(int startOffset, int endOffset) const
 {
     const QString fullText = documentText();
-    if (startOffset < 0) {
-        startOffset = 0;
-    }
-    if (endOffset > fullText.length()) {
-        endOffset = fullText.length();
-    }
-    if (startOffset >= endOffset) {
+    const int from = std::max(startOffset, 0);
+    const int to = std::min(endOffset, offsetLength(fullText));
+    if (from >= to) {
         return {};
     }
 
-    return fullText.mid(startOffset, endOffset - startOffset);
+    return fullText.mid(from, to - from);
 }
 
 int BookEditorAccessible::characterCount() const
 {
-    return documentText().length();
+    return offsetLength(documentText());
 }
 
 QRect BookEditorAccessible::characterRect(int offset) const
@@ -345,7 +346,7 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
 
     // Calculate run boundaries (for now, whole paragraph)
     const int paraStart = toAbsoluteOffset(paraIndex, 0);
-    const int paraEnd = toAbsoluteOffset(paraIndex, block.text().length());
+    const int paraEnd = toAbsoluteOffset(paraIndex, offsetLength(block.text()));
 
     if (startOffset != nullptr) {
         *startOffset = paraStart;
@@ -383,7 +384,7 @@ int BookEditorAccessible::toAbsoluteOffset(int paragraphIndex, int charOffset) c
     for (int i = 0; i < paragraphIndex && i < doc->blockCount(); ++i) {
         const QTextBlock block = doc->findBlockByNumber(i);
         if (block.isValid()) {
-            offset += block.text().length();
+            offset += offsetLength(block.text());
             offset += 1;  // Newline between paragraphs
         }
     }
@@ -410,7 +411,7 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
             continue;
         }
 
-        const int blockLen = block.text().length();
+        const int blockLen = offsetLength(block.text());
         if (remaining <= blockLen) {
             paragraphIndex = i;
             charOffset = remaining;
@@ -436,7 +437,7 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
 
     if (doc->blockCount() > 0) {
         const QTextBlock lastBlock = doc->findBlockByNumber(paragraphIndex);
-        charOffset = lastBlock.isValid() ? lastBlock.text().length() : 0;
+        charOffset = lastBlock.isValid() ? offsetLength(lastBlock.text()) : 0;
     } else {
         charOffset = 0;
     }

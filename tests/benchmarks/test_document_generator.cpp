@@ -405,7 +405,7 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 QString TestDocumentGenerator::getRandomWord()
 {
     const QStringList& words = wordList();
-    std::uniform_int_distribution<int> dist(0, words.size() - 1);
+    std::uniform_int_distribution<int> dist(0, static_cast<int>(words.size()) - 1);
     return words[dist(m_rng)];
 }
 

@@ -24,6 +24,7 @@
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/utils/access_keys.h"
 #include "kalahari/gui/utils/tab_focus.h"
+#include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/color_menu.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 
@@ -198,10 +199,12 @@ public:
         const int margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, widget) + 1;
         const QRect text = style->subElementRect(QStyle::SE_ItemViewItemText, &item, widget)
                                .adjusted(margin, 0, -margin, 0);
-        const int flags = Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine |
-                          (style->styleHint(QStyle::SH_UnderlineShortcut, &item, widget) != 0
-                               ? Qt::TextShowMnemonic
-                               : Qt::TextHideMnemonic);
+        const Qt::TextFlag accessKey =
+            style->styleHint(QStyle::SH_UnderlineShortcut, &item, widget) != 0
+                ? Qt::TextShowMnemonic
+                : Qt::TextHideMnemonic;
+        const int flags =
+            utils::textFlags(Qt::AlignLeft | Qt::AlignVCenter, {Qt::TextSingleLine, accessKey});
         style->drawItemText(painter, text, flags, item.palette,
                             (item.state & QStyle::State_Enabled) != 0,
                             index.data(Qt::UserRole).toString(),
