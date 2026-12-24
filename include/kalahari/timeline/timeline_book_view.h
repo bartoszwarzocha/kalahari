@@ -104,7 +104,7 @@ private:
     /// @brief Makes the time axis of the events @p linked: the widest scale at which the whole
     /// story fits the window; its width with the room after it
     double fitAxis(const QList<const TimelineEvent*>& linked);
-    void layoutChips(double y);
+    void layoutChips(double top);
     [[nodiscard]] QString idAt(const QPointF& point) const;
     [[nodiscard]] static QRectF markRect(const Mark& mark);
     [[nodiscard]] QColor colorOf(const QString& id) const;

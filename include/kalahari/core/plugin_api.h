@@ -79,12 +79,12 @@ struct ApiExportFormat {
 #pragma GCC diagnostic pop
 #endif
 
-/// @brief Fill the module @p module with the API of the plugins
+/// @brief Fill the module @p object with the API of the plugins
 ///
 /// It takes the module as a PyObject: a function with a type of pybind11 (hidden) among its
 /// parameters is hidden too, and the program and the extension module call this one from
 /// outside kalahari_core.
-void definePluginApi(PyObject* module);
+void definePluginApi(PyObject* object);
 
 /// @brief A value of a setting of a plugin, from Python, as JSON: None, bool, int, float or
 ///        str (a setting holds no lists or dicts); raises TypeError for anything else
