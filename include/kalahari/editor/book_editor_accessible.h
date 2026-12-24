@@ -12,6 +12,8 @@
 #ifndef KALAHARI_EDITOR_BOOK_EDITOR_ACCESSIBLE_H
 #define KALAHARI_EDITOR_BOOK_EDITOR_ACCESSIBLE_H
 
+#include <kalahari/editor/editor_types.h>
+
 #include <QAccessibleTextInterface>
 #include <QAccessibleWidget>
 #include <QCoreApplication>
@@ -152,9 +154,8 @@ private:
 
     /// @brief Convert absolute offset to paragraph+offset
     /// @param absoluteOffset Absolute offset from document start
-    /// @param paragraphIndex [out] Paragraph index
-    /// @param charOffset [out] Character offset within paragraph
-    void fromAbsoluteOffset(int absoluteOffset, int& paragraphIndex, int& charOffset) const;
+    /// @return The paragraph and the character offset within it
+    [[nodiscard]] CursorPosition fromAbsoluteOffset(int absoluteOffset) const;
 
     /// @brief Get full document text
     /// @return Concatenated document text, cached until the document changes

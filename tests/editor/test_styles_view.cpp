@@ -496,7 +496,11 @@ TEST_CASE("Formatting marks: drawn over the text in their color, only when shown
         const QRect caret =
             alone->inputMethodQuery(Qt::ImCursorRectangle).toRect().adjusted(-2, 0, 2, 0);
         const QImage image = editorImage(*alone);
-        int letterTop = image.height(), letterBottom = -1, markTop = image.height(), markBottom = -1;
+        // The highest and the lowest row of the letters and of the mark; -1: none yet
+        int letterTop = image.height();
+        int letterBottom = -1;
+        int markTop = image.height();
+        int markBottom = -1;
         // The line of the text, from its start
         for (int y = caret.top(); y <= caret.bottom(); ++y) {
             for (int x = caret.left(); x < caret.left() + (caret.height() * 4); ++x) {

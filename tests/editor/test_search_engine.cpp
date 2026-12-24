@@ -55,7 +55,8 @@ TEST_CASE("SearchMatch basic properties", "[editor][search_engine][match]") {
     }
 
     SECTION("Match comparison") {
-        SearchMatch m1, m2;
+        SearchMatch m1;
+        SearchMatch m2;
         m1.start = 5;
         m1.length = 3;
         m2.start = 10;
@@ -66,7 +67,8 @@ TEST_CASE("SearchMatch basic properties", "[editor][search_engine][match]") {
     }
 
     SECTION("Match equality") {
-        SearchMatch m1, m2;
+        SearchMatch m1;
+        SearchMatch m2;
         m1.start = 5;
         m1.length = 3;
         m2.start = 5;
