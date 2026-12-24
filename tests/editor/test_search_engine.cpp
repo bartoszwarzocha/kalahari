@@ -97,7 +97,7 @@ TEST_CASE("SearchOptions defaults", "[editor][search_engine][options]") {
 // =============================================================================
 
 TEST_CASE("SearchEngine initialization", "[editor][search_engine]") {
-    const SearchEngine engine;
+    SearchEngine engine;
 
     REQUIRE(engine.document() == nullptr);
     REQUIRE(engine.searchText().isEmpty());

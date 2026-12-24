@@ -216,7 +216,7 @@ QTabWidget* DocumentWindows::tabsOf(const QWidget* page) {
     for (QWidget* parent = page != nullptr ? page->parentWidget() : nullptr; parent != nullptr;
          parent = parent->parentWidget()) {
         if (auto* tabs = qobject_cast<QTabWidget*>(parent)) {
-            return tabs->indexOf(const_cast<QWidget*>(page)) >= 0 ? tabs : nullptr;
+            return tabs->indexOf(page) >= 0 ? tabs : nullptr;
         }
     }
     return nullptr;
@@ -224,7 +224,7 @@ QTabWidget* DocumentWindows::tabsOf(const QWidget* page) {
 
 QString DocumentWindows::tabText(const QWidget* page) {
     QTabWidget* tabs = tabsOf(page);
-    return tabs != nullptr ? tabs->tabText(tabs->indexOf(const_cast<QWidget*>(page))) : QString();
+    return tabs != nullptr ? tabs->tabText(tabs->indexOf(page)) : QString();
 }
 
 QString DocumentWindows::tabName(const QWidget* page) {

@@ -153,8 +153,8 @@ QStringList menuTexts(const QMenu& menu) {
 }
 
 /// The node of the Navigator with the id or the type @p idOrType
-QTreeWidgetItem* navigatorItem(const QTreeWidget* tree, const QString& idOrType) {
-    for (QTreeWidgetItemIterator it(const_cast<QTreeWidget*>(tree)); *it != nullptr; ++it) {
+QTreeWidgetItem* navigatorItem(QTreeWidget* tree, const QString& idOrType) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == idOrType ||
             (*it)->data(0, Qt::UserRole + 1).toString() == idOrType) {
             return *it;
@@ -164,7 +164,7 @@ QTreeWidgetItem* navigatorItem(const QTreeWidget* tree, const QString& idOrType)
 }
 
 /// The node of kind @p kindId of the Materials in the Navigator
-QTreeWidgetItem* kindItem(const QTreeWidget* tree, const char* kindId) {
+QTreeWidgetItem* kindItem(QTreeWidget* tree, const char* kindId) {
     return navigatorItem(tree, QStringLiteral("workshop:") + listOf(kindId));
 }
 
@@ -614,7 +614,7 @@ TEST_CASE("Navigator: Materials and its kinds show their lists on tabs", "[gui][
     addQuote(QStringLiteral("Water"), QStringLiteral("Water is life"));
     ListWindow lists;
     QTabWidget* tabs = lists.window.tabs;
-    const QTreeWidget* tree = lists.window.navigatorPanel->tree();
+    QTreeWidget* tree = lists.window.navigatorPanel->tree();
 
     // The kinds with their numbers, without their materials
     QTreeWidgetItem* quotes = kindItem(tree, core::MaterialKinds::QUOTE);
@@ -683,7 +683,7 @@ TEST_CASE("Navigator: the settings of the Materials, their materials under their
     auto& settings = core::SettingsManager::getInstance();
     ListWindow lists;
     QTabWidget* tabs = lists.window.tabs;
-    const QTreeWidget* tree = lists.window.navigatorPanel->tree();
+    QTreeWidget* tree = lists.window.navigatorPanel->tree();
 
     // The kinds with a list to expand: their materials under them, collapsed at first
     settings.set<std::string>(gui::NavigatorPanel::MATERIALS_TREE_SETTING, "expand");

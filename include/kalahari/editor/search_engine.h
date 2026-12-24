@@ -248,8 +248,11 @@ public:
     [[nodiscard]] int currentMatchIndex() const;
 
     /// @brief Get total number of matches
+    ///
+    /// The matches are found again first when the text or the search changed
+    /// (matchesChanged()).
     /// @return Total match count
-    [[nodiscard]] int totalMatchCount() const;
+    [[nodiscard]] int totalMatchCount();
 
     /// @brief Navigate to next match
     /// @return Next match, or invalid match if none
@@ -307,8 +310,11 @@ public:
     // =========================================================================
 
     /// @brief Get all cached matches for highlighting
+    ///
+    /// The matches are found again first when the text or the search changed
+    /// (matchesChanged()).
     /// @return Reference to cached matches vector
-    [[nodiscard]] const std::vector<SearchMatch>& matches() const;
+    [[nodiscard]] const std::vector<SearchMatch>& matches();
 
     /// @brief Clear search state and matches
     void clear();

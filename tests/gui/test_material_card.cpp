@@ -203,8 +203,8 @@ int linking(const std::function<void()>& command,
 }
 
 /// The item of the Navigator with the element or the type @p idOrType
-QTreeWidgetItem* navigatorItem(const QTreeWidget* tree, const QString& idOrType) {
-    for (QTreeWidgetItemIterator it(const_cast<QTreeWidget*>(tree)); *it != nullptr; ++it) {
+QTreeWidgetItem* navigatorItem(QTreeWidget* tree, const QString& idOrType) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
         if ((*it)->data(0, Qt::UserRole).toString() == idOrType ||
             (*it)->data(0, Qt::UserRole + 1).toString() == idOrType) {
             return *it;

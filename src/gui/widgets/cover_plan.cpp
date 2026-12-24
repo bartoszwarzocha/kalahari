@@ -376,8 +376,7 @@ CoverPlanCard* CoverPlan::neighbour(const CoverPlanCard* card, int key) const {
     int columnIndex = -1;
     int row = -1;
     for (int c = 0; c < m_columns.size() && columnIndex < 0; ++c) {
-        const int found =
-            static_cast<int>(m_columns.at(c).indexOf(const_cast<CoverPlanCard*>(card)));
+        const auto found = static_cast<int>(m_columns.at(c).indexOf(card));
         if (found >= 0) {
             columnIndex = c;
             row = found;

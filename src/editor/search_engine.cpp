@@ -284,9 +284,9 @@ int SearchEngine::currentMatchIndex() const {
     return m_currentMatchIndex;
 }
 
-int SearchEngine::totalMatchCount() const {
+int SearchEngine::totalMatchCount() {
     if (m_matchesDirty) {
-        const_cast<SearchEngine*>(this)->rebuildMatches();
+        rebuildMatches();
     }
     return static_cast<int>(m_matches.size());
 }
@@ -494,9 +494,9 @@ int SearchEngine::replacementEnd() const {
 // Highlight Access
 // =============================================================================
 
-const std::vector<SearchMatch>& SearchEngine::matches() const {
+const std::vector<SearchMatch>& SearchEngine::matches() {
     if (m_matchesDirty) {
-        const_cast<SearchEngine*>(this)->rebuildMatches();
+        rebuildMatches();
     }
     return m_matches;
 }
