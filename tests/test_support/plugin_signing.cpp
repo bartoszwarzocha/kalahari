@@ -10,7 +10,7 @@
 #include <kalahari/core/plugin_signature.h>
 #include <kalahari/core/trusted_keys.h>
 
-#include <nlohmann/json.hpp>
+#include <nlohmann/json.hpp>  // IWYU pragma: keep (json made and written)
 #include <nlohmann/json_fwd.hpp>
 #include <openssl/evp.h>
 

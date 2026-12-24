@@ -19,6 +19,7 @@
 #include "kalahari/gui/dialogs/footnote_settings_dialog.h"
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/footnote_coordinator.h"
+#include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/panels/note_frame.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari_tests/gui/document_window.h"

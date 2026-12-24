@@ -26,7 +26,7 @@
 #include "kalahari/gui/go_to_coordinator.h"
 #include "kalahari/gui/grammar_coordinator.h"
 #include "kalahari/gui/icon_registrar.h"
-#include "kalahari/gui/menu_builder.h"
+#include "kalahari/gui/menu_builder.h"  // IWYU pragma: keep (complete for m_menuBuilder)
 #include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/repetitions_coordinator.h"
 #include "kalahari/gui/settings_coordinator.h"

@@ -38,7 +38,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <nlohmann/json.hpp>
+#include <nlohmann/json.hpp>  // IWYU pragma: keep (json made by value)
 #include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractItemView>
