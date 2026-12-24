@@ -884,7 +884,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     });
 
     // Store card reference for later
-    m_fileCards.push_back({card, filePath});
+    m_fileCards.emplace_back(card, filePath);
 
     return card;
 }

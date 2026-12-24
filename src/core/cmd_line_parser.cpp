@@ -215,8 +215,8 @@ void CmdLineParser::init() {
     m_parser.addOption(helpOption);
 
     // Track help switch
-    m_switches.push_back("h");
-    m_switches.push_back("help");
+    m_switches.emplace_back("h");
+    m_switches.emplace_back("help");
 
     Logger::getInstance().debug("Command line parser initialized");
 }

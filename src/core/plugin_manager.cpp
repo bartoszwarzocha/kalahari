@@ -248,7 +248,7 @@ std::filesystem::path PluginManager::getPluginsDirectory() {
     std::vector<std::filesystem::path> search_paths;
 
     // Strategy 1: Current working directory (for development/tests)
-    search_paths.push_back("plugins");
+    search_paths.emplace_back("plugins");
 
     // Strategy 2-3: Relative to executable (for production)
 #ifdef _WIN32
