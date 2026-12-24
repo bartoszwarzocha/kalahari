@@ -145,6 +145,8 @@ struct Installed {
     ~Installed() { ProjectManager::loadBookTypes({BUILT_IN}); }
     Installed(const Installed&) = delete;
     Installed& operator=(const Installed&) = delete;
+    Installed(Installed&&) = delete;
+    Installed& operator=(Installed&&) = delete;
 
     [[nodiscard]] QString folder() const { return dir.filePath(QStringLiteral("booktypes")); }
     [[nodiscard]] QString package(const QString& id) const { return QDir(folder()).filePath(id); }

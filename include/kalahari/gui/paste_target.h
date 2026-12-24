@@ -27,6 +27,8 @@ protected:
     PasteTarget() = default;
     PasteTarget(const PasteTarget&) = default;
     PasteTarget& operator=(const PasteTarget&) = default;
+    PasteTarget(PasteTarget&&) = default;
+    PasteTarget& operator=(PasteTarget&&) = default;
 };
 
 } // namespace kalahari::gui

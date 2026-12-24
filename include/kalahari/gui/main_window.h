@@ -139,6 +139,11 @@ public:
     ///        book and its commands, which they use
     ~MainWindow() override;
 
+    MainWindow(const MainWindow&) = delete;
+    MainWindow& operator=(const MainWindow&) = delete;
+    MainWindow(MainWindow&&) = delete;
+    MainWindow& operator=(MainWindow&&) = delete;
+
     /// @brief The book of this window, open in it or not: each window has its own, and the
     ///        objects of the window are given it
     [[nodiscard]] core::ProjectManager& book() const { return *m_book; }

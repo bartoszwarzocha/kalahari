@@ -57,6 +57,8 @@ public:
 
     PluginHost(const PluginHost&) = delete;
     PluginHost& operator=(const PluginHost&) = delete;
+    PluginHost(PluginHost&&) = delete;
+    PluginHost& operator=(PluginHost&&) = delete;
 
     /// @brief Where book() gets the book of the window in front
     void setBookSource(BookSource source) { m_bookSource = std::move(source); }
@@ -101,6 +103,8 @@ public:
         ~ExportScope();
         ExportScope(const ExportScope&) = delete;
         ExportScope& operator=(const ExportScope&) = delete;
+        ExportScope(ExportScope&&) = delete;
+        ExportScope& operator=(ExportScope&&) = delete;
 
     private:
         std::optional<PluginBook> m_previous;

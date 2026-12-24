@@ -157,6 +157,8 @@ public:
     ~SubmenuChooser() override { QCoreApplication::instance()->removeEventFilter(this); }
     SubmenuChooser(const SubmenuChooser&) = delete;
     SubmenuChooser& operator=(const SubmenuChooser&) = delete;
+    SubmenuChooser(SubmenuChooser&&) = delete;
+    SubmenuChooser& operator=(SubmenuChooser&&) = delete;
 
     QStringList texts;  ///< The entries of the submenu
 

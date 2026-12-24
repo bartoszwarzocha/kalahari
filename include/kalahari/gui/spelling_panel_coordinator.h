@@ -87,6 +87,8 @@ public:
 
     SpellingPanelCoordinator(const SpellingPanelCoordinator&) = delete;
     SpellingPanelCoordinator& operator=(const SpellingPanelCoordinator&) = delete;
+    SpellingPanelCoordinator(SpellingPanelCoordinator&&) = delete;
+    SpellingPanelCoordinator& operator=(SpellingPanelCoordinator&&) = delete;
 
     /// @brief Show an issue Next Spelling or Grammar Issue found in the panel, and give the
     ///        panel the keys (the handler of SpellingCoordinator)

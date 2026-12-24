@@ -88,6 +88,8 @@ public:
     ~ContextMenuReader() override { m_owner->removeEventFilter(this); }
     ContextMenuReader(const ContextMenuReader&) = delete;
     ContextMenuReader& operator=(const ContextMenuReader&) = delete;
+    ContextMenuReader(ContextMenuReader&&) = delete;
+    ContextMenuReader& operator=(ContextMenuReader&&) = delete;
 
     /// @brief How many menus were read
     [[nodiscard]] int menusRead() const { return m_menusRead; }

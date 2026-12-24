@@ -29,9 +29,6 @@ public:
     /// @param parent Parent widget
     explicit AssistantPanel(QWidget* parent = nullptr);
 
-    /// @brief Destructor
-    ~AssistantPanel() override = default;
-
 private:
     QLabel* m_placeholderLabel = nullptr;
 };

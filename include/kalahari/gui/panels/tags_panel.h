@@ -52,9 +52,6 @@ public:
     /// @param parent Parent widget
     explicit TagsPanel(QWidget* parent = nullptr);
 
-    /// @brief Destructor
-    ~TagsPanel() override = default;
-
     /// @brief Set the BookEditor to track
     /// @param editor BookEditor to track (nullptr to disconnect)
     ///

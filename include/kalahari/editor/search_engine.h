@@ -174,9 +174,6 @@ public:
     /// @param parent Parent QObject
     explicit SearchEngine(QObject* parent = nullptr);
 
-    /// @brief Destructor
-    ~SearchEngine() override = default;
-
     // =========================================================================
     // Configuration
     // =========================================================================

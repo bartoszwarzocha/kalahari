@@ -242,6 +242,8 @@ public:
     }
     OpenMaterialsSetting(const OpenMaterialsSetting&) = delete;
     OpenMaterialsSetting& operator=(const OpenMaterialsSetting&) = delete;
+    OpenMaterialsSetting(OpenMaterialsSetting&&) = delete;
+    OpenMaterialsSetting& operator=(OpenMaterialsSetting&&) = delete;
 
 private:
     std::string m_saved;
@@ -265,6 +267,8 @@ public:
     }
     ParagraphsSetting(const ParagraphsSetting&) = delete;
     ParagraphsSetting& operator=(const ParagraphsSetting&) = delete;
+    ParagraphsSetting(ParagraphsSetting&&) = delete;
+    ParagraphsSetting& operator=(ParagraphsSetting&&) = delete;
 
     static void set(bool shown) {
         core::SettingsManager::getInstance().set<bool>(core::LinkRoles::PARAGRAPHS_SETTING,

@@ -74,9 +74,6 @@ public:
         });
     }
 
-    FakeLanguageTool(const FakeLanguageTool&) = delete;
-    FakeLanguageTool& operator=(const FakeLanguageTool&) = delete;
-
     /// @brief The address of the server
     [[nodiscard]] QString url() const {
         return QStringLiteral("http://127.0.0.1:%1").arg(m_server.serverPort());

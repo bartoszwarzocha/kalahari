@@ -113,6 +113,8 @@ public:
     }
     CurrentFolder(const CurrentFolder&) = delete;
     CurrentFolder& operator=(const CurrentFolder&) = delete;
+    CurrentFolder(CurrentFolder&&) = delete;
+    CurrentFolder& operator=(CurrentFolder&&) = delete;
 
 private:
     fs::path m_before;

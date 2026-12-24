@@ -32,6 +32,8 @@ public:
     ~OtherProgram() { stop(); }
     OtherProgram(const OtherProgram&) = delete;
     OtherProgram& operator=(const OtherProgram&) = delete;
+    OtherProgram(OtherProgram&&) = delete;
+    OtherProgram& operator=(OtherProgram&&) = delete;
 
     /// @brief Its PID; 0 when it does not run
     [[nodiscard]] qint64 pid() const { return m_process.processId(); }

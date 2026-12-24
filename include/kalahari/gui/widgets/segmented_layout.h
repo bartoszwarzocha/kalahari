@@ -34,6 +34,8 @@ public:
 
     SegmentedLayout(const SegmentedLayout&) = delete;
     SegmentedLayout& operator=(const SegmentedLayout&) = delete;
+    SegmentedLayout(SegmentedLayout&&) = delete;
+    SegmentedLayout& operator=(SegmentedLayout&&) = delete;
 
     /// @brief Whether the buttons are one under another (after the last arrangement)
     [[nodiscard]] bool isStacked() const { return m_stacked; }

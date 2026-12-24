@@ -54,6 +54,8 @@ public:
 
     WritingJournal(const WritingJournal&) = delete;
     WritingJournal& operator=(const WritingJournal&) = delete;
+    WritingJournal(WritingJournal&&) = delete;
+    WritingJournal& operator=(WritingJournal&&) = delete;
 
     /// @brief The journal of the writer: writing_journal.db in the folder of the settings
     static QString defaultPath();

@@ -81,6 +81,8 @@ public:
     ~InstalledKeys() { QCoreApplication::instance()->removeEventFilter(&m_keys); }
     InstalledKeys(const InstalledKeys&) = delete;
     InstalledKeys& operator=(const InstalledKeys&) = delete;
+    InstalledKeys(InstalledKeys&&) = delete;
+    InstalledKeys& operator=(InstalledKeys&&) = delete;
 
 private:
     WidgetKeys m_keys;

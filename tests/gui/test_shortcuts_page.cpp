@@ -244,6 +244,8 @@ public:
     ~ThemeRestorer() { kalahari::core::ThemeManager::getInstance().reloadTheme(m_name); }
     ThemeRestorer(const ThemeRestorer&) = delete;
     ThemeRestorer& operator=(const ThemeRestorer&) = delete;
+    ThemeRestorer(ThemeRestorer&&) = delete;
+    ThemeRestorer& operator=(ThemeRestorer&&) = delete;
 
 private:
     QString m_name;

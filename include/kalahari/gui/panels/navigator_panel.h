@@ -453,9 +453,6 @@ public:
     /// when the file leaves the list.
     void setFileModified(const QString& path, bool isModified);
 
-    /// @brief Destructor
-    ~NavigatorPanel() override = default;
-
 signals:
     /// @brief Emitted when user double-clicks a selectable element in tree
     /// @param elementId Unique ID of the element

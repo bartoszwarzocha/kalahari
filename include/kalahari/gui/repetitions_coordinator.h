@@ -114,6 +114,8 @@ public:
 
     RepetitionsCoordinator(const RepetitionsCoordinator&) = delete;
     RepetitionsCoordinator& operator=(const RepetitionsCoordinator&) = delete;
+    RepetitionsCoordinator(RepetitionsCoordinator&&) = delete;
+    RepetitionsCoordinator& operator=(RepetitionsCoordinator&&) = delete;
 
     /// @brief Give Tools > Word Repetitions, Next Repetition and View > Repetitions in Text
     ///        their callbacks (the last also its check mark)

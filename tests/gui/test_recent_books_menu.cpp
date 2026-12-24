@@ -36,6 +36,8 @@ public:
     }
     RecentBooksGuard(const RecentBooksGuard&) = delete;
     RecentBooksGuard& operator=(const RecentBooksGuard&) = delete;
+    RecentBooksGuard(RecentBooksGuard&&) = delete;
+    RecentBooksGuard& operator=(RecentBooksGuard&&) = delete;
 
 private:
     QStringList m_saved;

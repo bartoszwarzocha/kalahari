@@ -245,6 +245,8 @@ public:
     }
     BackupFolder(const BackupFolder&) = delete;
     BackupFolder& operator=(const BackupFolder&) = delete;
+    BackupFolder(BackupFolder&&) = delete;
+    BackupFolder& operator=(BackupFolder&&) = delete;
 
     /// Keep the backups in @p folder; empty: in the folder of each book
     static void set(const QString& folder) {
@@ -3453,6 +3455,8 @@ public:
     }
     DashRule(const DashRule&) = delete;
     DashRule& operator=(const DashRule&) = delete;
+    DashRule(DashRule&&) = delete;
+    DashRule& operator=(DashRule&&) = delete;
 
     /// Count the dialogue dashes as words, or not
     static void set(bool dashesAreWords) {
@@ -3805,6 +3809,8 @@ TEST_CASE("The folders of the versions of files go with the files", "[project_ma
         ~TestTrash() { setTrashForTests({}, {}); }
         TestTrash(const TestTrash&) = delete;
         TestTrash& operator=(const TestTrash&) = delete;
+        TestTrash(TestTrash&&) = delete;
+        TestTrash& operator=(TestTrash&&) = delete;
     } trash;
     const QString folderOfB = pm.versionsOf(b)->folder();
     CHECK(pm.deleteVersionsOf({files.at(1)}, true) == QStringList{folderOfB});

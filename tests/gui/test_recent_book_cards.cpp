@@ -63,6 +63,8 @@ public:
     }
     RecentBooks(const RecentBooks&) = delete;
     RecentBooks& operator=(const RecentBooks&) = delete;
+    RecentBooks(RecentBooks&&) = delete;
+    RecentBooks& operator=(RecentBooks&&) = delete;
 
 private:
     QStringList m_saved;

@@ -81,6 +81,8 @@ public:
 
     ParagraphMarksCoordinator(const ParagraphMarksCoordinator&) = delete;
     ParagraphMarksCoordinator& operator=(const ParagraphMarksCoordinator&) = delete;
+    ParagraphMarksCoordinator(ParagraphMarksCoordinator&&) = delete;
+    ParagraphMarksCoordinator& operator=(ParagraphMarksCoordinator&&) = delete;
 
     /// @brief The marks of chapter @p elementId of @p book in @p editor: a paperclip for each
     /// paragraph that materials are linked with, then a sign for each kind of the cards linked

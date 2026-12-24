@@ -50,6 +50,7 @@
 #include <QListWidget>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QShortcut>
 #include <QSpinBox>
@@ -114,6 +115,8 @@ public:
     }
     KeptVersionSettings(const KeptVersionSettings&) = delete;
     KeptVersionSettings& operator=(const KeptVersionSettings&) = delete;
+    KeptVersionSettings(KeptVersionSettings&&) = delete;
+    KeptVersionSettings& operator=(KeptVersionSettings&&) = delete;
 
 private:
     bool m_ask = true;
@@ -485,14 +488,13 @@ TEST_CASE("Versions: turned off, the history saves no version and still restores
 TEST_CASE("Versions: the history fits a small screen with its buttons in view",
           "[gui][versions][dialogs]") {
     // In English and in Polish, whose words are longer; the translation goes with the test
-    struct Translation {
-        QTranslator translator;
-        ~Translation() { QCoreApplication::removeTranslator(&translator); }
-    } polish;
+    QTranslator polish;
+    const auto removePolish =
+        qScopeGuard([&polish] { QCoreApplication::removeTranslator(&polish); });
     const bool inPolish = GENERATE(false, true);
     if (inPolish) {
-        REQUIRE(polish.translator.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
-        QCoreApplication::installTranslator(&polish.translator);
+        REQUIRE(polish.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
+        QCoreApplication::installTranslator(&polish);
     }
     INFO((inPolish ? "Polish" : "English"));
     const KeptVersionSettings settings;
@@ -1099,12 +1101,11 @@ TEST_CASE("Versions: turned off, the Properties panel says so; their history is 
 
 TEST_CASE("Versions: turned off, the Properties panel counts them in Polish",
           "[gui][versions][properties]") {
-    struct Polish {
-        QTranslator translator;
-        ~Polish() { QCoreApplication::removeTranslator(&translator); }
-    } polish;
-    REQUIRE(polish.translator.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
-    QCoreApplication::installTranslator(&polish.translator);
+    QTranslator polish;
+    const auto removePolish =
+        qScopeGuard([&polish] { QCoreApplication::removeTranslator(&polish); });
+    REQUIRE(polish.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
+    QCoreApplication::installTranslator(&polish);
 
     const VersionsWindow w;
     core::SettingsManager::getInstance().set<bool>(core::ChapterVersions::ENABLED_SETTING,

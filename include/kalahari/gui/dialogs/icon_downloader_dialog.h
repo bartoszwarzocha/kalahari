@@ -41,6 +41,11 @@ public:
     explicit IconDownloaderDialog(QWidget* parent = nullptr);
     ~IconDownloaderDialog() override;
 
+    IconDownloaderDialog(const IconDownloaderDialog&) = delete;
+    IconDownloaderDialog& operator=(const IconDownloaderDialog&) = delete;
+    IconDownloaderDialog(IconDownloaderDialog&&) = delete;
+    IconDownloaderDialog& operator=(IconDownloaderDialog&&) = delete;
+
     /// @brief Download: start the download of the icon; the dialog stays open
     void accept() override;
 

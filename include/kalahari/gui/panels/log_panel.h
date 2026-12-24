@@ -62,9 +62,6 @@ public:
     /// @param diagnosticMode If true, show all log levels; if false, INFO+ only
     explicit LogPanel(QWidget* parent = nullptr, bool diagnosticMode = false);
 
-    /// @brief Destructor
-    ~LogPanel() override = default;
-
     /// @brief Clear log panel content
     void clear();
 

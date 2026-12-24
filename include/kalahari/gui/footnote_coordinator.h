@@ -94,9 +94,6 @@ public:
                         ChapterOpener openChapter = {}, QWidget* window = nullptr,
                         QObject* parent = nullptr);
 
-    FootnoteCoordinator(const FootnoteCoordinator&) = delete;
-    FootnoteCoordinator& operator=(const FootnoteCoordinator&) = delete;
-
     /// @brief Give Insert > Footnote and Endnote their callbacks (their states follow the keys:
     ///        EditCoordinator::addTextCommands()), and Format > Footnote Layout... its own
     /// @note Call after the commands are registered

@@ -86,9 +86,6 @@ public:
                        QTabWidget* centralTabs, ChapterOpener openChapter, QWidget* window,
                        QObject* parent = nullptr);
 
-    CaptionCoordinator(const CaptionCoordinator&) = delete;
-    CaptionCoordinator& operator=(const CaptionCoordinator&) = delete;
-
     /// @brief Give Insert > Caption..., Cross-Reference... and List of Figures their callbacks
     /// @note Call after the commands are registered
     void connectCommands();

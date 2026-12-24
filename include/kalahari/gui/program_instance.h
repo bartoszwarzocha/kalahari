@@ -55,6 +55,8 @@ public:
 
     ProgramInstance(const ProgramInstance&) = delete;
     ProgramInstance& operator=(const ProgramInstance&) = delete;
+    ProgramInstance(ProgramInstance&&) = delete;
+    ProgramInstance& operator=(ProgramInstance&&) = delete;
 
     /// @brief Hand the request to show the window and open @p path (empty: nothing to open)
     /// to the program that runs

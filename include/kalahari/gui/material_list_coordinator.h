@@ -65,6 +65,8 @@ public:
 
     MaterialListCoordinator(const MaterialListCoordinator&) = delete;
     MaterialListCoordinator& operator=(const MaterialListCoordinator&) = delete;
+    MaterialListCoordinator(MaterialListCoordinator&&) = delete;
+    MaterialListCoordinator& operator=(MaterialListCoordinator&&) = delete;
 
     /// @brief Show list @p list (MaterialList) on its tab, as MaterialList::TABS_SETTING says
     /// @param keys The list gets the keys

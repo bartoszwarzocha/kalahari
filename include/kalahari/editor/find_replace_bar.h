@@ -77,6 +77,11 @@ public:
     /// @brief Destructor
     ~FindReplaceBar() override;
 
+    FindReplaceBar(const FindReplaceBar&) = delete;
+    FindReplaceBar& operator=(const FindReplaceBar&) = delete;
+    FindReplaceBar(FindReplaceBar&&) = delete;
+    FindReplaceBar& operator=(FindReplaceBar&&) = delete;
+
     /// @brief Set the search engine to use
     /// @param engine Pointer to SearchEngine (not owned)
     void setSearchEngine(editor::SearchEngine* engine);

@@ -82,9 +82,10 @@ public:
     /// @brief Destructor - cleans up TTS engine
     ~TextToSpeechService() override;
 
-    // Non-copyable
     TextToSpeechService(const TextToSpeechService&) = delete;
     TextToSpeechService& operator=(const TextToSpeechService&) = delete;
+    TextToSpeechService(TextToSpeechService&&) = delete;
+    TextToSpeechService& operator=(TextToSpeechService&&) = delete;
 
     // =========================================================================
     // Availability

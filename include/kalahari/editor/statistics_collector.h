@@ -66,9 +66,10 @@ public:
     /// @brief Destructor - automatically ends session if active
     ~StatisticsCollector() override;
 
-    // Non-copyable
     StatisticsCollector(const StatisticsCollector&) = delete;
     StatisticsCollector& operator=(const StatisticsCollector&) = delete;
+    StatisticsCollector(StatisticsCollector&&) = delete;
+    StatisticsCollector& operator=(StatisticsCollector&&) = delete;
 
     // =========================================================================
     // Setup

@@ -70,9 +70,6 @@ public:
     /// @brief Default constructor
     explicit KmlSerializer();
 
-    /// @brief Destructor
-    ~KmlSerializer() = default;
-
     // =========================================================================
     // Main Serialization Methods
     // =========================================================================

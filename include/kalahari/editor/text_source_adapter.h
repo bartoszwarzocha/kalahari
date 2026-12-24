@@ -271,6 +271,13 @@ public:
     /// @brief Whether the numbers on the margin count a paragraph as one: a paragraph with
     ///        text, not a heading, not an object and not in a table
     [[nodiscard]] virtual bool isNumberedParagraph(size_t /*index*/) const { return true; }
+
+protected:
+    ITextSource() = default;
+    ITextSource(const ITextSource&) = default;
+    ITextSource& operator=(const ITextSource&) = default;
+    ITextSource(ITextSource&&) = default;
+    ITextSource& operator=(ITextSource&&) = default;
 };
 
 // =============================================================================
@@ -286,9 +293,6 @@ public:
     /// @brief Construct adapter for QTextDocument
     /// @param document Document to wrap (must outlive this adapter)
     explicit QTextDocumentSource(QTextDocument* document);
-
-    /// @brief Destructor
-    ~QTextDocumentSource() override = default;
 
     // ITextSource interface
     [[nodiscard]] size_t paragraphCount() const override;

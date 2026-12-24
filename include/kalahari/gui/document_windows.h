@@ -75,6 +75,11 @@ public:
 
     ~DocumentWindows() override;
 
+    DocumentWindows(const DocumentWindows&) = delete;
+    DocumentWindows& operator=(const DocumentWindows&) = delete;
+    DocumentWindows(DocumentWindows&&) = delete;
+    DocumentWindows& operator=(DocumentWindows&&) = delete;
+
     /// @brief The windows of the program: each book window, in the order they were made, then
     /// its windows of their own
     static QList<QWidget*> programWindows();

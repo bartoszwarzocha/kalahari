@@ -1231,6 +1231,8 @@ struct MaterialChooser {
     ~MaterialChooser() { NewFileDialog::setFileChooserForTests({}); }
     MaterialChooser(const MaterialChooser&) = delete;
     MaterialChooser& operator=(const MaterialChooser&) = delete;
+    MaterialChooser(MaterialChooser&&) = delete;
+    MaterialChooser& operator=(MaterialChooser&&) = delete;
 };
 
 /// @brief Gives the settings of the source of a material and of the downloads back as they
@@ -1256,6 +1258,8 @@ struct KeptMaterialSettings {
     }
     KeptMaterialSettings(const KeptMaterialSettings&) = delete;
     KeptMaterialSettings& operator=(const KeptMaterialSettings&) = delete;
+    KeptMaterialSettings(KeptMaterialSettings&&) = delete;
+    KeptMaterialSettings& operator=(KeptMaterialSettings&&) = delete;
 
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
 };

@@ -48,6 +48,8 @@ public:
     ~PolishTranslation() { QCoreApplication::removeTranslator(&m_translator); }
     PolishTranslation(const PolishTranslation&) = delete;
     PolishTranslation& operator=(const PolishTranslation&) = delete;
+    PolishTranslation(PolishTranslation&&) = delete;
+    PolishTranslation& operator=(PolishTranslation&&) = delete;
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
 

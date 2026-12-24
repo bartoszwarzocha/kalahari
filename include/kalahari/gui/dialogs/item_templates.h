@@ -148,11 +148,10 @@ private:
     /// @brief Destructor
     ~TemplateRegistry() = default;
 
-    /// @brief Deleted copy constructor
     TemplateRegistry(const TemplateRegistry&) = delete;
-
-    /// @brief Deleted assignment operator
     TemplateRegistry& operator=(const TemplateRegistry&) = delete;
+    TemplateRegistry(TemplateRegistry&&) = delete;
+    TemplateRegistry& operator=(TemplateRegistry&&) = delete;
 
     /// @brief Load built-in project and file templates
     void loadBuiltinTemplates();

@@ -90,6 +90,8 @@ public:
 
     GrammarSetup(const GrammarSetup&) = delete;
     GrammarSetup& operator=(const GrammarSetup&) = delete;
+    GrammarSetup(GrammarSetup&&) = delete;
+    GrammarSetup& operator=(GrammarSetup&&) = delete;
 
     /// @brief Ask another service which Java to download (the tests)
     void setJavaInfoUrl(const QUrl& url);

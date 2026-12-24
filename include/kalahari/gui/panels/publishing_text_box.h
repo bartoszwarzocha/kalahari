@@ -68,6 +68,8 @@ public:
 
     PublishingTextBox(const PublishingTextBox&) = delete;
     PublishingTextBox& operator=(const PublishingTextBox&) = delete;
+    PublishingTextBox(PublishingTextBox&&) = delete;
+    PublishingTextBox& operator=(PublishingTextBox&&) = delete;
 
     /// @brief Show element @p elementId when it is a text for publishers; else hide
     /// @param editor The editor of the text, whose words not yet saved it counts; nullptr:

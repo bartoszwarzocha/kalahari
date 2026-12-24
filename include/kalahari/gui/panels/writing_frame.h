@@ -71,6 +71,11 @@ public:
     /// @brief Destructor: the program is not watched any more
     ~WritingFrame() override;
 
+    WritingFrame(const WritingFrame&) = delete;
+    WritingFrame& operator=(const WritingFrame&) = delete;
+    WritingFrame(WritingFrame&&) = delete;
+    WritingFrame& operator=(WritingFrame&&) = delete;
+
     /// @brief The keys that keep the text, as the frame shows them ("Ctrl+Enter")
     static QString saveKeysText();
 

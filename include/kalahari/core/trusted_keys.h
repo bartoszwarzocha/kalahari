@@ -43,6 +43,8 @@ public:
 
     TrustedKeys(const TrustedKeys&) = delete;
     TrustedKeys& operator=(const TrustedKeys&) = delete;
+    TrustedKeys(TrustedKeys&&) = delete;
+    TrustedKeys& operator=(TrustedKeys&&) = delete;
 
     /// @brief Load the keys built into the program (at the start, before the plugins)
     /// @return The number of keys loaded; none while the program has no key of its own
@@ -70,6 +72,7 @@ public:
 
 private:
     TrustedKeys() = default;
+    ~TrustedKeys() = default;
 
     std::map<std::string, TrustedPublisher> m_publishers;
     mutable std::mutex m_mutex;

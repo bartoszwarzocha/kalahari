@@ -103,9 +103,10 @@ public:
     /// @brief Destructor - cleans up document observer
     ~TagDetector() override;
 
-    // Non-copyable
     TagDetector(const TagDetector&) = delete;
     TagDetector& operator=(const TagDetector&) = delete;
+    TagDetector(TagDetector&&) = delete;
+    TagDetector& operator=(TagDetector&&) = delete;
 
     // =========================================================================
     // Setup

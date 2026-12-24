@@ -116,6 +116,8 @@ public:
 
     GrammarCoordinator(const GrammarCoordinator&) = delete;
     GrammarCoordinator& operator=(const GrammarCoordinator&) = delete;
+    GrammarCoordinator(GrammarCoordinator&&) = delete;
+    GrammarCoordinator& operator=(GrammarCoordinator&&) = delete;
 
     /// @brief Give the command Check Grammar as You Type its callbacks and check mark
     /// @note Call after the commands are registered

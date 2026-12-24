@@ -121,6 +121,8 @@ public:
     ~Commands() { test::commands().clear(); }
     Commands(const Commands&) = delete;
     Commands& operator=(const Commands&) = delete;
+    Commands(Commands&&) = delete;
+    Commands& operator=(Commands&&) = delete;
 
     /// The action of the command @p id
     static QAction& action(const char* id) {
@@ -569,6 +571,8 @@ public:
     ~PolishNumbers() { QLocale::setDefault(m_saved); }
     PolishNumbers(const PolishNumbers&) = delete;
     PolishNumbers& operator=(const PolishNumbers&) = delete;
+    PolishNumbers(PolishNumbers&&) = delete;
+    PolishNumbers& operator=(PolishNumbers&&) = delete;
 
 private:
     QLocale m_saved;
@@ -591,6 +595,8 @@ public:
     }
     DashRule(const DashRule&) = delete;
     DashRule& operator=(const DashRule&) = delete;
+    DashRule(DashRule&&) = delete;
+    DashRule& operator=(DashRule&&) = delete;
 
     /// Count the dialogue dashes as words, or not, as the Settings dialog does
     static void set(bool dashesAreWords) {

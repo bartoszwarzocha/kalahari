@@ -85,6 +85,8 @@ public:
 
     SpellingCoordinator(const SpellingCoordinator&) = delete;
     SpellingCoordinator& operator=(const SpellingCoordinator&) = delete;
+    SpellingCoordinator(SpellingCoordinator&&) = delete;
+    SpellingCoordinator& operator=(SpellingCoordinator&&) = delete;
 
     /// @brief Give the commands Check Spelling as You Type (with its check mark) and Next
     ///        Spelling or Grammar Issue their callbacks

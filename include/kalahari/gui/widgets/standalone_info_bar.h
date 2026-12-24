@@ -62,9 +62,6 @@ public:
     /// @param parent Parent widget
     explicit StandaloneInfoBar(QWidget* parent = nullptr);
 
-    /// @brief Destructor
-    ~StandaloneInfoBar() override = default;
-
     /// @brief Set the file path being displayed; its button says "Add to Book" for a new file,
     /// which goes into the book at once, and "Add to Book..." for a file on the disk
     ///

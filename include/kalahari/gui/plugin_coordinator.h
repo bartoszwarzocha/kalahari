@@ -66,6 +66,8 @@ public:
 
     PluginCoordinator(const PluginCoordinator&) = delete;
     PluginCoordinator& operator=(const PluginCoordinator&) = delete;
+    PluginCoordinator(PluginCoordinator&&) = delete;
+    PluginCoordinator& operator=(PluginCoordinator&&) = delete;
 
     /// @brief The coordinators of the windows there are now
     [[nodiscard]] static QList<PluginCoordinator*> coordinators();

@@ -66,6 +66,8 @@ public:
 
     PluginLoadingTestFixture(const PluginLoadingTestFixture&) = delete;
     PluginLoadingTestFixture& operator=(const PluginLoadingTestFixture&) = delete;
+    PluginLoadingTestFixture(PluginLoadingTestFixture&&) = delete;
+    PluginLoadingTestFixture& operator=(PluginLoadingTestFixture&&) = delete;
 
 private:
     QTemporaryDir m_folder;

@@ -95,6 +95,8 @@ public:
     }
     KeptVariant(const KeptVariant&) = delete;
     KeptVariant& operator=(const KeptVariant&) = delete;
+    KeptVariant(KeptVariant&&) = delete;
+    KeptVariant& operator=(KeptVariant&&) = delete;
 
     /// Show the next windows this way
     static void set(const char* value) {

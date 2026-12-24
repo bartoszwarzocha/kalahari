@@ -81,6 +81,11 @@ public:
     /// They stay in the registry, which outlives the window.
     ~EditCoordinator() override;
 
+    EditCoordinator(const EditCoordinator&) = delete;
+    EditCoordinator& operator=(const EditCoordinator&) = delete;
+    EditCoordinator(EditCoordinator&&) = delete;
+    EditCoordinator& operator=(EditCoordinator&&) = delete;
+
     /// @brief Enable the commands where they can work, and follow the keys
     void connectCommands();
 

@@ -79,6 +79,8 @@ public:
     ~TranslatorGuard() { QApplication::removeTranslator(&m_translator); }
     TranslatorGuard(const TranslatorGuard&) = delete;
     TranslatorGuard& operator=(const TranslatorGuard&) = delete;
+    TranslatorGuard(TranslatorGuard&&) = delete;
+    TranslatorGuard& operator=(TranslatorGuard&&) = delete;
 
 private:
     QTranslator& m_translator;
@@ -92,6 +94,8 @@ public:
     ~ThemeGuard() { core::ThemeManager::getInstance().reloadTheme(m_saved); }
     ThemeGuard(const ThemeGuard&) = delete;
     ThemeGuard& operator=(const ThemeGuard&) = delete;
+    ThemeGuard(ThemeGuard&&) = delete;
+    ThemeGuard& operator=(ThemeGuard&&) = delete;
 
 private:
     QString m_saved;

@@ -39,6 +39,8 @@ public:
 
     PythonCallback(const PythonCallback&) = delete;
     PythonCallback& operator=(const PythonCallback&) = delete;
+    PythonCallback(PythonCallback&&) = delete;
+    PythonCallback& operator=(PythonCallback&&) = delete;
 
     ~PythonCallback() {
         if (Py_IsInitialized() == 0) {

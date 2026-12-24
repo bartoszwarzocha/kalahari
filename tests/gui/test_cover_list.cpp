@@ -96,6 +96,8 @@ public:
     }
     KeptSettings(const KeptSettings&) = delete;
     KeptSettings& operator=(const KeptSettings&) = delete;
+    KeptSettings(KeptSettings&&) = delete;
+    KeptSettings& operator=(KeptSettings&&) = delete;
 
 private:
     static constexpr std::array<const char*, 4> KEYS{

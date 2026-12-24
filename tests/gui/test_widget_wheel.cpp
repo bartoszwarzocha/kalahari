@@ -41,6 +41,8 @@ struct InstalledWheel {
     ~InstalledWheel() { qApp->removeEventFilter(&filter); }
     InstalledWheel(const InstalledWheel&) = delete;
     InstalledWheel& operator=(const InstalledWheel&) = delete;
+    InstalledWheel(InstalledWheel&&) = delete;
+    InstalledWheel& operator=(InstalledWheel&&) = delete;
 };
 
 /// Shows @p window and makes it active; whether the system gave it the keys. Windows does not

@@ -39,9 +39,6 @@ public:
     ///        show what @p fields says (exportFieldContext())
     explicit ExportText(const ExportItem& item, FieldContext fields = FieldContext{});
 
-    ExportText(const ExportText&) = delete;
-    ExportText& operator=(const ExportText&) = delete;
-
     /// @brief The text
     [[nodiscard]] const QTextDocument& document() const { return *m_document; }
     /// @brief The numbers of its captions in the book around it

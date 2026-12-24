@@ -113,6 +113,11 @@ public:
     /// reach the card
     ~MaterialPage() override;
 
+    MaterialPage(const MaterialPage&) = delete;
+    MaterialPage& operator=(const MaterialPage&) = delete;
+    MaterialPage(MaterialPage&&) = delete;
+    MaterialPage& operator=(MaterialPage&&) = delete;
+
     /// @brief Whether it is the full card
     [[nodiscard]] bool isFull() const { return m_full; }
 

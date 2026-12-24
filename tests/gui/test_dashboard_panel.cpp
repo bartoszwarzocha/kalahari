@@ -83,6 +83,8 @@ public:
     }
     RecentBookGuard(const RecentBookGuard&) = delete;
     RecentBookGuard& operator=(const RecentBookGuard&) = delete;
+    RecentBookGuard(RecentBookGuard&&) = delete;
+    RecentBookGuard& operator=(RecentBookGuard&&) = delete;
 
 private:
     QStringList m_saved;
@@ -751,6 +753,8 @@ public:
     }
     ThemeColorsGuard(const ThemeColorsGuard&) = delete;
     ThemeColorsGuard& operator=(const ThemeColorsGuard&) = delete;
+    ThemeColorsGuard(ThemeColorsGuard&&) = delete;
+    ThemeColorsGuard& operator=(ThemeColorsGuard&&) = delete;
 
 private:
     QString m_theme;

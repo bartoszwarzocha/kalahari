@@ -95,6 +95,11 @@ public:
     explicit PaintRecorder(QWidget& widget) : m_widget(widget) { widget.installEventFilter(this); }
     ~PaintRecorder() override { m_widget.removeEventFilter(this); }
 
+    PaintRecorder(const PaintRecorder&) = delete;
+    PaintRecorder& operator=(const PaintRecorder&) = delete;
+    PaintRecorder(PaintRecorder&&) = delete;
+    PaintRecorder& operator=(PaintRecorder&&) = delete;
+
     std::vector<QRect> rects;
 
 protected:

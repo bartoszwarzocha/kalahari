@@ -197,6 +197,8 @@ public:
     ~Polish() { QCoreApplication::removeTranslator(&m_translator); }
     Polish(const Polish&) = delete;
     Polish& operator=(const Polish&) = delete;
+    Polish(Polish&&) = delete;
+    Polish& operator=(Polish&&) = delete;
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
 

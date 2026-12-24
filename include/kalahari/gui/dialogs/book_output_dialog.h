@@ -118,6 +118,11 @@ public:
 
     ~BookOutputDialog() override;
 
+    BookOutputDialog(const BookOutputDialog&) = delete;
+    BookOutputDialog& operator=(const BookOutputDialog&) = delete;
+    BookOutputDialog(BookOutputDialog&&) = delete;
+    BookOutputDialog& operator=(BookOutputDialog&&) = delete;
+
     /// @brief The choices of the tabs of the texts and of the layout now
     Layout layoutChoice() const;
 

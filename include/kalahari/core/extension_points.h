@@ -98,6 +98,13 @@ public:
     /// unregister UI components, stop processing, or disable features.
     /// Default implementation does nothing.
     virtual void onDeactivate() {}
+
+protected:
+    IPlugin() = default;
+    IPlugin(const IPlugin&) = default;
+    IPlugin& operator=(const IPlugin&) = default;
+    IPlugin(IPlugin&&) = default;
+    IPlugin& operator=(IPlugin&&) = default;
 };
 
 /// @brief A format an exporter writes, as File > Export lists it
@@ -146,6 +153,13 @@ public:
     /// @throws std::runtime_error if export fails with critical error
     virtual bool exportDocument(const std::string& format,
                                const std::string& filepath) = 0;
+
+protected:
+    IExporter() = default;
+    IExporter(const IExporter&) = default;
+    IExporter& operator=(const IExporter&) = default;
+    IExporter(IExporter&&) = default;
+    IExporter& operator=(IExporter&&) = default;
 };
 
 /// @brief A format an importer reads, as File > Import lists it
@@ -208,6 +222,13 @@ public:
     /// @throws std::runtime_error with why the file cannot be read; the window says it
     virtual std::vector<ImportTextInfo> importDocument(const std::string& format,
                                                        const std::string& filepath) = 0;
+
+protected:
+    IImporter() = default;
+    IImporter(const IImporter&) = default;
+    IImporter& operator=(const IImporter&) = default;
+    IImporter(IImporter&&) = default;
+    IImporter& operator=(IImporter&&) = default;
 };
 
 /// @brief A panel of a plugin, as View > Panels lists it
@@ -253,6 +274,13 @@ public:
     /// @brief The writer clicked the link @p link of the page of the panel @p panelId
     /// @throws std::runtime_error when the plugin fails
     virtual void onPanelLink(const std::string& /*panelId*/, const std::string& /*link*/) {}
+
+protected:
+    IPanelProvider() = default;
+    IPanelProvider(const IPanelProvider&) = default;
+    IPanelProvider& operator=(const IPanelProvider&) = default;
+    IPanelProvider(IPanelProvider&&) = default;
+    IPanelProvider& operator=(IPanelProvider&&) = default;
 };
 
 /// @brief A command of a plugin, as the menus and Settings > Keyboard Shortcuts show it
@@ -288,6 +316,13 @@ public:
     /// @brief The writer chose the command @p commandId
     /// @throws std::runtime_error when the plugin fails; the program shows why
     virtual void runCommand(const std::string& commandId) = 0;
+
+protected:
+    ICommandProvider() = default;
+    ICommandProvider(const ICommandProvider&) = default;
+    ICommandProvider& operator=(const ICommandProvider&) = default;
+    ICommandProvider(ICommandProvider&&) = default;
+    ICommandProvider& operator=(ICommandProvider&&) = default;
 };
 
 /// @brief Graphical assistant interface
@@ -320,6 +355,13 @@ public:
     /// @brief Called when user ends a writing session
     /// @note Not called yet: the program has no writing sessions
     virtual void onSessionEnd() {}
+
+protected:
+    IAssistant() = default;
+    IAssistant(const IAssistant&) = default;
+    IAssistant& operator=(const IAssistant&) = default;
+    IAssistant(IAssistant&&) = default;
+    IAssistant& operator=(IAssistant&&) = default;
 };
 
 /// @brief Extension point registry (singleton)
@@ -335,6 +377,8 @@ public:
     // Prevent copying/moving
     ExtensionPointRegistry(const ExtensionPointRegistry&) = delete;
     ExtensionPointRegistry& operator=(const ExtensionPointRegistry&) = delete;
+    ExtensionPointRegistry(ExtensionPointRegistry&&) = delete;
+    ExtensionPointRegistry& operator=(ExtensionPointRegistry&&) = delete;
 
     /// @brief Register a plugin
     ///

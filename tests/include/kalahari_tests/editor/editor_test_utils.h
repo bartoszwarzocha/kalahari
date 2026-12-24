@@ -102,6 +102,8 @@ public:
     ~PopupMenuReader() override { QCoreApplication::instance()->removeEventFilter(this); }
     PopupMenuReader(const PopupMenuReader&) = delete;
     PopupMenuReader& operator=(const PopupMenuReader&) = delete;
+    PopupMenuReader(PopupMenuReader&&) = delete;
+    PopupMenuReader& operator=(PopupMenuReader&&) = delete;
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -225,6 +227,8 @@ public:
     ~PopupMenuKey() override { QCoreApplication::instance()->removeEventFilter(this); }
     PopupMenuKey(const PopupMenuKey&) = delete;
     PopupMenuKey& operator=(const PopupMenuKey&) = delete;
+    PopupMenuKey(PopupMenuKey&&) = delete;
+    PopupMenuKey& operator=(PopupMenuKey&&) = delete;
 
     /// How many popup menus showed
     [[nodiscard]] int menusShown() const { return m_menusShown; }
@@ -318,6 +322,8 @@ public:
     ~LaidOutBlockCounter() { QObject::disconnect(m_connection); }
     LaidOutBlockCounter(const LaidOutBlockCounter&) = delete;
     LaidOutBlockCounter& operator=(const LaidOutBlockCounter&) = delete;
+    LaidOutBlockCounter(LaidOutBlockCounter&&) = delete;
+    LaidOutBlockCounter& operator=(LaidOutBlockCounter&&) = delete;
 
     /// How many blocks were laid out
     [[nodiscard]] int count() const { return m_count; }

@@ -67,6 +67,8 @@ public:
 
     LanguageToolServer(const LanguageToolServer&) = delete;
     LanguageToolServer& operator=(const LanguageToolServer&) = delete;
+    LanguageToolServer(LanguageToolServer&&) = delete;
+    LanguageToolServer& operator=(LanguageToolServer&&) = delete;
 
     // =========================================================================
     // Setup: a change stops the server; start() starts it with the new one

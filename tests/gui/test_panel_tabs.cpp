@@ -124,6 +124,8 @@ public:
     }
     TabSettings(const TabSettings&) = delete;
     TabSettings& operator=(const TabSettings&) = delete;
+    TabSettings(TabSettings&&) = delete;
+    TabSettings& operator=(TabSettings&&) = delete;
 
     /// Set what the tabs show, their rows and their side, as the Settings dialog does
     static void set(const char* look, const char* rows, const char* side) {

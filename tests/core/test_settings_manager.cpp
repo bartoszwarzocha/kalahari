@@ -63,6 +63,11 @@ public:
         }
     }
 
+    TempSettingsFile(const TempSettingsFile&) = delete;
+    TempSettingsFile& operator=(const TempSettingsFile&) = delete;
+    TempSettingsFile(TempSettingsFile&&) = delete;
+    TempSettingsFile& operator=(TempSettingsFile&&) = delete;
+
     [[nodiscard]] std::filesystem::path path() const { return m_path; }
 
     void write(const std::string& content) {

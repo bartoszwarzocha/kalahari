@@ -100,6 +100,11 @@ public:
                                QWidget* parent = nullptr);
     ~MaterialListPanel() override;
 
+    MaterialListPanel(const MaterialListPanel&) = delete;
+    MaterialListPanel& operator=(const MaterialListPanel&) = delete;
+    MaterialListPanel(MaterialListPanel&&) = delete;
+    MaterialListPanel& operator=(MaterialListPanel&&) = delete;
+
     /// @brief The list it shows
     [[nodiscard]] QString list() const { return m_list; }
 

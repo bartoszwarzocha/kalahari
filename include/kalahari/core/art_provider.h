@@ -266,6 +266,8 @@ private:
     ~ArtProvider() override = default;
     ArtProvider(const ArtProvider&) = delete;
     ArtProvider& operator=(const ArtProvider&) = delete;
+    ArtProvider(ArtProvider&&) = delete;
+    ArtProvider& operator=(ArtProvider&&) = delete;
 
     /// @brief Refresh icon for a managed action
     void refreshAction(QAction* action);

@@ -69,6 +69,11 @@ public:
     explicit WritingStatsPanel(QWidget* parent = nullptr);
     ~WritingStatsPanel() override;
 
+    WritingStatsPanel(const WritingStatsPanel&) = delete;
+    WritingStatsPanel& operator=(const WritingStatsPanel&) = delete;
+    WritingStatsPanel(WritingStatsPanel&&) = delete;
+    WritingStatsPanel& operator=(WritingStatsPanel&&) = delete;
+
     /// @brief The statistics it shows; nullptr: none (an empty panel)
     void setModel(WritingStatsModel* model);
     /// @brief The statistics it shows; nullptr: none

@@ -60,6 +60,8 @@ public:
 
     ChangedSetting(const ChangedSetting&) = delete;
     ChangedSetting& operator=(const ChangedSetting&) = delete;
+    ChangedSetting(ChangedSetting&&) = delete;
+    ChangedSetting& operator=(ChangedSetting&&) = delete;
 
 private:
     std::string m_key;

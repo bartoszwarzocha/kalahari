@@ -454,6 +454,8 @@ public:
     }
     OwnColorsCleared(const OwnColorsCleared&) = delete;
     OwnColorsCleared& operator=(const OwnColorsCleared&) = delete;
+    OwnColorsCleared(OwnColorsCleared&&) = delete;
+    OwnColorsCleared& operator=(OwnColorsCleared&&) = delete;
 
 private:
     static void clear() {

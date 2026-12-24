@@ -69,6 +69,11 @@ public:
     /// @brief Destructor
     ~SettingsCoordinator() override;
 
+    SettingsCoordinator(const SettingsCoordinator&) = delete;
+    SettingsCoordinator& operator=(const SettingsCoordinator&) = delete;
+    SettingsCoordinator(SettingsCoordinator&&) = delete;
+    SettingsCoordinator& operator=(SettingsCoordinator&&) = delete;
+
     /// @brief Open the settings dialog
     /// @note Creates modal SettingsDialog, connects signals, handles OK/Cancel
     void openSettingsDialog();

@@ -50,6 +50,8 @@ public:
     ~JoinedThread() { join(); }
     JoinedThread(const JoinedThread&) = delete;
     JoinedThread& operator=(const JoinedThread&) = delete;
+    JoinedThread(JoinedThread&&) = delete;
+    JoinedThread& operator=(JoinedThread&&) = delete;
 
     void join()
     {

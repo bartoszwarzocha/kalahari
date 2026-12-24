@@ -314,6 +314,8 @@ signals:
 private:
     CommandRegistry(const CommandRegistry&) = delete;
     CommandRegistry& operator=(const CommandRegistry&) = delete;
+    CommandRegistry(CommandRegistry&&) = delete;
+    CommandRegistry& operator=(CommandRegistry&&) = delete;
 
     /// @brief Create QAction for command (internal helper)
     /// @param commandId Command ID

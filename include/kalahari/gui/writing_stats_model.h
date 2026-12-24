@@ -77,6 +77,11 @@ public:
     explicit WritingStatsModel(QObject* parent = nullptr);
     ~WritingStatsModel() override;
 
+    WritingStatsModel(const WritingStatsModel&) = delete;
+    WritingStatsModel& operator=(const WritingStatsModel&) = delete;
+    WritingStatsModel(WritingStatsModel&&) = delete;
+    WritingStatsModel& operator=(WritingStatsModel&&) = delete;
+
     /// @brief Open the writer's journal and read it
     /// @param path Its file; WritingJournal::defaultPath() in the program
     bool openJournal(const QString& path);

@@ -346,6 +346,8 @@ TEST_CASE("All the versions of a file go with it, to the Trash or for good",
             ~TestTrash() { setTrashForTests({}, {}); }
             TestTrash(const TestTrash&) = delete;
             TestTrash& operator=(const TestTrash&) = delete;
+            TestTrash(TestTrash&&) = delete;
+            TestTrash& operator=(TestTrash&&) = delete;
         } trash;
 
         CHECK_FALSE(versions.removeFolder(true));

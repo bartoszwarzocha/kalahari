@@ -158,6 +158,8 @@ struct ReadOnlyNovel {
     }
     ReadOnlyNovel(const ReadOnlyNovel&) = delete;
     ReadOnlyNovel& operator=(const ReadOnlyNovel&) = delete;
+    ReadOnlyNovel(ReadOnlyNovel&&) = delete;
+    ReadOnlyNovel& operator=(ReadOnlyNovel&&) = delete;
 };
 
 /// The button of the bar at the bottom of @p window

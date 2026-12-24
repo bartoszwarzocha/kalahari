@@ -60,6 +60,8 @@ public:
     ~ChangeCounter() { QObject::disconnect(m_connection); }
     ChangeCounter(const ChangeCounter&) = delete;
     ChangeCounter& operator=(const ChangeCounter&) = delete;
+    ChangeCounter(ChangeCounter&&) = delete;
+    ChangeCounter& operator=(ChangeCounter&&) = delete;
 
     [[nodiscard]] int count() const { return m_count; }
 

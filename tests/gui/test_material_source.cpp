@@ -102,6 +102,8 @@ public:
     }
     DownloadsSetting(const DownloadsSetting&) = delete;
     DownloadsSetting& operator=(const DownloadsSetting&) = delete;
+    DownloadsSetting(DownloadsSetting&&) = delete;
+    DownloadsSetting& operator=(DownloadsSetting&&) = delete;
 
 private:
     std::string m_saved;

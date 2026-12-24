@@ -57,9 +57,6 @@ class BookImportCoordinator : public QObject {
     BookImportCoordinator(core::ProjectManager& book, CommandRegistry& commands, Window window,
                           QWidget* parent);
 
-    BookImportCoordinator(const BookImportCoordinator&) = delete;
-    BookImportCoordinator& operator=(const BookImportCoordinator&) = delete;
-
     /// @brief Give File > Import > DOCX, Markdown, Plain Text, Scrivener Project and Other
     ///        Formats their callbacks
     /// @note Call after the commands are registered

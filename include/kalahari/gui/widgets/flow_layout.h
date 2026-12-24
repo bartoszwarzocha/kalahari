@@ -39,6 +39,8 @@ public:
 
     FlowLayout(const FlowLayout&) = delete;
     FlowLayout& operator=(const FlowLayout&) = delete;
+    FlowLayout(FlowLayout&&) = delete;
+    FlowLayout& operator=(FlowLayout&&) = delete;
 
     /// @brief The room between the lines
     [[nodiscard]] int lineSpacing() const { return m_lineSpacing; }

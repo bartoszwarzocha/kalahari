@@ -111,6 +111,11 @@ public:
 
     ~ExportBookDialog() override;
 
+    ExportBookDialog(const ExportBookDialog&) = delete;
+    ExportBookDialog& operator=(const ExportBookDialog&) = delete;
+    ExportBookDialog(ExportBookDialog&&) = delete;
+    ExportBookDialog& operator=(ExportBookDialog&&) = delete;
+
     /// @brief The choices of the window now
     [[nodiscard]] Choice choice() const;
 

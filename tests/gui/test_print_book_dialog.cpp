@@ -111,6 +111,8 @@ public:
     }
     SettingsKept(const SettingsKept&) = delete;
     SettingsKept& operator=(const SettingsKept&) = delete;
+    SettingsKept(SettingsKept&&) = delete;
+    SettingsKept& operator=(SettingsKept&&) = delete;
 
 private:
     std::vector<std::pair<std::string, std::string>> m_strings;

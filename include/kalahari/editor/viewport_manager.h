@@ -74,6 +74,11 @@ public:
     /// @brief Destructor
     ~ViewportManager() override;
 
+    ViewportManager(const ViewportManager&) = delete;
+    ViewportManager& operator=(const ViewportManager&) = delete;
+    ViewportManager(ViewportManager&&) = delete;
+    ViewportManager& operator=(ViewportManager&&) = delete;
+
     // =========================================================================
     // Component Integration
     // =========================================================================

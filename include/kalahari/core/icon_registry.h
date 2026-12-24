@@ -266,6 +266,8 @@ private:
     ~IconRegistry() override = default;
     IconRegistry(const IconRegistry&) = delete;
     IconRegistry& operator=(const IconRegistry&) = delete;
+    IconRegistry(IconRegistry&&) = delete;
+    IconRegistry& operator=(IconRegistry&&) = delete;
 
     // ========================================================================
     // Internal Helpers

@@ -48,6 +48,8 @@ class Novel {
     ~Novel() { test::book().closeProject(false); }
     Novel(const Novel&) = delete;
     Novel& operator=(const Novel&) = delete;
+    Novel(Novel&&) = delete;
+    Novel& operator=(Novel&&) = delete;
 
     core::ProjectManager& book() { return test::book(); }
 

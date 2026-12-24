@@ -193,6 +193,8 @@ struct TestFileChooser {
     ~TestFileChooser() { gui::dialogs::NewFileDialog::setFileChooserForTests({}); }
     TestFileChooser(const TestFileChooser&) = delete;
     TestFileChooser& operator=(const TestFileChooser&) = delete;
+    TestFileChooser(TestFileChooser&&) = delete;
+    TestFileChooser& operator=(TestFileChooser&&) = delete;
 };
 
 /// @brief Answer the Add Element window with @p choice and Add; another window, or a choice
@@ -398,6 +400,8 @@ struct TestTrash {
     ~TestTrash() { core::setTrashForTests({}, {}); }
     TestTrash(const TestTrash&) = delete;
     TestTrash& operator=(const TestTrash&) = delete;
+    TestTrash(TestTrash&&) = delete;
+    TestTrash& operator=(TestTrash&&) = delete;
 };
 
 /// @brief The programs that open files, in place of the system's until the test ends: no
@@ -415,6 +419,8 @@ struct TestFileOpener {
     ~TestFileOpener() { gui::setFileOpenerForTests({}); }
     TestFileOpener(const TestFileOpener&) = delete;
     TestFileOpener& operator=(const TestFileOpener&) = delete;
+    TestFileOpener(TestFileOpener&&) = delete;
+    TestFileOpener& operator=(TestFileOpener&&) = delete;
 };
 
 /// @brief Close the program's message window; @p said gets what it says, with its title
@@ -440,6 +446,8 @@ struct TestFileManager {
     ~TestFileManager() { gui::setFileManagerForTests({}); }
     TestFileManager(const TestFileManager&) = delete;
     TestFileManager& operator=(const TestFileManager&) = delete;
+    TestFileManager(TestFileManager&&) = delete;
+    TestFileManager& operator=(TestFileManager&&) = delete;
 };
 
 /// @brief A new novel, open in ProjectManager until the test ends
@@ -476,6 +484,8 @@ struct OpenNovel {
     ~OpenNovel() { pm.closeProject(false); }
     OpenNovel(const OpenNovel&) = delete;
     OpenNovel& operator=(const OpenNovel&) = delete;
+    OpenNovel(OpenNovel&&) = delete;
+    OpenNovel& operator=(OpenNovel&&) = delete;
 
     /// The book as ProjectManager has it
     [[nodiscard]] const core::ProjectBook& book() const {
@@ -516,6 +526,8 @@ public:
     ~MenuReader() override { m_panel->removeEventFilter(this); }
     MenuReader(const MenuReader&) = delete;
     MenuReader& operator=(const MenuReader&) = delete;
+    MenuReader(MenuReader&&) = delete;
+    MenuReader& operator=(MenuReader&&) = delete;
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -3021,6 +3033,8 @@ struct KeptMaterialSettings {
     }
     KeptMaterialSettings(const KeptMaterialSettings&) = delete;
     KeptMaterialSettings& operator=(const KeptMaterialSettings&) = delete;
+    KeptMaterialSettings(KeptMaterialSettings&&) = delete;
+    KeptMaterialSettings& operator=(KeptMaterialSettings&&) = delete;
 
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
 
@@ -3047,6 +3061,8 @@ struct TestBrowser {
     ~TestBrowser() { gui::setBrowserForTests({}); }
     TestBrowser(const TestBrowser&) = delete;
     TestBrowser& operator=(const TestBrowser&) = delete;
+    TestBrowser(TestBrowser&&) = delete;
+    TestBrowser& operator=(TestBrowser&&) = delete;
 };
 
 /// @brief The material of the Workshop added last

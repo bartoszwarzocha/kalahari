@@ -206,6 +206,8 @@ public:
 
     PluginFolder(const PluginFolder&) = delete;
     PluginFolder& operator=(const PluginFolder&) = delete;
+    PluginFolder(PluginFolder&&) = delete;
+    PluginFolder& operator=(PluginFolder&&) = delete;
 
     [[nodiscard]] fs::path folder() const { return pathOf(m_dir); }
 

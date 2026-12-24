@@ -174,6 +174,8 @@ public:
 
     PluginWindow(const PluginWindow&) = delete;
     PluginWindow& operator=(const PluginWindow&) = delete;
+    PluginWindow(PluginWindow&&) = delete;
+    PluginWindow& operator=(PluginWindow&&) = delete;
 
     [[nodiscard]] QMenu* menu(const std::string& name) const { return m_builder.getMenu(name); }
     [[nodiscard]] QMainWindow& window() { return m_window; }

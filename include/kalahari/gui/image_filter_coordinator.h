@@ -72,9 +72,6 @@ public:
                            NoticeShower showNotice, QStatusBar* statusBar, QWidget* window,
                            QObject* parent = nullptr);
 
-    ImageFilterCoordinator(const ImageFilterCoordinator&) = delete;
-    ImageFilterCoordinator& operator=(const ImageFilterCoordinator&) = delete;
-
     /// @brief The filter of the image at @p position of @p text for every image of the book
     /// @return How many images changed; 0 when none did or the writer said no; -1 when the
     ///         image is not there or the text cannot change

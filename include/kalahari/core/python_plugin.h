@@ -82,6 +82,8 @@ public:
 
     PythonPlugin(const PythonPlugin&) = delete;
     PythonPlugin& operator=(const PythonPlugin&) = delete;
+    PythonPlugin(PythonPlugin&&) = delete;
+    PythonPlugin& operator=(PythonPlugin&&) = delete;
 
     // IPlugin: the plugin was initialised and activated by PluginManager already
     [[nodiscard]] std::string getPluginId() const override { return m_id; }

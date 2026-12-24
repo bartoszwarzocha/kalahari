@@ -127,6 +127,8 @@ public:
     }
     KeptSettings(const KeptSettings&) = delete;
     KeptSettings& operator=(const KeptSettings&) = delete;
+    KeptSettings(KeptSettings&&) = delete;
+    KeptSettings& operator=(KeptSettings&&) = delete;
 
 private:
     static constexpr const char* KEYS[] = {
@@ -157,6 +159,8 @@ public:
     ~Commands() { kalahari::test::commands().clear(); }
     Commands(const Commands&) = delete;
     Commands& operator=(const Commands&) = delete;
+    Commands(Commands&&) = delete;
+    Commands& operator=(Commands&&) = delete;
 };
 
 /// A misspelled word of a paragraph, as the panel lists it
@@ -347,9 +351,6 @@ struct Desk {
         window.show();
         QApplication::processEvents();
     }
-
-    Desk(const Desk&) = delete;
-    Desk& operator=(const Desk&) = delete;
 
     QDockWidget* addPanel(const QString& title, QWidget* content) {
         auto* added = new QDockWidget(title, &window);

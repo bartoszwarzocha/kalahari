@@ -235,6 +235,11 @@ public:
 
     ~PrintBookDialog() override;
 
+    PrintBookDialog(const PrintBookDialog&) = delete;
+    PrintBookDialog& operator=(const PrintBookDialog&) = delete;
+    PrintBookDialog(PrintBookDialog&&) = delete;
+    PrintBookDialog& operator=(PrintBookDialog&&) = delete;
+
     /// @brief The choices of the window now
     Choice choice() const;
 

@@ -54,6 +54,11 @@ public:
         }
     }
 
+    TempProjectDir(const TempProjectDir&) = delete;
+    TempProjectDir& operator=(const TempProjectDir&) = delete;
+    TempProjectDir(TempProjectDir&&) = delete;
+    TempProjectDir& operator=(TempProjectDir&&) = delete;
+
     [[nodiscard]] QString path() const { return QString::fromStdString(m_path.string()); }
     [[nodiscard]] fs::path fsPath() const { return m_path; }
 

@@ -148,6 +148,8 @@ public:
                           NoticeShower showNotice, QObject* parent = nullptr);
     BookSearchCoordinator(const BookSearchCoordinator&) = delete;
     BookSearchCoordinator& operator=(const BookSearchCoordinator&) = delete;
+    BookSearchCoordinator(BookSearchCoordinator&&) = delete;
+    BookSearchCoordinator& operator=(BookSearchCoordinator&&) = delete;
 
     /// @brief Give Edit > Find in Book... its action and its state
     void connectCommands();

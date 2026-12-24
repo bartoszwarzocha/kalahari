@@ -87,6 +87,8 @@ public:
     ~SettingsOpener() { KalahariDialog::setSettingsOpener(nullptr); }
     SettingsOpener(const SettingsOpener&) = delete;
     SettingsOpener& operator=(const SettingsOpener&) = delete;
+    SettingsOpener(SettingsOpener&&) = delete;
+    SettingsOpener& operator=(SettingsOpener&&) = delete;
 };
 
 }  // namespace

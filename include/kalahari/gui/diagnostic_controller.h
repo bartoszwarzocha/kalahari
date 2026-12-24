@@ -51,9 +51,6 @@ public:
                                    QStatusBar* statusBar,
                                    QObject* parent = nullptr);
 
-    /// @brief Destructor
-    ~DiagnosticController() override = default;
-
     // =========================================================================
     // Mode Management (Public API for backward compatibility)
     // =========================================================================

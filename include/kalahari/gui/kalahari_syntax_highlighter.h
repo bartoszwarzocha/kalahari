@@ -34,9 +34,6 @@ public:
     /// @param parent Parent QTextDocument
     explicit KalahariSyntaxHighlighter(QTextDocument* parent = nullptr);
 
-    /// @brief Destructor
-    ~KalahariSyntaxHighlighter() override = default;
-
 protected:
     /// @brief Highlight single block of text
     /// @param text Text to highlight

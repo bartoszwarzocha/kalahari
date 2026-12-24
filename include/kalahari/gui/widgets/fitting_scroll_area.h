@@ -41,6 +41,11 @@ public:
 
     ~FittingScrollArea() override;
 
+    FittingScrollArea(const FittingScrollArea&) = delete;
+    FittingScrollArea& operator=(const FittingScrollArea&) = delete;
+    FittingScrollArea(FittingScrollArea&&) = delete;
+    FittingScrollArea& operator=(FittingScrollArea&&) = delete;
+
     /// @brief The size the content needs
     [[nodiscard]] QSize sizeHint() const override;
 

@@ -89,6 +89,8 @@ public:
     }
     KeptSpellingSettings(const KeptSpellingSettings&) = delete;
     KeptSpellingSettings& operator=(const KeptSpellingSettings&) = delete;
+    KeptSpellingSettings(KeptSpellingSettings&&) = delete;
+    KeptSpellingSettings& operator=(KeptSpellingSettings&&) = delete;
 
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
 

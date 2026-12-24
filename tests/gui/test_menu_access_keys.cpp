@@ -124,6 +124,8 @@ public:
     }
     Polish(const Polish&) = delete;
     Polish& operator=(const Polish&) = delete;
+    Polish(Polish&&) = delete;
+    Polish& operator=(Polish&&) = delete;
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
 
@@ -148,6 +150,8 @@ public:
     }
     RecentBooksGuard(const RecentBooksGuard&) = delete;
     RecentBooksGuard& operator=(const RecentBooksGuard&) = delete;
+    RecentBooksGuard(RecentBooksGuard&&) = delete;
+    RecentBooksGuard& operator=(RecentBooksGuard&&) = delete;
 
 private:
     QStringList m_saved;
@@ -324,6 +328,11 @@ public:
     // The toolbar of the user is kept in the configuration: the next menus would have two
     ~Menus() { m_toolbars->deleteUserToolbar(m_userToolbar); }
 
+    Menus(const Menus&) = delete;
+    Menus& operator=(const Menus&) = delete;
+    Menus(Menus&&) = delete;
+    Menus& operator=(Menus&&) = delete;
+
     [[nodiscard]] QMenuBar* menuBar() { return m_window.menuBar(); }
     [[nodiscard]] QMenu* menu(const std::string& path) const { return m_builder.getMenu(path); }
     [[nodiscard]] ToolbarManager& toolbars() { return *m_toolbars; }
@@ -446,6 +455,8 @@ public:
     ~ShownMenus() { QCoreApplication::instance()->removeEventFilter(&m_keys); }
     ShownMenus(const ShownMenus&) = delete;
     ShownMenus& operator=(const ShownMenus&) = delete;
+    ShownMenus(ShownMenus&&) = delete;
+    ShownMenus& operator=(ShownMenus&&) = delete;
 
 private:
     WidgetKeys m_keys{ShortcutPlatform::Windows};
@@ -509,6 +520,8 @@ struct NoProxy {
     ~NoProxy() { QNetworkProxy::setApplicationProxy(QNetworkProxy()); }
     NoProxy(const NoProxy&) = delete;
     NoProxy& operator=(const NoProxy&) = delete;
+    NoProxy(NoProxy&&) = delete;
+    NoProxy& operator=(NoProxy&&) = delete;
 };
 
 /// A LanguageTool server on localhost that finds one issue in the sentence: "cta", with two
@@ -531,8 +544,6 @@ public:
             }
         });
     }
-    FakeLanguageTool(const FakeLanguageTool&) = delete;
-    FakeLanguageTool& operator=(const FakeLanguageTool&) = delete;
 
     [[nodiscard]] QString url() const {
         return QStringLiteral("http://127.0.0.1:%1").arg(m_server.serverPort());
@@ -1196,6 +1207,8 @@ struct WindowPanels {
     ~WindowPanels() { toolbars->deleteUserToolbar(userToolbar); }
     WindowPanels(const WindowPanels&) = delete;
     WindowPanels& operator=(const WindowPanels&) = delete;
+    WindowPanels(WindowPanels&&) = delete;
+    WindowPanels& operator=(WindowPanels&&) = delete;
 };
 
 /// The menu of the menu bar and of the panels' titles: Qt's, as MainWindow gives it the keys

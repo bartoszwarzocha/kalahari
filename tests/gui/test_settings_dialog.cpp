@@ -78,6 +78,8 @@ public:
     ~ThemeRestorer() { kalahari::core::ThemeManager::getInstance().reloadTheme(m_name); }
     ThemeRestorer(const ThemeRestorer&) = delete;
     ThemeRestorer& operator=(const ThemeRestorer&) = delete;
+    ThemeRestorer(ThemeRestorer&&) = delete;
+    ThemeRestorer& operator=(ThemeRestorer&&) = delete;
 
 private:
     QString m_name;
@@ -171,6 +173,8 @@ public:
     ~Polish() { QCoreApplication::removeTranslator(&m_translator); }
     Polish(const Polish&) = delete;
     Polish& operator=(const Polish&) = delete;
+    Polish(Polish&&) = delete;
+    Polish& operator=(Polish&&) = delete;
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
 
@@ -189,6 +193,8 @@ public:
     ~ProgramStyle() { QApplication::setStyle(m_systemStyle); }
     ProgramStyle(const ProgramStyle&) = delete;
     ProgramStyle& operator=(const ProgramStyle&) = delete;
+    ProgramStyle(ProgramStyle&&) = delete;
+    ProgramStyle& operator=(ProgramStyle&&) = delete;
 
 private:
     QString m_systemStyle;

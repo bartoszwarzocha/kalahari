@@ -64,6 +64,11 @@ public:
     /// @brief Destructor
     ~EditorPanel() override;
 
+    EditorPanel(const EditorPanel&) = delete;
+    EditorPanel& operator=(const EditorPanel&) = delete;
+    EditorPanel(EditorPanel&&) = delete;
+    EditorPanel& operator=(EditorPanel&&) = delete;
+
     /// @brief Set editor text (plain text mode)
     /// @param text Text to display in editor
     ///

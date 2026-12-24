@@ -181,6 +181,11 @@ class ImportBookDialog : public ArchiveDialog {
 
     ~ImportBookDialog() override;
 
+    ImportBookDialog(const ImportBookDialog&) = delete;
+    ImportBookDialog& operator=(const ImportBookDialog&) = delete;
+    ImportBookDialog(ImportBookDialog&&) = delete;
+    ImportBookDialog& operator=(ImportBookDialog&&) = delete;
+
     /// @brief The choices of the window now
     Choice choice() const;
 

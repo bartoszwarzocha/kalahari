@@ -67,9 +67,6 @@ public:
     /// @param parent Parent widget (typically MainWindow)
     explicit ToolbarManagerDialog(ToolbarManager* manager, QWidget* parent = nullptr);
 
-    /// @brief Destructor
-    ~ToolbarManagerDialog() override = default;
-
     /// @brief OK: save the changes and close the dialog
     void accept() override;
 

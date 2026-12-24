@@ -92,6 +92,11 @@ public:
     /// @brief Destructor: the auto-load checkbox no longer follows its setting
     ~DashboardPanel() override;
 
+    DashboardPanel(const DashboardPanel&) = delete;
+    DashboardPanel& operator=(const DashboardPanel&) = delete;
+    DashboardPanel(DashboardPanel&&) = delete;
+    DashboardPanel& operator=(DashboardPanel&&) = delete;
+
     /// @brief Open the recent book @p filePath, as a click on its card does: the card darkened
     /// with a spinner on it until the book is open (openRecentBookRequested() returned)
     void openRecentBook(const QString& filePath);

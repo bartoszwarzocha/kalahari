@@ -58,6 +58,11 @@ public:
     explicit ParagraphPanel(CommandRegistry& commands, QWidget* parent = nullptr);
     ~ParagraphPanel() override;
 
+    ParagraphPanel(const ParagraphPanel&) = delete;
+    ParagraphPanel& operator=(const ParagraphPanel&) = delete;
+    ParagraphPanel(ParagraphPanel&&) = delete;
+    ParagraphPanel& operator=(ParagraphPanel&&) = delete;
+
     /// @brief Follow the text in front; nullptr without one (the Dashboard, no tab)
     void setEditor(editor::BookEditor* editor);
 

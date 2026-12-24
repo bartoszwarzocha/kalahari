@@ -48,9 +48,6 @@ public:
     /// @param editor The BookEditor widget to provide accessibility for
     explicit BookEditorAccessible(BookEditor* editor);
 
-    /// @brief Destructor
-    ~BookEditorAccessible() override = default;
-
     // =========================================================================
     // QAccessibleInterface overrides
     // =========================================================================

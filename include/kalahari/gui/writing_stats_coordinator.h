@@ -80,6 +80,11 @@ public:
                             QObject* parent = nullptr, const QString& journalPath = QString());
     ~WritingStatsCoordinator() override;
 
+    WritingStatsCoordinator(const WritingStatsCoordinator&) = delete;
+    WritingStatsCoordinator& operator=(const WritingStatsCoordinator&) = delete;
+    WritingStatsCoordinator(WritingStatsCoordinator&&) = delete;
+    WritingStatsCoordinator& operator=(WritingStatsCoordinator&&) = delete;
+
     /// @brief Hook the commands up: View > Show Statistics Bar, Tools > Writing Goals and
     /// Deadlines, Tools > Writing Schedule, Tools > Challenges and Badges, Tools > Add
     /// Challenge, Tools > Statistics Settings

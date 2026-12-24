@@ -38,9 +38,6 @@ public:
     /// @param parent Parent widget
     explicit ColorConfigWidget(const QString& label, QWidget* parent = nullptr);
 
-    /// @brief Destructor
-    ~ColorConfigWidget() override = default;
-
     /// @brief Set the current color
     /// @param color The color to display
     void setColor(const QColor& color);

@@ -84,9 +84,6 @@ public:
                           const CaptionCoordinator* captions, const FootnoteCoordinator* footnotes,
                           QObject* parent = nullptr);
 
-    BookExportCoordinator(const BookExportCoordinator&) = delete;
-    BookExportCoordinator& operator=(const BookExportCoordinator&) = delete;
-
     /// @brief Give File > Export > DOCX, PDF, Markdown and EPUB, and File > Print their
     ///        callbacks and their states
     /// @note Call after the commands are registered

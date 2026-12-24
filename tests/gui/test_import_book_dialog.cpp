@@ -143,6 +143,8 @@ class SettingsKept {
     }
     SettingsKept(const SettingsKept&) = delete;
     SettingsKept& operator=(const SettingsKept&) = delete;
+    SettingsKept(SettingsKept&&) = delete;
+    SettingsKept& operator=(SettingsKept&&) = delete;
 
    private:
     std::vector<std::pair<std::string, std::string>> m_strings;
@@ -172,6 +174,8 @@ class Novel {
     }
     Novel(const Novel&) = delete;
     Novel& operator=(const Novel&) = delete;
+    Novel(Novel&&) = delete;
+    Novel& operator=(Novel&&) = delete;
 
     core::ProjectManager& book() { return test::book(); }
 
@@ -369,6 +373,8 @@ class AppFontOfPixels {
     ~AppFontOfPixels() { QApplication::setFont(m_font); }
     AppFontOfPixels(const AppFontOfPixels&) = delete;
     AppFontOfPixels& operator=(const AppFontOfPixels&) = delete;
+    AppFontOfPixels(AppFontOfPixels&&) = delete;
+    AppFontOfPixels& operator=(AppFontOfPixels&&) = delete;
 
    private:
     QFont m_font;
@@ -386,6 +392,8 @@ class Polish {
     ~Polish() { QCoreApplication::removeTranslator(&m_translator); }
     Polish(const Polish&) = delete;
     Polish& operator=(const Polish&) = delete;
+    Polish(Polish&&) = delete;
+    Polish& operator=(Polish&&) = delete;
 
     [[nodiscard]] bool loaded() const { return m_loaded; }
 
@@ -474,6 +482,8 @@ class SettingsOpener {
     ~SettingsOpener() { gui::dialogs::KalahariDialog::setSettingsOpener(nullptr); }
     SettingsOpener(const SettingsOpener&) = delete;
     SettingsOpener& operator=(const SettingsOpener&) = delete;
+    SettingsOpener(SettingsOpener&&) = delete;
+    SettingsOpener& operator=(SettingsOpener&&) = delete;
 };
 
 /// A web server of the test on this computer: a picture at /map.png, nothing anywhere else
@@ -500,8 +510,6 @@ class PictureServer {
             }
         });
     }
-    PictureServer(const PictureServer&) = delete;
-    PictureServer& operator=(const PictureServer&) = delete;
 
     /// The address of @p path on the server
     QString url(const QString& path) const {

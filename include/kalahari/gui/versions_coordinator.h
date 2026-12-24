@@ -83,6 +83,8 @@ public:
 
     VersionsCoordinator(const VersionsCoordinator&) = delete;
     VersionsCoordinator& operator=(const VersionsCoordinator&) = delete;
+    VersionsCoordinator(VersionsCoordinator&&) = delete;
+    VersionsCoordinator& operator=(VersionsCoordinator&&) = delete;
 
     /// @brief Give Save Version and Version History their callbacks
     /// @note Call after the commands are registered

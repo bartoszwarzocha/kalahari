@@ -94,6 +94,8 @@ struct DefaultSettings {
     }
     DefaultSettings(const DefaultSettings&) = delete;
     DefaultSettings& operator=(const DefaultSettings&) = delete;
+    DefaultSettings(DefaultSettings&&) = delete;
+    DefaultSettings& operator=(DefaultSettings&&) = delete;
 
     static void apply()
     {

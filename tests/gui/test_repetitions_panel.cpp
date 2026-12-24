@@ -95,6 +95,8 @@ public:
     }
     KeptSettings(const KeptSettings&) = delete;
     KeptSettings& operator=(const KeptSettings&) = delete;
+    KeptSettings(KeptSettings&&) = delete;
+    KeptSettings& operator=(KeptSettings&&) = delete;
 
 private:
     static constexpr const char* KEYS[] = {
@@ -124,6 +126,8 @@ public:
     ~Commands() { kalahari::test::commands().clear(); }
     Commands(const Commands&) = delete;
     Commands& operator=(const Commands&) = delete;
+    Commands(Commands&&) = delete;
+    Commands& operator=(Commands&&) = delete;
 };
 
 /// Whether a widget takes a key ahead of the window's shortcuts
@@ -222,9 +226,6 @@ struct Desk {
         QApplication::processEvents();
     }
 
-    Desk(const Desk&) = delete;
-    Desk& operator=(const Desk&) = delete;
-
     QDockWidget* addPanel(const QString& title, QWidget* content) {
         auto* added = new QDockWidget(title, &window);
         added->setObjectName(title);
@@ -312,6 +313,8 @@ struct Novel {
     }
     Novel(const Novel&) = delete;
     Novel& operator=(const Novel&) = delete;
+    Novel(Novel&&) = delete;
+    Novel& operator=(Novel&&) = delete;
 
     void add(const QString& title, const QStringList& paragraphs) {
         const QString id = pm.addElement(pm.chapterKindFor(core::BookPlace::Main), title,

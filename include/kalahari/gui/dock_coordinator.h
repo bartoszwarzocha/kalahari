@@ -90,9 +90,6 @@ public:
     explicit DockCoordinator(core::ProjectManager& book, CommandRegistry& commands,
                              QMainWindow* mainWindow, QObject* parent = nullptr);
 
-    /// @brief Destructor
-    ~DockCoordinator() override = default;
-
     // =========================================================================
     // Dock/panel creation
     // =========================================================================

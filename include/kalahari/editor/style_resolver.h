@@ -138,9 +138,10 @@ public:
     /// @brief Destructor
     ~StyleResolver() override;
 
-    // Non-copyable
     StyleResolver(const StyleResolver&) = delete;
     StyleResolver& operator=(const StyleResolver&) = delete;
+    StyleResolver(StyleResolver&&) = delete;
+    StyleResolver& operator=(StyleResolver&&) = delete;
 
     // =========================================================================
     // Setup

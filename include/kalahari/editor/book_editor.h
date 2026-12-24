@@ -137,11 +137,10 @@ public:
     /// @brief Destructor
     ~BookEditor() override;
 
-    /// @brief Copy constructor (deleted - QWidget cannot be copied)
     BookEditor(const BookEditor&) = delete;
-
-    /// @brief Copy assignment (deleted - QWidget cannot be copied)
     BookEditor& operator=(const BookEditor&) = delete;
+    BookEditor(BookEditor&&) = delete;
+    BookEditor& operator=(BookEditor&&) = delete;
 
     // =========================================================================
     // Document Management (Phase 11: QTextDocument-based)

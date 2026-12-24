@@ -191,8 +191,6 @@ public:
         });
         m_timer.start(POLL_MS);
     }
-    ModalAnswer(const ModalAnswer&) = delete;
-    ModalAnswer& operator=(const ModalAnswer&) = delete;
 
     /// Whether the window was shown
     [[nodiscard]] bool shown() const { return m_shown; }

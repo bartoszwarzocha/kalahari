@@ -122,6 +122,8 @@ public:
     // Prevent copying/moving
     EventBus(const EventBus&) = delete;
     EventBus& operator=(const EventBus&) = delete;
+    EventBus(EventBus&&) = delete;
+    EventBus& operator=(EventBus&&) = delete;
 
     /// @brief Subscribe to event type
     ///

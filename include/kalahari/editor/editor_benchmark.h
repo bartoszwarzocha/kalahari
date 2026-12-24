@@ -55,9 +55,6 @@ public:
     /// @param parent Parent QObject
     explicit EditorBenchmark(BookEditor* editor, QObject* parent = nullptr);
 
-    /// @brief Destructor
-    ~EditorBenchmark() override = default;
-
     // =========================================================================
     // Benchmark Configuration
     // =========================================================================

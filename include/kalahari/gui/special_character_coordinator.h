@@ -73,6 +73,8 @@ public:
     ~SpecialCharacterCoordinator() override;
     SpecialCharacterCoordinator(const SpecialCharacterCoordinator&) = delete;
     SpecialCharacterCoordinator& operator=(const SpecialCharacterCoordinator&) = delete;
+    SpecialCharacterCoordinator(SpecialCharacterCoordinator&&) = delete;
+    SpecialCharacterCoordinator& operator=(SpecialCharacterCoordinator&&) = delete;
 
     /// @brief Register the commands of the characters the writer gave keys
     /// @note Call after the user's keys are given to the registry

@@ -126,6 +126,8 @@ public:
     }
     SettingsKept(const SettingsKept&) = delete;
     SettingsKept& operator=(const SettingsKept&) = delete;
+    SettingsKept(SettingsKept&&) = delete;
+    SettingsKept& operator=(SettingsKept&&) = delete;
 
 private:
     std::vector<std::pair<std::string, std::string>> m_strings;
@@ -208,6 +210,8 @@ struct FileOpener {
     ~FileOpener() { gui::setFileOpenerForTests({}); }
     FileOpener(const FileOpener&) = delete;
     FileOpener& operator=(const FileOpener&) = delete;
+    FileOpener(FileOpener&&) = delete;
+    FileOpener& operator=(FileOpener&&) = delete;
 };
 
 /// Type @p text as the name of the file, as the writer does
@@ -272,6 +276,8 @@ public:
     }
     RegisteredExporter(const RegisteredExporter&) = delete;
     RegisteredExporter& operator=(const RegisteredExporter&) = delete;
+    RegisteredExporter(RegisteredExporter&&) = delete;
+    RegisteredExporter& operator=(RegisteredExporter&&) = delete;
 
     std::shared_ptr<OdtExporter> exporter;
 };

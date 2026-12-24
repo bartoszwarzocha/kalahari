@@ -85,6 +85,11 @@ public:
     explicit SearchPanel(QWidget* parent = nullptr);
     ~SearchPanel() override;
 
+    SearchPanel(const SearchPanel&) = delete;
+    SearchPanel& operator=(const SearchPanel&) = delete;
+    SearchPanel(SearchPanel&&) = delete;
+    SearchPanel& operator=(SearchPanel&&) = delete;
+
     /// @brief What to find
     [[nodiscard]] QString searchText() const;
 

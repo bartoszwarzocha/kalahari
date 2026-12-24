@@ -37,6 +37,8 @@ public:
 
     DashboardContentLayout(const DashboardContentLayout&) = delete;
     DashboardContentLayout& operator=(const DashboardContentLayout&) = delete;
+    DashboardContentLayout(DashboardContentLayout&&) = delete;
+    DashboardContentLayout& operator=(DashboardContentLayout&&) = delete;
 
     /// @brief The content (one item; a second one is not shown)
     void addItem(QLayoutItem* item) override;
@@ -79,6 +81,8 @@ public:
 
     DashboardHeaderLayout(const DashboardHeaderLayout&) = delete;
     DashboardHeaderLayout& operator=(const DashboardHeaderLayout&) = delete;
+    DashboardHeaderLayout(DashboardHeaderLayout&&) = delete;
+    DashboardHeaderLayout& operator=(DashboardHeaderLayout&&) = delete;
 
     /// @brief The largest logo (a low panel makes it smaller), between the smallest one and
     ///        its own size
@@ -133,6 +137,8 @@ public:
 
     DashboardHintsLayout(const DashboardHintsLayout&) = delete;
     DashboardHintsLayout& operator=(const DashboardHintsLayout&) = delete;
+    DashboardHintsLayout(DashboardHintsLayout&&) = delete;
+    DashboardHintsLayout& operator=(DashboardHintsLayout&&) = delete;
 
     /// @brief Add a hint: its keys and the command they run
     void addHint(QWidget* keys, QWidget* command);
@@ -181,6 +187,8 @@ public:
 
     DashboardCardLayout(const DashboardCardLayout&) = delete;
     DashboardCardLayout& operator=(const DashboardCardLayout&) = delete;
+    DashboardCardLayout(DashboardCardLayout&&) = delete;
+    DashboardCardLayout& operator=(DashboardCardLayout&&) = delete;
 
     /// @brief The icon, then the texts
     void addItem(QLayoutItem* item) override;

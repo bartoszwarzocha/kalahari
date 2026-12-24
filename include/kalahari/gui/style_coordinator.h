@@ -90,9 +90,6 @@ public:
                      NoticeShower showNotice, QStatusBar* statusBar, QWidget* window,
                      QObject* parent = nullptr);
 
-    StyleCoordinator(const StyleCoordinator&) = delete;
-    StyleCoordinator& operator=(const StyleCoordinator&) = delete;
-
     /// @brief Give New Style, Modify Style, Delete Style and Manage Styles their callbacks
     /// @note Call after the commands are registered
     void connectCommands();

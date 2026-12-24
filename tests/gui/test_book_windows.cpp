@@ -103,6 +103,8 @@ public:
     }
     Setting(const Setting&) = delete;
     Setting& operator=(const Setting&) = delete;
+    Setting(Setting&&) = delete;
+    Setting& operator=(Setting&&) = delete;
 
 private:
     std::string m_key;
@@ -138,6 +140,8 @@ public:
     }
     Windows(const Windows&) = delete;
     Windows& operator=(const Windows&) = delete;
+    Windows(Windows&&) = delete;
+    Windows& operator=(Windows&&) = delete;
 
     /// The first window, until a test closes it
     [[nodiscard]] MainWindow* first() const { return m_first; }

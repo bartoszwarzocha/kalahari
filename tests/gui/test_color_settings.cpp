@@ -64,6 +64,8 @@ public:
     }
     ThemeColorsOnly(const ThemeColorsOnly&) = delete;
     ThemeColorsOnly& operator=(const ThemeColorsOnly&) = delete;
+    ThemeColorsOnly(ThemeColorsOnly&&) = delete;
+    ThemeColorsOnly& operator=(ThemeColorsOnly&&) = delete;
 
 private:
     static void clear() {

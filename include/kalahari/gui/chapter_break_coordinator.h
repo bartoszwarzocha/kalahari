@@ -91,8 +91,6 @@ public:
                             const WindowParts& parts, NavigatorCoordinator* navigator,
                             TextWithKeys textWithKeys, NoticeShower showNotice,
                             QObject* parent = nullptr);
-    ChapterBreakCoordinator(const ChapterBreakCoordinator&) = delete;
-    ChapterBreakCoordinator& operator=(const ChapterBreakCoordinator&) = delete;
 
     /// @brief Give Book > Chapter Break its action and the reason why it is greyed out (its
     ///        state follows the keys: EditCoordinator::addTextCommands() with canBreak())

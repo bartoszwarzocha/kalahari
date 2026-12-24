@@ -196,6 +196,8 @@ public:
     }
     RecentBooks(const RecentBooks&) = delete;
     RecentBooks& operator=(const RecentBooks&) = delete;
+    RecentBooks(RecentBooks&&) = delete;
+    RecentBooks& operator=(RecentBooks&&) = delete;
 
 private:
     QStringList m_saved;
@@ -231,6 +233,8 @@ struct OpenNovel {
     }
     OpenNovel(const OpenNovel&) = delete;
     OpenNovel& operator=(const OpenNovel&) = delete;
+    OpenNovel(OpenNovel&&) = delete;
+    OpenNovel& operator=(OpenNovel&&) = delete;
 
     /// The file of the chapter, as it is on the disk
     [[nodiscard]] QByteArray chapterFile() const {
@@ -294,6 +298,8 @@ struct Window {
     }
     Window(const Window&) = delete;
     Window& operator=(const Window&) = delete;
+    Window(Window&&) = delete;
+    Window& operator=(Window&&) = delete;
 
     /// The editor of the tab with @p index
     [[nodiscard]] gui::EditorPanel* editor(int index) const {

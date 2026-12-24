@@ -40,9 +40,10 @@ public:
     /// @brief Closes the database
     ~ProjectDatabase();
 
-    // Non-copyable
     ProjectDatabase(const ProjectDatabase&) = delete;
     ProjectDatabase& operator=(const ProjectDatabase&) = delete;
+    ProjectDatabase(ProjectDatabase&&) = delete;
+    ProjectDatabase& operator=(ProjectDatabase&&) = delete;
 
     // =========================================================================
     // Connection Management

@@ -75,6 +75,8 @@ public:
     }
     WindowSetting(const WindowSetting&) = delete;
     WindowSetting& operator=(const WindowSetting&) = delete;
+    WindowSetting(WindowSetting&&) = delete;
+    WindowSetting& operator=(WindowSetting&&) = delete;
 
 private:
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
@@ -212,6 +214,8 @@ public:
     }
     WindowCommands(const WindowCommands&) = delete;
     WindowCommands& operator=(const WindowCommands&) = delete;
+    WindowCommands(WindowCommands&&) = delete;
+    WindowCommands& operator=(WindowCommands&&) = delete;
 
     /// Whether the command @p id is enabled now
     [[nodiscard]] static bool enabled(const char* id) {

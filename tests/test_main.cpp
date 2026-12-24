@@ -84,6 +84,11 @@ struct TestEnvironmentSetup {
         }
     }
 
+    TestEnvironmentSetup(const TestEnvironmentSetup&) = delete;
+    TestEnvironmentSetup& operator=(const TestEnvironmentSetup&) = delete;
+    TestEnvironmentSetup(TestEnvironmentSetup&&) = delete;
+    TestEnvironmentSetup& operator=(TestEnvironmentSetup&&) = delete;
+
     static long currentProcessId() {
 #ifdef _WIN32
         return static_cast<long>(_getpid());

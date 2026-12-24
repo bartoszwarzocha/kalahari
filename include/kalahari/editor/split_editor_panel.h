@@ -85,11 +85,10 @@ public:
     /// @brief Destructor
     ~SplitEditorPanel() override;
 
-    /// @brief Copy constructor (deleted - QWidget cannot be copied)
     SplitEditorPanel(const SplitEditorPanel&) = delete;
-
-    /// @brief Copy assignment (deleted - QWidget cannot be copied)
     SplitEditorPanel& operator=(const SplitEditorPanel&) = delete;
+    SplitEditorPanel(SplitEditorPanel&&) = delete;
+    SplitEditorPanel& operator=(SplitEditorPanel&&) = delete;
 
     // =========================================================================
     // Content Management (Phase 11: KML-based API)

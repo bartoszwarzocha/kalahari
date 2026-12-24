@@ -61,9 +61,6 @@ public:
         });
     }
 
-    FakeDownloads(const FakeDownloads&) = delete;
-    FakeDownloads& operator=(const FakeDownloads&) = delete;
-
     /// @brief The address of a file
     [[nodiscard]] QUrl url(const QString& path) const {
         return {QStringLiteral("http://127.0.0.1:%1/%2").arg(m_server.serverPort()).arg(path)};
@@ -256,6 +253,8 @@ public:
 
     TemporaryGrammarFolder(const TemporaryGrammarFolder&) = delete;
     TemporaryGrammarFolder& operator=(const TemporaryGrammarFolder&) = delete;
+    TemporaryGrammarFolder(TemporaryGrammarFolder&&) = delete;
+    TemporaryGrammarFolder& operator=(TemporaryGrammarFolder&&) = delete;
 
     /// @brief The folder of the downloads (in a folder of the test)
     [[nodiscard]] QString path() const { return m_dir.filePath(QStringLiteral("grammar")); }
@@ -291,6 +290,8 @@ public:
     }
     KeptGrammarSettings(const KeptGrammarSettings&) = delete;
     KeptGrammarSettings& operator=(const KeptGrammarSettings&) = delete;
+    KeptGrammarSettings(KeptGrammarSettings&&) = delete;
+    KeptGrammarSettings& operator=(KeptGrammarSettings&&) = delete;
 
     /// @brief The settings of the program
     static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
@@ -327,6 +328,8 @@ public:
     }
     FakeJavaLibraries(const FakeJavaLibraries&) = delete;
     FakeJavaLibraries& operator=(const FakeJavaLibraries&) = delete;
+    FakeJavaLibraries(FakeJavaLibraries&&) = delete;
+    FakeJavaLibraries& operator=(FakeJavaLibraries&&) = delete;
 
 private:
     QByteArray m_path;
@@ -350,6 +353,8 @@ public:
     }
     ScopedEnvironment(const ScopedEnvironment&) = delete;
     ScopedEnvironment& operator=(const ScopedEnvironment&) = delete;
+    ScopedEnvironment(ScopedEnvironment&&) = delete;
+    ScopedEnvironment& operator=(ScopedEnvironment&&) = delete;
 
 private:
     const char* m_name;

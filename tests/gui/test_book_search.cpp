@@ -128,6 +128,8 @@ struct VersionSettings {
     }
     VersionSettings(const VersionSettings&) = delete;
     VersionSettings& operator=(const VersionSettings&) = delete;
+    VersionSettings(VersionSettings&&) = delete;
+    VersionSettings& operator=(VersionSettings&&) = delete;
 };
 
 /// A book of four texts: a foreword, two chapters and notes in the back part

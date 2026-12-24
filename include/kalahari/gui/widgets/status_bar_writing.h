@@ -32,6 +32,11 @@ public:
     StatusBarWriting(QStatusBar* statusBar, WritingStatsModel* model, QObject* parent = nullptr);
     ~StatusBarWriting() override;
 
+    StatusBarWriting(const StatusBarWriting&) = delete;
+    StatusBarWriting& operator=(const StatusBarWriting&) = delete;
+    StatusBarWriting(StatusBarWriting&&) = delete;
+    StatusBarWriting& operator=(StatusBarWriting&&) = delete;
+
     /// @brief The label of the time of writing
     [[nodiscard]] QLabel* timeLabel() const { return m_time; }
 

@@ -94,6 +94,7 @@ public:
 private:
     /// @brief Private constructor (singleton pattern)
     ResourcePaths();
+    ~ResourcePaths() = default;
 
     /// @brief Initialize search paths based on current platform
     void initSearchPaths();

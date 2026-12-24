@@ -116,6 +116,11 @@ public:
     explicit KalahariTextDocumentLayout(QTextDocument* doc);
     ~KalahariTextDocumentLayout() override;
 
+    KalahariTextDocumentLayout(const KalahariTextDocumentLayout&) = delete;
+    KalahariTextDocumentLayout& operator=(const KalahariTextDocumentLayout&) = delete;
+    KalahariTextDocumentLayout(KalahariTextDocumentLayout&&) = delete;
+    KalahariTextDocumentLayout& operator=(KalahariTextDocumentLayout&&) = delete;
+
     /// @brief Size of an object of the text (QTextObjectInterface), as resizeInlineObject()
     ///        gives it: a line or a break as wide as the text and one line high, an image
     ///        as imageSize() gives it

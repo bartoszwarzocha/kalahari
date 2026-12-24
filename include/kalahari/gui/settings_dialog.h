@@ -136,8 +136,6 @@ public:
                             editor::SpellCheckService* spelling = nullptr,
                             GrammarCoordinator* grammar = nullptr);
 
-    ~SettingsDialog() override = default;
-
     /// @brief Whether any opened page has changes not applied yet
     [[nodiscard]] bool hasChanges() const;
 

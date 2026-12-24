@@ -529,6 +529,8 @@ public:
     ~ProgramLanguage() { kalahari::gui::setProgramLanguage(m_before); }
     ProgramLanguage(const ProgramLanguage&) = delete;
     ProgramLanguage& operator=(const ProgramLanguage&) = delete;
+    ProgramLanguage(ProgramLanguage&&) = delete;
+    ProgramLanguage& operator=(ProgramLanguage&&) = delete;
 
 private:
     QString m_before;

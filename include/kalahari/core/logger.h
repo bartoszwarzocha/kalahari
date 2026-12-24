@@ -40,6 +40,13 @@ public:
     /// @return Reference to the global Logger instance
     static Logger& getInstance();
 
+    /// @brief Destructor: public, as the Python class of the logger (plugin_api.cpp) needs it
+    ~Logger() = default;
+    Logger(const Logger&) = delete;
+    Logger& operator=(const Logger&) = delete;
+    Logger(Logger&&) = delete;
+    Logger& operator=(Logger&&) = delete;
+
     /// @brief Initialize the logger with file output
     /// @param logFilePath Path to the log file
     ///
@@ -182,12 +189,6 @@ public:
 private:
     /// @brief Private constructor (singleton pattern)
     Logger() = default;
-
-    /// @brief Deleted copy constructor (non-copyable)
-    Logger(const Logger&) = delete;
-
-    /// @brief Deleted copy assignment (non-copyable)
-    Logger& operator=(const Logger&) = delete;
 
     /// @brief The underlying spdlog logger instance
     std::shared_ptr<spdlog::logger> m_logger;

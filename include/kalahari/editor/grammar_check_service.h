@@ -58,6 +58,8 @@ public:
 
     GrammarCheckService(const GrammarCheckService&) = delete;
     GrammarCheckService& operator=(const GrammarCheckService&) = delete;
+    GrammarCheckService(GrammarCheckService&&) = delete;
+    GrammarCheckService& operator=(GrammarCheckService&&) = delete;
 
     /// @brief The address the texts go to for a server the writer gives
     ///

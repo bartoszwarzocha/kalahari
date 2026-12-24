@@ -119,9 +119,6 @@ public:
                                  HasUnsavedChangesGetter hasUnsavedChanges,
                                  QObject* parent = nullptr);
 
-    /// @brief Destructor
-    ~DocumentCoordinator() override = default;
-
     // =========================================================================
     // Document state accessors
     // =========================================================================

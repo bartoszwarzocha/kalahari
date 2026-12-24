@@ -89,6 +89,11 @@ public:
     /// @brief Destructor
     ~EditorRenderPipeline() override;
 
+    EditorRenderPipeline(const EditorRenderPipeline&) = delete;
+    EditorRenderPipeline& operator=(const EditorRenderPipeline&) = delete;
+    EditorRenderPipeline(EditorRenderPipeline&&) = delete;
+    EditorRenderPipeline& operator=(EditorRenderPipeline&&) = delete;
+
     // =========================================================================
     // Text Source (Stage 1)
     // =========================================================================

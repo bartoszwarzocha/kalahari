@@ -54,6 +54,8 @@ public:
     }
     EnvironmentVariable(const EnvironmentVariable&) = delete;
     EnvironmentVariable& operator=(const EnvironmentVariable&) = delete;
+    EnvironmentVariable(EnvironmentVariable&&) = delete;
+    EnvironmentVariable& operator=(EnvironmentVariable&&) = delete;
 
 private:
     const char* m_name;
@@ -70,6 +72,8 @@ struct TestTrashInUse {
     ~TestTrashInUse() { setTrashForTests({}, {}); }
     TestTrashInUse(const TestTrashInUse&) = delete;
     TestTrashInUse& operator=(const TestTrashInUse&) = delete;
+    TestTrashInUse(TestTrashInUse&&) = delete;
+    TestTrashInUse& operator=(TestTrashInUse&&) = delete;
 };
 
 #if defined(Q_OS_WIN)

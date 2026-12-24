@@ -220,6 +220,8 @@ struct FileManager {
     ~FileManager() { gui::setFileManagerForTests({}); }
     FileManager(const FileManager&) = delete;
     FileManager& operator=(const FileManager&) = delete;
+    FileManager(FileManager&&) = delete;
+    FileManager& operator=(FileManager&&) = delete;
 };
 
 /// @brief The Polish translation of the sentences of contentsOf(), with the Polish forms of

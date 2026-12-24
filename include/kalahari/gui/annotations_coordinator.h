@@ -103,6 +103,11 @@ public:
     /// @brief Destructor
     ~AnnotationsCoordinator() override;
 
+    AnnotationsCoordinator(const AnnotationsCoordinator&) = delete;
+    AnnotationsCoordinator& operator=(const AnnotationsCoordinator&) = delete;
+    AnnotationsCoordinator(AnnotationsCoordinator&&) = delete;
+    AnnotationsCoordinator& operator=(AnnotationsCoordinator&&) = delete;
+
     /// @brief Give the annotation commands their callbacks
     /// @note Call after the commands are registered and the panel's dock is created
     void connectCommands();

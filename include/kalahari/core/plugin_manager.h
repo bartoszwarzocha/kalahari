@@ -82,6 +82,8 @@ public:
     // Prevent copying/moving
     PluginManager(const PluginManager&) = delete;
     PluginManager& operator=(const PluginManager&) = delete;
+    PluginManager(PluginManager&&) = delete;
+    PluginManager& operator=(PluginManager&&) = delete;
 
     /// @brief The folders the plugins are looked for in, in order: a plugin found in an earlier
     ///        folder hides one with the same id in a later folder

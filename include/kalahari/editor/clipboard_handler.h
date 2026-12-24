@@ -116,13 +116,6 @@ struct ListMarks {
 /// KML (native format), HTML, and plain text.
 class ClipboardHandler {
 public:
-    ClipboardHandler() = default;
-    ~ClipboardHandler() = default;
-
-    // Non-copyable
-    ClipboardHandler(const ClipboardHandler&) = delete;
-    ClipboardHandler& operator=(const ClipboardHandler&) = delete;
-
     // =========================================================================
     // Paste Operations
     // =========================================================================

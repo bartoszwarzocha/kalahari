@@ -82,6 +82,8 @@ public:
 
     SpellCheckService(const SpellCheckService&) = delete;
     SpellCheckService& operator=(const SpellCheckService&) = delete;
+    SpellCheckService(SpellCheckService&&) = delete;
+    SpellCheckService& operator=(SpellCheckService&&) = delete;
 
     // =========================================================================
     // Dictionaries

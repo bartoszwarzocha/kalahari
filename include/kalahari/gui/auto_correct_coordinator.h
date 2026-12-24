@@ -45,6 +45,8 @@ public:
 
     AutoCorrectCoordinator(const AutoCorrectCoordinator&) = delete;
     AutoCorrectCoordinator& operator=(const AutoCorrectCoordinator&) = delete;
+    AutoCorrectCoordinator(AutoCorrectCoordinator&&) = delete;
+    AutoCorrectCoordinator& operator=(AutoCorrectCoordinator&&) = delete;
 
     /// @brief Give the command its callback, its check mark and its tooltip
     /// @note Call after the commands are registered

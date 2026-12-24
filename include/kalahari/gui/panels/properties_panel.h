@@ -105,6 +105,11 @@ public:
     /// @brief Destructor
     ~PropertiesPanel() override;
 
+    PropertiesPanel(const PropertiesPanel&) = delete;
+    PropertiesPanel& operator=(const PropertiesPanel&) = delete;
+    PropertiesPanel(PropertiesPanel&&) = delete;
+    PropertiesPanel& operator=(PropertiesPanel&&) = delete;
+
     /// @brief The page the panel shows
     [[nodiscard]] Page currentPage() const;
 

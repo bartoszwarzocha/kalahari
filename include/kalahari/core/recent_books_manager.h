@@ -104,9 +104,10 @@ private:
     /// @brief Destructor
     ~RecentBooksManager() override = default;
 
-    /// @brief Prevent copying
     RecentBooksManager(const RecentBooksManager&) = delete;
     RecentBooksManager& operator=(const RecentBooksManager&) = delete;
+    RecentBooksManager(RecentBooksManager&&) = delete;
+    RecentBooksManager& operator=(RecentBooksManager&&) = delete;
 
     /// @brief Load recent files from the settings
     void loadRecentFiles();

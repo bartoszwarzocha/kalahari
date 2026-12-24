@@ -71,6 +71,8 @@ public:
     }
     QuickInsertSettings(const QuickInsertSettings&) = delete;
     QuickInsertSettings& operator=(const QuickInsertSettings&) = delete;
+    QuickInsertSettings(QuickInsertSettings&&) = delete;
+    QuickInsertSettings& operator=(QuickInsertSettings&&) = delete;
 
 private:
     static constexpr std::array<const char*, 4> KEYS = {keys::ENABLED, keys::AT_SOURCES,

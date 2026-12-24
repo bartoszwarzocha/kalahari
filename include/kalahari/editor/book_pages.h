@@ -92,6 +92,8 @@ public:
 
     BookPages(const BookPages&) = delete;
     BookPages& operator=(const BookPages&) = delete;
+    BookPages(BookPages&&) = delete;
+    BookPages& operator=(BookPages&&) = delete;
 
     /// @brief Lay the book out on its pages (the numbers of the table of contents too)
     /// @param progress Reports the progress, 0-100; empty: none

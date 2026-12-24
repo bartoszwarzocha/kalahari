@@ -65,6 +65,11 @@ public:
     explicit SpellingPanel(QWidget* parent = nullptr);
     ~SpellingPanel() override;
 
+    SpellingPanel(const SpellingPanel&) = delete;
+    SpellingPanel& operator=(const SpellingPanel&) = delete;
+    SpellingPanel(SpellingPanel&&) = delete;
+    SpellingPanel& operator=(SpellingPanel&&) = delete;
+
     /// @brief Show the issues, what to open, or how to turn the checking on
     void setContent(Content content);
 

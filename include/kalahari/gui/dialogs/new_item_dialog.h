@@ -116,9 +116,6 @@ public:
     /// @param parent Parent widget (typically MainWindow)
     explicit NewItemDialog(NewItemMode mode, QWidget* parent = nullptr);
 
-    /// @brief Destructor
-    ~NewItemDialog() override = default;
-
     /// @brief Get the dialog result data
     /// @return Populated NewItemResult structure
     /// @note Only valid after dialog is accepted

@@ -144,6 +144,8 @@ struct OpenBook {
 
     OpenBook(const OpenBook&) = delete;
     OpenBook& operator=(const OpenBook&) = delete;
+    OpenBook(OpenBook&&) = delete;
+    OpenBook& operator=(OpenBook&&) = delete;
 };
 
 /// The panels of the main window, with the Navigator's requests handled as in MainWindow

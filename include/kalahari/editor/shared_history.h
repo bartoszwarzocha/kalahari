@@ -36,6 +36,8 @@ protected:
     SharedHistory() = default;
     SharedHistory(const SharedHistory&) = default;
     SharedHistory& operator=(const SharedHistory&) = default;
+    SharedHistory(SharedHistory&&) = default;
+    SharedHistory& operator=(SharedHistory&&) = default;
 };
 
 }  // namespace kalahari::editor

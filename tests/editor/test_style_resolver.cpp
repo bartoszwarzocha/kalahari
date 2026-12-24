@@ -60,6 +60,11 @@ public:
         }
     }
 
+    StyleResolverTempDir(const StyleResolverTempDir&) = delete;
+    StyleResolverTempDir& operator=(const StyleResolverTempDir&) = delete;
+    StyleResolverTempDir(StyleResolverTempDir&&) = delete;
+    StyleResolverTempDir& operator=(StyleResolverTempDir&&) = delete;
+
     [[nodiscard]] QString path() const { return QString::fromStdString(m_path.string()); }
 
 private:
