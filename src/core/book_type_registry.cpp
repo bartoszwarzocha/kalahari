@@ -21,6 +21,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -82,8 +83,8 @@ template <typename Style>
 QList<Style> mergeStyles(const QList<const BookTypePackage*>& lineage,
                          QList<Style> BookTypePackage::*styles) {
     QList<Style> merged;
-    for (auto it = lineage.crbegin(); it != lineage.crend(); ++it) {
-        for (const Style& style : (*it)->*styles) {
+    for (const BookTypePackage* package : std::views::reverse(lineage)) {
+        for (const Style& style : package->*styles) {
             const auto same = std::find_if(merged.begin(), merged.end(),
                                            [&style](const Style& other) {
                                                return other.id == style.id;

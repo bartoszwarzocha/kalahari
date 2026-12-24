@@ -214,8 +214,8 @@ WritingPlan WritingPlan::fromJson(const QString& text)
     WritingPlan plan;
     const QJsonObject object = QJsonDocument::fromJson(text.toUtf8()).object();
     const QJsonArray list = object.value(QStringLiteral("texts")).toArray();
-    for (const auto & i : list) {
-        const QJsonObject entry = i.toObject();
+    for (const auto& value : list) {
+        const QJsonObject entry = value.toObject();
         TextPlan item;
         item.elementId = entry.value(QStringLiteral("elementId")).toString();
         item.start = dayOf(entry, QStringLiteral("start"));

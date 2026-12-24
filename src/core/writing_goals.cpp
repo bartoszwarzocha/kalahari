@@ -144,8 +144,8 @@ BookGoals BookGoals::fromJson(const QString& text)
     goals.dailyGoalFromPlan = !goals.dailyGoalFromDeadline
                               && object.value(QStringLiteral("dailyGoalFromPlan")).toBool();
     const QJsonArray list = object.value(QStringLiteral("deadlines")).toArray();
-    for (qsizetype i = 0; i < list.size(); ++i) {
-        const QJsonObject entry = list.at(i).toObject();
+    for (const auto& value : list) {
+        const QJsonObject entry = value.toObject();
         WritingDeadline item;
         item.name = entry.value(QStringLiteral("name")).toString();
         item.date = QDate::fromString(entry.value(QStringLiteral("date")).toString(),

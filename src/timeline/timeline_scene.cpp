@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <limits>
 #include <numeric>
+#include <ranges>
 #include <utility>
 
 namespace kalahari::timeline {
@@ -531,9 +532,9 @@ double TimelineScene::pixelsPerDay() const {
 
 const TimelineItem* TimelineScene::itemAt(const QPointF& point) const {
     // The last drawn is on top
-    for (auto it = m_items.crbegin(); it != m_items.crend(); ++it) {
-        if (it->rect.contains(point)) {
-            return &*it;
+    for (const TimelineItem& item : std::views::reverse(m_items)) {
+        if (item.rect.contains(point)) {
+            return &item;
         }
     }
     return nullptr;

@@ -48,6 +48,8 @@
 
 #include <cstdio>
 #include <functional>
+#include <ranges>
+#include <utility>
 
 namespace kalahari::test {
 
@@ -198,8 +200,8 @@ public:
         try {
             auto& recent = core::RecentBooksManager::getInstance();
             recent.clearRecentFiles();
-            for (auto it = m_saved.crbegin(); it != m_saved.crend(); ++it) {
-                recent.addRecentFile(*it);
+            for (const QString& path : std::views::reverse(std::as_const(m_saved))) {
+                recent.addRecentFile(path);
             }
         } catch (...) {
             // A destructor may not throw: the later tests then find the books of this one

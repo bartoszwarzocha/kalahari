@@ -599,9 +599,9 @@ void MindMapScene::moveNodes(const QHash<QString, QPointF>& deltas) {
 // =============================================================================
 
 QString MindMapScene::nodeAt(const QPointF& point) const {
-    for (auto it = m_nodes.crbegin(); it != m_nodes.crend(); ++it) {
-        if (it->rect.contains(point)) {
-            return it->id;
+    for (const NodeBox& node : std::views::reverse(m_nodes)) {
+        if (node.rect.contains(point)) {
+            return node.id;
         }
     }
     return {};
@@ -647,9 +647,9 @@ qsizetype MindMapScene::linkAt(const QPointF& point, double reach) const {
 }
 
 QString MindMapScene::frameAt(const QPointF& point) const {
-    for (const auto & m_frame : std::ranges::reverse_view(m_frames)) {
-        if (m_frame.title.contains(point)) {
-            return m_frame.id;
+    for (const FrameBox& frame : std::views::reverse(m_frames)) {
+        if (frame.title.contains(point)) {
+            return frame.id;
         }
     }
     return {};

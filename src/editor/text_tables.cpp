@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <iterator>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -384,12 +385,12 @@ void removeKeepingTables(QTextCursor& cursor, int from, int to, bool keepAnnotat
     // From the last part: the positions of the parts before it stay. The cursor ends where
     // removing the first part puts it (after an object: at the text after it).
     cursor.beginEditBlock();
-    for (auto part = parts.rbegin(); part != parts.rend(); ++part) {
-        cursor.setPosition(part->first);
-        if (part->first >= part->second) {
+    for (const auto& part : std::views::reverse(parts)) {
+        cursor.setPosition(part.first);
+        if (part.first >= part.second) {
             continue;
         }
-        cursor.setPosition(part->second, QTextCursor::KeepAnchor);
+        cursor.setPosition(part.second, QTextCursor::KeepAnchor);
         if (keepAnnotations) {
             removeKeepingAnnotations(cursor);
         } else {

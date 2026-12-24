@@ -100,6 +100,7 @@
 #include <initializer_list>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string_view>
 #include <utility>
 
@@ -144,8 +145,8 @@ public:
     ~RecentBooksGuard() {
         auto& recent = core::RecentBooksManager::getInstance();
         recent.clearRecentFiles();
-        for (auto it = m_saved.crbegin(); it != m_saved.crend(); ++it) {
-            recent.addRecentFile(*it);
+        for (const QString& path : std::views::reverse(std::as_const(m_saved))) {
+            recent.addRecentFile(path);
         }
     }
     RecentBooksGuard(const RecentBooksGuard&) = delete;

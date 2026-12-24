@@ -432,9 +432,9 @@ void clearNewBookStart(core::ProjectManager& book, const std::vector<ImportedTex
 
 bool removeImported(core::ProjectManager& book, const ImportedElements& imported) {
     bool removedAll = true;
-    for (auto it = imported.elements.crbegin(); it != imported.elements.crend(); ++it) {
-        book.discardChapterContent(*it);
-        const std::optional<core::ProjectElement> element = book.removeElement(*it);
+    for (const QString& id : std::views::reverse(imported.elements)) {
+        book.discardChapterContent(id);
+        const std::optional<core::ProjectElement> element = book.removeElement(id);
         if (!element) {
             removedAll = false;
             continue;

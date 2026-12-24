@@ -31,7 +31,9 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <ranges>
 #include <string>
+#include <utility>
 
 namespace kalahari {
 
@@ -45,16 +47,16 @@ public:
         auto& recent = core::RecentBooksManager::getInstance();
         recent.clearRecentFiles();
         // The book added last is the first in the list
-        for (auto it = paths.crbegin(); it != paths.crend(); ++it) {
-            recent.addRecentFile(*it);
+        for (const QString& path : std::views::reverse(paths)) {
+            recent.addRecentFile(path);
         }
     }
     ~RecentBooks() {
         try {
             auto& recent = core::RecentBooksManager::getInstance();
             recent.clearRecentFiles();
-            for (auto it = m_saved.crbegin(); it != m_saved.crend(); ++it) {
-                recent.addRecentFile(*it);
+            for (const QString& path : std::views::reverse(std::as_const(m_saved))) {
+                recent.addRecentFile(path);
             }
         } catch (...) {
             // A destructor may not throw: the later tests then find the books of this one

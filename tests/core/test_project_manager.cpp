@@ -56,6 +56,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -3609,8 +3610,8 @@ TEST_CASE("The book opened at startup is the book opened last, not one added wit
     CHECK(recent.lastOpenedBook() == opened);
 
     recent.removeRecentFile(opened);
-    for (auto it = saved.crbegin(); it != saved.crend(); ++it) {
-        recent.addRecentFile(*it);
+    for (const QString& path : std::views::reverse(saved)) {
+        recent.addRecentFile(path);
     }
 }
 

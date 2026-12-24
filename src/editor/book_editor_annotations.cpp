@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -447,11 +448,11 @@ QString BookEditor::goToPreviousTodo()
                              ? calculateAbsolutePosition(m_selection.normalized().start)
                              : calculateAbsolutePosition(m_cursorPosition);
     const std::vector<AnnotationPlace> places = annotationsIn(*m_textBuffer);
-    for (auto it = places.rbegin(); it != places.rend(); ++it) {
-        if (it->annotation.kind == AnnotationKind::Todo && !it->annotation.done &&
-            it->start < position) {
-            goToAnnotation(it->annotation.id);
-            return it->annotation.id;
+    for (const AnnotationPlace& place : std::views::reverse(places)) {
+        if (place.annotation.kind == AnnotationKind::Todo && !place.annotation.done &&
+            place.start < position) {
+            goToAnnotation(place.annotation.id);
+            return place.annotation.id;
         }
     }
     return {};

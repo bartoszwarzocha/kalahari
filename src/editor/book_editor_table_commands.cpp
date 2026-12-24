@@ -27,6 +27,7 @@
 #include <functional>
 #include <numeric>
 #include <optional>
+#include <ranges>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -216,8 +217,8 @@ bool BookEditor::clearSelectedCells(bool keepAnnotations)
     beginTableStep(cursor);
     // From the last cell back: the places of the cells before stay where they are
     const std::vector<QTextTableCell> cleared = startingCellsOf(*cells);
-    for (auto cell = cleared.rbegin(); cell != cleared.rend(); ++cell) {
-        clearCell(cursor, *cell, keepAnnotations);
+    for (const QTextTableCell& cell : std::views::reverse(cleared)) {
+        clearCell(cursor, cell, keepAnnotations);
     }
     endTableStep(cursor, cells->table->cellAt(cells->firstRow, cells->firstColumn).firstPosition());
     return true;

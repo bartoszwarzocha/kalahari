@@ -50,6 +50,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <ranges>
 #include <set>
 #include <string>
 #include <utility>
@@ -77,8 +78,8 @@ public:
     ~RecentBookGuard() {
         auto& recent = core::RecentBooksManager::getInstance();
         recent.clearRecentFiles();
-        for (auto it = m_saved.crbegin(); it != m_saved.crend(); ++it) {
-            recent.addRecentFile(*it);
+        for (const QString& path : std::views::reverse(std::as_const(m_saved))) {
+            recent.addRecentFile(path);
         }
     }
     RecentBookGuard(const RecentBookGuard&) = delete;

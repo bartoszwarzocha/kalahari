@@ -40,6 +40,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -840,9 +841,9 @@ QString KmlSerializer::metadataToCloseTag(const QTextCharFormat& format)
     // Close the tags opened by metadataToOpenTag(), innermost first
     QString tags;
     const auto& defs = KmlFormatRegistry::metadataTagDefinitions();
-    for (auto it = defs.crbegin(); it != defs.crend(); ++it) {
-        if (format.property(it->propertyId).isValid()) {
-            tags += QStringLiteral("</") + it->tagName + QLatin1Char('>');
+    for (const auto& def : std::views::reverse(defs)) {
+        if (format.property(def.propertyId).isValid()) {
+            tags += QStringLiteral("</") + def.tagName + QLatin1Char('>');
         }
     }
     return tags;

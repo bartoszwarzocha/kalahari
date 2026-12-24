@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <ranges>
 #include <utility>
 
 namespace kalahari::core {
@@ -116,9 +117,9 @@ WritingActivity& WritingRecorder::entryAt(const QDateTime& when)
     place.bookId = m_bookId;
     place.elementId = m_elementId;
     // The entry of the slot is almost always the last one
-    for (auto it = m_pending.rbegin(); it != m_pending.rend(); ++it) {
-        if (it->samePlace(place)) {
-            return *it;
+    for (WritingActivity& entry : std::views::reverse(m_pending)) {
+        if (entry.samePlace(place)) {
+            return entry;
         }
     }
     m_pending.append(place);

@@ -31,6 +31,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <ranges>
 #include <utility>
 #include <vector>
 
@@ -369,9 +370,9 @@ QString replacedNoteContent(const QString& content,
     const int end = std::max(0, document.characterCount() - 1);
     QTextCursor cursor(&document);
     cursor.beginEditBlock();
-    for (auto range = ranges.rbegin(); range != ranges.rend(); ++range) {
-        const int from = std::clamp(range->first, 0, end);
-        const int to = std::clamp(range->first + range->second, from, end);
+    for (const auto& range : std::views::reverse(ranges)) {
+        const int from = std::clamp(range.first, 0, end);
+        const int to = std::clamp(range.first + range.second, from, end);
         // The format of its first character: the cursor has the one before it
         cursor.setPosition(to > from ? from + 1 : from);
         const QTextCharFormat format = cursor.charFormat();
