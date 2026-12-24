@@ -26,6 +26,7 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/spelling_coordinator.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -56,6 +57,7 @@
 #include <cstdio>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace kalahari::gui {
 
@@ -68,39 +70,10 @@ namespace {
 constexpr const char* ENABLED_KEY = "editor.spellCheck.enabled";
 constexpr const char* LANGUAGE_KEY = "editor.spellCheck.language";
 
-/// Gives the spelling settings and the language of the program back as they were before
-/// the test
-class KeptSpellingSettings {
-public:
-    KeptSpellingSettings()
-        : m_enabled(settings().get<bool>(ENABLED_KEY, true))
-        , m_language(settings().get<std::string>(LANGUAGE_KEY, std::string()))
-        , m_program(settings().getLanguage())
-        , m_rulesMarked(settings().get<bool>(SpellingCoordinator::MARK_RULES_KEY, true)) {}
-    ~KeptSpellingSettings() {
-        try {
-            settings().set<bool>(ENABLED_KEY, m_enabled);
-            settings().set<std::string>(LANGUAGE_KEY, m_language);
-            settings().setLanguage(m_program);
-            settings().set<bool>(SpellingCoordinator::MARK_RULES_KEY, m_rulesMarked);
-        } catch (...) {
-            // Left as the test made them; the next tests set what they need
-            static_cast<void>(std::fputs("The spelling settings could not be given back\n", stderr));
-        }
-    }
-    KeptSpellingSettings(const KeptSpellingSettings&) = delete;
-    KeptSpellingSettings& operator=(const KeptSpellingSettings&) = delete;
-    KeptSpellingSettings(KeptSpellingSettings&&) = delete;
-    KeptSpellingSettings& operator=(KeptSpellingSettings&&) = delete;
-
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-
-private:
-    bool m_enabled;
-    std::string m_language;
-    std::string m_program;
-    bool m_rulesMarked;
-};
+/// The settings of the spelling and the language of the program that the tests change
+std::vector<std::string> spellingSettings() {
+    return {ENABLED_KEY, LANGUAGE_KEY, "ui.language", SpellingCoordinator::MARK_RULES_KEY};
+}
 
 /// Run the event loop until the coordinator checks with @p dictionary
 bool checksWith(const SpellingCoordinator& coordinator, const QString& dictionary) {
@@ -203,8 +176,8 @@ Button* buttonWithText(const QWidget& parent, const QString& text) {
 }  // namespace
 
 TEST_CASE("Spelling coordinator: the dictionary follows the settings", "[gui][spelling]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en");
 
@@ -250,8 +223,8 @@ TEST_CASE("Spelling coordinator: the dictionary follows the settings", "[gui][sp
 
 TEST_CASE("Spelling coordinator: the book's language when the settings name none",
           "[gui][spelling]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     auto& projects = test::book();
     REQUIRE(projects.closeProject(false));
@@ -291,8 +264,8 @@ TEST_CASE("Spelling coordinator: the book's language when the settings name none
 
 TEST_CASE("Spelling coordinator: the editors of the documents check with its dictionary",
           "[gui][spelling]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en_US");
 
@@ -327,8 +300,8 @@ TEST_CASE("Spelling coordinator: the editors of the documents check with its dic
 TEST_CASE("Spelling coordinator: a document outside the book is checked in the default "
           "language",
           "[gui][spelling]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "");
     settings.setLanguage("en");
@@ -444,8 +417,8 @@ TEST_CASE("Spelling coordinator: a document outside the book is checked in the d
 
 TEST_CASE("Spelling coordinator: the chapters are checked with the book's dictionary",
           "[gui][spelling][dictionary]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<bool>(SpellingCoordinator::MARK_RULES_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "");
@@ -540,8 +513,8 @@ TEST_CASE("Spelling coordinator: the chapters are checked with the book's dictio
 
 TEST_CASE("Spelling coordinator: Check Spelling as You Type turns the checking on and off",
           "[gui][spelling][command]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en");
 
@@ -584,8 +557,8 @@ TEST_CASE("Spelling coordinator: Check Spelling as You Type turns the checking o
 TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next issue and "
           "opens its menu",
           "[gui][spelling][command]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "en_US");
 
@@ -699,8 +672,8 @@ TEST_CASE("Spelling coordinator: Next Spelling or Grammar Issue selects the next
 
 TEST_CASE("Spelling settings: the language and the writer's own words",
           "[gui][spelling][settings]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
     settings.set<std::string>(LANGUAGE_KEY, "");
 
@@ -798,8 +771,8 @@ TEST_CASE("Spelling settings: the language and the writer's own words",
 
 TEST_CASE("Spelling settings: a language whose dictionary is gone is kept",
           "[gui][spelling][settings]") {
-    const KeptSpellingSettings kept;
-    auto& settings = KeptSpellingSettings::settings();
+    const kalahari::test::KeptSettings kept(spellingSettings());
+    auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(ENABLED_KEY, true);
 
     // A language the program knows (Hunspell has no dictionary for Japanese), and one it
