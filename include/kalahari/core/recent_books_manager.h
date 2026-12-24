@@ -33,7 +33,7 @@ class ProjectManager;
 /// auto& manager = RecentBooksManager::getInstance();
 /// manager.addRecentFile("/path/to/book.klh");
 /// @endcode
-class RecentBooksManager : public QObject {
+class RecentBooksManager final : public QObject {
     Q_OBJECT
 
 public:

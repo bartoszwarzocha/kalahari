@@ -124,7 +124,7 @@ struct IconSizeConfig {
 /// // Customize icon color
 /// IconRegistry::getInstance().setIconPrimaryColor("file.save", QColor("#FF0000"));
 /// @endcode
-class IconRegistry : public QObject {
+class IconRegistry final : public QObject {
     Q_OBJECT
 
 public:

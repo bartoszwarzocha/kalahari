@@ -68,7 +68,7 @@ enum class IconContext {
 /// // Direct icon access (for special cases)
 /// QIcon icon = art.getIcon("file.save", IconContext::Toolbar);
 /// @endcode
-class ArtProvider : public QObject {
+class ArtProvider final : public QObject {
     Q_OBJECT
 
 public:

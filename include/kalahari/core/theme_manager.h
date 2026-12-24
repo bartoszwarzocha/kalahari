@@ -31,7 +31,7 @@ namespace kalahari::core {
 /// - Switching between themes
 /// - Applying user color overrides
 /// - Notifying UI components of theme changes via signals
-class ThemeManager : public QObject {
+class ThemeManager final : public QObject {
     Q_OBJECT
 
 public:
