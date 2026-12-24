@@ -201,14 +201,6 @@ struct Notes {
     }
 };
 
-/// The editor of a text opened in the window
-editor::BookEditor& open(Window& window, const QString& id) {
-    window.navigator.onElementSelected(id, QString());
-    editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
-    REQUIRE(text != nullptr);
-    return *text;
-}
-
 /// The kinds of the notes of an editor, "f" or "e", in text order
 std::string kindsIn(const editor::BookEditor& text) {
     std::string kinds;
@@ -452,7 +444,7 @@ TEST_CASE("Footnotes panel: the notes of the text in front and of the whole book
     CHECK(notes.coordinator.entries().empty());
 
     // The text in front, as its editor numbers its notes, with the words before them
-    editor::BookEditor& storm = open(window, noted.storm);
+    editor::BookEditor& storm = window.openText(noted.storm);
     notes.coordinator.refresh();
     CHECK(notes.ids() == "s1 s2 se");
     const FootnoteEntry wet = notes.entry(QStringLiteral("s2"));
@@ -475,10 +467,10 @@ TEST_CASE("Footnotes panel: the notes of the text in front and of the whole book
     CHECK(still.textOrder < hot.textOrder);
 
     // A closed text numbered as its editor numbers it once open
-    editor::BookEditor const& calm = open(window, noted.calm);
+    editor::BookEditor const& calm = window.openText(noted.calm);
     CHECK(still.number == calm.noteNumber(QStringLiteral("c1")));
     CHECK(calmEnd.number == calm.noteNumber(QStringLiteral("ce")));
-    editor::BookEditor const& after = open(window, noted.after);
+    editor::BookEditor const& after = window.openText(noted.after);
     CHECK(hot.number == after.noteNumber(QStringLiteral("a1")));
 
     // A text changed: the list follows it
@@ -501,7 +493,7 @@ TEST_CASE("Footnotes panel: going to a note, editing, converting and deleting it
                     notices.push_back((message + QLatin1Char('|') + action).toStdString());
                     undo = std::move(callback);
                 });
-    editor::BookEditor& storm = open(window, noted.storm);
+    editor::BookEditor& storm = window.openText(noted.storm);
     notes.panel.setScope(FootnoteScope::Book);
     notes.coordinator.refresh();
     const int tabs = window.tabs->count();

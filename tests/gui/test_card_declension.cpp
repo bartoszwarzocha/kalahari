@@ -477,12 +477,11 @@ TEST_CASE("Card declension: the texts of the book offer Create Card with the kin
                          kinds << kind.kind->id;
                      });
 
-    window.navigator.onElementSelected(novel.chapterId, QStringLiteral("Burza"));
+    editor::BookEditor& text = window.openText(novel.chapterId, QStringLiteral("Burza"));
     REQUIRE(window.tabs->count() == 1);
-    editor::BookEditor* text = window.editor(0)->getBookEditor();
     QStringList offered;
     QStringList references;
-    for (const editor::BookEditor::CardKindChoice& choice : text->cardKinds()) {
+    for (const editor::BookEditor::CardKindChoice& choice : text.cardKinds()) {
         offered << choice.text;
         references << choice.kind;
         CHECK_FALSE(choice.icon.isNull());
@@ -492,8 +491,8 @@ TEST_CASE("Card declension: the texts of the book offer Create Card with the kin
     CHECK(references.first() == baseKind("character").reference());
 
     // Create Card of the text: Add Element with the kind and the name
-    emit text->createCardAsked(QStringLiteral("Jan Kos"), references.at(1));
-    emit text->createCardAsked(QStringLiteral("Nic"), QStringLiteral("missing:kind"));
+    emit text.createCardAsked(QStringLiteral("Jan Kos"), references.at(1));
+    emit text.createCardAsked(QStringLiteral("Nic"), QStringLiteral("missing:kind"));
     CHECK(titles == QStringList{QStringLiteral("Jan Kos")});
     CHECK(kinds == QStringList{QStringLiteral("location")});
 }

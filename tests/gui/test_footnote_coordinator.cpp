@@ -205,13 +205,11 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
           "[gui][footnotes]") {
     OpenNovel book(QStringLiteral("Notes"));
     Window window;
-    window.navigator.onElementSelected(book.chapterId, QStringLiteral("The Storm"));
-    editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
-    REQUIRE(text != nullptr);
-    text->fromKml(QStringLiteral("<kml><p>Rain fell.</p><p>Then it stopped.</p></kml>"));
-    text->setCursorPosition({.paragraph = 0, .offset = 4});
+    editor::BookEditor& text = window.openText(book.chapterId, QStringLiteral("The Storm"));
+    text.fromKml(QStringLiteral("<kml><p>Rain fell.</p><p>Then it stopped.</p></kml>"));
+    text.setCursorPosition({.paragraph = 0, .offset = 4});
     FootnoteCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), window.tabs,
-                                    [text]() { return text; });
+                                    [&text]() { return &text; });
     coordinator.connectCommands();
 
     // A new note: its number in the text, its frame open with the keys
@@ -220,22 +218,22 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
     REQUIRE(frame != nullptr);
     CHECK(frame->findChild<QLabel*>(QStringLiteral("noteFrameKind"))->text() ==
           QStringLiteral("Footnote 1"));
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:")});
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:")});
     type(textOf(*frame), QStringLiteral("Cold"));
     press(textOf(*frame), Qt::Key_Return, Qt::ControlModifier);
     QCoreApplication::processEvents();
     CHECK(coordinator.frame() == nullptr);
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
 
     // One undo step takes the number and its text
-    text->undo();
-    CHECK(notesOf(*text).isEmpty());
-    CHECK(text->textDocument()->firstBlock().text() == QStringLiteral("Rain fell."));
-    text->redo();
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
+    text.undo();
+    CHECK(notesOf(text).isEmpty());
+    CHECK(text.textDocument()->firstBlock().text() == QStringLiteral("Rain fell."));
+    text.redo();
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
 
     // Esc on a new note: nothing is left, nothing to redo
-    text->setCursorPosition({.paragraph = 1, .offset = 4});
+    text.setCursorPosition({.paragraph = 1, .offset = 4});
     REQUIRE(coordinator.insertNote(NoteKind::Endnote));
     REQUIRE(coordinator.frame() != nullptr);
     CHECK(coordinator.frame()->findChild<QLabel*>(QStringLiteral("noteFrameKind"))->text() ==
@@ -244,53 +242,53 @@ TEST_CASE("Notes: Insert > Footnote, the text kept with Ctrl+Enter as one undo s
     press(textOf(*coordinator.frame()), Qt::Key_Escape);
     QCoreApplication::processEvents();
     CHECK(coordinator.frame() == nullptr);
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
-    CHECK_FALSE(text->textDocument()->isRedoAvailable());
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK_FALSE(text.textDocument()->isRedoAvailable());
 
     // Undo in the frame of a new note, as in Word and LibreOffice: what is typed goes first,
     // then the note itself; Redo in the text brings the note back
-    text->setCursorPosition({.paragraph = 1, .offset = 4});
+    text.setCursorPosition({.paragraph = 1, .offset = 4});
     REQUIRE(coordinator.insertNote(NoteKind::Endnote));
     type(textOf(*coordinator.frame()), QStringLiteral("Wet"));
     press(textOf(*coordinator.frame()), Qt::Key_Z, Qt::ControlModifier);
     REQUIRE(coordinator.frame() != nullptr);
     CHECK(textOf(*coordinator.frame())->toPlainText().isEmpty());
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold"), QStringLiteral("e:")});
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold"), QStringLiteral("e:")});
     press(textOf(*coordinator.frame()), Qt::Key_Z, Qt::ControlModifier);
     QCoreApplication::processEvents();
     CHECK(coordinator.frame() == nullptr);
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
-    CHECK(text->textDocument()->findBlockByNumber(1).text() == QStringLiteral("Then it stopped."));
-    REQUIRE(text->textDocument()->isRedoAvailable());
-    text->redo();
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold"), QStringLiteral("e:")});
-    text->undo();
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK(text.textDocument()->findBlockByNumber(1).text() == QStringLiteral("Then it stopped."));
+    REQUIRE(text.textDocument()->isRedoAvailable());
+    text.redo();
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold"), QStringLiteral("e:")});
+    text.undo();
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
 
     // Edited again: Esc drops the changes, the note stays
-    const QString id = editor::notesIn(*text->textDocument()).front().note.id;
-    REQUIRE(coordinator.editNote(*text, id));
+    const QString id = editor::notesIn(*text.textDocument()).front().note.id;
+    REQUIRE(coordinator.editNote(text, id));
     REQUIRE(coordinator.frame() != nullptr);
     CHECK(textOf(*coordinator.frame())->toPlainText() == QStringLiteral("Cold"));
     type(textOf(*coordinator.frame()), QStringLiteral("er"));
     press(textOf(*coordinator.frame()), Qt::Key_Escape);
     QCoreApplication::processEvents();
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
 
     // The text asks for the frame (a click on the note's text): kept when the frame is left
-    emit text->noteEditRequested(id);
+    emit text.noteEditRequested(id);
     REQUIRE(coordinator.frame() != nullptr);
     type(textOf(*coordinator.frame()), QStringLiteral("er"));
-    coordinator.finishWriting(text);
+    coordinator.finishWriting(&text);
     CHECK(coordinator.frame() == nullptr);
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Colder")});
-    text->undo();
-    CHECK(notesOf(*text) == QStringList{QStringLiteral("f:Cold")});
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Colder")});
+    text.undo();
+    CHECK(notesOf(text) == QStringList{QStringLiteral("f:Cold")});
 
     // A read-only text takes no note
-    text->setReadOnly(true);
+    text.setReadOnly(true);
     CHECK_FALSE(coordinator.insertNote(NoteKind::Footnote));
-    CHECK_FALSE(coordinator.editNote(*text, id));
+    CHECK_FALSE(coordinator.editNote(text, id));
     CHECK(coordinator.frame() == nullptr);
 }
 

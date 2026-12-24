@@ -188,12 +188,11 @@ TEST_CASE("Style coordinator: the paragraphs of a deleted style go to its base",
         kmlOf({{QString(), QStringLiteral("Morning.")}, {memory, QStringLiteral("The river.")}});
     book.pm.setChapterContent(saved, savedText);
     REQUIRE(book.pm.saveChapterContent(saved));
-    window.navigator.onElementSelected(open, QStringLiteral("The Storm"));
-    editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
-    text->replaceWithKml(kmlOf({{memory, QStringLiteral("One.")},
-                                {QString(), QStringLiteral("Two.")},
-                                {memory, QStringLiteral("Three.")}}));
-    REQUIRE(stylesOf(*text) == QStringList{memory, QStringLiteral("normal"), memory});
+    editor::BookEditor& text = window.openText(open, QStringLiteral("The Storm"));
+    text.replaceWithKml(kmlOf({{memory, QStringLiteral("One.")},
+                               {QString(), QStringLiteral("Two.")},
+                               {memory, QStringLiteral("Three.")}}));
+    REQUIRE(stylesOf(text) == QStringList{memory, QStringLiteral("normal"), memory});
 
     const QHash<QString, StyleCoordinator::Usage> used = styles.coordinator.usage();
     CHECK(used.value(memory) == StyleCoordinator::Usage{3, 2});
@@ -202,7 +201,7 @@ TEST_CASE("Style coordinator: the paragraphs of a deleted style go to its base",
     // Deleted: its paragraphs are Quote's, in the open text and in the saved one
     CHECK(styles.coordinator.removeStyle(memory) == 3);
     CHECK_FALSE(styles.coordinator.styles().contains(memory));
-    CHECK(stylesOf(*text) ==
+    CHECK(stylesOf(text) ==
           QStringList{QStringLiteral("quote"), QStringLiteral("normal"), QStringLiteral("quote")});
     CHECK(book.pm.chapterText(saved).contains(QStringLiteral("style=\"quote\"")));
     CHECK_FALSE(book.pm.chapterText(saved).contains(QStringLiteral("memory")));
@@ -214,14 +213,14 @@ TEST_CASE("Style coordinator: the paragraphs of a deleted style go to its base",
     REQUIRE(styles.coordinator.canUndo());
     CHECK(styles.coordinator.undo());
     CHECK(styles.coordinator.styles().contains(memory));
-    CHECK(stylesOf(*text) == QStringList{memory, QStringLiteral("normal"), memory});
+    CHECK(stylesOf(text) == QStringList{memory, QStringLiteral("normal"), memory});
     CHECK(book.pm.chapterText(saved) == savedText);
 
     // Deleted again, and the open text written in: the deletion is final
     CHECK(styles.coordinator.removeStyle(memory) == 3);
     REQUIRE(styles.coordinator.canUndo());
-    text->setCursorPosition({.paragraph = 1, .offset = 0});
-    text->insertText(QStringLiteral("x"));
+    text.setCursorPosition({.paragraph = 1, .offset = 0});
+    text.insertText(QStringLiteral("x"));
     CHECK_FALSE(styles.coordinator.canUndo());
     CHECK_FALSE(styles.coordinator.undo());
     CHECK_FALSE(styles.coordinator.styles().contains(memory));
@@ -233,9 +232,8 @@ TEST_CASE("Style coordinator: Delete Style asks when paragraphs use the style",
     Window window;
     Styles styles(window);
     const QString memory = addMemory(styles.coordinator);
-    window.navigator.onElementSelected(book.chapterId, QStringLiteral("The Storm"));
-    editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
-    text->replaceWithKml(kmlOf({{memory, QStringLiteral("One.")}}));
+    editor::BookEditor& text = window.openText(book.chapterId, QStringLiteral("The Storm"));
+    text.replaceWithKml(kmlOf({{memory, QStringLiteral("One.")}}));
 
     // The question says what happens to the paragraph; the notice under the text says it was
     // done, with Undo
@@ -289,19 +287,18 @@ TEST_CASE("Style coordinator: the commands follow the book and the text in front
               QStringLiteral("No text of the book is in front"));
 
         // A text in front: its style at the cursor can change; Normal cannot be deleted
-        window.navigator.onElementSelected(book.chapterId, QStringLiteral("The Storm"));
-        editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
+        editor::BookEditor& text = window.openText(book.chapterId, QStringLiteral("The Storm"));
         CHECK(action("format.style.modify")->isEnabled());
         CHECK_FALSE(action("format.style.delete")->isEnabled());
 
         // In a paragraph of a style of the writer's own it can
         const QString memory = addMemory(styles.coordinator);
-        text->replaceWithKml(kmlOf({{QString(), QStringLiteral("One.")},
-                                    {memory, QStringLiteral("Two.")}}));
-        text->setCursorPosition({.paragraph = 1, .offset = 0});
+        text.replaceWithKml(
+            kmlOf({{QString(), QStringLiteral("One.")}, {memory, QStringLiteral("Two.")}}));
+        text.setCursorPosition({.paragraph = 1, .offset = 0});
         CHECK(styles.coordinator.styleAtCursor() == memory);
         CHECK(action("format.style.delete")->isEnabled());
-        text->setCursorPosition({.paragraph = 0, .offset = 0});
+        text.setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK_FALSE(action("format.style.delete")->isEnabled());
         window.tabs->clear();
     }

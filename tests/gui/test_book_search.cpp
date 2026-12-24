@@ -245,8 +245,8 @@ struct Search {
     }
 };
 
-/// The editor of a text open in a window
-editor::BookEditor* openText(Window& window, const QString& id) {
+/// The editor of the text @p id open in a tab of @p window, or nullptr when it is not open
+editor::BookEditor* editorOf(Window& window, const QString& id) {
     for (int i = 0; i < window.tabs->count(); ++i) {
         if (window.tabs->widget(i)->property("elementId").toString() == id) {
             return window.editor(i)->getBookEditor();
@@ -529,11 +529,9 @@ TEST_CASE("Find in Book: all the texts of the book, open or not, in the order of
     Search search(window);
 
     // The chapter open with a change not saved yet: as the editor has it
-    window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
-    editor::BookEditor* storm = openText(window, book.storm);
-    REQUIRE(storm != nullptr);
-    storm->setCursorPosition({.paragraph = 0, .offset = 0});
-    storm->insertText(QStringLiteral("Storm! "));
+    editor::BookEditor& storm = window.openText(book.storm, QStringLiteral("The Storm"));
+    storm.setCursorPosition({.paragraph = 0, .offset = 0});
+    storm.insertText(QStringLiteral("Storm! "));
 
     search.find(QStringLiteral("storm"));
     CHECK(search.foundTexts() == QStringList{QStringLiteral("Foreword 1"),
@@ -597,7 +595,7 @@ TEST_CASE("Find in Book: going to a match, and the matches following the changes
     // A text not open opens, with the match selected
     const int calm = search.indexOf(book.calm);
     CHECK(search.coordinator.goToMatch(calm, 0, true));
-    editor::BookEditor* calmText = openText(window, book.calm);
+    editor::BookEditor* calmText = editorOf(window, book.calm);
     REQUIRE(calmText != nullptr);
     CHECK(calmText->selectedText() == QStringLiteral("storm"));
     CHECK(calmText->selection().normalized().start == editor::CursorPosition{0, 15});
@@ -605,7 +603,7 @@ TEST_CASE("Find in Book: going to a match, and the matches following the changes
     // A match in a note: its number selected, the match in its text
     const int storm = search.indexOf(book.storm);
     CHECK(search.coordinator.goToMatch(storm, 2, true));
-    editor::BookEditor* stormText = openText(window, book.storm);
+    editor::BookEditor* stormText = editorOf(window, book.storm);
     REQUIRE(stormText != nullptr);
     REQUIRE(stormText->noteSelection().has_value());
     CHECK(*stormText->noteSelection() == editor::NoteRange{QStringLiteral("f1"), 4, 5});
@@ -674,16 +672,14 @@ TEST_CASE("Find in Book: the numbers of the notes the matches are in follow the 
     CHECK(noteOfStorm() == QStringLiteral("footnote 1"));
 
     // Another text changed (a note before it, through the book): the numbers follow too
-    window.navigator.onElementSelected(book.foreword, QStringLiteral("Foreword"));
-    editor::BookEditor* foreword = openText(window, book.foreword);
-    REQUIRE(foreword != nullptr);
+    editor::BookEditor& foreword = window.openText(book.foreword, QStringLiteral("Foreword"));
     search.noteContext.footnotesBefore = 1;
-    foreword->setCursorPosition({.paragraph = 0, .offset = 0});
-    foreword->insertText(QStringLiteral("Calm. "));
+    foreword.setCursorPosition({.paragraph = 0, .offset = 0});
+    foreword.insertText(QStringLiteral("Calm. "));
     CHECK(test::waitUntil([&]() { return noteOfStorm() == QStringLiteral("footnote 2"); }));
 
     // A text closed without its change: its matches as the book keeps it
-    foreword->insertText(QStringLiteral("In 1931. "));
+    foreword.insertText(QStringLiteral("In 1931. "));
     CHECK(test::waitUntil([&search]() { return search.foundTexts().size() == 2; }));
     delete window.editor(window.tabs->currentIndex());
     REQUIRE(book.book.pm.chapterText(book.foreword) == SearchedBook::FOREWORD_TEXT);
@@ -697,13 +693,11 @@ TEST_CASE("Find in Book: Edit > Find in Book takes the selection, else the find 
     const SearchedBook book;
     Window window;
     Search search(window);
-    window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
-    editor::BookEditor* storm = openText(window, book.storm);
-    REQUIRE(storm != nullptr);
-    search.keys = storm;
+    editor::BookEditor& storm = window.openText(book.storm, QStringLiteral("The Storm"));
+    search.keys = &storm;
 
     // The text selected
-    storm->setSelection(
+    storm.setSelection(
         {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 9}});
     search.coordinator.findInBook();
     search.coordinator.finishSearch();
@@ -711,12 +705,12 @@ TEST_CASE("Find in Book: Edit > Find in Book takes the selection, else the find 
     CHECK(search.foundTexts().size() == 4);
 
     // Without a selection: what the find bar searches for, with its options
-    storm->clearSelection();
-    storm->showFind();
-    auto* bar = storm->findChild<editor::FindReplaceBar*>();
+    storm.clearSelection();
+    storm.showFind();
+    auto* bar = storm.findChild<editor::FindReplaceBar*>();
     REQUIRE(bar != nullptr);
     bar->setSearchText(QStringLiteral("night"));
-    storm->searchEngine()->setOptions({.caseSensitive = true});
+    storm.searchEngine()->setOptions({.caseSensitive = true});
     search.coordinator.findInBook();
     search.coordinator.finishSearch();
     CHECK(search.panel.searchText() == QStringLiteral("night"));
@@ -738,10 +732,8 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     SearchedBook book;
     Window window;
     Search search(window);
-    window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
-    editor::BookEditor* storm = openText(window, book.storm);
-    REQUIRE(storm != nullptr);
-    const QString stormBefore = storm->toKml();
+    editor::BookEditor& storm = window.openText(book.storm, QStringLiteral("The Storm"));
+    const QString stormBefore = storm.toKml();
     search.find(QStringLiteral("storm"));
     REQUIRE(search.foundTexts().size() == 4);
     CHECK(search.coordinator.whyNotReplace().isEmpty());
@@ -753,7 +745,7 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     search.answer = false;
     CHECK(search.coordinator.replaceAllInBook() == 0);
     CHECK(search.asked == QStringList{QStringLiteral("6 in 4")});
-    CHECK(storm->toKml() == stormBefore);
+    CHECK(storm.toKml() == stormBefore);
     CHECK(book.book.pm.chapterText(book.calm) == SearchedBook::CALM_TEXT);
     CHECK_FALSE(search.coordinator.canUndo());
 
@@ -762,7 +754,7 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     // with Undo and Save All
     search.answer = true;
     CHECK(search.coordinator.replaceAllInBook() == 6);
-    CHECK(storm->toKml() ==
+    CHECK(storm.toKml() ==
           QStringLiteral("<kml><p>The gale came at night.</p><p>No gale<footnote id=\"f1\">The "
                          "<b>gale</b> of 1931.</footnote> then.</p></kml>"));
     const QString calmGale = QStringLiteral("<kml><p>Calm after the gale.</p></kml>");
@@ -802,7 +794,7 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     REQUIRE(search.coordinator.canUndo());
     REQUIRE(search.undoButtons.size() == 1);
     search.undoButtons.first()();
-    CHECK(storm->toKml() == stormBefore);
+    CHECK(storm.toKml() == stormBefore);
     CHECK(book.book.pm.chapterText(book.calm) == SearchedBook::CALM_TEXT);
     CHECK(book.book.pm.chapterText(book.foreword) == SearchedBook::FOREWORD_TEXT);
     CHECK(book.book.pm.chapterText(book.notes) == SearchedBook::NOTES_TEXT);
@@ -822,8 +814,8 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     // Again, and the open text written in: the change is final
     CHECK(search.coordinator.replaceAllInBook() == 6);
     REQUIRE(search.coordinator.canUndo());
-    storm->setCursorPosition({.paragraph = 0, .offset = 0});
-    storm->insertText(QStringLiteral("x"));
+    storm.setCursorPosition({.paragraph = 0, .offset = 0});
+    storm.insertText(QStringLiteral("x"));
     CHECK_FALSE(search.coordinator.canUndo());
     CHECK_FALSE(search.coordinator.undo());
     CHECK(window.statusBar.currentMessage() ==
@@ -892,50 +884,46 @@ TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book 
     save(book.book, quiet, QStringLiteral("<kml><p>Quiet.</p></kml>"));
     Window window;
     Search search(window);
-    window.navigator.onElementSelected(quiet, QStringLiteral("Quiet"));
-    editor::BookEditor* still = openText(window, quiet);
-    window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
-    editor::BookEditor* storm = openText(window, book.storm);
-    REQUIRE(still != nullptr);
-    REQUIRE(storm != nullptr);
-    const QString stormBefore = storm->toKml();
+    editor::BookEditor& still = window.openText(quiet, QStringLiteral("Quiet"));
+    editor::BookEditor& storm = window.openText(book.storm, QStringLiteral("The Storm"));
+    const QString stormBefore = storm.toKml();
     search.find(QStringLiteral("storm"));
     auto* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
     REQUIRE(replacement != nullptr);
     replacement->setText(QStringLiteral("gale"));
     REQUIRE(search.coordinator.replaceAllInBook() == 6);
-    const QString stormAfter = storm->toKml();
+    const QString stormAfter = storm.toKml();
     const QString calmAfter = QStringLiteral("<kml><p>Calm after the gale.</p></kml>");
 
     SECTION("in a text it changed") {
-        REQUIRE(storm->canUndoCommand());
-        storm->undoCommand();
+        REQUIRE(storm.canUndoCommand());
+        storm.undoCommand();
     }
     SECTION("in an open text it did not change") {
-        CHECK_FALSE(still->canUndo());
-        REQUIRE(still->canUndoCommand());
-        still->undoCommand();
+        CHECK_FALSE(still.canUndo());
+        REQUIRE(still.canUndoCommand());
+        still.undoCommand();
     }
     SECTION("in the Search panel, outside its fields: the text in front") {
-        gui::EditCoordinator edits(test::commands(), [storm]() { return storm; });
+        gui::EditCoordinator edits(test::commands(), [&storm]() { return &storm; });
         REQUIRE(edits.canDo(gui::EditCoordinator::Edit::Undo, &search.panel));
         REQUIRE(edits.execute(gui::EditCoordinator::Edit::Undo, &search.panel));
     }
 
     // Every text as it was, in one step
-    CHECK(storm->toKml() == stormBefore);
+    CHECK(storm.toKml() == stormBefore);
     CHECK(book.book.pm.chapterText(book.calm) == SearchedBook::CALM_TEXT);
     CHECK(book.book.pm.chapterText(book.foreword) == SearchedBook::FOREWORD_TEXT);
     CHECK(book.book.pm.chapterText(book.notes) == SearchedBook::NOTES_TEXT);
     CHECK_FALSE(search.coordinator.canUndo());
-    CHECK_FALSE(storm->canUndoCommand());
+    CHECK_FALSE(storm.canUndoCommand());
 
     // Redo: the replacement again, in every text
     REQUIRE(search.coordinator.canRedo());
-    CHECK(still->canRedoCommand());
-    REQUIRE(storm->canRedoCommand());
-    storm->redoCommand();
-    CHECK(storm->toKml() == stormAfter);
+    CHECK(still.canRedoCommand());
+    REQUIRE(storm.canRedoCommand());
+    storm.redoCommand();
+    CHECK(storm.toKml() == stormAfter);
     CHECK(book.book.pm.chapterText(book.calm) == calmAfter);
     CHECK(fileOf(book.book, book.calm) == SearchedBook::CALM_TEXT);
     CHECK(book.book.pm.chapterText(book.notes) == QStringLiteral("<kml><p>galey notes.</p></kml>"));
@@ -944,21 +932,21 @@ TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book 
     REQUIRE(search.coordinator.canUndo());
 
     // The text it did not change, written in: its Undo is its own again
-    still->setCursorPosition({.paragraph = 0, .offset = 0});
-    still->insertText(QStringLiteral("x"));
-    CHECK_FALSE(search.coordinator.undoesFor(*still));
-    still->undoCommand();
-    CHECK(still->textDocument()->toPlainText() == QStringLiteral("Quiet."));
+    still.setCursorPosition({.paragraph = 0, .offset = 0});
+    still.insertText(QStringLiteral("x"));
+    CHECK_FALSE(search.coordinator.undoesFor(still));
+    still.undoCommand();
+    CHECK(still.textDocument()->toPlainText() == QStringLiteral("Quiet."));
     CHECK(book.book.pm.chapterText(book.calm) == calmAfter);
-    CHECK(search.coordinator.undoesFor(*storm));
+    CHECK(search.coordinator.undoesFor(storm));
 
     // A text it changed, written in: the change is final, its Undo is its own
-    storm->setCursorPosition({.paragraph = 0, .offset = 0});
-    storm->insertText(QStringLiteral("y"));
+    storm.setCursorPosition({.paragraph = 0, .offset = 0});
+    storm.insertText(QStringLiteral("y"));
     CHECK_FALSE(search.coordinator.canUndo());
-    CHECK_FALSE(search.coordinator.undoesFor(*storm));
-    storm->undoCommand();
-    CHECK(storm->toKml() == stormAfter);
+    CHECK_FALSE(search.coordinator.undoesFor(storm));
+    storm.undoCommand();
+    CHECK(storm.toKml() == stormAfter);
     CHECK(book.book.pm.chapterText(book.calm) == calmAfter);
 }
 
@@ -1044,20 +1032,18 @@ TEST_CASE("Find in Book: Replace All in Book saves nothing; the bar says so, wit
     }
 
     SECTION("a text opened: the change as an edit of its tab, its file the saved text") {
-        window.navigator.onElementSelected(book.storm, QStringLiteral("The Storm"));
-        editor::BookEditor* storm = openText(window, book.storm);
-        REQUIRE(storm != nullptr);
-        CHECK(storm->textDocument()->toPlainText().startsWith(
+        editor::BookEditor& storm = window.openText(book.storm, QStringLiteral("The Storm"));
+        CHECK(storm.textDocument()->toPlainText().startsWith(
             QStringLiteral("The gale came at night.")));
-        CHECK(storm->isModified());
+        CHECK(storm.isModified());
         CHECK(window.tabs->tabText(window.tabs->currentIndex()).startsWith(QLatin1Char('*')));
         CHECK(window.navigator.isChapterDirty(book.storm));
         CHECK(fileOf(book.book, book.storm) == SearchedBook::STORM_TEXT);
 
         // Its Undo gives the text of its file back: nothing to save
-        REQUIRE(storm->canUndo());
-        storm->undo();
-        CHECK(storm->textDocument()->toPlainText().startsWith(
+        REQUIRE(storm.canUndo());
+        storm.undo();
+        CHECK(storm.textDocument()->toPlainText().startsWith(
             QStringLiteral("The storm came at night.")));
         CHECK(test::waitUntil([&]() { return !window.navigator.isChapterDirty(book.storm); }));
         CHECK_FALSE(window.tabs->tabText(window.tabs->currentIndex()).startsWith(QLatin1Char('*')));

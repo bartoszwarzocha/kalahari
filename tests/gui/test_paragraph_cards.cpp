@@ -138,12 +138,10 @@ void settle() {
 
 /// Open the chapter of @p cast in a tab of @p window: its editor
 editor::BookEditor* openChapter(test::Window& window, const Cast& cast) {
-    window.navigator.onElementSelected(cast.novel.chapterId, QStringLiteral("The Storm"));
+    editor::BookEditor& editor = window.openText(cast.novel.chapterId, QStringLiteral("The Storm"));
     REQUIRE(window.tabs->count() == 1);
-    editor::BookEditor* editor = window.editor(0)->getBookEditor();
-    REQUIRE(editor != nullptr);
     settle();
-    return editor;
+    return &editor;
 }
 
 /// Run @p command, answering the window Link Paragraph with Card it shows with @p answer;
@@ -399,9 +397,8 @@ TEST_CASE("Paragraph cards: Book > Link Paragraph with Card... and Open Card at 
     CHECK(coordinator.whyNotOpen(nullptr) == QStringLiteral("The cursor is not in a text of the book"));
 
     // A book without cards
-    window.navigator.onElementSelected(novel.chapterId, QStringLiteral("The Storm"));
+    keys = &window.openText(novel.chapterId, QStringLiteral("The Storm"));
     REQUIRE(window.tabs->count() == 1);
-    keys = window.editor(0)->getBookEditor();
     settle();
     keys->setCursorPosition({.paragraph = 0, .offset = 3});
     CHECK(coordinator.whyNotLink(keys) == QStringLiteral("The book has no cards yet"));
