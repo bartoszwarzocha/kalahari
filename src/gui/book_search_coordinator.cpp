@@ -705,8 +705,8 @@ void BookSearchCoordinator::onTextChanged(const QString& elementId) {
 // =============================================================================
 
 bool BookSearchCoordinator::goToMatch(int text, int match, bool keys) {
-    if (text < 0 || text >= static_cast<int>(m_found.size()) || match < 0 ||
-        match >= static_cast<int>(m_found[static_cast<size_t>(text)].matches.size())) {
+    if (text < 0 || std::cmp_greater_equal(text, m_found.size()) || match < 0 ||
+        std::cmp_greater_equal(match, m_found[static_cast<size_t>(text)].matches.size())) {
         return false;
     }
     const QString elementId = m_found[static_cast<size_t>(text)].elementId;

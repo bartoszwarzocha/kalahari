@@ -57,7 +57,7 @@ std::vector<uint8_t> decodeKey(const std::string& base64) {
         EVP_DecodeBlock(decoded.data(), reinterpret_cast<const unsigned char*>(base64.data()),
                         static_cast<int>(base64.size()));
     // EVP_DecodeBlock counts the padding as zero bytes: one '=' is 32 bytes, two are 31
-    if (written != static_cast<int>(decoded.size()) || base64[KEY_BASE64_SIZE - 1] != '=' ||
+    if (std::cmp_not_equal(written, decoded.size()) || base64[KEY_BASE64_SIZE - 1] != '=' ||
         base64[KEY_BASE64_SIZE - 2] == '=') {
         return {};
     }

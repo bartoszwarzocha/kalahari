@@ -231,7 +231,7 @@ QString bookPlaceName(BookPlace place) {
 }
 
 std::optional<BookPlace> bookPlaceFromName(const QString& name) {
-    for (int i = 0; i < static_cast<int>(std::size(PLACE_NAMES)); ++i) {
+    for (int i = 0; std::cmp_less(i, std::size(PLACE_NAMES)); ++i) {
         if (name == QLatin1String(PLACE_NAMES[i])) {
             return static_cast<BookPlace>(i);
         }
@@ -246,7 +246,7 @@ QString workshopGroupName(WorkshopGroup group) {
 }
 
 std::optional<WorkshopGroup> workshopGroupFromName(const QString& name) {
-    for (int i = 0; i < static_cast<int>(std::size(WORKSHOP_GROUP_NAMES)); ++i) {
+    for (int i = 0; std::cmp_less(i, std::size(WORKSHOP_GROUP_NAMES)); ++i) {
         if (name == QLatin1String(WORKSHOP_GROUP_NAMES[i])) {
             return static_cast<WorkshopGroup>(i + 1);
         }

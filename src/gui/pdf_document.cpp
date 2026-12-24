@@ -311,7 +311,7 @@ PdfDocument::Error PdfDocument::load(const QString& path) {
     }
     const qint64 size = d->file.size();
     // PDFium reads files of at most ULONG_MAX bytes (4 GB on Windows)
-    if (size <= 0 || static_cast<quint64>(size) > std::numeric_limits<FPDF_DWORD>::max()) {
+    if (size <= 0 || std::cmp_greater(size, std::numeric_limits<FPDF_DWORD>::max())) {
         d->file.close();
         return size <= 0 ? Error::InvalidFileFormat : Error::Unknown;
     }

@@ -232,7 +232,7 @@ EpubWriter::EpubWriter(const BookExport& book, const QString& fallbackTitle,
 }
 
 QString EpubWriter::fileOf(size_t index) const {
-    if (static_cast<int>(index) == m_contentsItem) {
+    if (std::cmp_equal(index, m_contentsItem)) {
         return QStringLiteral("nav.xhtml");
     }
     return QStringLiteral("text/item-") + fileNumber(index + 1) + QStringLiteral(".xhtml");

@@ -570,7 +570,7 @@ std::vector<int> frameColumns(const QImage& plain, const QImage& framed, int row
 int frameEdges(const QImage& plain, const QImage& framed, int length) {
     int edges = 0;
     for (int y = 0; y < framed.height(); ++y) {
-        if (static_cast<int>(frameColumns(plain, framed, y).size()) >= length) {
+        if (std::cmp_greater_equal(frameColumns(plain, framed, y).size(), length)) {
             ++edges;
         }
     }

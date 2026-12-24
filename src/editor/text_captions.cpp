@@ -198,7 +198,7 @@ std::optional<CrossReference> crossReferenceOf(const QTextFormat& format)
     CrossReference reference;
     reference.target = format.stringProperty(REFERENCE_TARGET_PROPERTY);
     const int shows = format.intProperty(REFERENCE_SHOWS_PROPERTY);
-    if (shows >= 0 && shows < static_cast<int>(SHOWS_NAMES.size())) {
+    if (shows >= 0 && std::cmp_less(shows, SHOWS_NAMES.size())) {
         reference.shows = static_cast<ReferenceShows>(shows);
     }
     reference.link = !format.boolProperty(REFERENCE_PLAIN_PROPERTY);

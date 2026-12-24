@@ -351,7 +351,7 @@ std::vector<double> columnWidthsPoints(const TableShape& shape, double tableWidt
     std::vector<double> widths;
     const int columns = std::max(1, shape.columns);
     double total = 0.0;
-    if (static_cast<int>(shape.columnWidths.size()) == columns) {
+    if (std::cmp_equal(shape.columnWidths.size(), columns)) {
         for (const double percent : shape.columnWidths) {
             total += std::max(0.0, percent);
         }

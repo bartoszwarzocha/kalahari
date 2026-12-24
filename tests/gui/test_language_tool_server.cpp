@@ -71,7 +71,8 @@ int freePort() {
 
 /// The first port nothing listens on here, from the one given, as the server looks for it
 int firstFreePort(int from) {
-    for (int port = from; port <= std::numeric_limits<quint16>::max(); ++port) {
+    constexpr int LAST_PORT = std::numeric_limits<quint16>::max();
+    for (int port = from; port <= LAST_PORT; ++port) {
         QTcpServer server;
         if (server.listen(QHostAddress::LocalHost, static_cast<quint16>(port))) {
             return port;

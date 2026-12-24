@@ -300,14 +300,14 @@ editor::CaptionContext CaptionCoordinator::contextAt(const std::vector<BookText>
                                                      const core::ProjectBook* volume) {
     editor::CaptionContext context;
     context.numbering = numberingsOf(captionsOf(volume));
-    if (index >= 0 && index < static_cast<int>(texts.size())) {
+    if (index >= 0 && std::cmp_less(index, texts.size())) {
         context.chapter = texts[static_cast<size_t>(index)].chapter;
     }
 
     // The numbers of the book in its order: through the book, or anew in each chapter and in
     // the back part
     CaptionCounts counts;
-    for (int i = 0; i < static_cast<int>(texts.size()); ++i) {
+    for (int i = 0; std::cmp_less(i, texts.size()); ++i) {
         const BookText& text = texts[static_cast<size_t>(i)];
         if (text.chapterStart || text.backStart) {
             counts.inScope.clear();

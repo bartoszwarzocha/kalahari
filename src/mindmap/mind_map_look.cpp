@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <map>
 #include <string>
+#include <utility>
 
 namespace kalahari::mindmap {
 
@@ -177,7 +178,7 @@ MindMapLook MindMapLook::current() {
 QColor MindMapLook::paletteColor(const QString& key) const {
     bool number = false;
     const int index = key.toInt(&number) - 1;
-    return number && index >= 0 && index < static_cast<int>(palette.size())
+    return number && index >= 0 && std::cmp_less(index, palette.size())
                ? palette.at(static_cast<std::size_t>(index))
                : QColor();
 }

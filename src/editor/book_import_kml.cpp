@@ -205,7 +205,8 @@ private:
     }
 
     void addAnnotation(int index) {
-        if (index >= 0 && index < static_cast<int>(m_document->annotations.size()) && !m_ids.contains(index)) {
+        if (index >= 0 && std::cmp_less(index, m_document->annotations.size()) &&
+            !m_ids.contains(index)) {
             m_ids.insert(index, newAnnotationId());
             m_order.push_back(index);
         }
@@ -355,7 +356,7 @@ private:
     }
 
     QString noteKml(int index) {
-        if (index < 0 || index >= static_cast<int>(m_document->notes.size())) {
+        if (index < 0 || std::cmp_greater_equal(index, m_document->notes.size())) {
             return {};
         }
         const ImportNote& note = m_document->notes[static_cast<size_t>(index)];
@@ -385,7 +386,7 @@ private:
     }
 
     [[nodiscard]] QString imageKml(int index) const {
-        if (index < 0 || index >= static_cast<int>(m_document->images.size())) {
+        if (index < 0 || std::cmp_greater_equal(index, m_document->images.size())) {
             return {};
         }
         const ImportImage& image = m_document->images[static_cast<size_t>(index)];

@@ -575,7 +575,7 @@ void InsertCrossReferenceDialog::showTargets(const QString& chosen)
     m_targets->clear();
     int row = -1;
     int lastBefore = -1;
-    for (int i = 0; i < static_cast<int>(m_data.targets.size()); ++i) {
+    for (int i = 0; std::cmp_less(i, m_data.targets.size()); ++i) {
         const Target& target = m_data.targets[static_cast<size_t>(i)];
         if (target.label != kind) {
             continue;
@@ -607,7 +607,7 @@ const InsertCrossReferenceDialog::Target* InsertCrossReferenceDialog::chosenTarg
         return nullptr;
     }
     const int index = item->data(Qt::UserRole).toInt();
-    return index >= 0 && index < static_cast<int>(m_data.targets.size())
+    return index >= 0 && std::cmp_less(index, m_data.targets.size())
                ? &m_data.targets[static_cast<size_t>(index)]
                : nullptr;
 }

@@ -248,7 +248,7 @@ editor::FootnoteContext FootnoteCoordinator::contextAt(const std::vector<BookTex
     editor::FootnoteContext context;
     context.footnoteFormat = editor::noteNumberFormatOf(footnotes.footnotes.format);
     context.endnoteFormat = editor::noteNumberFormatOf(footnotes.endnotes.format);
-    if (index < 0 || index >= static_cast<int>(texts.size())) {
+    if (index < 0 || std::cmp_greater_equal(index, texts.size())) {
         return context;  // numbered alone
     }
 

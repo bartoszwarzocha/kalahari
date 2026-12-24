@@ -562,7 +562,7 @@ QString pictureLookKey(const ImageProperties& image)
 QString imageFilterKml(ImageFilter filter)
 {
     const int index = static_cast<int>(filter);
-    return index > 0 && index < static_cast<int>(std::size(FILTER_NAMES))
+    return index > 0 && std::cmp_less(index, std::size(FILTER_NAMES))
                ? QLatin1String(FILTER_NAMES[index])
                : QString();
 }
@@ -570,7 +570,7 @@ QString imageFilterKml(ImageFilter filter)
 QString imageWrapKml(ImageWrap wrap)
 {
     const int index = static_cast<int>(wrap);
-    return index > 0 && index < static_cast<int>(std::size(WRAP_NAMES))
+    return index > 0 && std::cmp_less(index, std::size(WRAP_NAMES))
                ? QLatin1String(WRAP_NAMES[index])
                : QString();
 }

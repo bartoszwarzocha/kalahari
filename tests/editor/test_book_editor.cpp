@@ -24,6 +24,7 @@
 #include <QWheelEvent>
 
 #include <algorithm>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {
@@ -209,7 +210,7 @@ TEST_CASE("BookEditor cursor position", "[editor][book_editor]") {
         editor.setCursorPosition({.paragraph = 100, .offset = 1000});
         const CursorPosition pos = editor.cursorPosition();
         // Should be clamped to last paragraph
-        REQUIRE(pos.paragraph < static_cast<int>(editor.paragraphCount()));
+        REQUIRE(std::cmp_less(pos.paragraph, editor.paragraphCount()));
     }
 }
 

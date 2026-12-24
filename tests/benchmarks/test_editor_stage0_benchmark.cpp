@@ -99,6 +99,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #if defined(Q_OS_WIN)
@@ -1326,7 +1327,7 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
                                                 QStringLiteral("cień"), {}, &replaced);
                     }),
                     .note = QStringLiteral("odczyt, zamiana i zapis KML")});
-    CHECK(replaced == static_cast<int>(shadows.size()));
+    CHECK(std::cmp_equal(replaced, shadows.size()));
     rows.push_back({.operation = QStringLiteral(
                         "Zamiana „shadow” → „cień” w otwartym rozdziale + paintEvent"),
                     .ms = timeMs([&] {
@@ -1335,7 +1336,7 @@ TEST_CASE("Find in Book benchmark: a 150k-word chapter with notes", "[.][benchma
                         paint(editor);
                     }),
                     .note = QStringLiteral("jeden krok cofania")});
-    CHECK(replaced == static_cast<int>(shadows.size()));
+    CHECK(std::cmp_equal(replaced, shadows.size()));
     rows.push_back(
         {.operation = QStringLiteral("    cofnięcie (Ctrl+Z) + paintEvent"), .ms = timeMs([&] {
                                                                                  editor.undo();

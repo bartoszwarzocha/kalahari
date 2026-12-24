@@ -587,10 +587,11 @@ void BookEditor::updateNoteMarks()
         for (size_t i = 0; i < matches.size(); ++i) {
             const SearchMatch& match = matches[i];
             if (match.inNote()) {
-                m_noteMarks[match.noteId].push_back(
-                    {.start = match.noteOffset, .length = static_cast<int>(match.length),
-                     .kind = static_cast<int>(i) == current ? HighlightKind::CurrentSearchMatch
-                                                    : HighlightKind::SearchMatch});
+                m_noteMarks[match.noteId].push_back({.start = match.noteOffset,
+                                                     .length = static_cast<int>(match.length),
+                                                     .kind = std::cmp_equal(i, current)
+                                                                 ? HighlightKind::CurrentSearchMatch
+                                                                 : HighlightKind::SearchMatch});
             }
         }
     }

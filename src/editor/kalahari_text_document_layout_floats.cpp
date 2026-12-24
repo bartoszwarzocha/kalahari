@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <numeric>
 #include <optional>
+#include <utility>
 #include <vector>
 
 namespace kalahari::editor {
@@ -636,7 +637,7 @@ int KalahariTextDocumentLayout::firstBlockShownAtY(qreal y) const {
     int number = firstBlockOfRow(blockNumberAtY(y));
     // An image placed below the block it goes with (on the next page) reaches up to y
     for (const FloatPlace& place : m_floats) {
-        if (place.rect.bottom() > y && static_cast<int>(place.first) < number) {
+        if (place.rect.bottom() > y && std::cmp_less(place.first, number)) {
             number = static_cast<int>(place.first);
         }
     }

@@ -334,7 +334,7 @@ SearchMatch SearchEngine::previousMatch() {
 }
 
 SearchMatch SearchEngine::currentMatch() const {
-    if (m_currentMatchIndex < 0 || m_currentMatchIndex >= static_cast<int>(m_matches.size())) {
+    if (m_currentMatchIndex < 0 || std::cmp_greater_equal(m_currentMatchIndex, m_matches.size())) {
         return SearchMatch{};
     }
     return m_matches[static_cast<size_t>(m_currentMatchIndex)];
@@ -345,7 +345,7 @@ bool SearchEngine::setCurrentMatchIndex(int index) {
         rebuildMatches();
     }
 
-    if (index < 0 || index >= static_cast<int>(m_matches.size())) {
+    if (index < 0 || std::cmp_greater_equal(index, m_matches.size())) {
         return false;
     }
 
@@ -383,7 +383,7 @@ void SearchEngine::setOrigin(size_t start, size_t end, const std::optional<NoteR
 
 bool SearchEngine::replaceCurrent() {
     if (m_document == nullptr || m_currentMatchIndex < 0 ||
-        m_currentMatchIndex >= static_cast<int>(m_matches.size())) {
+        std::cmp_greater_equal(m_currentMatchIndex, m_matches.size())) {
         return false;
     }
 
@@ -425,7 +425,7 @@ bool SearchEngine::replaceCurrent() {
                     ? firstMatchFrom(match.start, match.noteId,
                                      match.noteOffset + static_cast<int>(m_replaceText.length()))
                     : firstMatchFrom(match.start + static_cast<size_t>(m_replaceText.length()));
-    if (index >= static_cast<int>(m_matches.size())) {
+    if (std::cmp_greater_equal(index, m_matches.size())) {
         if (!m_options.wrapAround || m_matches.empty()) {
             m_currentMatchIndex = -1;
             return true;
@@ -748,18 +748,18 @@ int SearchEngine::originMatchIndex() const {
     if (m_originNote && end == start + 1) {
         // The match in the note's text the selected number stands for
         const int index = firstMatchFrom(start, m_originNote->id, m_originNote->start);
-        if (index < static_cast<int>(m_matches.size())) {
+        if (std::cmp_less(index, m_matches.size())) {
             const SearchMatch& match = m_matches[static_cast<size_t>(index)];
             if (match.start == start && match.noteId == m_originNote->id &&
                 match.noteOffset == m_originNote->start &&
-                match.length == static_cast<size_t>(m_originNote->length)) {
+                std::cmp_equal(match.length, m_originNote->length)) {
                 return index;
             }
         }
         return -1;
     }
     const int index = firstMatchFrom(start);
-    if (index < static_cast<int>(m_matches.size())) {
+    if (std::cmp_less(index, m_matches.size())) {
         const SearchMatch& match = m_matches[static_cast<size_t>(index)];
         if (!match.inNote() && match.start == start && match.end() == end) {
             return index;

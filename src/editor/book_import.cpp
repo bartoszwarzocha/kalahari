@@ -155,7 +155,7 @@ int wordsOf(const ImportDocument& document, size_t from, size_t to) {
     const core::WordCountRules rules;
     core::TextCounts counts = core::countText(textOf(blocks), rules);
     for (const int note : notes) {
-        if (note < static_cast<int>(document.notes.size())) {
+        if (std::cmp_less(note, document.notes.size())) {
             core::addNoteCounts(counts, textOf(document.notes[static_cast<size_t>(note)].paragraphs),
                                 rules);
         }
