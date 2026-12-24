@@ -6,6 +6,7 @@
 /// @brief ProjectManager: creating, opening and saving book projects, their elements, the text
 /// and the data of their chapter files
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/core/other_program.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -3445,36 +3446,9 @@ TEST_CASE("ProjectManager counts the words and statuses of the book", "[project_
 
 namespace {
 
-/// The dialogue dashes count as words or not (Settings > Editor > Writing > Word Count) until
-/// the test ends; then the choice is as it was
-class DashRule {
-public:
-    explicit DashRule(bool dashesAreWords)
-        : m_saved(SettingsManager::getInstance().get<bool>(KEY)) {
-        set(dashesAreWords);
-    }
-    ~DashRule() {
-        try {
-            set(m_saved);
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("The rule of the dialogue dashes could not be given back\n", stderr));
-        }
-    }
-    DashRule(const DashRule&) = delete;
-    DashRule& operator=(const DashRule&) = delete;
-    DashRule(DashRule&&) = delete;
-    DashRule& operator=(DashRule&&) = delete;
-
-    /// Count the dialogue dashes as words, or not
-    static void set(bool dashesAreWords) {
-        SettingsManager::getInstance().set<bool>(KEY, dashesAreWords);
-    }
-
-private:
-    static constexpr const char* KEY = "editor.wordCount.dashesAsWords";
-    bool m_saved;
-};
+/// The setting of whether the dialogue dashes count as words (Settings > Editor > Writing >
+/// Word Count)
+constexpr const char* DASHES_AS_WORDS = "editor.wordCount.dashesAsWords";
 
 }  // namespace
 
@@ -3484,7 +3458,7 @@ TEST_CASE("The words of the book follow the rule of the dialogue dashes at once"
     // the dialogue dashes counted as words only in the chapter in front
     const QTemporaryDir dir;
     auto& pm = projects();
-    const DashRule rule(false);
+    const test::ChangedSetting<bool> rule(DASHES_AS_WORDS, false);
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Dashes", .author = "Author",
                               .language = "en", .typeId = "kalahari.novel"}));
 
@@ -3503,19 +3477,19 @@ TEST_CASE("The words of the book follow the rule of the dialogue dashes at once"
     CHECK(pm.statisticsOf(pm.book()->mainElements).words == 4);
 
     SECTION("The dashes as words: the saved text and the text in the editor") {
-        DashRule::set(true);
+        rule.set(true);
         CHECK(pm.wordCount(saved) == 4);
         CHECK(pm.wordCount(edited) == 4);
         CHECK(pm.statisticsOf(pm.book()->mainElements).words == 8);
 
-        DashRule::set(false);
+        rule.set(false);
         CHECK(pm.statisticsOf(pm.book()->mainElements).words == 4);
     }
 
     SECTION("The book opened again: its file saved without the dashes counts them") {
         const QString manifest = pm.getManifestPath();
         REQUIRE(pm.closeProject(false));
-        DashRule::set(true);
+        rule.set(true);
         REQUIRE(pm.openProject(manifest));
         CHECK(pm.wordCount(saved) == 4);
         CHECK(pm.statisticsOf(pm.book()->mainElements).words == 4);  // "Edited" has no text
@@ -3523,7 +3497,7 @@ TEST_CASE("The words of the book follow the rule of the dialogue dashes at once"
         // ... and so do the details of the chapter written to its file
         REQUIRE(pm.setStatus(saved, "revision"));
         CHECK(pm.wordCount(saved) == 4);
-        DashRule::set(false);
+        rule.set(false);
         CHECK(pm.wordCount(saved) == 2);
     }
 

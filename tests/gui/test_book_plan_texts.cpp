@@ -18,6 +18,7 @@
 #include "kalahari/gui/shortcut_rules.h"
 #include "kalahari/gui/widgets/plot_board_view.h"
 #include "kalahari/gui/widgets/plot_card_editor.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -71,29 +72,6 @@ void click(const gui::PlotBoardView& board, const QPoint& pos) {
     QCoreApplication::sendEvent(board.viewport(), &up);
 }
 
-/// The setting @p key, put back when the test ends
-class KeptSetting {
-public:
-    explicit KeptSetting(const char* key)
-        : m_key(key),
-          m_value(core::SettingsManager::getInstance().get<std::string>(key, std::string())) {}
-    ~KeptSetting() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(m_key, m_value);
-        } catch (...) {
-            (void)std::fputs("KeptSetting: the setting of the test stays\n", stderr);
-        }
-    }
-    KeptSetting(const KeptSetting&) = delete;
-    KeptSetting& operator=(const KeptSetting&) = delete;
-    KeptSetting(KeptSetting&&) = delete;
-    KeptSetting& operator=(KeptSetting&&) = delete;
-
-private:
-    const char* m_key;
-    std::string m_value;
-};
-
 /// A Trash of the test until it ends: the files it gets are gone and listed
 struct TestTrash {
     QStringList files;
@@ -125,8 +103,8 @@ QTreeWidgetItem* navigatorRow(gui::NavigatorPanel& navigator, const QString& tit
 
 /// "Chapter 1" and "The Storm" of a novel on the board of the Book Plan, "The Storm" chosen
 struct PlanBook {
-    KeptSetting view{PlotBoard::VIEW_SETTING};
-    KeptSetting variant{PlotBoard::SCENES_VARIANT_SETTING};
+    test::KeptSetting<std::string> view{PlotBoard::VIEW_SETTING};
+    test::KeptSetting<std::string> variant{PlotBoard::SCENES_VARIANT_SETTING};
     TestTrash trash;
     test::OpenNovel novel{QStringLiteral("Rain")};
     core::ProjectManager& pm = novel.pm;

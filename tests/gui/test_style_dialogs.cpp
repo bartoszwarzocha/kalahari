@@ -22,6 +22,7 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/style_tag_delegate.h"
 #include "kalahari/gui/widgets/wrapping_label.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -80,33 +81,6 @@ void typeIn(QWidget* widget, const QString& text) {
         pressKey(widget, static_cast<Qt::Key>(character.toUpper().unicode()), QString(character));
     }
 }
-
-/// The way the window of a style shows it, as it was before the test
-class KeptVariant {
-public:
-    KeptVariant()
-        : m_saved(core::SettingsManager::getInstance().get<std::string>(VARIANT_SETTING)) {}
-    ~KeptVariant() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(VARIANT_SETTING, m_saved);
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("The way of the window of a style could not be given back\n", stderr));
-        }
-    }
-    KeptVariant(const KeptVariant&) = delete;
-    KeptVariant& operator=(const KeptVariant&) = delete;
-    KeptVariant(KeptVariant&&) = delete;
-    KeptVariant& operator=(KeptVariant&&) = delete;
-
-    /// Show the next windows this way
-    static void set(const char* value) {
-        core::SettingsManager::getInstance().set<std::string>(VARIANT_SETTING, value);
-    }
-
-private:
-    std::string m_saved;
-};
 
 /// A style of the book's type, named in English
 core::PackageParagraphStyle typeStyle(const QString& id, const QString& name,
@@ -202,8 +176,7 @@ int rowOf(const QListWidget& list, const QString& text) {
 
 TEST_CASE("Style window: on tabs at first, short after the switch, remembered",
           "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("quote")),
                        QStringLiteral("Novel"), true);
     CHECK(dialog.windowTitle() == QStringLiteral("New Style"));
@@ -234,8 +207,7 @@ TEST_CASE("Style window: on tabs at first, short after the switch, remembered",
 
 TEST_CASE("Style window: both variants change one style, bold labels mark its own",
           "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("quote")),
                        QStringLiteral("Novel"), false);
 
@@ -295,8 +267,7 @@ TEST_CASE("Style window: both variants change one style, bold labels mark its ow
 
 TEST_CASE("Style window: the fields of the tab Font, with their lists and keys",
           "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
                        QStringLiteral("Novel"), false);
     const auto value = [&dialog](const char* name) {
@@ -367,8 +338,7 @@ TEST_CASE("Style window: the fields of the tab Font, with their lists and keys",
 
 TEST_CASE("Style window: the fields of the tab Indents and Spacing",
           "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
                        QStringLiteral("Novel"), false);
     const auto value = [&dialog](const char* name) {
@@ -420,8 +390,7 @@ TEST_CASE("Style window: the fields of the tab Indents and Spacing",
 
 TEST_CASE("Style window: a name the book has, or none, cannot be saved",
           "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
                        QStringLiteral("Novel"), false);
     QLineEdit* name = dialog.nameField();
@@ -447,8 +416,7 @@ TEST_CASE("Style window: a name the book has, or none, cannot be saved",
 }
 
 TEST_CASE("Style window: a style of the type keeps its name and base", "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog quote(StyleDraft::existing(bookStyles(), typeStyles(), QStringLiteral("quote")),
                       QStringLiteral("Novel"), false);
     for (const Variant variant : {Variant::Tabs, Variant::Short}) {
@@ -481,8 +449,7 @@ TEST_CASE("Style window: a style of the type keeps its name and base", "[gui][st
 }
 
 TEST_CASE("Style window: Font... and Paragraph... for the style", "[gui][styles][dialogs]") {
-    const KeptVariant kept;
-    KeptVariant::set("short");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "short");
     StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("normal")),
                        QStringLiteral("Novel"), false);
     REQUIRE(dialog.variant() == Variant::Short);
@@ -539,10 +506,10 @@ TEST_CASE("Style window: fits a small screen in both variants", "[gui][styles][d
 #else
     constexpr int MAX_HEIGHT = 480;
 #endif
-    const KeptVariant kept;
+    const test::KeptSetting<std::string> variant(VARIANT_SETTING);
     for (const char* way : {"tabs", "short"}) {
         INFO(way);
-        KeptVariant::set(way);
+        variant.set(way);
         StyleDialog dialog(StyleDraft::newStyle(bookStyles(), QStringLiteral("quote")),
                            QStringLiteral("Novel"), true);
         const QSize size = dialog.sizeHint();
@@ -681,8 +648,7 @@ TEST_CASE("Manage Styles: the styles of the type and the book's own", "[gui][sty
 TEST_CASE("Paragraph and Styles: the palette tags the styles and changes the one chosen",
           "[gui][styles][panels]") {
     gui::registerAllIcons();
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     const test::OpenNovel book(QStringLiteral("Styles"));
     test::Window window;
     StyleCoordinator styles(kalahari::test::book(), kalahari::test::commands(), window.tabs, {},
@@ -811,8 +777,7 @@ TEST_CASE("Paragraph and Styles: the palette tags the styles and changes the one
 TEST_CASE("Paragraph and Styles: a style the book does not have is made for its paragraphs",
           "[gui][styles][panels]") {
     gui::registerAllIcons();
-    const KeptVariant kept;
-    KeptVariant::set("tabs");
+    const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     const test::OpenNovel book(QStringLiteral("Styles"));
     test::Window window;
     StyleCoordinator styles(kalahari::test::book(), kalahari::test::commands(), window.tabs, {},

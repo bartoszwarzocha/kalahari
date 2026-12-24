@@ -6,6 +6,7 @@
 /// @brief The chapters a card is in and the materials linked with it on the full card, Find in
 /// Book of the card, and the files and pictures dropped on a card
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -179,33 +180,6 @@ int linking(const std::function<void()>& command, const std::function<void(LinkD
     return shown;
 }
 
-/// The setting of whether a link names a paragraph, as a test sets it until it ends
-class ParagraphsShown {
-public:
-    explicit ParagraphsShown(bool shown)
-        : m_saved(core::SettingsManager::getInstance().get<bool>(
-              core::LinkRoles::PARAGRAPHS_SETTING, true)) {
-        core::SettingsManager::getInstance().set<bool>(core::LinkRoles::PARAGRAPHS_SETTING,
-                                                       shown);
-    }
-    ~ParagraphsShown() {
-        try {
-            core::SettingsManager::getInstance().set<bool>(core::LinkRoles::PARAGRAPHS_SETTING,
-                                                           m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(std::fputs("ParagraphsShown: the setting stays\n", stderr));
-        }
-    }
-    ParagraphsShown(const ParagraphsShown&) = delete;
-    ParagraphsShown& operator=(const ParagraphsShown&) = delete;
-    ParagraphsShown(ParagraphsShown&&) = delete;
-    ParagraphsShown& operator=(ParagraphsShown&&) = delete;
-
-private:
-    bool m_saved;
-};
-
 /// What a drag of the files @p paths carries
 std::unique_ptr<QMimeData> filesData(const QStringList& paths) {
     auto data = std::make_unique<QMimeData>();
@@ -222,7 +196,7 @@ std::unique_ptr<QMimeData> filesData(const QStringList& paths) {
 TEST_CASE("Link: the chapters of a card, with the roles of its kind, beside its relations",
           "[gui][cards][links]") {
     gui::registerAllIcons();
-    const ParagraphsShown paragraphs(true);
+    const test::ChangedSetting<bool> paragraphs(core::LinkRoles::PARAGRAPHS_SETTING, true);
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
     const QString storm = novel.chapterId;
@@ -307,7 +281,7 @@ TEST_CASE("In Chapters: the chapters of the full card in the order of the book, 
           "the keys, the buttons and the menu",
           "[gui][cards][links]") {
     gui::registerAllIcons();
-    const ParagraphsShown paragraphs(true);
+    const test::ChangedSetting<bool> paragraphs(core::LinkRoles::PARAGRAPHS_SETTING, true);
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
     const QString storm = novel.chapterId;
@@ -346,7 +320,7 @@ TEST_CASE("In Chapters: the chapters of the full card in the order of the book, 
 
     // Without the paragraphs of the links, the role alone
     {
-        const ParagraphsShown hidden(false);
+        const test::ChangedSetting<bool> hidden(core::LinkRoles::PARAGRAPHS_SETTING, false);
         QCoreApplication::processEvents();
         CHECK(list->topLevelItem(0)->text(1) == QStringLiteral("point of view"));
     }

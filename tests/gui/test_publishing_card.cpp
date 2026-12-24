@@ -6,6 +6,7 @@
 /// @brief The card For Publishers: the tiles of the set, the versions of the part chosen and
 ///        the text of a version written in the card, saved at once
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -72,30 +73,6 @@ std::string textOf(const PublishingCardPanel& card) {
     return card.getBookEditor()->plainText().trimmed().toStdString();
 }
 
-/// The unit of the lengths in characters during a test, as it was after it
-class CharactersUnit {
-public:
-    CharactersUnit()
-        : m_unit(settings().get<std::string>(core::CoverMaterial::UNIT_SETTING, "characters")) {
-        settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
-    }
-    ~CharactersUnit() {
-        try {
-            settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, m_unit);
-        } catch (...) {
-            (void)std::fputs("CharactersUnit: the unit of the test stays\n", stderr);
-        }
-    }
-    CharactersUnit(const CharactersUnit&) = delete;
-    CharactersUnit& operator=(const CharactersUnit&) = delete;
-    CharactersUnit(CharactersUnit&&) = delete;
-    CharactersUnit& operator=(CharactersUnit&&) = delete;
-
-private:
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::string m_unit;
-};
-
 /// The messages of Qt while it lives, kept to be checked; the handler before it after it
 class QtMessages {
 public:
@@ -129,7 +106,7 @@ private:
 TEST_CASE("For Publishers: a sentence is written in the card with the fields of its pattern",
           "[gui][publishing][publishingcard]") {
     gui::registerAllIcons();
-    const CharactersUnit unit;
+    const test::ChangedSetting<std::string> unit(core::CoverMaterial::UNIT_SETTING, "characters");
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     const QString id = pm.addPublishingText(QString::fromLatin1(PublishingTexts::PITCH),

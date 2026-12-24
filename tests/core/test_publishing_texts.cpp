@@ -17,6 +17,7 @@
 #include <kalahari/core/publishing_texts.h>
 #include <kalahari/core/settings_manager.h>
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -54,6 +55,7 @@ using kalahari::core::PublishingTemplatePoint;
 using kalahari::core::PublishingTexts;
 using kalahari::core::SettingsManager;
 using kalahari::test::builtInBookTypes;
+using kalahari::test::ChangedSetting;
 
 namespace {
 
@@ -83,34 +85,6 @@ BookProject projectOf(const QByteArray& text) {
     REQUIRE(problems.isEmpty());
     return *project;
 }
-
-/// A setting changed for a test, and set back afterwards
-template <typename T>
-class ChangedSetting {
-public:
-    ChangedSetting(std::string key, const T& value)
-        : m_key(std::move(key)), m_before(SettingsManager::getInstance().get<T>(m_key)) {
-        SettingsManager::getInstance().set<T>(m_key, value);
-    }
-    ~ChangedSetting() {
-        try {
-            SettingsManager::getInstance().set<T>(m_key, m_before);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(
-                std::fputs("ChangedSetting: the setting of the test stays\n", stderr));
-        }
-    }
-
-    ChangedSetting(const ChangedSetting&) = delete;
-    ChangedSetting& operator=(const ChangedSetting&) = delete;
-    ChangedSetting(ChangedSetting&&) = delete;
-    ChangedSetting& operator=(ChangedSetting&&) = delete;
-
-private:
-    std::string m_key;
-    T m_before;
-};
 
 /// The problems of the template @p json of package "test.type"
 QString templateProblems(const QByteArray& json) {

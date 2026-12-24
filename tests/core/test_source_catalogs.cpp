@@ -6,6 +6,8 @@
 /// @brief The numbers of the sources (ISBN, DOI), the answers of the catalogs on the web and
 /// the description they give over the one a card has
 
+#include "kalahari_tests/changed_setting.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/source_catalogs.h>
@@ -22,6 +24,7 @@ using kalahari::core::SettingsManager;
 using kalahari::core::SourceCatalogs;
 using kalahari::core::SourceDescription;
 using kalahari::core::SourcePerson;
+using kalahari::test::KeptSetting;
 
 namespace {
 
@@ -70,35 +73,6 @@ constexpr const char* DOI_RECORD = "TY  - JOUR\r\n"
                                   "SN  - 1745-2473\r\n"
                                   "ER  - \r\n";
 
-/// Keeps the settings of the lookup and gives them back
-class LookupSettings {
-public:
-    LookupSettings()
-        : m_lookup(SettingsManager::getInstance().get<bool>(SourceCatalogs::LOOKUP_SETTING,
-                                                            false)),
-          m_catalog(SettingsManager::getInstance().get<std::string>(
-              SourceCatalogs::ISBN_CATALOG_SETTING, SourceCatalogs::GOOGLE_BOOKS)) {}
-    ~LookupSettings() {
-        try {
-            SettingsManager::getInstance().set<bool>(SourceCatalogs::LOOKUP_SETTING, m_lookup);
-            SettingsManager::getInstance().set<std::string>(SourceCatalogs::ISBN_CATALOG_SETTING,
-                                                            m_catalog);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the settings of this one
-            static_cast<void>(
-                std::fputs("LookupSettings: the settings of the test stay\n", stderr));
-        }
-    }
-    LookupSettings(const LookupSettings&) = delete;
-    LookupSettings& operator=(const LookupSettings&) = delete;
-    LookupSettings(LookupSettings&&) = delete;
-    LookupSettings& operator=(LookupSettings&&) = delete;
-
-private:
-    bool m_lookup;
-    std::string m_catalog;
-};
-
 }  // namespace
 
 TEST_CASE("Source catalogs: ISBN and DOI as the writer types them", "[core][sources][lookup]") {
@@ -140,7 +114,9 @@ TEST_CASE("Source catalogs: ISBN and DOI as the writer types them", "[core][sour
 }
 
 TEST_CASE("Source catalogs: the settings of the lookup", "[core][sources][lookup]") {
-    const LookupSettings saved;
+    const KeptSetting<bool> lookup(SourceCatalogs::LOOKUP_SETTING, false);
+    const KeptSetting<std::string> catalog(SourceCatalogs::ISBN_CATALOG_SETTING,
+                                           SourceCatalogs::GOOGLE_BOOKS);
     auto& settings = SettingsManager::getInstance();
     settings.set<bool>(SourceCatalogs::LOOKUP_SETTING, false);
     CHECK_FALSE(SourceCatalogs::lookupAllowed());

@@ -9,6 +9,7 @@
 /// chapters are not saved, and the changes: only a text that differs from the saved one has
 /// them
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include <kalahari_tests/own_file_dialogs.h>
 #include "kalahari_tests/test_support/window_parts.h"
@@ -578,36 +579,9 @@ private:
     QLocale m_saved;
 };
 
-/// The dialogue dashes count as words or not (Settings > Editor > Writing > Word Count) until
-/// the test ends; then the choice is as it was
-class DashRule {
-public:
-    explicit DashRule(bool dashesAreWords)
-        : m_saved(core::SettingsManager::getInstance().get<bool>(KEY)) {
-        set(dashesAreWords);
-    }
-    ~DashRule() {
-        try {
-            set(m_saved);
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("The rule of the dialogue dashes could not be given back\n", stderr));
-        }
-    }
-    DashRule(const DashRule&) = delete;
-    DashRule& operator=(const DashRule&) = delete;
-    DashRule(DashRule&&) = delete;
-    DashRule& operator=(DashRule&&) = delete;
-
-    /// Count the dialogue dashes as words, or not, as the Settings dialog does
-    static void set(bool dashesAreWords) {
-        core::SettingsManager::getInstance().set<bool>(KEY, dashesAreWords);
-    }
-
-private:
-    static constexpr const char* KEY = "editor.wordCount.dashesAsWords";
-    bool m_saved;
-};
+/// The setting of whether the dialogue dashes count as words (Settings > Editor > Writing >
+/// Word Count)
+constexpr const char* DASHES_AS_WORDS = "editor.wordCount.dashesAsWords";
 
 }  // namespace
 
@@ -615,7 +589,7 @@ TEST_CASE("Book tabs: the words of the book with a space between the thousands, 
           "dialogue dashes counted in every chapter when the settings say so",
           "[gui][booktabs]") {
     const PolishNumbers polish;
-    const DashRule rule(false);
+    const test::ChangedSetting<bool> rule(DASHES_AS_WORDS, false);
     OpenNovel novel(QStringLiteral("Rain"));
     Window window;
     auto* chapterWords =
@@ -648,13 +622,13 @@ TEST_CASE("Book tabs: the words of the book with a space between the thousands, 
     CHECK(chapterWords->text() == locale.toString(12345));
 
     // The dashes as words: the saved chapter and the one in its editor count them at once
-    DashRule::set(true);
+    rule.set(true);
     CHECK(waitFor([&]() { return chapterWords->text() == locale.toString(12347); }));
     window.properties->showProjectProperties();
     CHECK(bookWords->text() == locale.toString(12351));
 
     // And no more
-    DashRule::set(false);
+    rule.set(false);
     CHECK(waitFor([&]() { return bookWords->text() == locale.toString(12347); }));
 }
 

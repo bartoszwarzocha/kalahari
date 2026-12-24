@@ -6,6 +6,7 @@
 /// @brief The plot board and the outline of the book: the cards of the texts, the places they
 /// move to, the cells of the outline, the keys, and what Ctrl+Z undoes
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
@@ -180,52 +181,6 @@ struct PlotNovel {
     }
 };
 
-/// The setting of the board @p key, put back when the test ends
-class KeptSetting {
-public:
-    explicit KeptSetting(const char* key)
-        : m_key(key),
-          m_value(core::SettingsManager::getInstance().get<std::string>(key, std::string())) {}
-    ~KeptSetting() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(m_key, m_value);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            (void)std::fputs("KeptSetting: the setting of the test stays\n", stderr);
-        }
-    }
-    KeptSetting(const KeptSetting&) = delete;
-    KeptSetting& operator=(const KeptSetting&) = delete;
-    KeptSetting(KeptSetting&&) = delete;
-    KeptSetting& operator=(KeptSetting&&) = delete;
-
-private:
-    const char* m_key;
-    std::string m_value;
-};
-
-/// The setting of the board @p key that is true or false, put back when the test ends
-class KeptSwitch {
-public:
-    explicit KeptSwitch(const char* key)
-        : m_key(key), m_value(core::SettingsManager::getInstance().get<bool>(key, true)) {}
-    ~KeptSwitch() {
-        try {
-            core::SettingsManager::getInstance().set<bool>(m_key, m_value);
-        } catch (...) {
-            (void)std::fputs("KeptSwitch: the setting of the test stays\n", stderr);
-        }
-    }
-    KeptSwitch(const KeptSwitch&) = delete;
-    KeptSwitch& operator=(const KeptSwitch&) = delete;
-    KeptSwitch(KeptSwitch&&) = delete;
-    KeptSwitch& operator=(KeptSwitch&&) = delete;
-
-private:
-    const char* m_key;
-    bool m_value;
-};
-
 /// The text of "The Storm": three scenes, the second titled "Night"
 constexpr const char* STORM_SCENES = "<kml><p>One two</p><scene-break title=\"Night\"/>"
                                      "<p>Three four five</p><scene-break/><p>Six</p></kml>";
@@ -253,10 +208,10 @@ std::string shownWords(const gui::PlotBoardView& board, const QString& textId) {
 /// "The Storm" of a novel with three scenes (STORM_SCENES), on the plot board in columns with
 /// the scenes shown and the card of "The Storm" chosen, until the test ends
 struct StormBoard {
-    KeptSetting view{PlotBoard::VIEW_SETTING};
-    KeptSetting layout{PlotBoard::LAYOUT_SETTING};
-    KeptSetting variant{PlotBoard::SCENES_VARIANT_SETTING};
-    KeptSwitch scenes{PlotBoard::SCENES_SETTING};
+    test::KeptSetting<std::string> view{PlotBoard::VIEW_SETTING};
+    test::KeptSetting<std::string> layout{PlotBoard::LAYOUT_SETTING};
+    test::KeptSetting<std::string> variant{PlotBoard::SCENES_VARIANT_SETTING};
+    test::KeptSetting<bool> scenes{PlotBoard::SCENES_SETTING, true};
     PlotNovel book;
     core::ProjectManager& pm = book.pm;
     QString storm = book.storm;
@@ -498,7 +453,7 @@ TEST_CASE("Plot board: the outline shows the colors of the cards as the board do
 
     // On the tab of the board the outline has the colors the board has
     gui::registerAllIcons();
-    const KeptSetting colorBy(PlotBoard::COLOR_SETTING);
+    const test::KeptSetting<std::string> colorBy(PlotBoard::COLOR_SETTING);
     core::SettingsManager::getInstance().set<std::string>(PlotBoard::COLOR_SETTING,
                                                           PlotBoard::COLOR_STATUS);
     test::Window window;
@@ -546,8 +501,8 @@ TEST_CASE("Plot board: the outline shows the colors of the cards as the board do
 TEST_CASE("Plot board: on its tab the keys move and edit the cards, and Ctrl+Z undoes it",
           "[gui][plotboard]") {
     gui::registerAllIcons();
-    const KeptSetting view(PlotBoard::VIEW_SETTING);
-    const KeptSetting layout(PlotBoard::LAYOUT_SETTING);
+    const test::KeptSetting<std::string> view(PlotBoard::VIEW_SETTING);
+    const test::KeptSetting<std::string> layout(PlotBoard::LAYOUT_SETTING);
     core::SettingsManager::getInstance().set<std::string>(PlotBoard::LAYOUT_SETTING,
                                                           PlotBoard::LAYOUT_COLUMNS);
     PlotNovel book;
@@ -654,7 +609,7 @@ TEST_CASE("Plot board: on its tab the keys move and edit the cards, and Ctrl+Z u
 
         // The cards colored by their state: a color chosen shows the own colors of the cards,
         // and the board says so (test of 22.11)
-        const KeptSetting colorBy{PlotBoard::COLOR_SETTING};
+        const test::KeptSetting<std::string> colorBy{PlotBoard::COLOR_SETTING};
         auto& settings = core::SettingsManager::getInstance();
         settings.set<std::string>(PlotBoard::COLOR_SETTING, PlotBoard::COLOR_STATUS);
         menu = panel->cardMenu(storm);
@@ -2010,20 +1965,20 @@ void showBoard(StormBoard& scenes) {
 
 TEST_CASE("Plot board: the look of the board and the outline from Settings > Plot Board",
           "[gui][plotboard]") {
-    const KeptSetting colorBy{PlotBoard::COLOR_SETTING};
-    const KeptSetting colorPlace{PlotBoard::COLOR_PLACE_SETTING};
-    const KeptSetting background{PlotBoard::BACKGROUND_SETTING};
-    const KeptSetting startView{PlotBoard::START_VIEW_SETTING};
+    const test::KeptSetting<std::string> colorBy{PlotBoard::COLOR_SETTING};
+    const test::KeptSetting<std::string> colorPlace{PlotBoard::COLOR_PLACE_SETTING};
+    const test::KeptSetting<std::string> background{PlotBoard::BACKGROUND_SETTING};
+    const test::KeptSetting<std::string> startView{PlotBoard::START_VIEW_SETTING};
     const std::string descriptionKey = PlotBoard::fieldSetting(PlotBoard::FIELD_DESCRIPTION);
     const std::string timeKey = PlotBoard::fieldSetting(PlotBoard::FIELD_TIME);
     const std::string wordsKey = PlotBoard::outlineSetting(
         gui::PlotOutlineModel::columnName(gui::PlotOutlineModel::WORDS_COLUMN));
-    const KeptSwitch description{descriptionKey.c_str()};
-    const KeptSwitch time{timeKey.c_str()};
+    const test::KeptSetting<bool> description{descriptionKey, true};
+    const test::KeptSetting<bool> time{timeKey, true};
     const std::string descriptionColumnKey = PlotBoard::outlineSetting(
         gui::PlotOutlineModel::columnName(gui::PlotOutlineModel::DESCRIPTION_COLUMN));
-    const KeptSwitch words{wordsKey.c_str()};
-    const KeptSwitch descriptionColumn{descriptionColumnKey.c_str()};
+    const test::KeptSetting<bool> words{wordsKey, true};
+    const test::KeptSetting<bool> descriptionColumn{descriptionColumnKey, true};
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>(PlotBoard::COLOR_SETTING, PlotBoard::COLOR_STATUS);
     settings.set<std::string>(PlotBoard::COLOR_PLACE_SETTING, PlotBoard::COLOR_STRIP);
@@ -2178,7 +2133,7 @@ TEST_CASE("Plot board: the gear over the board and the outline opens Settings > 
 }
 
 TEST_CASE("Plot board: the front and back sections shown as a preview", "[gui][plotboard]") {
-    const KeptSwitch sections{PlotBoard::SECTIONS_SETTING};
+    const test::KeptSetting<bool> sections{PlotBoard::SECTIONS_SETTING, true};
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(PlotBoard::SECTIONS_SETTING, false);
     StormBoard scenes;
@@ -2276,7 +2231,7 @@ TEST_CASE("Plot board: the numbers in the titles the program gave follow the mov
         CHECK(numbered(dedication, "Dedication", "en", 1) == "-");
     }
 
-    const KeptSetting renumber{PlotBoard::RENUMBER_SETTING};
+    const test::KeptSetting<std::string> renumber{PlotBoard::RENUMBER_SETTING};
     auto& settings = core::SettingsManager::getInstance();
     StormBoard scenes;
     core::ProjectManager& pm = scenes.pm;

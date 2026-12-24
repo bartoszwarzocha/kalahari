@@ -310,31 +310,6 @@ QStringList textsOf(const QMenu* menu) {
 
 using test::ChangedSetting;
 
-/// The recent colors of the color window, as they were before the test
-class RecentColors {
-public:
-    RecentColors()
-        : m_saved(core::SettingsManager::getInstance().get<std::vector<std::string>>(
-              "ui.recentColors", {})) {}
-    ~RecentColors() {
-        try {
-            core::SettingsManager::getInstance().set<std::vector<std::string>>("ui.recentColors",
-                                                                               m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the colors of this one
-            static_cast<void>(
-                std::fputs("RecentColors: the recent colors of the test stay\n", stderr));
-        }
-    }
-    RecentColors(const RecentColors&) = delete;
-    RecentColors& operator=(const RecentColors&) = delete;
-    RecentColors(RecentColors&&) = delete;
-    RecentColors& operator=(RecentColors&&) = delete;
-
-private:
-    std::vector<std::string> m_saved;
-};
-
 using test::Polish;
 
 /// Folder @p from copied to @p to, with what it has
@@ -702,7 +677,7 @@ TEST_CASE("Card: the full card has the kind with the role, the color, the data, 
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    const RecentColors recentColors;
+    const test::KeptSetting<std::vector<std::string>> recentColors("ui.recentColors");
     const QString anna = addCard(pm, "character", QStringLiteral("Anna Wolska"));
 
     gui::CardPage page(kalahari::test::book(), true);
@@ -1407,7 +1382,7 @@ TEST_CASE("Palette: swatches changed with a click, taken out with Delete, added 
         SKIP(NEEDS_OFFSCREEN);
     }
     gui::registerAllIcons();
-    const RecentColors recentColors;
+    const test::KeptSetting<std::vector<std::string>> recentColors("ui.recentColors");
     gui::PaletteEdit palette(QStringLiteral("A color of the palette of new cards"));
     int changes = 0;
     QObject::connect(&palette, &gui::PaletteEdit::colorsChanged, [&changes]() { ++changes; });

@@ -8,6 +8,7 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
@@ -101,29 +102,6 @@ std::string labelsOf(const QWidget& window) {
     return texts.join(QStringLiteral(" | ")).toStdString();
 }
 
-/// The paste mode of the setting as it was, until the test ends
-class PasteModeKept {
-public:
-    PasteModeKept()
-        : m_mode(core::SettingsManager::getInstance().get<std::string>(
-              editor::PASTE_MODE_KEY, editor::PASTE_MODE_MERGE)) {}
-    ~PasteModeKept() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(editor::PASTE_MODE_KEY, m_mode);
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("PasteModeKept: the paste mode was not restored\n", stderr));
-        }
-    }
-    PasteModeKept(const PasteModeKept&) = delete;
-    PasteModeKept& operator=(const PasteModeKept&) = delete;
-    PasteModeKept(PasteModeKept&&) = delete;
-    PasteModeKept& operator=(PasteModeKept&&) = delete;
-
-private:
-    std::string m_mode;
-};
-
 }  // namespace
 
 // =============================================================================
@@ -132,7 +110,8 @@ private:
 
 TEST_CASE("Paste Special: the forms of the clipboard, the one Paste gives chosen first",
           "[gui][paste][dialog]") {
-    const PasteModeKept kept;
+    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY,
+                                                   editor::PASTE_MODE_MERGE);
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>(editor::PASTE_MODE_KEY, editor::PASTE_MODE_MERGE);
     auto text = editorWith(QStringLiteral("<kml><p>xy</p></kml>"));
@@ -206,7 +185,8 @@ TEST_CASE("Paste Special: the forms of the clipboard, the one Paste gives chosen
 
 TEST_CASE("Paste Special: Edit > Paste Special... pastes in the form chosen",
           "[gui][paste][dialog][clipboard]") {
-    const PasteModeKept kept;
+    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY,
+                                                   editor::PASTE_MODE_MERGE);
     core::SettingsManager::getInstance().set<std::string>(editor::PASTE_MODE_KEY,
                                                           editor::PASTE_MODE_TEXT);
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
@@ -241,7 +221,8 @@ TEST_CASE("Paste Special: Edit > Paste Special... pastes in the form chosen",
 TEST_CASE("Paste Special: the submenu of the text's context menu under Paste",
           "[gui][paste][clipboard][contextmenu]") {
     // Test of 22.11: the forms of Edit > Paste Special... at once, without the window
-    const PasteModeKept kept;
+    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY,
+                                                   editor::PASTE_MODE_MERGE);
     core::SettingsManager::getInstance().set<std::string>(editor::PASTE_MODE_KEY,
                                                           editor::PASTE_MODE_MERGE);
     auto text = editorWith(QStringLiteral("<kml><p>xy</p></kml>"));

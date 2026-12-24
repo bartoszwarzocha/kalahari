@@ -25,6 +25,7 @@
 #include "kalahari/timeline/story_time.h"
 #include "kalahari/timeline/timeline.h"
 #include "kalahari/timeline/timeline_module.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -75,29 +76,6 @@ bool takesKey(QWidget* widget, Qt::Key key, Qt::KeyboardModifiers modifiers = Qt
     QCoreApplication::sendEvent(widget, &event);
     return event.isAccepted();
 }
-
-/// The setting @p key, put back when the test ends
-class KeptSetting {
-public:
-    explicit KeptSetting(const char* key)
-        : m_key(key),
-          m_value(core::SettingsManager::getInstance().get<std::string>(key, std::string())) {}
-    ~KeptSetting() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(m_key, m_value);
-        } catch (...) {
-            (void)std::fputs("KeptSetting: the setting of the test stays\n", stderr);
-        }
-    }
-    KeptSetting(const KeptSetting&) = delete;
-    KeptSetting& operator=(const KeptSetting&) = delete;
-    KeptSetting(KeptSetting&&) = delete;
-    KeptSetting& operator=(KeptSetting&&) = delete;
-
-private:
-    const char* m_key;
-    std::string m_value;
-};
 
 /// The module of the timelines registered until the test ends
 struct TimelineModule {
@@ -182,8 +160,8 @@ std::string columnsOf(const timeline::PlanChronologyView& view) {
 /// A novel of "Chapter 1" on day 5 told by Amara, and "The Storm" on day 6 told by Selim with
 /// three scenes: the first on day 2, "Night" without a time of its own, the last on day 7
 struct ChronologyBook {
-    KeptSetting view{PlotBoard::VIEW_SETTING};
-    KeptSetting variant{PlotBoard::SCENES_VARIANT_SETTING};
+    test::KeptSetting<std::string> view{PlotBoard::VIEW_SETTING};
+    test::KeptSetting<std::string> variant{PlotBoard::SCENES_VARIANT_SETTING};
     TimelineModule module;
     test::OpenNovel novel{QStringLiteral("Rain")};
     core::ProjectManager& pm = novel.pm;

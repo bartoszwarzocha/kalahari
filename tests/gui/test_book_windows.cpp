@@ -9,6 +9,7 @@
 /// of the last work at startup, and what the windows share (the settings, the keys, the grammar
 /// server, the writer's own words)
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include <kalahari/core/book_type_package.h>
@@ -84,32 +85,6 @@ bool waitFor(const std::function<bool()>& done, int ms = 10000) {
     }
     return true;
 }
-
-/// A setting of the test, and back as it was after it
-template <typename T>
-class Setting {
-public:
-    Setting(const char* key, const T& value)
-        : m_key(key), m_saved(core::SettingsManager::getInstance().get<T>(key, T())) {
-        core::SettingsManager::getInstance().set<T>(m_key, value);
-    }
-    ~Setting() {
-        try {
-            core::SettingsManager::getInstance().set<T>(m_key, m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(std::fputs("Setting: the setting of the test stays\n", stderr));
-        }
-    }
-    Setting(const Setting&) = delete;
-    Setting& operator=(const Setting&) = delete;
-    Setting(Setting&&) = delete;
-    Setting& operator=(Setting&&) = delete;
-
-private:
-    std::string m_key;
-    T m_saved;
-};
 
 /// A new novel titled @p title in @p dir, closed; its .klh file
 QString novel(const QTemporaryDir& dir, const QString& title) {
@@ -312,7 +287,7 @@ TEST_CASE("Book windows: a second book in a new window, the same book never twic
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
-    const Setting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
+    const test::ChangedSetting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
 
     const Windows windows;
     MainWindow* first = windows.first();
@@ -362,7 +337,7 @@ TEST_CASE("Book windows: the question Opening a Book", "[gui][windows][book-wind
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
     const QString forest = novel(dir, QStringLiteral("Forest"));
-    const Setting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "ask");
+    const test::ChangedSetting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "ask");
     auto& settings = core::SettingsManager::getInstance();
 
     const Windows windows;
@@ -441,7 +416,7 @@ TEST_CASE("Book windows: File > Exit closes every window with one question",
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
-    const Setting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
+    const test::ChangedSetting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
 
     const Windows windows;
     MainWindow* first = windows.first();
@@ -488,7 +463,7 @@ TEST_CASE("Book windows: the last window closed keeps its book for the next star
     REQUIRE(dir.isValid());
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
-    const Setting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
+    const test::ChangedSetting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
     core::RecentBooksManager::setOpenBooks({island, desert});
 
     const Windows windows;
@@ -526,10 +501,11 @@ TEST_CASE("Book windows: the books of the last work open at startup, each in its
     core::SettingsManager::getInstance().set<std::string>("startup.lastBook",
                                                           desert.toStdString());
     core::RecentBooksManager::setOpenBooks({island, desert});
-    const Setting<bool> autoLoad("startup.autoLoadLastProject", true);
+    const test::ChangedSetting<bool> autoLoad("startup.autoLoadLastProject", true);
 
     SECTION("All, each in its own window") {
-        const Setting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY, "all");
+        const test::ChangedSetting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY,
+                                                      "all");
         CHECK(recentBooks.booksToOpenAtStart() == QStringList{island, desert});
         auto* first = new MainWindow;
         first->setFirstWindow(true);
@@ -543,7 +519,8 @@ TEST_CASE("Book windows: the books of the last work open at startup, each in its
     }
 
     SECTION("Only the last one") {
-        const Setting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY, "last");
+        const test::ChangedSetting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY,
+                                                      "last");
         CHECK(recentBooks.booksToOpenAtStart() == QStringList{desert});
         auto* first = new MainWindow;
         first->setFirstWindow(true);
@@ -556,7 +533,8 @@ TEST_CASE("Book windows: the books of the last work open at startup, each in its
     }
 
     SECTION("A book of the last work gone since is left out") {
-        const Setting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY, "all");
+        const test::ChangedSetting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY,
+                                                      "all");
         core::RecentBooksManager::setOpenBooks(
             {dir.filePath(QStringLiteral("Gone/Gone.klh")), desert});
         CHECK(recentBooks.booksToOpenAtStart() == QStringList{desert});
@@ -575,7 +553,8 @@ TEST_CASE("Book windows: what the windows share", "[gui][windows][book-windows]"
         auto* firstSettings = first->findChild<gui::SettingsCoordinator*>();
         REQUIRE(firstSettings != nullptr);
         CHECK(gui::SettingsCoordinator::coordinators().size() == 2);
-        const Setting<std::string> rows(gui::CentralTabs::ROWS_KEY, gui::CentralTabs::ROWS_WRAP);
+        const test::ChangedSetting<std::string> rows(gui::CentralTabs::ROWS_KEY,
+                                                     gui::CentralTabs::ROWS_WRAP);
         firstSettings->onApplySettings({QString::fromLatin1(gui::CentralTabs::ROWS_KEY)});
         for (MainWindow* window : {first, second}) {
             auto* tabs = window->findChild<gui::CentralTabs*>();
@@ -814,7 +793,7 @@ TEST_CASE("Book windows: View > Show Status Bar hides it and shows it, the Toolb
           "Panels",
           "[gui][windows][menus]") {
     // Menu review of 22.11: Show Status Bar did nothing; Toolbars was far from the Panels
-    const Setting<bool> shown("window.showStatusBar", true);
+    const test::ChangedSetting<bool> shown("window.showStatusBar", true);
     auto window = std::make_unique<MainWindow>();
     window->show();
     QCoreApplication::processEvents();

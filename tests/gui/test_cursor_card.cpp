@@ -6,6 +6,7 @@
 /// @brief The card at the cursor in the Properties panel: the card whose name the cursor of a
 /// text of the book is in, in any of its forms
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -70,37 +71,6 @@ QString addCard(const char* kindId, const char* title) {
     return id;
 }
 
-/// What the Properties panel shows of the cards at the cursor, for one test
-class AtCursor {
-public:
-    explicit AtCursor(const char* value)
-        : m_saved(core::SettingsManager::getInstance().get<std::string>(
-              CursorCardBox::SETTING, CursorCardBox::NAMES)) {
-        core::SettingsManager::getInstance().set<std::string>(CursorCardBox::SETTING, value);
-    }
-    ~AtCursor() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(CursorCardBox::SETTING,
-                                                                 m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(std::fputs("AtCursor: the setting of the test stays\n", stderr));
-        }
-    }
-    AtCursor(const AtCursor&) = delete;
-    AtCursor& operator=(const AtCursor&) = delete;
-    AtCursor(AtCursor&&) = delete;
-    AtCursor& operator=(AtCursor&&) = delete;
-
-    /// @brief Choose @p value
-    static void choose(const char* value) {
-        core::SettingsManager::getInstance().set<std::string>(CursorCardBox::SETTING, value);
-    }
-
-private:
-    std::string m_saved;
-};
-
 /// Put the cursor of @p editor into the first @p word of its first paragraph, @p into it
 void putCursor(editor::BookEditor& editor, const char* word, int into = 2) {
     const auto at = static_cast<int>(editor.paragraphPlainText(0).indexOf(text(word)));
@@ -141,7 +111,7 @@ struct Cast {
 
 TEST_CASE("Card at the cursor: the card whose name the cursor is in", "[gui][cards][names]") {
     gui::registerAllIcons();
-    const AtCursor names(CursorCardBox::NAMES);
+    const test::ChangedSetting<std::string> names(CursorCardBox::SETTING, CursorCardBox::NAMES);
     Cast cast;
     gui::PropertiesPanel panel(test::book());
     panel.setActiveEditor(&cast.editorPanel);
@@ -228,10 +198,10 @@ TEST_CASE("Card at the cursor: the card whose name the cursor is in", "[gui][car
         waitForPanel();
         REQUIRE(showsCard(panel));
         for (const char* value : {CursorCardBox::PARAGRAPHS, CursorCardBox::NONE}) {
-            AtCursor::choose(value);
+            names.set(value);
             waitForPanel();
             CHECK_FALSE(showsCard(panel));
-            AtCursor::choose(CursorCardBox::NAMES);
+            names.set(CursorCardBox::NAMES);
             waitForPanel();
             CHECK(showsCard(panel));
         }
@@ -248,7 +218,7 @@ TEST_CASE("Card at the cursor: the card whose name the cursor is in", "[gui][car
 TEST_CASE("Card at the cursor: the Chapter page of the chapter in front has the cards too",
           "[gui][cards][names]") {
     gui::registerAllIcons();
-    const AtCursor names(CursorCardBox::NAMES);
+    const test::ChangedSetting<std::string> names(CursorCardBox::SETTING, CursorCardBox::NAMES);
     Cast cast;
     auto& pm = cast.novel.pm;
     const QString first = text("Spotkał Annę Wolską i Eldriona w Czarnym Lesie.");
@@ -311,21 +281,21 @@ TEST_CASE("Card at the cursor: the Chapter page of the chapter in front has the 
 }
 
 TEST_CASE("Card at the cursor: the setting", "[gui][cards][settings]") {
-    const AtCursor names(CursorCardBox::NAMES);
+    const test::ChangedSetting<std::string> names(CursorCardBox::SETTING, CursorCardBox::NAMES);
     CHECK(CursorCardBox::cardsAtCursor() == CursorCardBox::Shown::NamesAndParagraphs);
-    AtCursor::choose(CursorCardBox::PARAGRAPHS);
+    names.set(CursorCardBox::PARAGRAPHS);
     CHECK(CursorCardBox::cardsAtCursor() == CursorCardBox::Shown::Paragraphs);
-    AtCursor::choose(CursorCardBox::NONE);
+    names.set(CursorCardBox::NONE);
     CHECK(CursorCardBox::cardsAtCursor() == CursorCardBox::Shown::None);
     // An unknown value: the names and the paragraphs
-    AtCursor::choose("other");
+    names.set("other");
     CHECK(CursorCardBox::cardsAtCursor() == CursorCardBox::Shown::NamesAndParagraphs);
 }
 
 TEST_CASE("Card at the cursor: the cards of the paragraph, with their roles",
           "[gui][cards][links]") {
     gui::registerAllIcons();
-    const AtCursor names(CursorCardBox::NAMES);
+    const test::ChangedSetting<std::string> names(CursorCardBox::SETTING, CursorCardBox::NAMES);
     Cast cast;
     auto& pm = cast.novel.pm;
     const QString first = text("Spotkał Annę Wolską i Eldriona w Czarnym Lesie.");
@@ -407,11 +377,11 @@ TEST_CASE("Card at the cursor: the cards of the paragraph, with their roles",
     SECTION("Settings > Cards: also with only the linked paragraphs; none with no cards") {
         putCursor(*cast.editor, "Wolską");
         waitForPanel();
-        AtCursor::choose(CursorCardBox::PARAGRAPHS);
+        names.set(CursorCardBox::PARAGRAPHS);
         waitForPanel();
         CHECK_FALSE(showsCard(panel));
         CHECK(box->isVisibleTo(&panel));
-        AtCursor::choose(CursorCardBox::NONE);
+        names.set(CursorCardBox::NONE);
         waitForPanel();
         CHECK_FALSE(box->isVisibleTo(&panel));
     }

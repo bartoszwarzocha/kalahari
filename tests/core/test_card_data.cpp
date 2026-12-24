@@ -16,6 +16,7 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/core/settings_manager.h>
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -50,6 +51,7 @@ using kalahari::core::ProjectManager;
 using kalahari::core::SettingsManager;
 using kalahari::core::WorkshopGroup;
 using kalahari::test::builtInBookTypes;
+using kalahari::test::ChangedSetting;
 
 namespace {
 
@@ -98,33 +100,6 @@ std::string shownOnCard(const QList<CardField>& fields) {
     }
     return idsOf(shown);
 }
-
-/// The palette of the Settings changed for a test, and set back afterwards
-class ChangedPalette {
-public:
-    explicit ChangedPalette(const std::vector<std::string>& palette)
-        : m_before(SettingsManager::getInstance().get<std::vector<std::string>>(
-              CardColors::PALETTE_SETTING)) {
-        SettingsManager::getInstance().set(CardColors::PALETTE_SETTING, palette);
-    }
-    ~ChangedPalette() {
-        try {
-            SettingsManager::getInstance().set(CardColors::PALETTE_SETTING, m_before);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the palette of this one
-            static_cast<void>(
-                std::fputs("ChangedPalette: the palette of the test stays\n", stderr));
-        }
-    }
-
-    ChangedPalette(const ChangedPalette&) = delete;
-    ChangedPalette& operator=(const ChangedPalette&) = delete;
-    ChangedPalette(ChangedPalette&&) = delete;
-    ChangedPalette& operator=(ChangedPalette&&) = delete;
-
-private:
-    std::vector<std::string> m_before;
-};
 
 }  // namespace
 
@@ -464,12 +439,13 @@ TEST_CASE("Cards: the color of a new card", "[core][cards]") {
     // The palette of the Settings, without what is no color; the program's when it has none
     CHECK(CardColors::defaultPalette().size() == 12);
     {
-        const ChangedPalette changed({"#AA0000", "no color", "#00aa00"});
+        const ChangedSetting<std::vector<std::string>> changed(CardColors::PALETTE_SETTING,
+                                                               {"#AA0000", "no color", "#00aa00"});
         CHECK(CardColors::palette() ==
               QStringList({QStringLiteral("#aa0000"), QStringLiteral("#00aa00")}));
     }
     {
-        const ChangedPalette changed({});
+        const ChangedSetting<std::vector<std::string>> changed(CardColors::PALETTE_SETTING, {});
         CHECK(CardColors::palette() == CardColors::defaultPalette());
     }
 }
@@ -482,7 +458,8 @@ TEST_CASE("Cards: adding a card, its fields, color and portraits in an open book
     REQUIRE(ProjectManager::installedBookTypes().problems().isEmpty());
     REQUIRE(pm.createProject({.parentDir = dir.path(), .title = "Cards", .author = "Anna",
                               .language = "pl", .typeId = "kalahari.novel"}));
-    const ChangedPalette changed({"#111111", "#222222"});
+    const ChangedSetting<std::vector<std::string>> changed(CardColors::PALETTE_SETTING,
+                                                           {"#111111", "#222222"});
 
     const KindRef character = ProjectManager::installedBookTypes().findKind(
         QStringLiteral("kalahari.base"), QStringLiteral("character"));

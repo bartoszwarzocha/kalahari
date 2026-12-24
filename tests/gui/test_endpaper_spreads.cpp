@@ -7,6 +7,7 @@
 ///        chosen with the keys and the mouse, their pictures and colors chosen beside them;
 ///        the keys of the cards and of the designs on the plan
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 
@@ -173,28 +174,6 @@ int choosing(const std::function<void()>& command, const QColor& color) {
     command();
     return shown;
 }
-
-/// The recent colors of the color window, as they were before the test
-class RecentColors {
-public:
-    RecentColors() : m_colors(settings().get<std::vector<std::string>>(KEY, {})) {}
-    ~RecentColors() {
-        try {
-            settings().set<std::vector<std::string>>(KEY, m_colors);
-        } catch (...) {
-            (void)std::fputs("RecentColors: the recent colors of the test stay\n", stderr);
-        }
-    }
-    RecentColors(const RecentColors&) = delete;
-    RecentColors& operator=(const RecentColors&) = delete;
-    RecentColors(RecentColors&&) = delete;
-    RecentColors& operator=(RecentColors&&) = delete;
-
-private:
-    static constexpr const char* KEY = "ui.recentColors";
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::vector<std::string> m_colors;
-};
 
 /// The parts of a cover with the endpapers on: the front one of one color, the back one of a
 /// picture
@@ -377,7 +356,7 @@ TEST_CASE("Cover plan: the keys and the mouse go between the spreads and to thei
 TEST_CASE("Cover plan: the pictures and the colors of an endpaper are chosen beside it",
           "[gui][cover][endpapers]") {
     gui::registerAllIcons();
-    const RecentColors recent;
+    const test::KeptSetting<std::vector<std::string>> recent("ui.recentColors");
     core::CoverParts parts = endpapers();
     ShownPlan shown(parts);
     CoverPlan& plan = shown.plan;

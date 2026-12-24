@@ -6,6 +6,8 @@
 /// @brief The materials of the cover: their data in the book file, their parts and places,
 /// and the lengths of their texts
 
+#include "kalahari_tests/changed_setting.h"
+
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/cover_material.h>
 #include <kalahari/core/settings_manager.h>
@@ -19,11 +21,12 @@
 #include <cstdio>
 #include <optional>
 #include <string>
-#include <utility>
 
 namespace kalahari::core {
 
 namespace {
+
+using test::ChangedSetting;
 
 QJsonObject jsonOf(const QByteArray& text) {
     QJsonParseError error{};
@@ -40,33 +43,6 @@ QByteArray projectWith(const QByteArray& elements) {
                 "workshop": { "grouped": false, "elements": [ )" +
            elements + "] } }";
 }
-
-/// A setting changed for a test, and set back afterwards
-template <typename T>
-class ChangedSetting {
-public:
-    ChangedSetting(std::string key, const T& value)
-        : m_key(std::move(key)), m_before(SettingsManager::getInstance().get<T>(m_key)) {
-        SettingsManager::getInstance().set<T>(m_key, value);
-    }
-    ~ChangedSetting() {
-        try {
-            SettingsManager::getInstance().set<T>(m_key, m_before);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(std::fputs("ChangedSetting: the setting of the test stays\n", stderr));
-        }
-    }
-
-    ChangedSetting(const ChangedSetting&) = delete;
-    ChangedSetting& operator=(const ChangedSetting&) = delete;
-    ChangedSetting(ChangedSetting&&) = delete;
-    ChangedSetting& operator=(ChangedSetting&&) = delete;
-
-private:
-    std::string m_key;
-    T m_before;
-};
 
 } // namespace
 

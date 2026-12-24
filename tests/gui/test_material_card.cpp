@@ -23,6 +23,7 @@
 #include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/panels/properties_panel.h"
 #include "kalahari/gui/paragraph_marks_coordinator.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -236,37 +237,6 @@ public:
 
 private:
     std::string m_saved;
-};
-
-/// The setting of whether links name paragraphs, as it was before the test
-class ParagraphsSetting {
-public:
-    explicit ParagraphsSetting(bool shown)
-        : m_saved(core::SettingsManager::getInstance().get<bool>(
-              core::LinkRoles::PARAGRAPHS_SETTING, true)) {
-        set(shown);
-    }
-    ~ParagraphsSetting() {
-        try {
-            set(m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(
-                std::fputs("ParagraphsSetting: the setting of the test stays\n", stderr));
-        }
-    }
-    ParagraphsSetting(const ParagraphsSetting&) = delete;
-    ParagraphsSetting& operator=(const ParagraphsSetting&) = delete;
-    ParagraphsSetting(ParagraphsSetting&&) = delete;
-    ParagraphsSetting& operator=(ParagraphsSetting&&) = delete;
-
-    static void set(bool shown) {
-        core::SettingsManager::getInstance().set<bool>(core::LinkRoles::PARAGRAPHS_SETTING,
-                                                       shown);
-    }
-
-private:
-    bool m_saved;
 };
 
 } // namespace
@@ -824,7 +794,7 @@ TEST_CASE("Link: each link has its role, its place in the text and a note",
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    const ParagraphsSetting setting(true);
+    const test::ChangedSetting<bool> setting(core::LinkRoles::PARAGRAPHS_SETTING, true);
     const QStringList text{
         QStringLiteral("The storm came from the west."),
         QStringLiteral("- We turn back - said Tau."),
@@ -923,7 +893,7 @@ TEST_CASE("Link: each link has its role, its place in the text and a note",
     CHECK(dialog->noteEdit()->text() == QStringLiteral("Tau's fear"));
 
     // Without paragraphs, the place in the text is not shown, and is kept
-    ParagraphsSetting::set(false);
+    setting.set(false);
     CHECK(gui::linkDetails(set) == QStringLiteral("source of information"));
     dialog = std::make_unique<gui::dialogs::LinkDialog>(
         kalahari::test::book(), gui::dialogs::LinkDialog::Mode::Materials, novel.chapterId);
@@ -941,7 +911,7 @@ TEST_CASE("Link: the card of a material and the materials of a chapter follow th
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    const ParagraphsSetting setting(true);
+    const test::ChangedSetting<bool> setting(core::LinkRoles::PARAGRAPHS_SETTING, true);
     const QTemporaryDir files;
     REQUIRE(files.isValid());
     const QString map = addMaterial(
@@ -970,13 +940,13 @@ TEST_CASE("Link: the card of a material and the materials of a chapter follow th
 
     // Turned off, both show the role alone, without the card shown again; turned on, the
     // paragraph is there again
-    ParagraphsSetting::set(false);
+    setting.set(false);
     QCoreApplication::processEvents();
     REQUIRE(page.linksList()->topLevelItemCount() == 1);
     REQUIRE(box->list()->count() == 1);
     CHECK(page.linksList()->topLevelItem(0)->text(0) == QStringLiteral("The Storm\nillustration"));
     CHECK(box->list()->item(0)->text() == QStringLiteral("Map\nillustration"));
-    ParagraphsSetting::set(true);
+    setting.set(true);
     QCoreApplication::processEvents();
     REQUIRE(page.linksList()->topLevelItemCount() == 1);
     CHECK(page.linksList()->topLevelItem(0)->text(0) ==
@@ -990,7 +960,7 @@ TEST_CASE("Paperclips: the paragraphs of an open chapter that materials are link
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Rain"));
     auto& pm = novel.pm;
-    const ParagraphsSetting setting(true);
+    const test::ChangedSetting<bool> setting(core::LinkRoles::PARAGRAPHS_SETTING, true);
     const QStringList text{
         QStringLiteral("The storm came from the west."),
         QStringLiteral("- We turn back - said Tau."),
@@ -1059,10 +1029,10 @@ TEST_CASE("Paperclips: the paragraphs of an open chapter that materials are link
     CHECK(editor->paragraphMarks().first().paragraph == 2);
 
     // Links that name no paragraphs (the setting): no paperclips, until they name them again
-    ParagraphsSetting::set(false);
+    setting.set(false);
     settle();
     CHECK(editor->paragraphMarks().isEmpty());
-    ParagraphsSetting::set(true);
+    setting.set(true);
     settle();
     CHECK(editor->paragraphMarks().size() == 1);
 }

@@ -7,6 +7,7 @@
 /// the window Link Paragraph with Card, the signs beside the paragraph, Book > Link Paragraph
 /// with Card... and Book > Open Card at Cursor
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -76,35 +77,6 @@ QString addCard(const char* kindId, const char* title) {
     }));
     return id;
 }
-
-/// A boolean setting changed for one test
-class ChangedSetting {
-public:
-    ChangedSetting(const char* key, bool value)
-        : m_key(key), m_saved(core::SettingsManager::getInstance().get<bool>(key, true)) {
-        set(value);
-    }
-    ~ChangedSetting() {
-        try {
-            set(m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(std::fputs("ChangedSetting: the setting of the test stays\n",
-                                         stderr));
-        }
-    }
-    ChangedSetting(const ChangedSetting&) = delete;
-    ChangedSetting& operator=(const ChangedSetting&) = delete;
-    ChangedSetting(ChangedSetting&&) = delete;
-    ChangedSetting& operator=(ChangedSetting&&) = delete;
-
-    /// @brief Give the setting @p value
-    void set(bool value) const { core::SettingsManager::getInstance().set<bool>(m_key, value); }
-
-private:
-    const char* m_key;
-    bool m_saved;
-};
 
 /// The paragraphs of the chapter of the tests
 QStringList chapterParagraphs() {
@@ -308,8 +280,9 @@ TEST_CASE("Paragraph cards: the window Link Paragraph with Card", "[gui][cards][
 TEST_CASE("Paragraph cards: the signs of the kinds of the cards beside the paragraph",
           "[gui][cards][marks]") {
     gui::registerAllIcons();
-    const ChangedSetting paragraphs(core::LinkRoles::PARAGRAPHS_SETTING, true);
-    const ChangedSetting signs(gui::ParagraphMarksCoordinator::CARD_MARKS_SETTING, true);
+    const test::ChangedSetting<bool> paragraphs(core::LinkRoles::PARAGRAPHS_SETTING, true);
+    const test::ChangedSetting<bool> signs(gui::ParagraphMarksCoordinator::CARD_MARKS_SETTING,
+                                           true);
     Cast cast;
     auto& pm = cast.novel.pm;
     REQUIRE(pm.linkParagraph(cast.anna, cast.novel.chapterId, 1, chapterParagraphs().at(0),
@@ -372,7 +345,7 @@ TEST_CASE("Paragraph cards: the signs of the kinds of the cards beside the parag
 TEST_CASE("Paragraph cards: Book > Link Paragraph with Card... and Open Card at Cursor",
           "[gui][cards][command]") {
     gui::registerAllIcons();
-    const ChangedSetting paragraphs(core::LinkRoles::PARAGRAPHS_SETTING, true);
+    const test::ChangedSetting<bool> paragraphs(core::LinkRoles::PARAGRAPHS_SETTING, true);
     gui::registerAllCommands(test::commands(), gui::CommandCallbacks{});
     gui::CommandRegistry& registry = test::commands();
     test::OpenNovel novel(QStringLiteral("Cards"));
@@ -411,7 +384,7 @@ TEST_CASE("Paragraph cards: Book > Link Paragraph with Card... and Open Card at 
     CHECK(coordinator.whyNotLink(keys) == QStringLiteral("The paragraph at the cursor is empty"));
     keys->setCursorPosition({.paragraph = 0, .offset = 3});
     {
-        const ChangedSetting off(core::LinkRoles::PARAGRAPHS_SETTING, false);
+        const test::ChangedSetting<bool> off(core::LinkRoles::PARAGRAPHS_SETTING, false);
         CHECK(coordinator.whyNotLink(keys) ==
               QStringLiteral("Links name no paragraphs (Settings > Navigator)"));
     }

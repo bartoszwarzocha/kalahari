@@ -11,7 +11,6 @@
 #include "kalahari/core/book_type_registry.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/cover_names.h"
 #include "kalahari/gui/diagnostic_menus.h"
 #include "kalahari/gui/icon_registrar.h"
@@ -22,6 +21,7 @@
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/panels/properties_panel.h"
 #include "kalahari/gui/widgets/cover_plan.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/dialog_checks.h"
 #include "kalahari_tests/gui/document_window.h"
@@ -92,32 +92,6 @@ QString addCover(const QString& title, const char* part, const char* place,
     }
     return id;
 }
-
-/// The lists the writer hid, none during a test, back after it
-class KeptHidden {
-public:
-    KeptHidden() : m_hidden(settings().get<nlohmann::json>(MaterialList::HIDDEN_SETTING,
-                                                            nlohmann::json())) {
-        settings().set<nlohmann::json>(MaterialList::HIDDEN_SETTING, nlohmann::json::array());
-    }
-    ~KeptHidden() {
-        try {
-            settings().set<nlohmann::json>(MaterialList::HIDDEN_SETTING, m_hidden);
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("KeptHidden: the hidden lists of the test stay\n", stderr));
-        }
-    }
-
-    KeptHidden(const KeptHidden&) = delete;
-    KeptHidden& operator=(const KeptHidden&) = delete;
-    KeptHidden(KeptHidden&&) = delete;
-    KeptHidden& operator=(KeptHidden&&) = delete;
-
-private:
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    nlohmann::json m_hidden;
-};
 
 /// What the queued calls (a setting changed, the lists filled again) have done
 void settle() {
@@ -227,7 +201,8 @@ nlohmann::json themeFile(const char* name) {
 TEST_CASE("Cover parts: the flaps and the jacket above the plan, their sheets and places",
           "[gui][cover][coverParts]") {
     gui::registerAllIcons();
-    const KeptHidden kept;
+    const test::ChangedSetting<nlohmann::json> hidden(MaterialList::HIDDEN_SETTING,
+                                                      nlohmann::json::array());
     test::OpenNovel novel(QStringLiteral("Dunes"));
     auto& pm = novel.pm;
     const QString blurb = addCover(QStringLiteral("Description 1"), CoverMaterial::BLURB,
@@ -339,7 +314,8 @@ TEST_CASE("Cover parts: the flaps and the jacket above the plan, their sheets an
 TEST_CASE("Cover parts: the endpapers, their fills on the plan and in the Properties",
           "[gui][cover][coverParts][endpapers]") {
     gui::registerAllIcons();
-    const KeptHidden kept;
+    const test::ChangedSetting<nlohmann::json> hidden(MaterialList::HIDDEN_SETTING,
+                                                      nlohmann::json::array());
     const test::OpenNovel novel(QStringLiteral("Dunes"));
     auto& pm = novel.pm;
     QImage image(60, 90, QImage::Format_RGB32);
@@ -459,7 +435,8 @@ TEST_CASE("Cover parts: the names of the fills and the places in groups",
 TEST_CASE("Cover parts: the card of a material, its places in groups, the note about the author",
           "[gui][cover][coverParts][card]") {
     gui::registerAllIcons();
-    const KeptHidden kept;
+    const test::ChangedSetting<nlohmann::json> hidden(MaterialList::HIDDEN_SETTING,
+                                                      nlohmann::json::array());
     test::OpenNovel novel(QStringLiteral("Dunes"));
     auto& pm = novel.pm;
     const QString tagline = addCover(QStringLiteral("Tagline 1"), CoverMaterial::TAGLINE,

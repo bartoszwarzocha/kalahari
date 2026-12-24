@@ -6,6 +6,7 @@
 /// @brief The description of a source from a catalog on the web: the window of From the Web by
 /// ISBN or DOI..., its button on the card of a source and its options in the Settings
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 
 #include "kalahari/core/material_kinds.h"
@@ -64,35 +65,13 @@ constexpr const char* GOOGLE_ANSWER = R"({ "kind": "books#volumes", "totalItems"
 constexpr const char* NO_BOOK = R"({ "kind": "books#volumes", "totalItems": 0 })";
 
 /// Allows the lookup with the ISBN catalog @p catalog and gives the settings back at the end
-class LookupAllowed {
-public:
+struct LookupAllowed {
     explicit LookupAllowed(bool allowed, const char* catalog = SourceCatalogs::GOOGLE_BOOKS)
-        : m_lookup(SettingsManager::getInstance().get<bool>(SourceCatalogs::LOOKUP_SETTING,
-                                                            false)),
-          m_catalog(SettingsManager::getInstance().get<std::string>(
-              SourceCatalogs::ISBN_CATALOG_SETTING, SourceCatalogs::GOOGLE_BOOKS)) {
-        SettingsManager::getInstance().set<bool>(SourceCatalogs::LOOKUP_SETTING, allowed);
-        SettingsManager::getInstance().set<std::string>(SourceCatalogs::ISBN_CATALOG_SETTING,
-                                                        catalog);
-    }
-    ~LookupAllowed() {
-        try {
-            SettingsManager::getInstance().set<bool>(SourceCatalogs::LOOKUP_SETTING, m_lookup);
-            SettingsManager::getInstance().set<std::string>(SourceCatalogs::ISBN_CATALOG_SETTING,
-                                                            m_catalog);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the settings of this one
-            static_cast<void>(std::fputs("LookupAllowed: the settings of the test stay\n", stderr));
-        }
-    }
-    LookupAllowed(const LookupAllowed&) = delete;
-    LookupAllowed& operator=(const LookupAllowed&) = delete;
-    LookupAllowed(LookupAllowed&&) = delete;
-    LookupAllowed& operator=(LookupAllowed&&) = delete;
+        : lookup(SourceCatalogs::LOOKUP_SETTING, allowed),
+          isbnCatalog(SourceCatalogs::ISBN_CATALOG_SETTING, catalog) {}
 
-private:
-    bool m_lookup;
-    std::string m_catalog;
+    test::ChangedSetting<bool> lookup;              ///< Whether the lookup is allowed
+    test::ChangedSetting<std::string> isbnCatalog;  ///< The catalog asked about an ISBN
 };
 
 /// A folder with the answers of Google Books: isbn-<number>.json

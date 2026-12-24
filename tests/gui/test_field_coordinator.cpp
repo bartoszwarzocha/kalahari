@@ -9,6 +9,7 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/project_manager.h"
@@ -78,35 +79,6 @@ struct Fields {
                       [this]() { return keys; }, &window.window) {
         coordinator.connectCommands();
     }
-};
-
-/// The settings of the date as they were, until the test ends
-class DateSettings {
-public:
-    DateSettings()
-        : m_format(core::SettingsManager::getInstance().get<std::string>(
-              FieldCoordinator::DATE_FORMAT_KEY, "long")),
-          m_asField(core::SettingsManager::getInstance().get<bool>(
-              FieldCoordinator::DATE_AS_FIELD_KEY, false)) {}
-    ~DateSettings() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            settings.set<std::string>(FieldCoordinator::DATE_FORMAT_KEY, m_format);
-            settings.set<bool>(FieldCoordinator::DATE_AS_FIELD_KEY, m_asField);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the date's settings changed
-            static_cast<void>(
-                std::fputs("DateSettings: the settings of the date were not restored\n", stderr));
-        }
-    }
-    DateSettings(const DateSettings&) = delete;
-    DateSettings& operator=(const DateSettings&) = delete;
-    DateSettings(DateSettings&&) = delete;
-    DateSettings& operator=(DateSettings&&) = delete;
-
-private:
-    std::string m_format;
-    bool m_asField;
 };
 
 /// Run @p command; the window of type @p Dialog it shows is answered by @p answer (which
@@ -403,7 +375,8 @@ TEST_CASE("Fields: Insert > Field... inserts the field chosen, Edit Field... cha
 TEST_CASE("Fields: Insert > Date && Time... as text or as a field, and the date at once",
           "[gui][fields]") {
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
-    const DateSettings kept;
+    const test::KeptSetting<std::string> format(FieldCoordinator::DATE_FORMAT_KEY, "long");
+    const test::KeptSetting<bool> asField(FieldCoordinator::DATE_AS_FIELD_KEY, false);
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>(FieldCoordinator::DATE_FORMAT_KEY, "long");
     settings.set<bool>(FieldCoordinator::DATE_AS_FIELD_KEY, false);

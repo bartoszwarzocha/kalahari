@@ -7,6 +7,7 @@
 /// window still finds it (Save All, the Navigator), closing the window returns its texts or
 /// closes them, the menu of a tab and the Window menu move them
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -58,33 +59,6 @@ std::shared_ptr<bool> deletion(const QObject* object) {
     QObject::connect(object, &QObject::destroyed, [deleted]() { *deleted = true; });
     return deleted;
 }
-
-/// A setting of the windows set for the test, and back as it was after it
-class WindowSetting {
-public:
-    WindowSetting(const char* key, const std::string& value)
-        : m_key(key), m_saved(settings().get<std::string>(key, "")) {
-        settings().set<std::string>(m_key, value);
-    }
-    ~WindowSetting() {
-        try {
-            settings().set<std::string>(m_key, m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(std::fputs("WindowSetting: the setting of the test stays\n", stderr));
-        }
-    }
-    WindowSetting(const WindowSetting&) = delete;
-    WindowSetting& operator=(const WindowSetting&) = delete;
-    WindowSetting(WindowSetting&&) = delete;
-    WindowSetting& operator=(WindowSetting&&) = delete;
-
-private:
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-
-    std::string m_key;
-    std::string m_saved;
-};
 
 /// The pages DocumentWindows::frontChanged() names, in order
 struct FrontPages {
@@ -345,7 +319,7 @@ TEST_CASE("Windows: texts move between the windows, the one in front followed",
 TEST_CASE("Windows: closing a window of its own returns its texts, or closes them",
           "[gui][windows]") {
     SECTION("Its tabs return to the book window (default)") {
-        const WindowSetting closing(DocumentWindows::CLOSING_KEY, "return");
+        const test::ChangedSetting<std::string> closing(DocumentWindows::CLOSING_KEY, "return");
         const BookWindow book(3);
         DocumentWindows& owner = book.owner();
         DetachedWindow* own = owner.detach(book.texts.at(0));
@@ -364,7 +338,7 @@ TEST_CASE("Windows: closing a window of its own returns its texts, or closes the
     }
 
     SECTION("Its texts close") {
-        const WindowSetting closing(DocumentWindows::CLOSING_KEY, "close");
+        const test::ChangedSetting<std::string> closing(DocumentWindows::CLOSING_KEY, "close");
         const BookWindow book(2);
         DocumentWindows& owner = book.owner();
         const auto secondDeleted = deletion(book.texts.at(1));
@@ -381,7 +355,7 @@ TEST_CASE("Windows: closing a window of its own returns its texts, or closes the
     }
 
     SECTION("A text that stays keeps its window open") {
-        const WindowSetting closing(DocumentWindows::CLOSING_KEY, "close");
+        const test::ChangedSetting<std::string> closing(DocumentWindows::CLOSING_KEY, "close");
         QMainWindow window;
         auto* tabs = new QTabWidget(&window);
         window.setCentralWidget(tabs);
@@ -409,7 +383,7 @@ TEST_CASE("Windows: closing a window of its own returns its texts, or closes the
 }
 
 TEST_CASE("Windows: the look of a window of its own follows the settings", "[gui][windows]") {
-    const WindowSetting look(DocumentWindows::LOOK_KEY, "full");
+    const test::ChangedSetting<std::string> look(DocumentWindows::LOOK_KEY, "full");
     BookWindow book(2);
     book.window.menuBar()->addMenu(QStringLiteral("&File"));
     book.window.menuBar()->addMenu(QStringLiteral("&Edit"));

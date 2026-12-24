@@ -10,7 +10,6 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/cover_material.h"
 #include "kalahari/core/publishing_texts.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/clipboard_handler.h"
 #include "kalahari/editor/editor_types.h"
@@ -25,6 +24,7 @@
 #include "kalahari/gui/publishing_names.h"
 #include "kalahari/gui/publishing_set.h"
 #include "kalahari/gui/widgets/length_meter.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
@@ -59,30 +59,6 @@ using core::PublishingTexts;
 using gui::PublishingTextBox;
 
 namespace {
-
-/// The unit of the lengths in characters during a test, as it was after it
-class CharactersUnit {
-public:
-    CharactersUnit()
-        : m_unit(settings().get<std::string>(core::CoverMaterial::UNIT_SETTING, "characters")) {
-        settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
-    }
-    ~CharactersUnit() {
-        try {
-            settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, m_unit);
-        } catch (...) {
-            (void)std::fputs("CharactersUnit: the unit of the test stays\n", stderr);
-        }
-    }
-    CharactersUnit(const CharactersUnit&) = delete;
-    CharactersUnit& operator=(const CharactersUnit&) = delete;
-    CharactersUnit(CharactersUnit&&) = delete;
-    CharactersUnit& operator=(CharactersUnit&&) = delete;
-
-private:
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::string m_unit;
-};
 
 /// The texts of the points of @p box, joined by " | "
 std::string pointsOf(const PublishingTextBox& box) {
@@ -134,7 +110,7 @@ bool canActivateWindows() {
 TEST_CASE("Texts for publishers: a synopsis in the box beside its text, its template and points",
           "[gui][publishing][synopsisbox]") {
     gui::registerAllIcons();
-    const CharactersUnit unit;
+    const test::ChangedSetting<std::string> unit(core::CoverMaterial::UNIT_SETTING, "characters");
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     const QString id = pm.addPublishingText(QString::fromLatin1(PublishingTexts::SYNOPSIS),
@@ -216,7 +192,7 @@ TEST_CASE("Texts for publishers: a synopsis in the box beside its text, its temp
 TEST_CASE("Texts for publishers: a synopsis in the editor, its length as typed; Esc in a point",
           "[gui][publishing][synopsisbox]") {
     gui::registerAllIcons();
-    const CharactersUnit unit;
+    const test::ChangedSetting<std::string> unit(core::CoverMaterial::UNIT_SETTING, "characters");
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     const QString id = pm.addPublishingText(QString::fromLatin1(PublishingTexts::SYNOPSIS),
@@ -260,7 +236,7 @@ TEST_CASE("Texts for publishers: fragments of a synopsis linked to its points, t
           "keys and marks",
           "[gui][publishing][synopsisbox][points]") {
     gui::registerAllIcons();
-    const CharactersUnit unit;
+    const test::ChangedSetting<std::string> unit(core::CoverMaterial::UNIT_SETTING, "characters");
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     const QString id = pm.addPublishingText(QString::fromLatin1(PublishingTexts::SYNOPSIS),

@@ -49,6 +49,9 @@ public:
     /// @brief The key of the setting
     [[nodiscard]] const std::string& key() const { return m_key; }
 
+    /// @brief Give the setting the value @p value for the rest of the test
+    void set(const T& value) const { core::SettingsManager::getInstance().set<T>(m_key, value); }
+
 private:
     std::string m_key;
     T m_saved;
@@ -60,7 +63,7 @@ class ChangedSetting : public KeptSetting<T> {
 public:
     /// @brief Give setting @p key the value @p value
     ChangedSetting(std::string key, const T& value) : KeptSetting<T>(std::move(key), value) {
-        core::SettingsManager::getInstance().set<T>(this->key(), value);
+        this->set(value);
     }
 };
 

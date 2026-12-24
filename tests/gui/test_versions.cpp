@@ -7,6 +7,7 @@
 /// or without it, the window of Version History, restoring a version and inserting a fragment
 /// of it, the Navigator, the Properties panel and Settings > Editor > Versions
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -94,35 +95,11 @@ QString plainOf(const QString& kml) {
     return editor.textDocument()->toPlainText();
 }
 
-/// The settings of the versions as they were, after the test
-class KeptVersionSettings {
-public:
-    KeptVersionSettings() {
-        auto& settings = core::SettingsManager::getInstance();
-        m_ask = settings.get<bool>(core::ChapterVersions::ASK_NAME_SETTING);
-        m_onSave = settings.get<bool>(core::ChapterVersions::ON_SAVE_SETTING);
-        // Saving the chapter keeps no version of its own in these tests
-        settings.set<bool>(core::ChapterVersions::ON_SAVE_SETTING, false);
-    }
-    ~KeptVersionSettings() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            settings.set<bool>(core::ChapterVersions::ASK_NAME_SETTING, m_ask);
-            settings.set<bool>(core::ChapterVersions::ON_SAVE_SETTING, m_onSave);
-        } catch (...) {
-            // Left as the test made them; the next tests set what they need
-            static_cast<void>(
-                std::fputs("The settings of the versions could not be given back\n", stderr));
-        }
-    }
-    KeptVersionSettings(const KeptVersionSettings&) = delete;
-    KeptVersionSettings& operator=(const KeptVersionSettings&) = delete;
-    KeptVersionSettings(KeptVersionSettings&&) = delete;
-    KeptVersionSettings& operator=(KeptVersionSettings&&) = delete;
-
-private:
-    bool m_ask = true;
-    bool m_onSave = true;
+/// The settings of the versions the tests change, given back when the test ends; saving the
+/// chapter keeps no version of its own in these tests
+struct KeptVersionSettings {
+    test::KeptSetting<bool> askName{core::ChapterVersions::ASK_NAME_SETTING};
+    test::ChangedSetting<bool> onSave{core::ChapterVersions::ON_SAVE_SETTING, false};
 };
 
 /// Run @p command, answering each window it shows with @p answer once, as the writer does

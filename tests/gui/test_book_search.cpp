@@ -15,7 +15,6 @@
 #include "kalahari/core/chapter_versions.h"
 #include "kalahari/core/name_declension.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/find_replace_bar.h"
@@ -27,6 +26,7 @@
 #include "kalahari/gui/edit_coordinator.h"
 #include "kalahari/gui/panels/search_panel.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -104,33 +104,13 @@ constexpr QLatin1String NOTED_TEXT(
     "<table><tr><td><p>burza w tabeli</p></td><td><p>cisza</p></td></tr></table>"
     "<p>Po burzy.</p></kml>");
 
-/// Keeps the settings of the versions as they were when a test ends
+/// The settings of the versions of the texts for the test, given back when it ends: a version
+/// is kept only before Replace All, not on each save of a test's text
 struct VersionSettings {
-    core::SettingsManager& settings = core::SettingsManager::getInstance();
-    bool onSave = settings.get<bool>(core::ChapterVersions::ON_SAVE_SETTING);
-    bool enabled = settings.get<bool>(core::ChapterVersions::ENABLED_SETTING);
-    bool beforeReplace = settings.get<bool>(core::ChapterVersions::BEFORE_REPLACE_ALL_SETTING);
-
-    VersionSettings() {
-        // Not on each save of a test's text, only before Replace All
-        settings.set<bool>(core::ChapterVersions::ON_SAVE_SETTING, false);
-        settings.set<bool>(core::ChapterVersions::ENABLED_SETTING, true);
-        settings.set<bool>(core::ChapterVersions::BEFORE_REPLACE_ALL_SETTING, true);
-    }
-    ~VersionSettings() {
-        try {
-            settings.set<bool>(core::ChapterVersions::ON_SAVE_SETTING, onSave);
-            settings.set<bool>(core::ChapterVersions::ENABLED_SETTING, enabled);
-            settings.set<bool>(core::ChapterVersions::BEFORE_REPLACE_ALL_SETTING, beforeReplace);
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("VersionSettings: the settings of the versions stay\n", stderr));
-        }
-    }
-    VersionSettings(const VersionSettings&) = delete;
-    VersionSettings& operator=(const VersionSettings&) = delete;
-    VersionSettings(VersionSettings&&) = delete;
-    VersionSettings& operator=(VersionSettings&&) = delete;
+    test::ChangedSetting<bool> onSave{core::ChapterVersions::ON_SAVE_SETTING, false};
+    test::ChangedSetting<bool> enabled{core::ChapterVersions::ENABLED_SETTING, true};
+    test::ChangedSetting<bool> beforeReplace{core::ChapterVersions::BEFORE_REPLACE_ALL_SETTING,
+                                             true};
 };
 
 /// A book of four texts: a foreword, two chapters and notes in the back part
