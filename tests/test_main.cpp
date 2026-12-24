@@ -25,8 +25,6 @@
 #include <crtdbg.h>   // _CrtSetReportMode
 
 #include <cstdlib>    // std::abs
-#else
-#include <cstdlib>    // setenv
 #endif
 
 #include "kalahari_tests/program/own_process.h"
@@ -61,18 +59,16 @@ struct TestEnvironmentSetup {
         m_testTempDir = std::filesystem::temp_directory_path() /
                         ("kalahari_tests_" + std::to_string(QCoreApplication::applicationPid()));
         std::filesystem::create_directories(m_testTempDir);
-        const std::string dir = m_testTempDir.string();
-
-        // Set test mode - SettingsManager will use temp directory
+        const QByteArray dir = QByteArray::fromStdString(m_testTempDir.string());
 #ifdef _WIN32
-        _putenv_s("TMP", dir.c_str());
-        _putenv_s("TEMP", dir.c_str());
-        _putenv("KALAHARI_TEST_MODE=1");
+        qputenv("TMP", dir);
+        qputenv("TEMP", dir);
 #else
-        setenv("TMPDIR", dir.c_str(), 1);
-        setenv("XDG_DATA_HOME", dir.c_str(), 1);  // Linux: keep plugin extraction out of $HOME
-        setenv("KALAHARI_TEST_MODE", "1", 1);
+        qputenv("TMPDIR", dir);
+        qputenv("XDG_DATA_HOME", dir);  // Linux: keep plugin extraction out of $HOME
 #endif
+        // Test mode: SettingsManager uses the temporary directory
+        qputenv("KALAHARI_TEST_MODE", "1");
     }
 
     ~TestEnvironmentSetup() {

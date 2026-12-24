@@ -23,8 +23,10 @@
 #include <spdlog/common.h>
 #include <zip.h>
 
+#include <QByteArray>
 #include <QTemporaryDir>
 #include <QUuid>
+#include <QtGlobal>
 
 #include <filesystem>
 #include <fstream>
@@ -38,8 +40,6 @@
 #include <vector>
 
 #include <windows.h>
-#else
-#include <cstdlib>  // std::getenv, setenv, unsetenv
 #endif
 
 namespace kalahari::core {
@@ -101,9 +101,10 @@ public:
             SetEnvironmentVariableW(name, folder.c_str());
         }
 #else
-        const char* value = std::getenv("TMPDIR");
-        m_before = value != nullptr ? std::optional<std::string>(value) : std::nullopt;
-        setenv("TMPDIR", folder.c_str(), 1);
+        if (qEnvironmentVariableIsSet("TMPDIR")) {
+            m_before = qgetenv("TMPDIR");
+        }
+        qputenv("TMPDIR", QByteArray(folder.c_str()));
 #endif
     }
     ~TempFolder() {
@@ -113,9 +114,9 @@ public:
         }
 #else
         if (m_before) {
-            setenv("TMPDIR", m_before->c_str(), 1);
+            qputenv("TMPDIR", *m_before);
         } else {
-            unsetenv("TMPDIR");
+            qunsetenv("TMPDIR");
         }
 #endif
     }
@@ -128,7 +129,7 @@ private:
 #ifdef _WIN32
     std::vector<std::pair<std::wstring, std::optional<std::wstring>>> m_before;
 #else
-    std::optional<std::string> m_before;
+    std::optional<QByteArray> m_before;
 #endif
 };
 

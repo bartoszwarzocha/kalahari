@@ -26,10 +26,9 @@
 #include <QEventLoop>
 #include <QStringList>
 #include <QTimer>
+#include <QtGlobal>
 
 #include <atomic>
-#include <cstddef>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -345,17 +344,7 @@ TEST_CASE("SettingsManager settings file path", "[settings][paths]") {
         bool validPath = false;
 
         // Check if running in test mode (KALAHARI_TEST_MODE is set)
-        bool isTestMode = false;
-#ifdef _WIN32
-        char* testMode = nullptr;
-        size_t testLen = 0;
-        if (_dupenv_s(&testMode, &testLen, "KALAHARI_TEST_MODE") == 0 && testMode != nullptr) {
-            isTestMode = true;
-            free(testMode);
-        }
-#else
-        isTestMode = (std::getenv("KALAHARI_TEST_MODE") != nullptr);
-#endif
+        const bool isTestMode = qEnvironmentVariableIsSet("KALAHARI_TEST_MODE");
 
         if (isTestMode) {
             // Test mode: should contain "kalahari_test"

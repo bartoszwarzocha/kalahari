@@ -10,13 +10,15 @@
 #include <kalahari/core/logger.h>
 #include <kalahari/core/unicode_paths.h>
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QSaveFile>
 #include <QStringList>
+#include <QtGlobal>
 
 #include <algorithm>
 #include <array>
-#include <cstdlib>  // std::getenv
+#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -28,6 +30,8 @@
 #include <vector>
 
 #ifdef _WIN32
+#include <cstdlib>  // free() of _wdupenv_s()
+
 #include <windows.h>
 // After windows.h: the Windows headers below need its types
 #include <shlobj.h>  // SHGetFolderPath
@@ -422,17 +426,7 @@ std::filesystem::path SettingsManager::setSettingsFilePathForTests(
 // =============================================================================
 
 bool SettingsManager::isTestMode() {
-#ifdef _WIN32
-    char* testMode = nullptr;
-    size_t testLen = 0;
-    if (_dupenv_s(&testMode, &testLen, "KALAHARI_TEST_MODE") == 0 && testMode != nullptr) {
-        free(testMode);
-        return true;
-    }
-    return false;
-#else
-    return std::getenv("KALAHARI_TEST_MODE") != nullptr;
-#endif
+    return qEnvironmentVariableIsSet("KALAHARI_TEST_MODE");
 }
 
 std::filesystem::path SettingsManager::getSettingsDirectoryPath() {
@@ -468,9 +462,10 @@ std::filesystem::path SettingsManager::getSettingsDirectoryPath() {
 #elif defined(__APPLE__)
     // macOS: ~/Library/Application Support/Kalahari
 
-    const char* home = std::getenv("HOME");
-    if (home != nullptr) {
-        return std::filesystem::path(home) / "Library" / "Application Support" / "Kalahari";
+    // Used when set, even if empty
+    if (const QByteArray home = qgetenv("HOME"); !home.isNull()) {
+        return std::filesystem::path(home.toStdString()) / "Library" / "Application Support" /
+               "Kalahari";
     }
 
     // Fallback
@@ -480,14 +475,12 @@ std::filesystem::path SettingsManager::getSettingsDirectoryPath() {
     // Linux: ~/.config/kalahari
     // Follows XDG Base Directory Specification
 
-    const char* xdg_config = std::getenv("XDG_CONFIG_HOME");
-    if (xdg_config != nullptr) {
-        return std::filesystem::path(xdg_config) / "kalahari";
+    // Each used when set, even if empty
+    if (const QByteArray xdgConfig = qgetenv("XDG_CONFIG_HOME"); !xdgConfig.isNull()) {
+        return std::filesystem::path(xdgConfig.toStdString()) / "kalahari";
     }
-
-    const char* home = std::getenv("HOME");
-    if (home != nullptr) {
-        return std::filesystem::path(home) / ".config" / "kalahari";
+    if (const QByteArray home = qgetenv("HOME"); !home.isNull()) {
+        return std::filesystem::path(home.toStdString()) / ".config" / "kalahari";
     }
 
     // Fallback

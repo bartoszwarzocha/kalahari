@@ -14,8 +14,10 @@
 
 #include <zip.h>
 
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QString>
+#include <QtGlobal>
 
 #include <array>
 #include <cctype>
@@ -34,11 +36,7 @@
 #include <utility>
 #include <vector>
 
-#ifdef __linux__
-#include <cstdlib>
-#elif __APPLE__
-#include <cstdlib>
-#elif _WIN32
+#ifdef _WIN32
 #include <windows.h>
 // After windows.h: the Windows headers below need its types
 #include <shlobj.h>
@@ -348,23 +346,24 @@ std::filesystem::path PluginArchive::getTempPluginDir() {
 
 #ifdef __linux__
     // XDG Base Directory specification
-    const char* xdg_data_home = std::getenv("XDG_DATA_HOME");
-    if (xdg_data_home != nullptr && xdg_data_home[0] != '\0') {
-        return std::filesystem::path(xdg_data_home) / "Kalahari" / "plugins" / "temp";
+    if (const QByteArray xdgDataHome = qgetenv("XDG_DATA_HOME"); !xdgDataHome.isEmpty()) {
+        return std::filesystem::path(xdgDataHome.toStdString()) / "Kalahari" / "plugins" / "temp";
     }
 
-    const char* home = std::getenv("HOME");
-    if (home != nullptr) {
-        return std::filesystem::path(home) / ".local" / "share" / "Kalahari" / "plugins" / "temp";
+    // Used when set, even if empty
+    if (const QByteArray home = qgetenv("HOME"); !home.isNull()) {
+        return std::filesystem::path(home.toStdString()) / ".local" / "share" / "Kalahari" /
+               "plugins" / "temp";
     }
 
     // Fallback
     return std::filesystem::temp_directory_path() / "Kalahari" / "plugins";
 
 #elif __APPLE__
-    const char* home = std::getenv("HOME");
-    if (home != nullptr) {
-        return std::filesystem::path(home) / "Library" / "Application Support" / "Kalahari" / "plugins" / "temp";
+    // Used when set, even if empty
+    if (const QByteArray home = qgetenv("HOME"); !home.isNull()) {
+        return std::filesystem::path(home.toStdString()) / "Library" / "Application Support" /
+               "Kalahari" / "plugins" / "temp";
     }
 
     // Fallback
