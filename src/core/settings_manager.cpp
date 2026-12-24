@@ -15,14 +15,17 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <array>
 #include <cstdlib>  // std::getenv
 #include <exception>
 #include <filesystem>
 #include <fstream>
 #include <mutex>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
-#include <vector>   // std::vector for log color keys
+#include <vector>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -38,6 +41,47 @@ constexpr const char* CURRENT_SETTINGS_VERSION = "1.4";
 
 /// Changes made within this time after the first one are saved together
 constexpr int SAVE_DELAY_MS = 500;
+
+/// The colors of the log that the settings of a theme change: themes.<theme>.log.<color>
+constexpr std::array<std::string_view, 7> LOG_COLORS{
+    "trace", "debug", "info", "warning", "error", "critical", "background"};
+
+/// The colors of the interface besides the palette (tool tips, placeholder and bright texts)
+/// that the settings of a theme change: themes.<theme>.ui.<color>
+constexpr std::array<std::string_view, 4> UI_COLORS{
+    "toolTipBase", "toolTipText", "placeholderText", "brightText"};
+
+/// The colors of the palette that the settings of a theme change: themes.<theme>.palette.<color>
+constexpr std::array<std::string_view, 16> PALETTE_COLORS{
+    "window", "windowText", "base", "alternateBase", "text",
+    "button", "buttonText", "highlight", "highlightedText",
+    "light", "midlight", "mid", "dark", "shadow",
+    "link", "linkVisited"};
+
+/// The key of color @p color of group @p group ("log", "ui", "palette") of theme @p theme
+std::string themeColorKey(const std::string& theme, std::string_view group,
+                          std::string_view color) {
+    return "themes." + theme + '.' + std::string(group) + '.' + std::string(color);
+}
+
+/// Whether the settings change any of @p colors of group @p group of theme @p theme
+bool changesAnyColor(const SettingsManager& settings, const std::string& theme,
+                     std::string_view group, std::span<const std::string_view> colors) {
+    return std::ranges::any_of(colors, [&](std::string_view color) {
+        return settings.hasKey(themeColorKey(theme, group, color));
+    });
+}
+
+/// Remove the changes of @p colors of group @p group of theme @p theme from the settings
+void removeColorChanges(SettingsManager& settings, const std::string& theme,
+                        std::string_view group, std::span<const std::string_view> colors) {
+    for (const std::string_view color : colors) {
+        const std::string key = themeColorKey(theme, group, color);
+        if (settings.hasKey(key)) {
+            settings.removeKey(key);
+        }
+    }
+}
 } // namespace
 
 // =============================================================================
@@ -290,43 +334,21 @@ void SettingsManager::clearCustomIconColorsForTheme(const std::string& themeName
 std::string SettingsManager::getLogColorForTheme(const std::string& themeName,
                                                   const std::string& colorKey,
                                                   const std::string& defaultColor) const {
-    const std::string key = "themes." + themeName + ".log." + colorKey;
-    return get<std::string>(key, defaultColor);
+    return get<std::string>(themeColorKey(themeName, "log", colorKey), defaultColor);
 }
 
 void SettingsManager::setLogColorForTheme(const std::string& themeName,
                                            const std::string& colorKey,
                                            const std::string& color) {
-    const std::string key = "themes." + themeName + ".log." + colorKey;
-    set(key, color);
+    set(themeColorKey(themeName, "log", colorKey), color);
 }
 
 bool SettingsManager::hasCustomLogColorsForTheme(const std::string& themeName) const {
-    // Check if any of the log color keys exist for this theme
-    static const std::vector<std::string> colorKeys = {
-        "trace", "debug", "info", "warning", "error", "critical", "background"
-    };
-
-    for (const auto& colorKey : colorKeys) {
-        const std::string key = "themes." + themeName + ".log." + colorKey;
-        if (hasKey(key)) {
-            return true;
-        }
-    }
-    return false;
+    return changesAnyColor(*this, themeName, "log", LOG_COLORS);
 }
 
 void SettingsManager::clearCustomLogColorsForTheme(const std::string& themeName) {
-    static const std::vector<std::string> colorKeys = {
-        "trace", "debug", "info", "warning", "error", "critical", "background"
-    };
-
-    for (const auto& colorKey : colorKeys) {
-        const std::string key = "themes." + themeName + ".log." + colorKey;
-        if (hasKey(key)) {
-            removeKey(key);
-        }
-    }
+    removeColorChanges(*this, themeName, "log", LOG_COLORS);
 
     Logger::getInstance().info("Cleared custom log colors for theme: {}", themeName);
 }
@@ -338,43 +360,21 @@ void SettingsManager::clearCustomLogColorsForTheme(const std::string& themeName)
 std::string SettingsManager::getUiColorForTheme(const std::string& themeName,
                                                  const std::string& colorKey,
                                                  const std::string& defaultColor) const {
-    const std::string key = "themes." + themeName + ".ui." + colorKey;
-    return get<std::string>(key, defaultColor);
+    return get<std::string>(themeColorKey(themeName, "ui", colorKey), defaultColor);
 }
 
 void SettingsManager::setUiColorForTheme(const std::string& themeName,
                                           const std::string& colorKey,
                                           const std::string& color) {
-    const std::string key = "themes." + themeName + ".ui." + colorKey;
-    set(key, color);
+    set(themeColorKey(themeName, "ui", colorKey), color);
 }
 
 bool SettingsManager::hasCustomUiColorsForTheme(const std::string& themeName) const {
-    // Check if any of the UI color keys exist for this theme
-    static const std::vector<std::string> colorKeys = {
-        "toolTipBase", "toolTipText", "placeholderText", "brightText"
-    };
-
-    for (const auto& colorKey : colorKeys) {
-        const std::string key = "themes." + themeName + ".ui." + colorKey;
-        if (hasKey(key)) {
-            return true;
-        }
-    }
-    return false;
+    return changesAnyColor(*this, themeName, "ui", UI_COLORS);
 }
 
 void SettingsManager::clearCustomUiColorsForTheme(const std::string& themeName) {
-    static const std::vector<std::string> colorKeys = {
-        "toolTipBase", "toolTipText", "placeholderText", "brightText"
-    };
-
-    for (const auto& colorKey : colorKeys) {
-        const std::string key = "themes." + themeName + ".ui." + colorKey;
-        if (hasKey(key)) {
-            removeKey(key);
-        }
-    }
+    removeColorChanges(*this, themeName, "ui", UI_COLORS);
 
     Logger::getInstance().info("Cleared custom UI colors for theme: {}", themeName);
 }
@@ -386,49 +386,21 @@ void SettingsManager::clearCustomUiColorsForTheme(const std::string& themeName) 
 std::string SettingsManager::getPaletteColorForTheme(const std::string& themeName,
                                                       const std::string& colorKey,
                                                       const std::string& defaultColor) const {
-    const std::string key = "themes." + themeName + ".palette." + colorKey;
-    return get<std::string>(key, defaultColor);
+    return get<std::string>(themeColorKey(themeName, "palette", colorKey), defaultColor);
 }
 
 void SettingsManager::setPaletteColorForTheme(const std::string& themeName,
                                                const std::string& colorKey,
                                                const std::string& color) {
-    const std::string key = "themes." + themeName + ".palette." + colorKey;
-    set(key, color);
+    set(themeColorKey(themeName, "palette", colorKey), color);
 }
 
 bool SettingsManager::hasCustomPaletteColorsForTheme(const std::string& themeName) const {
-    // Check if any of the palette color keys exist for this theme
-    static const std::vector<std::string> colorKeys = {
-        "window", "windowText", "base", "alternateBase", "text",
-        "button", "buttonText", "highlight", "highlightedText",
-        "light", "midlight", "mid", "dark", "shadow",
-        "link", "linkVisited"
-    };
-
-    for (const auto& colorKey : colorKeys) {
-        const std::string key = "themes." + themeName + ".palette." + colorKey;
-        if (hasKey(key)) {
-            return true;
-        }
-    }
-    return false;
+    return changesAnyColor(*this, themeName, "palette", PALETTE_COLORS);
 }
 
 void SettingsManager::clearCustomPaletteColorsForTheme(const std::string& themeName) {
-    static const std::vector<std::string> colorKeys = {
-        "window", "windowText", "base", "alternateBase", "text",
-        "button", "buttonText", "highlight", "highlightedText",
-        "light", "midlight", "mid", "dark", "shadow",
-        "link", "linkVisited"
-    };
-
-    for (const auto& colorKey : colorKeys) {
-        const std::string key = "themes." + themeName + ".palette." + colorKey;
-        if (hasKey(key)) {
-            removeKey(key);
-        }
-    }
+    removeColorChanges(*this, themeName, "palette", PALETTE_COLORS);
 
     Logger::getInstance().info("Cleared custom palette colors for theme: {}", themeName);
 }

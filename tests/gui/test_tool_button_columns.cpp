@@ -15,6 +15,8 @@
 #include <QToolButton>
 #include <QWidget>
 
+#include <algorithm>
+
 using kalahari::gui::LogPanel;
 using kalahari::gui::ToolButtonColumns;
 
@@ -23,12 +25,9 @@ namespace {
 /// Every button lies whole inside the widget
 bool allVisible(const ToolButtonColumns& columns)
 {
-    for (const QToolButton* button : columns.buttons()) {
-        if (!columns.rect().contains(button->geometry())) {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::all_of(columns.buttons(), [&columns](const QToolButton* button) {
+        return columns.rect().contains(button->geometry());
+    });
 }
 
 } // anonymous namespace

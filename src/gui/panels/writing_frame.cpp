@@ -34,6 +34,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 #include <utility>
@@ -74,12 +75,11 @@ bool isCancelKey(const QKeyEvent* event) {
 /// @brief A shortcut of the window that works while @p frame has the keys: saving, closing
 /// and quitting (what is written is kept before), with the program's keys for them
 bool reachesWindow(const WritingFrame& frame, const QKeyEvent* event) {
-    for (const char* id : {"file.save", "file.saveAs", "file.close", "file.exit"}) {
-        if (frame.hasCommandKeys(event, id)) {
-            return true;
-        }
-    }
-    return false;
+    static constexpr std::array WINDOW_COMMANDS{"file.save", "file.saveAs", "file.close",
+                                                "file.exit"};
+    return std::ranges::any_of(WINDOW_COMMANDS, [&frame, event](const char* id) {
+        return frame.hasCommandKeys(event, id);
+    });
 }
 
 /// @brief Tells of every mouse press of the program before it goes on, the second press of

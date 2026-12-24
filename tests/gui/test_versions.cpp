@@ -62,6 +62,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <memory>
@@ -545,12 +546,9 @@ TEST_CASE("Versions: the history never scrolls sideways, and shows the change in
     QApplication::processEvents();
 
     const auto scrollsSideways = [](const QWidget& widget) {
-        for (const QScrollBar* bar : widget.findChildren<QScrollBar*>()) {
-            if (bar->orientation() == Qt::Horizontal && bar->isVisible()) {
-                return true;
-            }
-        }
-        return false;
+        return std::ranges::any_of(widget.findChildren<QScrollBar*>(), [](const QScrollBar* bar) {
+            return bar->orientation() == Qt::Horizontal && bar->isVisible();
+        });
     };
     // The rows wrap to the width of the list
     const QListWidget* list = window.dialog->versionList();

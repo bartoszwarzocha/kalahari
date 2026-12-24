@@ -888,12 +888,7 @@ void SettingsDialog::shareCheckBoxes(QWidget* page) {
 }
 
 bool SettingsDialog::hasChanges() const {
-    for (const SettingsPage* page : m_pages) {
-        if (page->isChanged()) {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(m_pages, &SettingsPage::isChanged);
 }
 
 bool SettingsDialog::changesCanBeWritten() {

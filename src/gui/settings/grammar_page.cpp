@@ -47,6 +47,8 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <array>
 #include <initializer_list>
 #include <string>
 #include <utility>
@@ -853,13 +855,9 @@ void EditorGrammarPage::updateRemoveRow() {
 }
 
 bool EditorGrammarPage::serverSettingsChanged() const {
-    for (const Binding* binding : {m_modeBinding, m_javaBinding, m_folderBinding, m_portBinding,
-                                   m_externalBinding}) {
-        if (binding->shown() != binding->loaded) {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(std::array{m_modeBinding, m_javaBinding, m_folderBinding,
+                                          m_portBinding, m_externalBinding},
+                               [](const Binding* binding) { return bindingChanged(*binding); });
 }
 
 GrammarComponents::JavaInfo EditorGrammarPage::javaInfo(const QString& java) {

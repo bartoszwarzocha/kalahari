@@ -279,12 +279,9 @@ bool SpellCheckService::isCorrect(const QString& word, const WordFilter& alsoRig
     if (!hasHyphen(word)) {
         return false;
     }
-    for (const WordSpan& part : wordsOf(partsOf(word))) {
-        if (isChecked(part) && !right(word.mid(part.start, part.length))) {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::all_of(wordsOf(partsOf(word)), [&right, &word](const WordSpan& part) {
+        return !isChecked(part) || right(word.mid(part.start, part.length));
+    });
 }
 
 QList<SpellErrorInfo> SpellCheckService::checkParagraph(const QString& text,

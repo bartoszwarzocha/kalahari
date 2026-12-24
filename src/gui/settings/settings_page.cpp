@@ -342,12 +342,7 @@ void SettingsPage::reload(Binding& binding) {
 }
 
 bool SettingsPage::isChanged() const {
-    for (const Binding& binding : m_bindings) {
-        if (bindingChanged(binding)) {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(m_bindings, &SettingsPage::bindingChanged);
 }
 
 bool SettingsPage::bindingChanged(const Binding& binding) {

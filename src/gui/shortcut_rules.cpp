@@ -121,12 +121,9 @@ bool FixedKeys::covers(QKeyCombination pressed) const {
         (pressedKeys.keyboardModifiers() & anyKeyWith) == anyKeyWith) {
         return true;
     }
-    for (const QKeyCombination fixed : keys) {
-        if (withoutKeypad(fixed) == pressedKeys) {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(keys, [pressedKeys](QKeyCombination fixed) {
+        return withoutKeypad(fixed) == pressedKeys;
+    });
 }
 
 QString FixedKeys::keysText() const {

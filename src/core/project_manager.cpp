@@ -35,6 +35,7 @@
 #include <QTimeZone>
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -55,18 +56,16 @@ namespace {
 /// copies nothing. A book open read-only reads its database there, and nothing is written into
 /// its folder.
 bool copyDatabase(const QString& projectDir, const QString& to) {
-    for (const QString& name : {QStringLiteral("project.db"), QString(DATABASE_LOG)}) {
+    // A file the project does not have counts as copied
+    const auto copied = [&projectDir, &to](const QString& name) {
         const QString from = QDir(projectDir).filePath(name);
         const QString copy = QDir(to).filePath(name);
-        if (!QFileInfo::exists(from)) {
-            continue;
-        }
-        if (!QFile::copy(from, copy) ||
-            !QFile::setPermissions(copy, QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
-            return false;
-        }
-    }
-    return true;
+        return !QFileInfo::exists(from) ||
+               (QFile::copy(from, copy) &&
+                QFile::setPermissions(copy, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
+    };
+    return std::ranges::all_of(std::array{QStringLiteral("project.db"), QString(DATABASE_LOG)},
+                               copied);
 }
 
 

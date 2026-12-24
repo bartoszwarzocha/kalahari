@@ -93,6 +93,7 @@
 #include <QUrl>
 #include <QtMath>
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <map>
@@ -2739,12 +2740,11 @@ TEST_CASE("Navigator commands: the sections are hidden, shown and renamed, saved
     CHECK(novel.savedBook().sectionNames == novel.book().sectionNames);
     CHECK(navigator.section(QStringLiteral("section_body"))->text(0) == QStringLiteral("Story"));
     const auto propertiesShow = [&navigator](const QString& text) {
-        for (const QLabel* label : navigator.properties->findChildren<QLabel*>()) {
-            if (label->isVisibleTo(navigator.properties) && label->text() == text) {
-                return true;
-            }
-        }
-        return false;
+        return std::ranges::any_of(navigator.properties->findChildren<QLabel*>(),
+                                   [&navigator, &text](const QLabel* label) {
+                                       return label->isVisibleTo(navigator.properties) &&
+                                              label->text() == text;
+                                   });
     };
     CHECK(propertiesShow(QStringLiteral("Story")));
     CHECK(propertiesShow(QStringLiteral("Chapters:")));

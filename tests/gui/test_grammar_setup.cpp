@@ -23,6 +23,8 @@
 #include <QPushButton>
 #include <QTcpServer>
 
+#include <algorithm>
+
 namespace kalahari::gui {
 
 using dialogs::GrammarSetupDialog;
@@ -57,12 +59,8 @@ QStringList partFiles() {
 
 /// Whether a label of a window shows a text
 bool shows(const QWidget& window, const QString& text) {
-    for (const QLabel* label : window.findChildren<QLabel*>()) {
-        if (label->text() == text) {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::any_of(window.findChildren<QLabel*>(),
+                               [&text](const QLabel* label) { return label->text() == text; });
 }
 
 /// The sites of Java and LanguageTool, a server and its preparation, in a folder of the test

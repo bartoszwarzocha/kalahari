@@ -24,6 +24,7 @@
 #include <QStandardPaths>
 #include <QTemporaryDir>
 
+#include <algorithm>
 #include <cstddef>
 #include <functional>
 #include <memory>
@@ -255,12 +256,9 @@ private:
     static bool typesKnown()
     {
         const QMimeDatabase database;
-        for (const KalahariFileType& type : kalahariFileTypes()) {
-            if (!database.mimeTypeForName(type.mimeType).isValid()) {
-                return false;
-            }
-        }
-        return true;
+        return std::ranges::all_of(kalahariFileTypes(), [&database](const KalahariFileType& type) {
+            return database.mimeTypeForName(type.mimeType).isValid();
+        });
     }
 
     /// Write the desktop entry of the program, for the AppImage @p appImage when it is one,

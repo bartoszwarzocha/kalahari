@@ -640,16 +640,13 @@ editor::BookEditor* RepetitionsCoordinator::editorOf(int text, bool open) {
 
 bool RepetitionsCoordinator::wordsInPlace(const editor::BookEditor& editor,
                                           const QList<int>& words) const {
-    for (const int i : words) {
-        const editor::TextWord& word = m_analysis.words.at(i);
-        if (static_cast<std::size_t>(word.paragraph) >= editor.paragraphCount() ||
-            editor.paragraphPlainText(static_cast<std::size_t>(word.paragraph))
-                    .mid(word.start, word.length)
-                    .toLower() != word.form) {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::all_of(words, [this, &editor](int index) {
+        const editor::TextWord& word = m_analysis.words.at(index);
+        return static_cast<std::size_t>(word.paragraph) < editor.paragraphCount() &&
+               editor.paragraphPlainText(static_cast<std::size_t>(word.paragraph))
+                       .mid(word.start, word.length)
+                       .toLower() == word.form;
+    });
 }
 
 void RepetitionsCoordinator::scrollTo(editor::BookEditor& editor, const editor::TextWord& word) {

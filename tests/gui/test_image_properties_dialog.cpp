@@ -49,6 +49,7 @@
 #include <QToolButton>
 #include <QTranslator>
 
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <optional>
@@ -1062,12 +1063,9 @@ TEST_CASE("Image Properties window: the caption, its label and number, below or 
     REQUIRE(below != nullptr);
     REQUIRE(unnumbered != nullptr);
     const auto shows = [&page](const QString& wanted) {
-        for (const QLabel* each : page.findChildren<QLabel*>()) {
-            if (each->text() == wanted) {
-                return true;
-            }
-        }
-        return false;
+        return std::ranges::any_of(page.findChildren<QLabel*>(), [&wanted](const QLabel* each) {
+            return each->text() == wanted;
+        });
     };
 
     // No caption yet: the fields wait for it

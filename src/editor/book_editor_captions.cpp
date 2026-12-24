@@ -770,24 +770,26 @@ bool BookEditor::goToCaption(const QString& id)
     if (!m_textBuffer) {
         return false;
     }
-    for (const BookCaption& caption : captionNumbers().own()) {
-        if (caption.id != id || caption.position < 0) {
-            continue;
-        }
-        const QTextBlock block = m_textBuffer->findBlock(caption.position);
-        if (const std::optional<int> image = firstImageOf(*m_textBuffer, imageBlockOfCaption(block))) {
-            selectImage(*image);
-        } else {
-            clearSelection();
-            const CursorPosition place = absoluteToCursorPosition(m_textBuffer.get(), caption.position);
-            m_selectionAnchor = place;
-            setCursorPosition(place);
-        }
-        ensureCursorVisible();
-        update();
-        return true;
+    const std::vector<BookCaption>& own = captionNumbers().own();
+    const auto caption = std::ranges::find_if(own, [&id](const BookCaption& each) {
+        return each.id == id && each.position >= 0;
+    });
+    if (caption == own.end()) {
+        return false;
     }
-    return false;
+    const QTextBlock block = m_textBuffer->findBlock(caption->position);
+    if (const std::optional<int> image = firstImageOf(*m_textBuffer, imageBlockOfCaption(block))) {
+        selectImage(*image);
+    } else {
+        clearSelection();
+        const CursorPosition place =
+            absoluteToCursorPosition(m_textBuffer.get(), caption->position);
+        m_selectionAnchor = place;
+        setCursorPosition(place);
+    }
+    ensureCursorVisible();
+    update();
+    return true;
 }
 
 std::optional<BookEditor::CaptionLink> BookEditor::captionLinkAt(const QPointF& widgetPos) const

@@ -188,12 +188,9 @@ struct Panels {
 
     /// Whether the panels on the right are all open (in their tabs) or all closed
     [[nodiscard]] bool rightDocksOpen(bool open) const {
-        for (const QDockWidget* dock : rightDocks()) {
-            if (dock->toggleViewAction()->isChecked() != open) {
-                return false;
-            }
-        }
-        return true;
+        return std::ranges::all_of(rightDocks(), [open](const QDockWidget* dock) {
+            return dock->toggleViewAction()->isChecked() == open;
+        });
     }
 };
 
