@@ -198,7 +198,7 @@ int main(int argc, char* argv[]) {
     // Note: QApplication is needed for QWidget-based tests (BookEditor, etc.)
     const bool platformChosen = chooseOffscreenPlatform();
     const QApplication app(argc, argv);
-    app.setApplicationName("kalahari-tests");
+    QApplication::setApplicationName("kalahari-tests");
     if (platformChosen) {
         startOnChosenPlatform();
     }
