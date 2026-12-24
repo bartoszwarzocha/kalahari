@@ -20,6 +20,10 @@
 
 namespace kalahari::core::settings_schema {
 
+/// @brief The port LanguageTool usually listens on: the default of editor.grammarCheck.port, and
+///        the port of the server on this computer until the settings give one
+inline constexpr int LANGUAGE_TOOL_PORT = 8081;
+
 /// @brief Default value of a setting
 /// @param key Setting key; '.' and '/' both separate levels ("icons.sizes.menu")
 /// @return Pointer to the default value, or nullptr if the key is not listed

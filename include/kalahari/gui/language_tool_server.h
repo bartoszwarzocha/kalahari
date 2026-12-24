@@ -9,6 +9,8 @@
 #ifndef KALAHARI_GUI_LANGUAGE_TOOL_SERVER_H
 #define KALAHARI_GUI_LANGUAGE_TOOL_SERVER_H
 
+#include "kalahari/core/settings_schema.h"
+
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -52,9 +54,6 @@ public:
         OtherProgram,  ///< Another program answers on the port (a server started outside)
         Stopped        ///< It stopped by itself and did not start again (details())
     };
-
-    /// @brief The port LanguageTool usually listens on
-    static constexpr int DEFAULT_PORT = 8081;
 
     /// @brief How long the server may take to start at first (ms): Java loads its rules
     static constexpr int START_TIMEOUT_MS = 120'000;
@@ -182,7 +181,7 @@ private:
 
     QString m_java;
     QString m_folder;
-    int m_port{DEFAULT_PORT};
+    int m_port{core::settings_schema::LANGUAGE_TOOL_PORT};
     bool m_external{false};
 
     State m_state{State::Stopped};

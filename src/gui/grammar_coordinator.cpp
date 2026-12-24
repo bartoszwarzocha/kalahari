@@ -12,6 +12,7 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/core/project_manager.h"
 #include "kalahari/core/settings_manager.h"
+#include "kalahari/core/settings_schema.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/grammar_check_service.h"
 #include "kalahari/gui/command.h"
@@ -335,7 +336,7 @@ void GrammarCoordinator::updateChecking() {
     if (!preparing) {
         m_server->setJava(textSetting(JAVA_KEY));
         m_server->setFolder(textSetting(FOLDER_KEY));
-        m_server->setPort(settings.get<int>(PORT_KEY, LanguageToolServer::DEFAULT_PORT));
+        m_server->setPort(settings.get<int>(PORT_KEY, core::settings_schema::LANGUAGE_TOOL_PORT));
         m_server->setExternal(settings.get<bool>(EXTERNAL_KEY, false));
     }
 

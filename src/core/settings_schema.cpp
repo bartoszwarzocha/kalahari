@@ -675,7 +675,7 @@ std::map<std::string, json> editorTextDefaults() {
         {"editor.grammarCheck.apiKey", ""},
         {"editor.grammarCheck.javaPath", ""},
         {"editor.grammarCheck.languageToolFolder", ""},
-        {"editor.grammarCheck.port", 8081},
+        {"editor.grammarCheck.port", LANGUAGE_TOOL_PORT},
         {"editor.grammarCheck.externalServer", false},
         {"editor.grammarCheck.ignoredRules", json::object()},
 
