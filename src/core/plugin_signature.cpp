@@ -29,6 +29,7 @@
 #include <ios>
 #include <memory>
 #include <optional>
+#include <span>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -419,7 +420,9 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
         return {};
     }
 
-    if (EVP_DecodeFinal(ctx, decoded.data() + outLen, &tmpLen) < 0) {
+    // The end goes after what EVP_DecodeUpdate() wrote
+    if (EVP_DecodeFinal(ctx, std::span(decoded).subspan(static_cast<size_t>(outLen)).data(),
+                        &tmpLen) < 0) {
         EVP_ENCODE_CTX_free(ctx);
         return {};
     }

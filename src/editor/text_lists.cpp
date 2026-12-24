@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <unordered_map>
 #include <vector>
 
@@ -551,7 +552,7 @@ std::vector<std::optional<ListPath>> countListItems(const QTextDocument& documen
         Counters& counters = lists[id];
         const auto index = static_cast<size_t>(level);
         // A deeper level starts again after an item of this one
-        std::fill(counters.started.begin() + level + 1, counters.started.end(), false);
+        std::ranges::fill(std::span(counters.started).subspan(index + 1), false);
         if (format.hasProperty(LIST_VALUE_PROPERTY)) {
             counters.value[index] =
                 std::clamp(format.intProperty(LIST_VALUE_PROPERTY), MIN_LIST_NUMBER, MAX_LIST_NUMBER);

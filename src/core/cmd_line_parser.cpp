@@ -14,6 +14,8 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <cstddef>
+#include <span>
 
 namespace kalahari::core {
 
@@ -221,8 +223,8 @@ void CmdLineParser::init() {
 
 QStringList CmdLineParser::argsToStringList(int argc, char** argv) {
     QStringList args;
-    for (int i = 0; i < argc; ++i) {
-        args << QString::fromUtf8(argv[i]);
+    for (const char* arg : std::span(argv, static_cast<size_t>(argc))) {
+        args << QString::fromUtf8(arg);
     }
     return args;
 }
@@ -230,8 +232,8 @@ QStringList CmdLineParser::argsToStringList(int argc, char** argv) {
 #ifdef _WIN32
 QStringList CmdLineParser::argsToStringList(int argc, wchar_t** argv) {
     QStringList args;
-    for (int i = 0; i < argc; ++i) {
-        args << QString::fromWCharArray(argv[i]);
+    for (const wchar_t* arg : std::span(argv, static_cast<size_t>(argc))) {
+        args << QString::fromWCharArray(arg);
     }
     return args;
 }
