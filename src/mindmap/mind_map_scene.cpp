@@ -143,7 +143,7 @@ const RowBox* NodeBox::row(const QString& rowId) const {
 }
 
 MindMapScene::MindMapScene(const MindMap& map, const MindMapLook& look, const QFont& font,
-                           Content  content, QList<RelationLink> relations)
+                           Content content, QList<RelationLink> relations)
     : m_map(map),
       m_look(look),
       m_titleFont(font),
