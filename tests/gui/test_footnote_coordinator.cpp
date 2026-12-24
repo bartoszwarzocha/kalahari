@@ -50,7 +50,6 @@
 namespace kalahari {
 
 using editor::NoteKind;
-using gui::CommandRegistry;
 using gui::FootnoteCoordinator;
 using gui::KeyboardShortcut;
 using gui::NoteFrame;

@@ -40,10 +40,7 @@ namespace {
 using json_fields::pathOf;
 using json_fields::setOrRemove;
 using package_json::addProblem;
-using package_json::checkKeys;
-using package_json::isIdentifier;
 using package_json::isWholeNumber;
-using package_json::readText;
 
 /// In place of an empty field of a pattern: "…"
 constexpr char16_t ELLIPSIS = u'\u2026';
