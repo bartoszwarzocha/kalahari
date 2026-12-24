@@ -8,7 +8,7 @@ First round (on 0a342be4): the four copies confirmed equal; two more copies with
 disabled branch (`writing_stats_panel.cpp:143`, `version_history_dialog.cpp:96`) to be named.
 Second round (on a1af4b36): both are now in sections 1, 3, 5, 6, 9 and 10 and take the same
 function. Checked: their items are made with the default flags (`writing_stats_panel.cpp:592`,
-`version_history_dialog.cpp:528`, no `setFlags()`), and the only `setEnabled(false)` in the two
+`version_history_dialog.cpp:528`, no `setFlags()`), and the only `setEnabled()` calls in the two
 files are of buttons (`version_history_dialog.cpp:402/408`, `writing_stats_panel.cpp:636`), so
 the colours stay the same; the places left as they are are named with their reason. The
 checklist of `docs/design/README.md` is met.
