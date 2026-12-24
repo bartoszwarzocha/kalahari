@@ -820,10 +820,7 @@ qreal BookEditor::getCursorDocumentY() const
     const QRectF blockRect = m_textBuffer->documentLayout()->blockBoundingRect(block);
     qreal paraY = blockRect.y();
 
-    int offsetInBlock = qMin(m_cursorPosition.offset, block.length() - 1);
-    if (offsetInBlock < 0) {
-        offsetInBlock = 0;
-    }
+    const int offsetInBlock = std::max(std::min(m_cursorPosition.offset, block.length() - 1), 0);
 
     const QTextLine line = layout->lineForTextPosition(offsetInBlock);
     if (line.isValid()) {

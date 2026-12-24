@@ -306,10 +306,7 @@ void BookEditor::moveCursorToDocEnd()
 
     const int lastPara = m_textBuffer->blockCount() - 1;
     const QTextBlock lastBlock = m_textBuffer->lastBlock();
-    int lastOffset = lastBlock.isValid() ? lastBlock.length() - 1 : 0;
-    if (lastOffset < 0) {
-        lastOffset = 0;
-    }
+    const int lastOffset = lastBlock.isValid() ? std::max(lastBlock.length() - 1, 0) : 0;
 
     setCursorPosition({.paragraph = lastPara, .offset = lastOffset});
 
@@ -542,10 +539,7 @@ void BookEditor::selectParagraphAtCursor()
 
     SelectionRange range;
     range.start = {.paragraph = m_cursorPosition.paragraph, .offset = 0};
-    int charCount = block.length() - 1;
-    if (charCount < 0) {
-        charCount = 0;
-    }
+    const int charCount = std::max(block.length() - 1, 0);
     range.end = {.paragraph = m_cursorPosition.paragraph, .offset = charCount};
 
     m_selectionAnchor = range.start;

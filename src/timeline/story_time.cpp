@@ -458,9 +458,7 @@ StoryTime StoryTime::movedByMonths(int months) const {
             moved.last = run->last;
         }
     }
-    if (moved.last < moved.first) {
-        moved.last = moved.first;
-    }
+    moved.last = std::max(moved.last, moved.first);
     return moved;
 }
 
