@@ -137,8 +137,17 @@ reason. Every other finding of the check counts (`ClangTidyExceptionTests` in
 
 A finding kept in one place has `// NOLINTNEXTLINE(<check>)` on the line above it, and the
 reason in the comment above that: for example a part that a function of the window makes
-(`m_note = noteLabel(this);`), which its form does not tell from a value, or a value that
-comes from the constructor's earlier work.
+(`m_note = noteLabel(this);`), which its form does not tell from a value, or a value that comes
+from the constructor's earlier work. A row of a list has `// NOLINT(<check>)` at its end and the
+reason once for the list (the defaults of `src/core/settings_schema.cpp`); lines that share one
+reason stand between `// NOLINTBEGIN(<check>)` and `// NOLINTEND(<check>)` (the stand-in values
+of `RenderContext::Computed`, the memory leak test of the diagnostic mode). A header that
+misc-include-cleaner takes for unused while the code needs its complete type has
+`// IWYU pragma: keep (<what for>)`. In a header, where the documentation comment stays right
+before the declaration, the mark stands at the end of the declaration's line and the reason in
+that comment. The parentheses name every check that the finding names, because clang-tidy keeps
+reporting an alias that is not named, or a glob such as `*-magic-numbers`. Never a whole check
+or file.
 
 ## Architecture
 
