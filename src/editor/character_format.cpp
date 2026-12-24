@@ -116,7 +116,7 @@ QColor highlightColorOf(const QTextCharFormat& format)
 namespace {
 
 /// @brief Step of the lightness when a color is made lighter or darker
-constexpr float LIGHTNESS_STEP = 0.02f;
+constexpr float LIGHTNESS_STEP = 0.02F;
 
 /// @brief Below this luminance a paper is dark: halfway between black and white to the eye
 constexpr qreal DARK_PAPER_LUMINANCE = 0.18;
@@ -125,15 +125,15 @@ constexpr qreal DARK_PAPER_LUMINANCE = 0.18;
 ///        text with @p other, or can go no further
 QColor withContrast(const QColor& color, const QColor& other, float step)
 {
-    float hue = 0.0f;
-    float saturation = 0.0f;
-    float lightness = 0.0f;
-    float alpha = 1.0f;
+    float hue = 0.0F;
+    float saturation = 0.0F;
+    float lightness = 0.0F;
+    float alpha = 1.0F;
     color.toHsl().getHslF(&hue, &saturation, &lightness, &alpha);
     QColor shown = color;
     while (contrastRatio(shown, other) < MIN_TEXT_CONTRAST &&
-           (step > 0 ? lightness < 1.0f : lightness > 0.0f)) {
-        lightness = std::clamp(lightness + step, 0.0f, 1.0f);
+           (step > 0 ? lightness < 1.0F : lightness > 0.0F)) {
+        lightness = std::clamp(lightness + step, 0.0F, 1.0F);
         shown = QColor::fromHslF(hue, saturation, lightness, alpha).toRgb();
     }
     return shown;
