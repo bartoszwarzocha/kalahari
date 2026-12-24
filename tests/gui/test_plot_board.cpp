@@ -211,7 +211,7 @@ struct StormBoard {
     test::KeptSetting<std::string> view{PlotBoard::VIEW_SETTING};
     test::KeptSetting<std::string> layout{PlotBoard::LAYOUT_SETTING};
     test::KeptSetting<std::string> variant{PlotBoard::SCENES_VARIANT_SETTING};
-    test::KeptSetting<bool> scenes{PlotBoard::SCENES_SETTING, true};
+    test::KeptSetting<bool> scenes{PlotBoard::SCENES_SETTING};
     PlotNovel book;
     core::ProjectManager& pm = book.pm;
     QString storm = book.storm;
@@ -1973,12 +1973,12 @@ TEST_CASE("Plot board: the look of the board and the outline from Settings > Plo
     const std::string timeKey = PlotBoard::fieldSetting(PlotBoard::FIELD_TIME);
     const std::string wordsKey = PlotBoard::outlineSetting(
         gui::PlotOutlineModel::columnName(gui::PlotOutlineModel::WORDS_COLUMN));
-    const test::KeptSetting<bool> description{descriptionKey, true};
-    const test::KeptSetting<bool> time{timeKey, true};
+    const test::KeptSetting<bool> description{descriptionKey};
+    const test::KeptSetting<bool> time{timeKey};
     const std::string descriptionColumnKey = PlotBoard::outlineSetting(
         gui::PlotOutlineModel::columnName(gui::PlotOutlineModel::DESCRIPTION_COLUMN));
-    const test::KeptSetting<bool> words{wordsKey, true};
-    const test::KeptSetting<bool> descriptionColumn{descriptionColumnKey, true};
+    const test::KeptSetting<bool> words{wordsKey};
+    const test::KeptSetting<bool> descriptionColumn{descriptionColumnKey};
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>(PlotBoard::COLOR_SETTING, PlotBoard::COLOR_STATUS);
     settings.set<std::string>(PlotBoard::COLOR_PLACE_SETTING, PlotBoard::COLOR_STRIP);
@@ -2133,7 +2133,7 @@ TEST_CASE("Plot board: the gear over the board and the outline opens Settings > 
 }
 
 TEST_CASE("Plot board: the front and back sections shown as a preview", "[gui][plotboard]") {
-    const test::KeptSetting<bool> sections{PlotBoard::SECTIONS_SETTING, true};
+    const test::KeptSetting<bool> sections{PlotBoard::SECTIONS_SETTING};
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>(PlotBoard::SECTIONS_SETTING, false);
     StormBoard scenes;

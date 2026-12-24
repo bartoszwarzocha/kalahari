@@ -6,6 +6,7 @@
 /// @brief Quick insert in the program: the cards of the Workshop, the fragments and the
 ///        characters of the settings, the page Settings > Editor > Quick Insert and its window
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_dictionary.h>
@@ -32,7 +33,6 @@
 #include <QTemporaryDir>
 #include <QTreeWidget>
 
-#include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -47,39 +47,18 @@ namespace {
 
 using json = nlohmann::json;
 
-/// The settings of quick insert as the program has them at first, given back after the test
-class QuickInsertSettings {
-public:
+/// The settings of quick insert as the program has them at first, for a test; as they were
+/// again when it ends
+struct QuickInsertSettings {
     QuickInsertSettings() {
         auto& settings = core::SettingsManager::getInstance();
-        for (const char* key : KEYS) {
-            m_kept.push_back(settings.get<json>(key));
-        }
         settings.set<bool>(keys::ENABLED, true);
         settings.set<json>(keys::AT_SOURCES, json::array({"cards"}));
         settings.set<json>(keys::HASH_SOURCES, json::array({"fragments", "characters"}));
         settings.set<json>(keys::ITEMS, nullptr);
     }
-    ~QuickInsertSettings() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            for (std::size_t i = 0; i < m_kept.size(); ++i) {
-                settings.set<json>(KEYS.at(i), m_kept.at(i));
-            }
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("The settings of quick insert could not be given back\n", stderr));
-        }
-    }
-    QuickInsertSettings(const QuickInsertSettings&) = delete;
-    QuickInsertSettings& operator=(const QuickInsertSettings&) = delete;
-    QuickInsertSettings(QuickInsertSettings&&) = delete;
-    QuickInsertSettings& operator=(QuickInsertSettings&&) = delete;
 
-private:
-    static constexpr std::array<const char*, 4> KEYS = {keys::ENABLED, keys::AT_SOURCES,
-                                                        keys::HASH_SOURCES, keys::ITEMS};
-    std::vector<json> m_kept;
+    test::KeptSettings kept{{keys::ENABLED, keys::AT_SOURCES, keys::HASH_SOURCES, keys::ITEMS}};
 };
 
 QStringList namesOf(const QList<QuickInsertItem>& items) {

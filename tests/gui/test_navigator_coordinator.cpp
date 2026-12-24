@@ -6,6 +6,7 @@
 /// @brief The Navigator's commands on the open book project: adding, renaming, moving and
 /// deleting elements, which ProjectManager saves at once, and the files that no element has
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -97,7 +98,6 @@
 #include <algorithm>
 #include <cstdio>
 #include <functional>
-#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -3011,42 +3011,22 @@ TEST_CASE("Navigator commands: a chapter set to start on a left page in the Prop
 
 namespace {
 
-/// @brief The settings of materials as a test sets them, given back as they were when it ends
+/// @brief The settings of materials with their usual values for a test; as they were again when
+///        it ends
 struct KeptMaterialSettings {
-    std::map<std::string, std::string> values;
-
     KeptMaterialSettings() {
-        for (const auto& [key, usual] : keys()) {
-            values[key] = settings().get<std::string>(key, usual);
-            settings().set<std::string>(key, usual);
-        }
+        core::SettingsManager& settings = core::SettingsManager::getInstance();
+        settings.set<std::string>(gui::NavigatorPanel::QUICK_MATERIALS_SETTING, "link");
+        settings.set<std::string>(gui::NavigatorPanel::OPEN_PAGES_SETTING, "browser");
+        settings.set<std::string>(gui::NavigatorPanel::OPEN_MATERIALS_SETTING, "card");
+        settings.set<std::string>(gui::MaterialDownloader::SETTING, "ask");
+        settings.set<std::string>(gui::dialogs::NewFileDialog::SOURCE_SETTING, "file");
     }
-    ~KeptMaterialSettings() {
-        try {
-            for (const auto& [key, value] : values) {
-                settings().set<std::string>(key, value);
-            }
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the settings of this one
-            static_cast<void>(
-                std::fputs("KeptMaterialSettings: the settings of the test stay\n", stderr));
-        }
-    }
-    KeptMaterialSettings(const KeptMaterialSettings&) = delete;
-    KeptMaterialSettings& operator=(const KeptMaterialSettings&) = delete;
-    KeptMaterialSettings(KeptMaterialSettings&&) = delete;
-    KeptMaterialSettings& operator=(KeptMaterialSettings&&) = delete;
 
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-
-    /// The settings with their usual values
-    static std::vector<std::pair<std::string, std::string>> keys() {
-        return {{gui::NavigatorPanel::QUICK_MATERIALS_SETTING, "link"},
-                {gui::NavigatorPanel::OPEN_PAGES_SETTING, "browser"},
-                {gui::NavigatorPanel::OPEN_MATERIALS_SETTING, "card"},
-                {gui::MaterialDownloader::SETTING, "ask"},
-                {gui::dialogs::NewFileDialog::SOURCE_SETTING, "file"}};
-    }
+    test::KeptSettings kept{
+        {gui::NavigatorPanel::QUICK_MATERIALS_SETTING, gui::NavigatorPanel::OPEN_PAGES_SETTING,
+         gui::NavigatorPanel::OPEN_MATERIALS_SETTING, gui::MaterialDownloader::SETTING,
+         gui::dialogs::NewFileDialog::SOURCE_SETTING}};
 };
 
 /// @brief The browser of a test in place of the system's until the test ends

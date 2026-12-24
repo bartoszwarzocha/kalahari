@@ -28,6 +28,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/settings_dialog.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/plugin_importer.h"
 #include "kalahari_tests/test_support/scrivener_project.h"
@@ -81,77 +82,45 @@ using gui::dialogs::ImportBookDialog;
 
 namespace {
 
-/// The settings of the import, as they were before the test
-class SettingsKept {
-   public:
-    SettingsKept() {
-        auto& settings = core::SettingsManager::getInstance();
-        m_strings.emplace_back("import.target", settings.get<std::string>("import.target"));
-        m_strings.emplace_back("project.lastFolders.newBook",
-                               settings.get<std::string>("project.lastFolders.newBook"));
-        m_strings.emplace_back("project.lastFolders.importText",
-                               settings.get<std::string>("project.lastFolders.importText"));
-        m_flags.emplace_back("import.wholeFiles", settings.get<bool>("import.wholeFiles"));
-        m_flags.emplace_back("import.webImages", settings.get<bool>("import.webImages"));
-        for (const std::string format : {"docx", "markdown", "text"}) {
-            const std::string prefix = "import." + format + ".";
-            for (const char* key : {"headingAsTitle", "dialogueStyle", "typography", "doubleSpaces",
-                                    "leadingSpaces", "sceneMarkers"}) {
-                m_flags.emplace_back(prefix + key, settings.get<bool>(prefix + key));
-            }
-            m_strings.emplace_back(prefix + "emptyParagraphs",
-                                   settings.get<std::string>(prefix + "emptyParagraphs"));
-        }
-        m_strings.emplace_back("import.docx.formatting",
-                               settings.get<std::string>("import.docx.formatting"));
-        m_flags.emplace_back("import.docx.comments", settings.get<bool>("import.docx.comments"));
-        m_flags.emplace_back("import.docx.rejectChanges",
-                             settings.get<bool>("import.docx.rejectChanges"));
-        for (const char* key : {"import.text.split", "import.text.titles", "import.text.prefix",
-                                "import.text.parts", "import.text.style"}) {
-            m_strings.emplace_back(key, settings.get<std::string>(key));
-        }
-        m_numbers.emplace_back("import.text.emptyLines",
-                               settings.get<int>("import.text.emptyLines"));
-        for (const char* key : {"import.scrivener.compiledOnly", "import.scrivener.synopses",
-                                "import.scrivener.notes", "import.scrivener.comments",
-                                "import.scrivener.snapshots", "import.scrivener.research",
-                                "import.scrivener.dialogueStyle", "import.scrivener.typography",
-                                "import.scrivener.doubleSpaces", "import.scrivener.leadingSpaces",
-                                "import.scrivener.sceneMarkers"}) {
-            m_flags.emplace_back(key, settings.get<bool>(key));
-        }
-        for (const char* key : {"import.scrivener.scenes", "import.scrivener.formatting",
-                                "import.scrivener.emptyParagraphs"}) {
-            m_strings.emplace_back(key, settings.get<std::string>(key));
+/// The settings the tests of the import change
+std::vector<std::string> importSettings() {
+    std::vector<std::string> keys{"import.target", "project.lastFolders.newBook",
+                                  "project.lastFolders.importText", "import.wholeFiles",
+                                  "import.webImages"};
+    for (const std::string format : {"docx", "markdown", "text"}) {
+        const std::string prefix = "import." + format + ".";
+        for (const char* key : {"headingAsTitle", "dialogueStyle", "typography", "doubleSpaces",
+                                "leadingSpaces", "sceneMarkers", "emptyParagraphs"}) {
+            keys.push_back(prefix + key);
         }
     }
-    ~SettingsKept() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            for (const auto& [key, value] : m_strings) {
-                settings.set<std::string>(key, value);
-            }
-            for (const auto& [key, value] : m_flags) {
-                settings.set<bool>(key, value);
-            }
-            for (const auto& [key, value] : m_numbers) {
-                settings.set<int>(key, value);
-            }
-        } catch (...) {
-            static_cast<void>(std::fputs("SettingsKept: the settings of the test stay\n", stderr));
-        }
+    for (const char* key : {"import.docx.formatting",
+                            "import.docx.comments",
+                            "import.docx.rejectChanges",
+                            "import.text.split",
+                            "import.text.titles",
+                            "import.text.prefix",
+                            "import.text.parts",
+                            "import.text.style",
+                            "import.text.emptyLines",
+                            "import.scrivener.compiledOnly",
+                            "import.scrivener.synopses",
+                            "import.scrivener.notes",
+                            "import.scrivener.comments",
+                            "import.scrivener.snapshots",
+                            "import.scrivener.research",
+                            "import.scrivener.dialogueStyle",
+                            "import.scrivener.typography",
+                            "import.scrivener.doubleSpaces",
+                            "import.scrivener.leadingSpaces",
+                            "import.scrivener.sceneMarkers",
+                            "import.scrivener.scenes",
+                            "import.scrivener.formatting",
+                            "import.scrivener.emptyParagraphs"}) {
+        keys.emplace_back(key);
     }
-    SettingsKept(const SettingsKept&) = delete;
-    SettingsKept& operator=(const SettingsKept&) = delete;
-    SettingsKept(SettingsKept&&) = delete;
-    SettingsKept& operator=(SettingsKept&&) = delete;
-
-   private:
-    std::vector<std::pair<std::string, std::string>> m_strings;
-    std::vector<std::pair<std::string, bool>> m_flags;
-    std::vector<std::pair<std::string, int>> m_numbers;
-};
+    return keys;
+}
 
 /// A novel "Szkło" open in the book of the tests: a title page and a chapter
 class Novel {
@@ -555,7 +524,7 @@ QString mainText(const QString& id) {
 
 TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access keys",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     // More files and texts than the lists show, a long title of the book
@@ -665,7 +634,7 @@ TEST_CASE("Import Text: six tabs, the window whole on a small screen, the access
 
 TEST_CASE("Import Text: the window opens higher than its content, the lists take the height",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     QStringList titles;
@@ -703,7 +672,7 @@ TEST_CASE("Import Text: the window opens higher than its content, the lists take
 
 TEST_CASE("Import Text: the files in the order of their names, moved, added, and what is in them",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString ten = files.write(QStringLiteral("Rozdział 10.md"), chapters(10, 10));
@@ -775,7 +744,7 @@ TEST_CASE("Import Text: the files in the order of their names, moved, added, and
 
 TEST_CASE("Import Text: the kinds of the texts, and those the book has no room for",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString path = files.write(
@@ -851,7 +820,7 @@ TEST_CASE("Import Text: the kinds of the texts, and those the book has no room f
 
 TEST_CASE("Import Text: plain text: its encoding, its titles, the empty lines between the texts",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     // Windows-1250: "Rozdział" and "Żółć", the paragraphs separated by empty lines
@@ -930,7 +899,7 @@ TEST_CASE("Import Text: plain text: its encoding, its titles, the empty lines be
 
 TEST_CASE("Import Text: the styles of a Word document, a new style of the book, the comments",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString docx = files.writeDocx(QStringLiteral("Szklane miasto.docx"),
@@ -981,7 +950,7 @@ TEST_CASE("Import Text: the styles of a Word document, a new style of the book, 
 }
 
 TEST_CASE("Import Text: a new book, and the group Other Files", "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Files files;
     const QString path = files.write(QStringLiteral("Szklane miasto.md"), chapters(1, 2));
     const QString parent = QDir(files.path()).filePath(QStringLiteral("Książki"));
@@ -1091,7 +1060,7 @@ Opened openedBy(gui::CommandRegistry& commands, const char* id) {
 TEST_CASE("Import Text: the command opens the window of the import at once, Add... chooses "
           "the files",
           "[gui][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     // Test of 24.11: no system window before the window of the import
     gui::CommandRegistry commands;
@@ -1134,7 +1103,7 @@ TEST_CASE("Import Text: the commands of the menu and the window of the book", "[
 
 TEST_CASE("Import Text: Settings > Files > Import, the choices the window starts with",
           "[gui][settings][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString path = files.write(QStringLiteral("Szkic.md"), chapters(1, 2));
@@ -1267,7 +1236,7 @@ TEST_CASE("Import Text: Settings > Files > Import, the choices the window starts
 
 TEST_CASE("Import Text: the images of Internet addresses, downloaded only on the writer's wish",
           "[gui][dialogs][import]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const PictureServer server;
@@ -1335,7 +1304,7 @@ TEST_CASE("Import Text: the images of Internet addresses, downloaded only on the
 
 TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
           "[gui][dialogs][import][plugins]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString path = files.write(QStringLiteral("Szklane miasto.fountain"), "scenes");
@@ -1465,7 +1434,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
 
 TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small screen",
           "[gui][dialogs][import][scrivener]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString project = QDir(test::makeScrivenerProject(files.path()))
@@ -1538,7 +1507,7 @@ TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small
 
 TEST_CASE("Import Scrivener: the texts of a project, its notes, snapshots and research, Undo",
           "[gui][dialogs][import][scrivener]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(importSettings());
     const Novel novel;
     const Files files;
     const QString project = QDir(test::makeScrivenerProject(files.path()))

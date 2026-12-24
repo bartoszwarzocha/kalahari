@@ -375,8 +375,8 @@ TEST_CASE("Fields: Insert > Field... inserts the field chosen, Edit Field... cha
 TEST_CASE("Fields: Insert > Date && Time... as text or as a field, and the date at once",
           "[gui][fields]") {
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
-    const test::KeptSetting<std::string> format(FieldCoordinator::DATE_FORMAT_KEY, "long");
-    const test::KeptSetting<bool> asField(FieldCoordinator::DATE_AS_FIELD_KEY, false);
+    const test::KeptSetting<std::string> format(FieldCoordinator::DATE_FORMAT_KEY);
+    const test::KeptSetting<bool> asField(FieldCoordinator::DATE_AS_FIELD_KEY);
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>(FieldCoordinator::DATE_FORMAT_KEY, "long");
     settings.set<bool>(FieldCoordinator::DATE_AS_FIELD_KEY, false);

@@ -58,6 +58,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <vector>
 
 namespace kalahari::gui {
@@ -1137,7 +1138,7 @@ TEST_CASE("Toolbar manager: the toolbars' own menu locks them, customizes them a
     };
 
     SECTION("Lock Toolbar Positions keeps every toolbar in its place, as the settings keep it") {
-        const kalahari::test::KeptSetting<bool> locked("toolbars.locked", false);
+        const kalahari::test::KeptSetting<bool> locked("toolbars.locked");
         const auto& settings = kalahari::core::SettingsManager::getInstance();
         QAction* lock = item(QStringLiteral("Lock Toolbar Positions"));
         REQUIRE(lock != nullptr);

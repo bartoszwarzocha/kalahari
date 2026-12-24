@@ -10,6 +10,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari/core/book_dictionary.h"
 #include "kalahari/core/name_declension.h"
@@ -55,12 +56,8 @@
 #include <QToolButton>
 #include <QTreeWidget>
 
-#include <nlohmann/json_fwd.hpp>
-
-#include <array>
 #include <cstdio>
 #include <functional>
-#include <map>
 #include <memory>
 #include <string>
 
@@ -76,6 +73,7 @@ using gui::BookDictionaryPanel;
 using gui::dialogs::KalahariDialog;
 using kalahari::test::builtInBookTypes;
 using kalahari::test::DICTIONARY_WAIT_MS;
+using kalahari::test::KeptSettings;
 using kalahari::test::waitUntil;
 using Part = gui::BookDictionaryPanel::Part;
 
@@ -85,42 +83,16 @@ core::SettingsManager& settings() {
     return core::SettingsManager::getInstance();
 }
 
-/// Gives back the settings of the spelling and the book's dictionary as they were before
-class KeptSettings {
-public:
-    KeptSettings() {
-        for (const char* key : KEYS) {
-            m_values[key] = settings().get<nlohmann::json>(key, nlohmann::json());
-        }
+/// The settings of spelling and of the book's dictionary for a test, as they were again when it
+/// ends; spelling on, in the language of the book
+struct DictionarySettings {
+    DictionarySettings() {
         settings().set<bool>("editor.spellCheck.enabled", true);
         settings().set<std::string>("editor.spellCheck.language", "");
     }
-    ~KeptSettings() {
-        try {
-            for (const auto& [key, value] : m_values) {
-                if (value.is_null()) {
-                    settings().removeKey(key);
-                } else {
-                    settings().set<nlohmann::json>(key, value);
-                }
-            }
-        } catch (...) {
-            // Left as the test made them; the next tests set what they need
-            static_cast<void>(std::fputs("The settings of the book's dictionary could not be "
-                                         "given back\n",
-                                         stderr));
-        }
-    }
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
 
-private:
-    static constexpr std::array<const char*, 4> KEYS = {
-        "editor.spellCheck.enabled", "editor.spellCheck.language", "bookDictionary.markRules",
-        "bookDictionary.panelAddsTo"};
-    std::map<std::string, nlohmann::json> m_values;
+    KeptSettings kept{{"editor.spellCheck.enabled", "editor.spellCheck.language",
+                       "bookDictionary.markRules", "bookDictionary.panelAddsTo"}};
 };
 
 /// The book of the tests, "Rain", open in a new folder until the test ends
@@ -621,7 +593,7 @@ TEST_CASE("Book dictionary page: a book open read-only", "[gui][dictionary][page
 
 TEST_CASE("Book dictionary page: a series by its name, with the language of the current volume",
           "[gui][dictionary][page][series]") {
-    const KeptSettings kept;
+    const DictionarySettings kept;
     const OpenBook open;
     core::ProjectManager& book = OpenBook::book();
     core::NewBook request;
@@ -941,7 +913,7 @@ TEST_CASE("Book dictionary: the windows of the rules, and Remove",
 
 TEST_CASE("Book dictionary: the spelling dictionary of the book's language gives the forms",
           "[gui][dictionary][coordinator][spelling]") {
-    const KeptSettings kept;
+    const DictionarySettings kept;
     const OpenBook open;
     QStatusBar statusBar;
     QTabWidget tabs;
@@ -997,7 +969,7 @@ TEST_CASE("Book dictionary: the spelling dictionary of the book's language gives
 // =============================================================================
 
 TEST_CASE("Book dictionary: Settings > Editor > Spelling", "[gui][dictionary][settings]") {
-    const KeptSettings kept;
+    const DictionarySettings kept;
     settings().set<bool>("bookDictionary.markRules", true);
     settings().set<std::string>("bookDictionary.panelAddsTo", "book");
 
@@ -1038,7 +1010,7 @@ TEST_CASE("Book dictionary: Settings > Editor > Spelling", "[gui][dictionary][se
 }
 
 TEST_CASE("Book dictionary: in the book window", "[gui][dictionary][window]") {
-    const KeptSettings kept;
+    const DictionarySettings kept;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     core::ProjectManager::loadBookTypes({builtInBookTypes()});

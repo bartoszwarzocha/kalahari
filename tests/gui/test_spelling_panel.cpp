@@ -32,6 +32,7 @@
 #include "kalahari/gui/spelling_coordinator.h"
 #include "kalahari/gui/spelling_panel_coordinator.h"
 #include "kalahari/gui/utils/panel_toggle.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -68,7 +69,6 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
-#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -102,45 +102,15 @@ core::SettingsManager& settings() {
     return core::SettingsManager::getInstance();
 }
 
-/// Gives back the settings of the spelling, the grammar and the panel as they were before the
-/// test
-class KeptSettings {
-public:
-    KeptSettings() {
-        for (const char* key : KEYS) {
-            m_values[key] = settings().get<nlohmann::json>(key, nlohmann::json());
-        }
-    }
-    ~KeptSettings() {
-        try {
-            for (const auto& [key, value] : m_values) {
-                if (value.is_null()) {
-                    settings().removeKey(key);
-                } else {
-                    settings().set<nlohmann::json>(key, value);
-                }
-            }
-        } catch (...) {
-            // Left as the test made them; the next tests set what they need
-            static_cast<void>(
-                std::fputs("The settings of the spelling panel could not be given back\n", stderr));
-        }
-    }
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
-
-private:
-    static constexpr std::array KEYS = {
-        "editor.spellCheck.enabled",      "editor.spellCheck.language",
-        "editor.grammarCheck.enabled",    "editor.grammarCheck.mode",
-        "editor.grammarCheck.serverUrl",  "editor.grammarCheck.username",
-        "editor.grammarCheck.apiKey",     "editor.grammarCheck.ignoredRules",
-        "spellingPanel.fixButtons",       "spellingPanel.nextIssue",
-        "spellingPanel.grammarScope",     "bookDictionary.panelAddsTo"};
-    std::map<std::string, nlohmann::json> m_values;
-};
+/// The settings the tests of the panel change
+std::vector<std::string> panelSettings() {
+    return {"editor.spellCheck.enabled",     "editor.spellCheck.language",
+            "editor.grammarCheck.enabled",   "editor.grammarCheck.mode",
+            "editor.grammarCheck.serverUrl", "editor.grammarCheck.username",
+            "editor.grammarCheck.apiKey",    "editor.grammarCheck.ignoredRules",
+            "spellingPanel.fixButtons",      "spellingPanel.nextIssue",
+            "spellingPanel.grammarScope",    "bookDictionary.panelAddsTo"};
+}
 
 /// The settings most tests start from: the spelling in American English, no grammar, the
 /// panel as by default
@@ -1259,7 +1229,7 @@ TEST_CASE("Spelling panel: the frames of the cards follow the color of the waves
 TEST_CASE("Spelling panel: the misspelled words of the text in front, selected in the panel "
           "and in the text",
           "[gui][spelling-panel][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -1323,7 +1293,7 @@ TEST_CASE("Spelling panel: the misspelled words of the text in front, selected i
 TEST_CASE("Spelling panel: a fix chosen in the panel goes to the text, and the next issue is "
           "selected",
           "[gui][spelling-panel][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -1392,7 +1362,7 @@ TEST_CASE("Spelling panel: a fix chosen in the panel goes to the text, and the n
 TEST_CASE("Spelling panel: in a chapter, the departures from the rules of the book with the "
           "misspelled words, a word added to the book's dictionary",
           "[gui][spelling-panel][coordinator][dictionary]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     auto& projects = test::book();
     REQUIRE(projects.closeProject(false));
@@ -1475,7 +1445,7 @@ TEST_CASE("Spelling panel: in a chapter, the departures from the rules of the bo
 
 TEST_CASE("Spelling panel: the misspelled words of the notes' texts, at their notes",
           "[gui][spelling-panel][coordinator][footnotes]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -1525,7 +1495,7 @@ TEST_CASE("Spelling panel: the misspelled words of the notes' texts, at their no
 }
 
 TEST_CASE("Spelling panel: with the checking off it turns it on", "[gui][spelling-panel][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     settings().set<bool>("editor.spellCheck.enabled", false);
     REQUIRE(test::book().closeProject(false));
@@ -1548,7 +1518,7 @@ TEST_CASE("Spelling panel: with the checking off it turns it on", "[gui][spellin
 TEST_CASE("Spelling panel: the grammar issues with the misspelled words, the whole text checked "
           "while the panel shows",
           "[gui][spelling-panel][coordinator][grammar]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     FakeLanguageTool languageTool;
     languageTool.addIssue(FakeIssue(QStringLiteral("a apple"), QStringLiteral("EN_A_VS_AN"),
@@ -1631,7 +1601,7 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
     if (!canActivateWindows()) {
         SKIP(NEEDS_OFFSCREEN);
     }
-    const KeptSettings kept;
+    const test::KeptSettings kept(panelSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;

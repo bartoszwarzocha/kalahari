@@ -481,8 +481,8 @@ TEST_CASE("Panels: Paragraph and Styles at the bottom of the Properties panel",
           "[gui][panels][styles]") {
     auto& settings = core::SettingsManager::getInstance();
     const kalahari::test::KeptSetting<std::string> paragraphPlace(
-        DockCoordinator::PARAGRAPH_PLACE_KEY, DockCoordinator::PARAGRAPH_IN_PANEL);
-    const kalahari::test::KeptSetting<bool> paragraphFolded("panels.paragraphFolded", false);
+        DockCoordinator::PARAGRAPH_PLACE_KEY);
+    const kalahari::test::KeptSetting<bool> paragraphFolded("panels.paragraphFolded");
     Panels panels;
     CommandRegistry& registry = kalahari::test::commands();
     QDockWidget* properties = panels.docks->propertiesDock();

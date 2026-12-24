@@ -10,12 +10,12 @@
 #ifndef KALAHARI_TESTS_GUI_GRAMMAR_TEST_UTILS_H
 #define KALAHARI_TESTS_GUI_GRAMMAR_TEST_UTILS_H
 
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/grammar_components.h"
+
+#include "kalahari_tests/changed_setting.h"
 
 #include <catch2/catch_test_macros.hpp>
 
-#include <nlohmann/json.hpp>
 #include <zip.h>
 
 #include <QByteArray>
@@ -33,8 +33,6 @@
 #include <QTemporaryDir>
 #include <QUrl>
 
-#include <cstdio>
-#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -266,48 +264,20 @@ private:
     QTemporaryDir m_dir;
 };
 
-/// @brief Gives the grammar settings, and the language of the spelling, back as they were
-class KeptGrammarSettings {
-public:
-    /// @brief The settings kept as they are now
-    KeptGrammarSettings() {
-        for (const char* key : keys()) {
-            m_values[key] = settings().get<nlohmann::json>(key, nlohmann::json());
-        }
-    }
-    /// @brief The settings kept given back (those that had a value)
-    ~KeptGrammarSettings() {
-        try {
-            for (const auto& [key, value] : m_values) {
-                if (!value.is_null()) {
-                    settings().set<nlohmann::json>(key, value);
-                }
-            }
-        } catch (...) {
-            // Left as the test made them; the next tests set what they need
-            static_cast<void>(std::fputs("The grammar settings could not be given back\n", stderr));
-        }
-    }
-    KeptGrammarSettings(const KeptGrammarSettings&) = delete;
-    KeptGrammarSettings& operator=(const KeptGrammarSettings&) = delete;
-    KeptGrammarSettings(KeptGrammarSettings&&) = delete;
-    KeptGrammarSettings& operator=(KeptGrammarSettings&&) = delete;
-
-    /// @brief The settings of the program
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-
-private:
-    static std::vector<const char*> keys() {
-        return {"editor.grammarCheck.enabled",      "editor.grammarCheck.mode",
-                "editor.grammarCheck.serverUrl",    "editor.grammarCheck.username",
-                "editor.grammarCheck.apiKey",       "editor.grammarCheck.javaPath",
-                "editor.grammarCheck.languageToolFolder", "editor.grammarCheck.port",
-                "editor.grammarCheck.externalServer", "editor.grammarCheck.ignoredRules",
-                "editor.spellCheck.language"};
-    }
-
-    std::map<std::string, nlohmann::json> m_values;
-};
+/// @brief The settings of grammar, and the language of the spelling, that a test may change
+[[nodiscard]] inline std::vector<std::string> grammarSettings() {
+    return {"editor.grammarCheck.enabled",
+            "editor.grammarCheck.mode",
+            "editor.grammarCheck.serverUrl",
+            "editor.grammarCheck.username",
+            "editor.grammarCheck.apiKey",
+            "editor.grammarCheck.javaPath",
+            "editor.grammarCheck.languageToolFolder",
+            "editor.grammarCheck.port",
+            "editor.grammarCheck.externalServer",
+            "editor.grammarCheck.ignoredRules",
+            "editor.spellCheck.language"};
+}
 
 /// @brief On Windows the stand-in for Java, copied out of the folder of the tests, finds the
 ///        libraries of Qt there through PATH, while this lives

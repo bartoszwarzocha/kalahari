@@ -21,6 +21,7 @@
 #include "kalahari/gui/panels/repetitions_panel.h"
 #include "kalahari/gui/repetitions_coordinator.h"
 #include "kalahari/gui/settings/settings_pages.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
 #include "kalahari_tests/test_support/window_parts.h"
@@ -50,10 +51,8 @@
 #include <QToolButton>
 #include <QTreeWidget>
 
-#include <array>
 #include <cstdio>
 #include <cstdlib>
-#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -73,41 +72,12 @@ core::SettingsManager& settings() {
     return core::SettingsManager::getInstance();
 }
 
-/// Gives back the settings of the repetitions and the spelling as they were before the test
-class KeptSettings {
-public:
-    KeptSettings() {
-        for (const char* key : KEYS) {
-            m_values[key] = settings().get<json>(key, json());
-        }
-    }
-    ~KeptSettings() {
-        try {
-            for (const auto& [key, value] : m_values) {
-                if (value.is_null()) {
-                    settings().removeKey(key);
-                } else {
-                    settings().set<json>(key, value);
-                }
-            }
-        } catch (...) {
-            // Left as the test made them; the next tests set what they need
-            static_cast<void>(
-                std::fputs("The settings of the repetitions could not be given back\n", stderr));
-        }
-    }
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
-
-private:
-    static constexpr std::array KEYS = {
-        Coordinator::DISTANCE_KEY,    Coordinator::MIN_LENGTH_KEY, Coordinator::MERGE_FORMS_KEY,
-        Coordinator::SKIP_COMMON_KEY, Coordinator::SKIPPED_KEY,    Coordinator::HIGHLIGHT_KEY,
-        Coordinator::STYLE_KEY,       "editor.spellCheck.language"};
-    std::map<std::string, json> m_values;
-};
+/// The settings of the repetitions and the spelling the tests change
+std::vector<std::string> repetitionSettings() {
+    return {Coordinator::DISTANCE_KEY,    Coordinator::MIN_LENGTH_KEY, Coordinator::MERGE_FORMS_KEY,
+            Coordinator::SKIP_COMMON_KEY, Coordinator::SKIPPED_KEY,    Coordinator::HIGHLIGHT_KEY,
+            Coordinator::STYLE_KEY,       "editor.spellCheck.language"};
+}
 
 /// The settings the tests start from: English, the forms of a word not merged (there is no
 /// dictionary), the rest as by default
@@ -515,7 +485,7 @@ TEST_CASE("Repetitions panel: its keys go to the words, skip a word and go back 
 TEST_CASE("Repetitions: the words of the text in front, marked in it, framed while the panel "
           "shows",
           "[gui][repetitions][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(repetitionSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -605,7 +575,7 @@ TEST_CASE("Repetitions: the words of the text in front, marked in it, framed whi
 
 TEST_CASE("Repetitions: marked in the text in front with the panel closed",
           "[gui][repetitions][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(repetitionSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -646,7 +616,7 @@ TEST_CASE("Repetitions: marked in the text in front with the panel closed",
 }
 
 TEST_CASE("Repetitions: Go To and Skip This Word on a card", "[gui][repetitions][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(repetitionSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -695,7 +665,7 @@ TEST_CASE("Repetitions: Go To and Skip This Word on a card", "[gui][repetitions]
 TEST_CASE("Repetitions: Next Repetition selects the next word that comes back too close, with "
           "the panel closed too",
           "[gui][repetitions][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(repetitionSettings());
     setDefaults();
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
@@ -743,7 +713,7 @@ TEST_CASE("Repetitions: Next Repetition selects the next word that comes back to
 
 TEST_CASE("Repetitions: the whole book, its chapters open or not",
           "[gui][repetitions][coordinator]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(repetitionSettings());
     setDefaults();
     const Commands commands;
     const Novel novel({QStringLiteral("The storm came. The storm went.")},
@@ -801,7 +771,7 @@ TEST_CASE("Repetitions: the whole book, its chapters open or not",
 // =============================================================================
 
 TEST_CASE("Repetitions: the page of the settings", "[gui][repetitions][settings]") {
-    const KeptSettings kept;
+    const test::KeptSettings kept(repetitionSettings());
     setDefaults();
     settings().set<json>(Coordinator::SKIPPED_KEY, json::array({"said"}));
     const Commands commands;

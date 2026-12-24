@@ -26,6 +26,7 @@
 #include "kalahari/gui/panels/editor_panel.h"
 #include "kalahari/gui/utils/file_location.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/polish.h"
@@ -87,53 +88,20 @@ using test::Window;
 
 namespace {
 
-/// The settings of a test, as they were before it
-class SettingsKept {
-public:
-    SettingsKept() {
-        auto& settings = core::SettingsManager::getInstance();
-        for (const char* key : {"export.content", "export.font", "editor.page.size",
-                                "ui.lengthUnit", "export.runningHead", "export.pdf.purpose",
-                                "export.epub.look", "export.epub.cover"}) {
-            m_strings.emplace_back(key, settings.get<std::string>(key));
-        }
-        for (const char* key : {"export.titles", "export.newPage", "export.pageNumbers",
-                                "export.comments", "export.copyImages",
-                                "editor.margins.mirrorEnabled", "export.pdf.comments",
-                                "export.pdf.bookmarks", "export.pdf.facingPages",
-                                "export.pdf.grayscale", "export.epub.embedFont"}) {
-            m_flags.emplace_back(key, settings.get<bool>(key));
-        }
-        for (const char* key : {"editor.margins.pageInner", "editor.margins.pageOuter"}) {
-            m_numbers.emplace_back(key, settings.get<double>(key));
-        }
-    }
-    ~SettingsKept() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            for (const auto& [key, value] : m_strings) {
-                settings.set<std::string>(key, value);
-            }
-            for (const auto& [key, value] : m_flags) {
-                settings.set<bool>(key, value);
-            }
-            for (const auto& [key, value] : m_numbers) {
-                settings.set<double>(key, value);
-            }
-        } catch (...) {
-            static_cast<void>(std::fputs("SettingsKept: the settings of the test stay\n", stderr));
-        }
-    }
-    SettingsKept(const SettingsKept&) = delete;
-    SettingsKept& operator=(const SettingsKept&) = delete;
-    SettingsKept(SettingsKept&&) = delete;
-    SettingsKept& operator=(SettingsKept&&) = delete;
-
-private:
-    std::vector<std::pair<std::string, std::string>> m_strings;
-    std::vector<std::pair<std::string, bool>> m_flags;
-    std::vector<std::pair<std::string, double>> m_numbers;
-};
+/// The settings the tests of the export change
+std::vector<std::string> exportSettings() {
+    return {"export.content",          "export.font",
+            "editor.page.size",        "ui.lengthUnit",
+            "export.runningHead",      "export.pdf.purpose",
+            "export.epub.look",        "export.epub.cover",
+            "export.titles",           "export.newPage",
+            "export.pageNumbers",      "export.comments",
+            "export.copyImages",       "editor.margins.mirrorEnabled",
+            "export.pdf.comments",     "export.pdf.bookmarks",
+            "export.pdf.facingPages",  "export.pdf.grayscale",
+            "export.epub.embedFont",   "editor.margins.pageInner",
+            "editor.margins.pageOuter"};
+}
 
 /// A book of the window: a dedication in the front, a part of two chapters, an epilogue
 ExportBookDialog::Book sampleBook() {
@@ -292,7 +260,7 @@ public:
 
 TEST_CASE("Export Book: the format, the name and the options of each format",
           "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     const QTemporaryDir dir;
     ExportBookDialog dialog(sampleBook(), editor::ExportFormat::Docx, dir.path(), {});
 
@@ -359,7 +327,7 @@ TEST_CASE("Export Book: the format, the name and the options of each format",
 
 TEST_CASE("Export Book: the whole book, the chosen texts or the text in front",
           "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     core::SettingsManager::getInstance().set<std::string>("export.content", "book");
     const QTemporaryDir dir;
     ExportBookDialog dialog(sampleBook(), editor::ExportFormat::Docx, dir.path(), {});
@@ -417,7 +385,7 @@ TEST_CASE("Export Book: the whole book, the chosen texts or the text in front",
 }
 
 TEST_CASE("Export Book: without a book only the text in front", "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     const QTemporaryDir dir;
     ExportBookDialog::Book book;
     book.frontTitle = QStringLiteral("Notes");
@@ -430,7 +398,7 @@ TEST_CASE("Export Book: without a book only the text in front", "[gui][dialogs][
 }
 
 TEST_CASE("Export Book: the set for a publisher, its fourth source", "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     core::SettingsManager::getInstance().set<std::string>("export.content", "book");
     core::SettingsManager::getInstance().set<bool>("export.newPage", true);
     const QTemporaryDir dir;
@@ -486,7 +454,7 @@ TEST_CASE("Export Book: the set for a publisher, its fourth source", "[gui][dial
 
 TEST_CASE("Export Book: the formats of the plugins in the list, with their own tabs",
           "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     const QTemporaryDir dir;
     RegisteredExporter registered;
 
@@ -566,7 +534,7 @@ TEST_CASE("Export Book: the formats of the plugins in the list, with their own t
 TEST_CASE("Export Book: the tabs of each format, the window whole on a small screen, the access "
           "keys",
           "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     QTemporaryDir dir;
     // A book of more texts than the list shows, with a long title of the text in front
     ExportBookDialog::Book book = sampleBook();
@@ -692,7 +660,7 @@ TEST_CASE("Export Book: the tabs of each format, the window whole on a small scr
 }
 
 TEST_CASE("Export Book: the page of the settings", "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("ui.lengthUnit", "cm");
     settings.set<std::string>("editor.page.size", "A5");
@@ -721,7 +689,7 @@ TEST_CASE("Export Book: the page of the settings", "[gui][dialogs][export]") {
 
 TEST_CASE("Export Book: the result, Open File, and the choices kept",
           "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     const QTemporaryDir dir;
     const QString folder = QDir(dir.path()).filePath(QStringLiteral("Export"));
     bool succeeds = true;
@@ -796,7 +764,7 @@ TEST_CASE("Export Book: the result, Open File, and the choices kept",
 
 TEST_CASE("Export Book: a PDF, its purpose and its comments apart from Word's",
           "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<bool>("export.comments", true);
     settings.set<bool>("export.pdf.comments", false);
@@ -897,7 +865,7 @@ TEST_CASE("Export Book: a PDF, its purpose and its comments apart from Word's",
 }
 
 TEST_CASE("Export Book: an EPUB, its look, its cover and its data", "[gui][dialogs][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("export.epub.look", "book");
     settings.set<std::string>("export.epub.cover", "design");
@@ -1080,7 +1048,7 @@ bool hasLabel(const QWidget& window, const QString& text) {
 
 TEST_CASE("Export Book: a series, the list Volume over the texts",
           "[gui][dialogs][export][series]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     core::SettingsManager::getInstance().set<std::string>("export.content", "book");
     const QTemporaryDir dir;
 
@@ -1152,7 +1120,7 @@ TEST_CASE("Export Book: a series, the list Volume over the texts",
 
 TEST_CASE("Export Book: a series, the keys and the window whole on a small screen",
           "[gui][dialogs][export][series]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     const QTemporaryDir dir;
     ExportBookDialog::Book book = seriesBook();
     for (int i = 0; i < 30; ++i) {
@@ -1215,7 +1183,7 @@ TEST_CASE("Export Book: a series, the keys and the window whole on a small scree
 
 TEST_CASE("Export Book: the book as the program has it, in reading order",
           "[gui][export]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
     // A dedication without a title, a part with the chapter and a second one
@@ -1352,7 +1320,7 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
 
 TEST_CASE("Export Book: a spread among the texts, with its look, its caption and its picture",
           "[gui][export][spread]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
     const auto kindOf = [](const char* kindId) {
@@ -1459,7 +1427,7 @@ TEST_CASE("Export Book: a spread among the texts, with its look, its caption and
 
 TEST_CASE("Export Book: a volume of a series, its texts, its data and its e-book",
           "[gui][export][series]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
     core::NewBook request;
@@ -1533,7 +1501,7 @@ TEST_CASE("Export Book: a volume of a series, its texts, its data and its e-book
 TEST_CASE("Export Book: a PDF and an EPUB of the book: the colors, the cover and the data",
           "[gui][export]") {
     using core::CoverMaterial;
-    const SettingsKept kept;
+    const test::KeptSettings kept(exportSettings());
     OpenNovel novel(QStringLiteral("Wind"));
     core::ProjectManager& pm = novel.pm;
     // The chosen design of the front of the cover, and the chosen description of the back

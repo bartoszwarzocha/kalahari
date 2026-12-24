@@ -9,11 +9,11 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/material_kinds.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/icon_registrar.h"
 #include "kalahari/gui/material_downloader.h"
 #include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/material_page.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -81,34 +81,6 @@ std::optional<gui::MaterialDownloader::Result> downloaded(
     QObject::disconnect(connection);
     return result;
 }
-
-/// The setting of the downloads, as it was before the test
-class DownloadsSetting {
-public:
-    explicit DownloadsSetting(const std::string& value)
-        : m_saved(core::SettingsManager::getInstance().get<std::string>(
-              gui::MaterialDownloader::SETTING, "ask")) {
-        core::SettingsManager::getInstance().set<std::string>(gui::MaterialDownloader::SETTING,
-                                                              value);
-    }
-    ~DownloadsSetting() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(
-                gui::MaterialDownloader::SETTING, m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(
-                std::fputs("DownloadsSetting: the setting of the test stays\n", stderr));
-        }
-    }
-    DownloadsSetting(const DownloadsSetting&) = delete;
-    DownloadsSetting& operator=(const DownloadsSetting&) = delete;
-    DownloadsSetting(DownloadsSetting&&) = delete;
-    DownloadsSetting& operator=(DownloadsSetting&&) = delete;
-
-private:
-    std::string m_saved;
-};
 
 /// A new material @p title with the address @p url (none when empty)
 core::NewMaterial materialOf(const QString& title, const QString& url = {}) {
@@ -338,7 +310,7 @@ TEST_CASE("Material card: a page, a picture on the web with and without its copy
     gui::registerAllIcons();
     test::OpenNovel novel(QStringLiteral("Caravan"));
     auto& pm = novel.pm;
-    const DownloadsSetting downloads("ask");
+    const test::ChangedSetting<std::string> downloads(gui::MaterialDownloader::SETTING, "ask");
 
     const QString pageUrl = QStringLiteral("https://en.wikipedia.org/wiki/Kalahari_Desert");
     const QString pictureUrl = QStringLiteral("https://upload.example.org/Camel_on_a_dune.jpg");
@@ -402,7 +374,7 @@ TEST_CASE("Material card: a page, a picture on the web with and without its copy
     CHECK(page.saveCopyButton()->text() == QStringLiteral("Save Copy"));
     {
         // Without downloads there is no Save Copy
-        const DownloadsSetting never("never");
+        const test::ChangedSetting<std::string> never(gui::MaterialDownloader::SETTING, "never");
         page.refresh();
         CHECK_FALSE(shown(page.saveCopyButton(), page));
         CHECK(shown(page.browserButton(), page));

@@ -29,6 +29,7 @@
 #include "kalahari/gui/settings/grammar_page.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari/gui/toolbar_manager.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
 #include "kalahari_tests/gui/grammar_test_utils.h"
@@ -80,10 +81,11 @@ using test::FakeIssue;
 using test::FakeJavaLibraries;
 using test::fakeJavaProgram;
 using test::FakeLanguageTool;
+using test::grammarSettings;
 using test::javaFileName;
 using test::javaProgramName;
 using test::javaZip;
-using test::KeptGrammarSettings;
+using test::KeptSettings;
 using test::kmlOf;
 using test::languageToolFileName;
 using test::languageToolZip;
@@ -106,7 +108,7 @@ constexpr int PREPARE_MS = 60000;
 constexpr int POLL_MS = 10;
 
 core::SettingsManager& settings() {
-    return KeptGrammarSettings::settings();
+    return core::SettingsManager::getInstance();
 }
 
 /// The grammar on this computer with nothing prepared, in American English
@@ -275,7 +277,7 @@ TEST_CASE("Grammar coordinator: what grammar as you type can do, from the settin
           Readiness::Missing);
 
     // What the settings say
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     setLocal();
     const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
                                          nullptr, nullptr);
@@ -294,7 +296,7 @@ TEST_CASE("Grammar coordinator: what grammar as you type can do, from the settin
 TEST_CASE("Grammar coordinator: on a server in the internet, with the account and in the "
           "language of the spelling",
           "[gui][grammar]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     FakeLanguageTool languageTool;
     setLocal();
     settings().set<std::string>(GrammarCoordinator::MODE_KEY, GrammarCoordinator::REMOTE_MODE);
@@ -343,7 +345,7 @@ TEST_CASE("Grammar coordinator: on a server in the internet, with the account an
 TEST_CASE("Grammar coordinator: on this computer nothing is checked or started before it is "
           "prepared",
           "[gui][grammar]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     const InstalledComponents installed;
     setLocal();
@@ -377,7 +379,7 @@ TEST_CASE("Grammar coordinator: on this computer nothing is checked or started b
 TEST_CASE("Grammar coordinator: the editors of the documents check on LanguageTool on this "
           "computer, started when a document needs it",
           "[gui][grammar]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     FakeLanguageTool languageTool;
     languageTool.addIssue(FakeIssue(QStringLiteral("a apple"), QStringLiteral("EN_A_VS_AN")));
     setLocal();
@@ -429,7 +431,7 @@ TEST_CASE("Grammar coordinator: the editors of the documents check on LanguageTo
 
 TEST_CASE("Grammar coordinator: a rule ignored in an editor is kept in the settings",
           "[gui][grammar]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     setLocal();
     const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
                                          nullptr, nullptr);
@@ -459,7 +461,7 @@ TEST_CASE("Grammar coordinator: a rule ignored in an editor is kept in the setti
 TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on and off, and "
           "offers to prepare it",
           "[gui][grammar][command]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal();
 
@@ -568,7 +570,7 @@ TEST_CASE("Grammar coordinator: Check Grammar as You Type turns the checking on 
 
 TEST_CASE("Grammar coordinator: the status bar says when the text is not checked",
           "[gui][grammar]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     FakeLanguageTool languageTool;
     const InstalledComponents installed;
     setLocal();
@@ -676,7 +678,7 @@ TEST_CASE("Grammar coordinator: the status bar says when the text is not checked
 TEST_CASE("Grammar coordinator: the preparation in the background, the settings it writes and "
           "the removal of what it downloaded",
           "[gui][grammar][setup]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     const FakeJavaLibraries libraries;
     setLocal(false);
@@ -804,7 +806,7 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
 TEST_CASE("Grammar coordinator: a preparation that failed in the background is told by the "
           "status bar, whose button shows why",
           "[gui][grammar][setup]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal(false);
     FakeDownloads site;
@@ -848,7 +850,7 @@ TEST_CASE("Grammar coordinator: a preparation that failed in the background is t
 
 TEST_CASE("Grammar settings: the card says what grammar as you type can do",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     const InstalledComponents installed;
     setLocal();
@@ -933,7 +935,7 @@ TEST_CASE("Grammar settings: the card says what grammar as you type can do",
 
 TEST_CASE("Grammar settings: with both files downloaded nothing is left to download",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal();
 
@@ -964,7 +966,7 @@ TEST_CASE("Grammar settings: with both files downloaded nothing is left to downl
 
 TEST_CASE("Grammar settings: Prepare Grammar Checking... shows the preparation",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal();
     GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,
@@ -996,7 +998,7 @@ TEST_CASE("Grammar settings: Prepare Grammar Checking... shows the preparation",
 TEST_CASE("Grammar settings: the text goes to a server in the internet only after the writer "
           "agreed",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal(false);
     EditorGrammarPage page(kalahari::test::book());
@@ -1038,7 +1040,7 @@ TEST_CASE("Grammar settings: the text goes to a server in the internet only afte
     CHECK(page.enabledBox()->isChecked());
     page.apply();
     CHECK(textSetting(GrammarCoordinator::MODE_KEY) == GrammarCoordinator::REMOTE_MODE);
-    CHECK(KeptGrammarSettings::settings().get<bool>(GrammarCoordinator::ENABLED_KEY, false));
+    CHECK(settings().get<bool>(GrammarCoordinator::ENABLED_KEY, false));
 
     // Agreed before: not asked again
     EditorGrammarPage again(kalahari::test::book());
@@ -1055,7 +1057,7 @@ TEST_CASE("Grammar settings: the text goes to a server in the internet only afte
 
 TEST_CASE("Grammar settings: the server in the internet, the account and the check",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     FakeLanguageTool languageTool;
     setLocal();
@@ -1123,7 +1125,7 @@ TEST_CASE("Grammar settings: the server in the internet, the account and the che
 
 TEST_CASE("Grammar settings: the ignored rules, restored one by one or all",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal();
     GrammarCoordinator::setIgnoredRules(
@@ -1165,7 +1167,7 @@ TEST_CASE("Grammar settings: the ignored rules, restored one by one or all",
 
 TEST_CASE("Grammar settings: the advanced settings for LanguageTool installed by the writer",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     const InstalledComponents installed;
     setLocal();
@@ -1222,7 +1224,7 @@ TEST_CASE("Grammar settings: the advanced settings for LanguageTool installed by
 TEST_CASE("Grammar settings: the state of LanguageTool on this computer, checked with the "
           "settings applied",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     const FakeLanguageTool languageTool;
     setLocal(false);
@@ -1274,7 +1276,7 @@ TEST_CASE("Grammar settings: the state of LanguageTool on this computer, checked
 
 TEST_CASE("Grammar settings: the page is under Editor, after Spelling",
           "[gui][grammar][settings]") {
-    const KeptGrammarSettings kept;
+    const KeptSettings kept(grammarSettings());
     const TemporaryGrammarFolder folder;
     setLocal();
     GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), nullptr,

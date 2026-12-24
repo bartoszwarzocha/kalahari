@@ -18,6 +18,7 @@
 #include "kalahari/gui/panels/material_page.h"
 #include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/cover_plan.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -39,7 +40,6 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
-#include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -75,36 +75,17 @@ QString addCover(const QString& title, const char* part, const char* place,
     return id;
 }
 
-/// The settings of the materials as they were before a test, back after it
-class KeptSettings {
-public:
-    KeptSettings() {
-        for (const char* key : KEYS) {
-            m_values.push_back(settings().get<nlohmann::json>(key, nlohmann::json()));
-        }
-        settings().set<nlohmann::json>(MaterialList::HIDDEN_SETTING, nlohmann::json::array());
-        settings().set<std::string>(CoverMaterial::UNIT_SETTING, "characters");
+/// The settings of the materials for a test, as they were again when it ends; no kinds hidden,
+/// the cover's unit in characters
+struct MaterialSettings {
+    MaterialSettings() {
+        core::SettingsManager& settings = core::SettingsManager::getInstance();
+        settings.set<nlohmann::json>(MaterialList::HIDDEN_SETTING, nlohmann::json::array());
+        settings.set<std::string>(CoverMaterial::UNIT_SETTING, "characters");
     }
-    ~KeptSettings() {
-        try {
-            for (std::size_t i = 0; i < KEYS.size(); ++i) {
-                settings().set<nlohmann::json>(KEYS.at(i), m_values.at(i));
-            }
-        } catch (...) {
-            static_cast<void>(std::fputs("KeptSettings: the settings of the test stay\n", stderr));
-        }
-    }
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
 
-private:
-    static constexpr std::array<const char*, 4> KEYS{
-        MaterialList::HIDDEN_SETTING, CoverMaterial::UNIT_SETTING, "materials.cover.targets",
-        MaterialList::LISTS_SETTING};
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::vector<nlohmann::json> m_values;
+    test::KeptSettings kept{{MaterialList::HIDDEN_SETTING, CoverMaterial::UNIT_SETTING,
+                             CoverMaterial::TARGETS_SETTING, MaterialList::LISTS_SETTING}};
 };
 
 /// The names of the groups of the rows of @p panel, in their order
@@ -195,7 +176,7 @@ TEST_CASE("Cover materials: the words of their parts, places, states and lengths
 TEST_CASE("Cover materials: the list in groups of kinds, its filter, the plan and the states",
           "[gui][cover][materials]") {
     gui::registerAllIcons();
-    const KeptSettings kept;
+    const MaterialSettings kept;
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     QImage image(60, 90, QImage::Format_RGB32);
@@ -276,7 +257,7 @@ TEST_CASE("Cover materials: the list in groups of kinds, its filter, the plan an
 TEST_CASE("Cover materials: a kind hidden in the Navigator, its list and Settings > Navigator",
           "[gui][cover][materials]") {
     gui::registerAllIcons();
-    const KeptSettings kept;
+    const MaterialSettings kept;
     const test::OpenNovel novel(QStringLiteral("Sand"));
     addCover(QStringLiteral("Description 1"), CoverMaterial::BLURB, CoverMaterial::BACK);
     test::Window window;
@@ -351,7 +332,7 @@ TEST_CASE("Cover materials: a kind hidden in the Navigator, its list and Setting
 TEST_CASE("Cover materials: the text, its counts and target, and the data on the card",
           "[gui][cover][card]") {
     gui::registerAllIcons();
-    const KeptSettings kept;
+    const MaterialSettings kept;
     test::OpenNovel novel(QStringLiteral("Sand"));
     auto& pm = novel.pm;
     const QString first = addCover(QStringLiteral("Description 1"), CoverMaterial::BLURB,

@@ -6,6 +6,7 @@
 /// @brief Add Element of a text for publishers: its part and its template, the description and
 ///        the tagline that go to the cover
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -33,7 +34,6 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-#include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -47,39 +47,19 @@ using gui::dialogs::PublishingChoice;
 
 namespace {
 
-/// The settings of the window as they were before a test, back after it
-class KeptSettings {
-public:
-    KeptSettings() {
-        for (const char* key : KEYS) {
-            m_values.push_back(settings().get<nlohmann::json>(key, nlohmann::json()));
-        }
-        settings().set<std::string>(PublishingChoice::PART_SETTING, PublishingTexts::PITCH);
-        settings().set<nlohmann::json>(PublishingChoice::TEMPLATE_SETTING,
-                                       nlohmann::json::object());
-        settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
+/// The settings of adding texts for publishers for a test, as they were again when it ends; the
+/// pitch first, no templates of the writer's, the cover's unit in characters
+struct AddingSettings {
+    AddingSettings() {
+        core::SettingsManager& settings = core::SettingsManager::getInstance();
+        settings.set<std::string>(PublishingChoice::PART_SETTING, PublishingTexts::PITCH);
+        settings.set<nlohmann::json>(PublishingChoice::TEMPLATE_SETTING, nlohmann::json::object());
+        settings.set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
     }
-    ~KeptSettings() {
-        try {
-            for (std::size_t i = 0; i < KEYS.size(); ++i) {
-                settings().set<nlohmann::json>(KEYS.at(i), m_values.at(i));
-            }
-        } catch (...) {
-            (void)std::fputs("KeptSettings: the settings of the test stay\n", stderr);
-        }
-    }
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
 
-private:
-    static constexpr std::array<const char*, 5> KEYS{
-        PublishingChoice::PART_SETTING, PublishingChoice::TEMPLATE_SETTING,
-        core::CoverMaterial::UNIT_SETTING, PublishingTexts::TARGETS_SETTING,
-        gui::MaterialList::LISTS_SETTING};
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::vector<nlohmann::json> m_values;
+    test::KeptSettings kept{{PublishingChoice::PART_SETTING, PublishingChoice::TEMPLATE_SETTING,
+                             core::CoverMaterial::UNIT_SETTING, PublishingTexts::TARGETS_SETTING,
+                             gui::MaterialList::LISTS_SETTING}};
 };
 
 /// Add Element on the Workshop of the open book, without a choice at its top
@@ -129,7 +109,7 @@ TEST_CASE("Add Element: a text for publishers of its kind and template, or a tex
           "[gui][newfile][addelement][publishing]") {
     gui::registerAllIcons();
     const test::OpenNovel book(QStringLiteral("Sand"));
-    const KeptSettings kept;
+    const AddingSettings kept;
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
 
     // Other kinds do not have it

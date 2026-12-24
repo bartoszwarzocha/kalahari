@@ -275,7 +275,7 @@ TEST_CASE("Mind map of relations: cards without the relations of the map come al
 }
 
 TEST_CASE("Mind map of relations: the buttons of the offer", "[mindmap][relations][gui]") {
-    const test::KeptSetting<bool> kept(mindmap::MindMapSettings::ASK_RELATION_MAP, true);
+    const test::KeptSetting<bool> kept(mindmap::MindMapSettings::ASK_RELATION_MAP);
     QWidget parent;
 
     // Create: the caller makes the map; the offer goes

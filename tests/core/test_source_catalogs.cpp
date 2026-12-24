@@ -114,9 +114,8 @@ TEST_CASE("Source catalogs: ISBN and DOI as the writer types them", "[core][sour
 }
 
 TEST_CASE("Source catalogs: the settings of the lookup", "[core][sources][lookup]") {
-    const KeptSetting<bool> lookup(SourceCatalogs::LOOKUP_SETTING, false);
-    const KeptSetting<std::string> catalog(SourceCatalogs::ISBN_CATALOG_SETTING,
-                                           SourceCatalogs::GOOGLE_BOOKS);
+    const KeptSetting<bool> lookup(SourceCatalogs::LOOKUP_SETTING);
+    const KeptSetting<std::string> catalog(SourceCatalogs::ISBN_CATALOG_SETTING);
     auto& settings = SettingsManager::getInstance();
     settings.set<bool>(SourceCatalogs::LOOKUP_SETTING, false);
     CHECK_FALSE(SourceCatalogs::lookupAllowed());

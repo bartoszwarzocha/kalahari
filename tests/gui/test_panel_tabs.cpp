@@ -11,6 +11,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/gui/panel_tabs.h"
 #include "kalahari/gui/widgets/panel_tab_bar.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -104,29 +105,8 @@ struct Requests {
 };
 
 /// The settings of the tabs as a test sets them; as they were again when it ends
-class TabSettings {
-public:
-    TabSettings() {
-        auto& settings = core::SettingsManager::getInstance();
-        for (const char* key : {PanelTabs::LOOK_KEY, PanelTabs::ROWS_KEY, PanelTabs::SIDE_KEY}) {
-            m_saved.emplace_back(key, settings.get<std::string>(key, std::string()));
-        }
-        set(PanelTabs::LOOK_ICONS, PanelTabs::ROWS_WRAP, PanelTabs::SIDE_ABOVE);
-    }
-    ~TabSettings() {
-        try {
-            for (const auto& [key, value] : m_saved) {
-                core::SettingsManager::getInstance().set<std::string>(key, value);
-            }
-        } catch (...) {
-            static_cast<void>(
-                std::fputs("The settings of the panel tabs could not be given back\n", stderr));
-        }
-    }
-    TabSettings(const TabSettings&) = delete;
-    TabSettings& operator=(const TabSettings&) = delete;
-    TabSettings(TabSettings&&) = delete;
-    TabSettings& operator=(TabSettings&&) = delete;
+struct TabSettings {
+    TabSettings() { set(PanelTabs::LOOK_ICONS, PanelTabs::ROWS_WRAP, PanelTabs::SIDE_ABOVE); }
 
     /// Set what the tabs show, their rows and their side, as the Settings dialog does
     static void set(const char* look, const char* rows, const char* side) {
@@ -136,8 +116,7 @@ public:
         settings.set<std::string>(PanelTabs::SIDE_KEY, side);
     }
 
-private:
-    std::vector<std::pair<const char*, std::string>> m_saved;
+    test::KeptSettings kept{{PanelTabs::LOOK_KEY, PanelTabs::ROWS_KEY, PanelTabs::SIDE_KEY}};
 };
 
 /// The layouts of a shown window settle, and the tabs follow them

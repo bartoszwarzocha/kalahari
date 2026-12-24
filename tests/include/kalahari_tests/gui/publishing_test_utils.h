@@ -9,6 +9,7 @@
 #ifndef KALAHARI_TESTS_GUI_PUBLISHING_TEST_UTILS_H
 #define KALAHARI_TESTS_GUI_PUBLISHING_TEST_UTILS_H
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include "kalahari/core/book_type_registry.h"
@@ -24,10 +25,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include <array>
-#include <cstdio>
 #include <string>
-#include <vector>
 
 namespace kalahari::test {
 
@@ -58,47 +56,23 @@ inline QString addCoverText(const QString& title, const char* part, const QStrin
 }
 
 /// The settings of the lists, of the unit of the lengths, of their targets, of the set, of the
-/// writer's templates and of the warnings about the points as they were before a test, back
-/// after it; during it no kind is hidden, the lists keep nothing, the lengths are in characters
+/// writer's templates and of the warnings about the points for a test, as they were again when
+/// it ends; during it no kind is hidden, the lists keep nothing, the lengths are in characters
 /// and the writer has no templates
-class PublishingSettings {
-public:
-    /// The settings of the test
+struct PublishingSettings {
     PublishingSettings() {
-        for (const char* key : KEYS) {
-            m_values.push_back(settings().get<nlohmann::json>(key, nlohmann::json()));
-        }
-        settings().set<nlohmann::json>(gui::MaterialList::HIDDEN_SETTING,
-                                       nlohmann::json::array());
-        settings().set<nlohmann::json>(gui::MaterialList::LISTS_SETTING,
-                                       nlohmann::json::object());
-        settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
-        settings().set<nlohmann::json>(core::PublishingTexts::TEMPLATES_SETTING,
-                                       nlohmann::json::array());
+        core::SettingsManager& settings = core::SettingsManager::getInstance();
+        settings.set<nlohmann::json>(gui::MaterialList::HIDDEN_SETTING, nlohmann::json::array());
+        settings.set<nlohmann::json>(gui::MaterialList::LISTS_SETTING, nlohmann::json::object());
+        settings.set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
+        settings.set<nlohmann::json>(core::PublishingTexts::TEMPLATES_SETTING,
+                                     nlohmann::json::array());
     }
-    /// The settings as they were before back
-    ~PublishingSettings() {
-        try {
-            for (std::size_t i = 0; i < KEYS.size(); ++i) {
-                settings().set<nlohmann::json>(KEYS.at(i), m_values.at(i));
-            }
-        } catch (...) {
-            (void)std::fputs("PublishingSettings: the settings of the test stay\n", stderr);
-        }
-    }
-    PublishingSettings(const PublishingSettings&) = delete;
-    PublishingSettings& operator=(const PublishingSettings&) = delete;
-    PublishingSettings(PublishingSettings&&) = delete;
-    PublishingSettings& operator=(PublishingSettings&&) = delete;
 
-private:
-    static constexpr std::array<const char*, 7> KEYS{
-        gui::MaterialList::HIDDEN_SETTING, core::CoverMaterial::UNIT_SETTING,
-        gui::MaterialList::LISTS_SETTING, core::PublishingTexts::TARGETS_SETTING,
-        core::PublishingTexts::SET_SETTING, core::PublishingTexts::TEMPLATES_SETTING,
-        core::PublishingTexts::POINT_WARNINGS_SETTING};
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::vector<nlohmann::json> m_values;
+    KeptSettings kept{{gui::MaterialList::HIDDEN_SETTING, core::CoverMaterial::UNIT_SETTING,
+                       gui::MaterialList::LISTS_SETTING, core::PublishingTexts::TARGETS_SETTING,
+                       core::PublishingTexts::SET_SETTING, core::PublishingTexts::TEMPLATES_SETTING,
+                       core::PublishingTexts::POINT_WARNINGS_SETTING}};
 };
 
 }  // namespace kalahari::test

@@ -15,6 +15,7 @@
 #include "kalahari/gui/dialogs/print_book_dialog.h"
 #include "kalahari/gui/widgets/collapsible_section.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/polish.h"
 #include "kalahari_tests/test_support/dialog_checks.h"
@@ -71,54 +72,32 @@ using editor::SheetSide;
 
 namespace {
 
-/// The settings of a test, as they were before it
-class SettingsKept {
-public:
-    SettingsKept() {
-        auto& settings = core::SettingsManager::getInstance();
-        for (const char* key : {"print.content", "print.sheet.layout", "print.openSections",
-                                "print.previewZoom", "export.font", "export.runningHead",
-                                "editor.page.size"}) {
-            m_strings.emplace_back(key, settings.get<std::string>(key));
-        }
-        for (const char* key : {"print.collate", "print.reverse", "print.sheet.fit",
-                                "print.sheet.cropMarks", "export.titles", "export.newPage",
-                                "export.pageNumbers", "editor.margins.mirrorEnabled"}) {
-            m_flags.emplace_back(key, settings.get<bool>(key));
-        }
-        for (const char* key :
-             {"editor.page.customWidth", "editor.page.customHeight", "editor.margins.pageTop",
-              "editor.margins.pageBottom", "editor.margins.pageLeft", "editor.margins.pageRight",
-              "editor.margins.pageInner", "editor.margins.pageOuter"}) {
-            m_lengths.emplace_back(key, settings.get<double>(key));
-        }
-    }
-    ~SettingsKept() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            for (const auto& [key, value] : m_strings) {
-                settings.set<std::string>(key, value);
-            }
-            for (const auto& [key, value] : m_flags) {
-                settings.set<bool>(key, value);
-            }
-            for (const auto& [key, value] : m_lengths) {
-                settings.set<double>(key, value);
-            }
-        } catch (...) {
-            static_cast<void>(std::fputs("SettingsKept: the settings of the test stay\n", stderr));
-        }
-    }
-    SettingsKept(const SettingsKept&) = delete;
-    SettingsKept& operator=(const SettingsKept&) = delete;
-    SettingsKept(SettingsKept&&) = delete;
-    SettingsKept& operator=(SettingsKept&&) = delete;
-
-private:
-    std::vector<std::pair<std::string, std::string>> m_strings;
-    std::vector<std::pair<std::string, bool>> m_flags;
-    std::vector<std::pair<std::string, double>> m_lengths;
-};
+/// The settings the tests of printing change
+std::vector<std::string> printSettings() {
+    return {"print.content",
+            "print.sheet.layout",
+            "print.openSections",
+            "print.previewZoom",
+            "export.font",
+            "export.runningHead",
+            "editor.page.size",
+            "print.collate",
+            "print.reverse",
+            "print.sheet.fit",
+            "print.sheet.cropMarks",
+            "export.titles",
+            "export.newPage",
+            "export.pageNumbers",
+            "editor.margins.mirrorEnabled",
+            "editor.page.customWidth",
+            "editor.page.customHeight",
+            "editor.margins.pageTop",
+            "editor.margins.pageBottom",
+            "editor.margins.pageLeft",
+            "editor.margins.pageRight",
+            "editor.margins.pageInner",
+            "editor.margins.pageOuter"};
+}
 
 /// A book of the window: a part of two chapters, an epilogue
 PrintBookDialog::Book sampleBook() {
@@ -292,7 +271,7 @@ void press(QWidget* widget, int key) {
 }  // namespace
 
 TEST_CASE("Print: the sections, the keys and the size of the window", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PrintBookDialog::Book book = sampleBook();
     for (int i = 0; i < 30; ++i) {
         book.rows.append(PrintBookDialog::Row{.id = QStringLiteral("x%1").arg(i),
@@ -383,7 +362,7 @@ TEST_CASE("Print: the sections, the keys and the size of the window", "[gui][dia
 
 TEST_CASE("Print: a series, the list Volume, its keys and the size of the window",
           "[gui][dialogs][print][series]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     using Row = PrintBookDialog::Row;
     PrintBookDialog::Book book = sampleBook();
     book.volumes = {{.id = QStringLiteral("v1"),
@@ -470,7 +449,7 @@ TEST_CASE("Print: a series, the list Volume, its keys and the size of the window
 }
 
 TEST_CASE("Print: the printers of the system and what each can do", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PageMaker pages;
 
     SECTION("The default printer first, its color, its sides and its paper") {
@@ -560,7 +539,7 @@ TEST_CASE("Print: the printers of the system and what each can do", "[gui][dialo
 }
 
 TEST_CASE("Print: the pages chosen, the sheets and the preview", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PageMaker pages;
     PrintBookDialog dialog(sampleBook(), samplePrinters(), pages.maker(),
                            [](auto&&...) { return true; });
@@ -712,7 +691,7 @@ TEST_CASE("Print: the pages chosen, the sheets and the preview", "[gui][dialogs]
 }
 
 TEST_CASE("Print: the pages on a sheet and their size", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PageMaker pages;
     PrintBookDialog dialog(sampleBook(), samplePrinters(), pages.maker(), {});
     dialog.sheetButton(SheetLayout::OnePage)->setChecked(true);
@@ -752,7 +731,7 @@ TEST_CASE("Print: the pages on a sheet and their size", "[gui][dialogs][print]")
 }
 
 TEST_CASE("Print: the print, its progress and its result", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PageMaker pages;
     PrintBookDialog* shown = nullptr;
     Printed printed;
@@ -845,7 +824,7 @@ TEST_CASE("Print: the print, its progress and its result", "[gui][dialogs][print
 }
 
 TEST_CASE("Print: the window keeps its choices", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.content", "front");
     settings.set<std::string>("print.sheet.layout", "onePage");
@@ -888,7 +867,7 @@ TEST_CASE("Print: the window keeps its choices", "[gui][dialogs][print]") {
 TEST_CASE("Print: the sections, what they say while closed, and the keys that open them",
           "[gui][dialogs][print]") {
     using Section = PrintBookDialog::Section;
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.openSections", "printer,content,pages");
     settings.set<std::string>("editor.page.size", "A4");
@@ -975,7 +954,7 @@ TEST_CASE("Print: the sections, what they say while closed, and the keys that op
 }
 
 TEST_CASE("Print: the texts chosen in a window of their own", "[gui][dialogs][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PageMaker pages;
     PrintBookDialog dialog(sampleBook(), samplePrinters(), pages.maker(), {});
     REQUIRE(dialog.chooseTextsButton() != nullptr);
@@ -1016,7 +995,7 @@ TEST_CASE("Print: the texts chosen in a window of their own", "[gui][dialogs][pr
 TEST_CASE("Print: the paper sources, the qualities and the window of the driver",
           "[gui][dialogs][print]") {
     using DriverChoice = PrintBookDialog::DriverChoice;
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     PageMaker pages;
     QList<PrintBookDialog::Printer> printers = samplePrinters();
     // The default printer "Office" lists its trays and its qualities
@@ -1113,7 +1092,7 @@ TEST_CASE("Print: the paper sources, the qualities and the window of the driver"
 
 TEST_CASE("Print: the page of the book is the page of Settings", "[gui][dialogs][print]") {
     using Margin = PrintBookDialog::Margin;
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.openSections", "bookPage");
     settings.set<std::string>("editor.page.size", "A5");
@@ -1172,7 +1151,7 @@ TEST_CASE("Print: the page of the book is the page of Settings", "[gui][dialogs]
 
 TEST_CASE("Print: the preview of the whole sheet and of its width", "[gui][dialogs][print]") {
     using Zoom = PrintBookDialog::Zoom;
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>("print.previewZoom", "wholeSheet");
     PageMaker pages;
@@ -1212,7 +1191,7 @@ TEST_CASE("Print: the preview of the whole sheet and of its width", "[gui][dialo
 
 TEST_CASE("Print: the pages of the book as the program has it, and the page of the cursor",
           "[gui][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     test::OpenNovel novel(QStringLiteral("Wind"));
     test::Window window;
     window.navigator.onElementSelected(novel.chapterId, QStringLiteral("The Storm"));
@@ -1275,7 +1254,7 @@ TEST_CASE("Print: the pages of the book as the program has it, and the page of t
 
 TEST_CASE("Print: the sheets on a printer: the paper, its side, both sides, the color",
           "[gui][print]") {
-    const SettingsKept kept;
+    const test::KeptSettings kept(printSettings());
     test::OpenNovel novel(QStringLiteral("Wind"));
     QString kml = QStringLiteral("<kml>");
     for (int i = 0; i < 300; ++i) {

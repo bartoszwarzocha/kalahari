@@ -211,34 +211,6 @@ std::unique_ptr<QMimeData> dragged(const gui::NavigatorPanel& navigator, QTreeWi
     return data;
 }
 
-/// The setting of how a material opens, as it was before the test
-class OpenMaterialsSetting {
-public:
-    explicit OpenMaterialsSetting(const std::string& value)
-        : m_saved(core::SettingsManager::getInstance().get<std::string>(
-              gui::NavigatorPanel::OPEN_MATERIALS_SETTING, "card")) {
-        core::SettingsManager::getInstance().set<std::string>(
-            gui::NavigatorPanel::OPEN_MATERIALS_SETTING, value);
-    }
-    ~OpenMaterialsSetting() {
-        try {
-            core::SettingsManager::getInstance().set<std::string>(
-                gui::NavigatorPanel::OPEN_MATERIALS_SETTING, m_saved);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the setting of this one
-            static_cast<void>(
-                std::fputs("OpenMaterialsSetting: the setting of the test stays\n", stderr));
-        }
-    }
-    OpenMaterialsSetting(const OpenMaterialsSetting&) = delete;
-    OpenMaterialsSetting& operator=(const OpenMaterialsSetting&) = delete;
-    OpenMaterialsSetting(OpenMaterialsSetting&&) = delete;
-    OpenMaterialsSetting& operator=(OpenMaterialsSetting&&) = delete;
-
-private:
-    std::string m_saved;
-};
-
 } // namespace
 
 TEST_CASE("Material file: its name, format, size and why the program does not show it",
@@ -1308,7 +1280,8 @@ TEST_CASE("Links opened: a section in the Navigator, an element in its tab, a ma
     const QString map = addMaterial(
         pm, writePicture(files.path(), QStringLiteral("map.png"), QSize(40, 20)),
         QStringLiteral("Map"));
-    const OpenMaterialsSetting card("card");
+    const test::ChangedSetting<std::string> card(gui::NavigatorPanel::OPEN_MATERIALS_SETTING,
+                                                 "card");
     test::Window window;
     QTreeWidget* tree = window.navigatorPanel->tree();
 

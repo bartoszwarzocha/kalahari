@@ -6,6 +6,7 @@
 /// @brief The texts for publishers in the program: the names of their parts and states, the
 /// length in standard pages and their group in Settings > Navigator
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include "kalahari/core/cover_material.h"
@@ -24,7 +25,6 @@
 #include <nlohmann/json.hpp>
 #include <nlohmann/json_fwd.hpp>
 
-#include <array>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -50,41 +50,22 @@ private:
     QLocale m_saved;
 };
 
-/// The settings of the texts for publishers as they were before a test, back after it; in the
-/// test, the defaults and the cover's unit in characters
-class KeptSettings {
-public:
-    KeptSettings() {
-        for (const char* key : KEYS) {
-            m_values.push_back(settings().get<nlohmann::json>(key, nlohmann::json()));
-        }
-        settings().set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
-        settings().set<nlohmann::json>(PublishingTexts::TARGETS_SETTING, nlohmann::json::object());
-        settings().set<bool>(PublishingTexts::PAGES_SETTING, true);
-        settings().set<nlohmann::json>(PublishingTexts::SET_SETTING,
-                                       nlohmann::json{"pitch", "tagline", "blurb", "synopsis",
-                                                      "aboutAuthor"});
+/// The settings of the texts for publishers for a test, as they were again when it ends: the
+/// defaults, and the cover's unit in characters
+struct UsualPublishingSettings {
+    UsualPublishingSettings() {
+        core::SettingsManager& settings = core::SettingsManager::getInstance();
+        settings.set<std::string>(core::CoverMaterial::UNIT_SETTING, "characters");
+        settings.set<nlohmann::json>(PublishingTexts::TARGETS_SETTING, nlohmann::json::object());
+        settings.set<bool>(PublishingTexts::PAGES_SETTING, true);
+        settings.set<nlohmann::json>(PublishingTexts::SET_SETTING,
+                                     nlohmann::json{"pitch", "tagline", "blurb", "synopsis",
+                                                    "aboutAuthor"});
     }
-    ~KeptSettings() {
-        try {
-            for (std::size_t i = 0; i < KEYS.size(); ++i) {
-                settings().set<nlohmann::json>(KEYS.at(i), m_values.at(i));
-            }
-        } catch (...) {
-            static_cast<void>(std::fputs("KeptSettings: the settings of the test stay\n", stderr));
-        }
-    }
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
 
-private:
-    static constexpr std::array<const char*, 4> KEYS{
-        core::CoverMaterial::UNIT_SETTING, PublishingTexts::TARGETS_SETTING,
-        PublishingTexts::PAGES_SETTING, PublishingTexts::SET_SETTING};
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
-    std::vector<nlohmann::json> m_values;
+    kalahari::test::KeptSettings kept{
+        {core::CoverMaterial::UNIT_SETTING, PublishingTexts::TARGETS_SETTING,
+         PublishingTexts::PAGES_SETTING, PublishingTexts::SET_SETTING}};
 };
 
 /// The child of @p page named @p name; the test stops without it
@@ -130,7 +111,7 @@ TEST_CASE("Texts for publishers: the names of their parts and states and the pag
 
 TEST_CASE("Texts for publishers: the targets and the pages in Settings > Navigator",
           "[gui][publishing][settings]") {
-    const KeptSettings kept;
+    const UsualPublishingSettings kept;
     gui::NavigatorPage page(kalahari::test::book(), gui::NavigatorPage::Part::Publishing);
     page.load();
     CHECK_FALSE(page.isChanged());
@@ -178,7 +159,7 @@ TEST_CASE("Texts for publishers: the targets and the pages in Settings > Navigat
 
 TEST_CASE("Texts for publishers: the set of a new book in Settings > Navigator",
           "[gui][publishing][settings]") {
-    const KeptSettings kept;
+    const UsualPublishingSettings kept;
     auto& settings = core::SettingsManager::getInstance();
     // A set kept in another order than that of the boxes is not a change
     settings.set<nlohmann::json>(PublishingTexts::SET_SETTING,
@@ -186,7 +167,6 @@ TEST_CASE("Texts for publishers: the set of a new book in Settings > Navigator",
     gui::NavigatorPage page(kalahari::test::book(), gui::NavigatorPage::Part::Publishing);
     page.load();
     CHECK_FALSE(page.isChanged());
-
 
     QList<QCheckBox*> boxes;
     for (const QString& part : PublishingTexts::setParts()) {

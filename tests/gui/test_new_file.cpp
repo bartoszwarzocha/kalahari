@@ -6,6 +6,7 @@
 /// @brief New File: an element of the open book or an empty text file in the New File window,
 /// or a file outside a book; Open File in the File menu and on the toolbars
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
 #include <kalahari_tests/own_file_dialogs.h>
@@ -1233,34 +1234,16 @@ struct MaterialChooser {
     MaterialChooser& operator=(MaterialChooser&&) = delete;
 };
 
-/// @brief Gives the settings of the source of a material and of the downloads back as they
-/// were; the window starts with a file and asks about the downloads meanwhile
+/// @brief The source of a material and the downloads for a test: a file, and asking about the
+///        downloads; as they were again when it ends
 struct KeptMaterialSettings {
-    std::string source;
-    std::string downloads;
-
-    KeptMaterialSettings()
-        : source(settings().get<std::string>(NewFileDialog::SOURCE_SETTING, "file"))
-        , downloads(settings().get<std::string>(gui::MaterialDownloader::SETTING, "ask")) {
-        settings().set<std::string>(NewFileDialog::SOURCE_SETTING, "file");
-        settings().set<std::string>(gui::MaterialDownloader::SETTING, "ask");
+    KeptMaterialSettings() {
+        core::SettingsManager& settings = core::SettingsManager::getInstance();
+        settings.set<std::string>(NewFileDialog::SOURCE_SETTING, "file");
+        settings.set<std::string>(gui::MaterialDownloader::SETTING, "ask");
     }
-    ~KeptMaterialSettings() {
-        try {
-            settings().set<std::string>(NewFileDialog::SOURCE_SETTING, source);
-            settings().set<std::string>(gui::MaterialDownloader::SETTING, downloads);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the settings of this one
-            static_cast<void>(
-                std::fputs("KeptMaterialSettings: the settings of the test stay\n", stderr));
-        }
-    }
-    KeptMaterialSettings(const KeptMaterialSettings&) = delete;
-    KeptMaterialSettings& operator=(const KeptMaterialSettings&) = delete;
-    KeptMaterialSettings(KeptMaterialSettings&&) = delete;
-    KeptMaterialSettings& operator=(KeptMaterialSettings&&) = delete;
 
-    static core::SettingsManager& settings() { return core::SettingsManager::getInstance(); }
+    test::KeptSettings kept{{NewFileDialog::SOURCE_SETTING, gui::MaterialDownloader::SETTING}};
 };
 
 /// @brief The kinds of the Workshop of a novel that Add Element can add, in their order

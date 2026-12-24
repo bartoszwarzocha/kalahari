@@ -7,7 +7,6 @@
 ///        program, the defaults of F12 and Shift+F12, export and import, Format > List Sets
 
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/editor_types.h"
 #include "kalahari/editor/text_lists.h"
@@ -17,13 +16,12 @@
 #include "kalahari/gui/list_sets_menu.h"
 #include "kalahari/gui/widgets/list_set_tile.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/gui/built_in_list_sets.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
-
-#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QAction>
@@ -62,41 +60,6 @@ using test::OpenNovel;
 namespace list_sets = gui::list_sets;
 
 namespace {
-
-/// The settings of the sets as they were, given back after a test
-struct KeptSettings {
-    nlohmann::json sets;
-    std::string numbered;
-    std::string bulleted;
-
-    KeptSettings() {
-        auto& settings = core::SettingsManager::getInstance();
-        sets = settings.get<nlohmann::json>(list_sets::PROGRAM_SETS_KEY, nlohmann::json::array());
-        numbered = settings.get<std::string>(list_sets::NUMBERED_DEFAULT_KEY,
-                                             list_sets::NUMBERED_ID);
-        bulleted = settings.get<std::string>(list_sets::BULLETED_DEFAULT_KEY,
-                                             list_sets::BULLETED_ID);
-        list_sets::setProgram({});
-        list_sets::setDefault(ListKind::Numbered, QString::fromLatin1(list_sets::NUMBERED_ID));
-        list_sets::setDefault(ListKind::Bulleted, QString::fromLatin1(list_sets::BULLETED_ID));
-    }
-    ~KeptSettings() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            settings.set<nlohmann::json>(list_sets::PROGRAM_SETS_KEY, sets);
-            settings.set<std::string>(list_sets::NUMBERED_DEFAULT_KEY, numbered);
-            settings.set<std::string>(list_sets::BULLETED_DEFAULT_KEY, bulleted);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the sets of this one
-            static_cast<void>(std::fputs("KeptSettings: the list sets of the test stay\n", stderr));
-        }
-    }
-
-    KeptSettings(const KeptSettings&) = delete;
-    KeptSettings& operator=(const KeptSettings&) = delete;
-    KeptSettings(KeptSettings&&) = delete;
-    KeptSettings& operator=(KeptSettings&&) = delete;
-};
 
 /// A set of the writer
 ListSet ownSet(const QString& name, ListDefinition definition, ListSetPlace place) {
@@ -158,7 +121,7 @@ TEST_CASE("List sets: the built-in ones, in their groups", "[gui][lists][sets]")
 }
 
 TEST_CASE("List sets: the writer's in the program and in the book", "[gui][lists][sets]") {
-    const KeptSettings kept;
+    const test::BuiltInListSets kept;
     const ListSet program = ownSet(QStringLiteral("Steps"), steps(), ListSetPlace::Program);
     list_sets::setProgram({program});
     REQUIRE(list_sets::program().size() == 1);
@@ -200,7 +163,7 @@ TEST_CASE("List sets: the writer's in the program and in the book", "[gui][lists
 }
 
 TEST_CASE("List sets: the defaults of F12 and Shift+F12", "[gui][lists][sets]") {
-    const KeptSettings kept;
+    const test::BuiltInListSets kept;
     CHECK(list_sets::defaultId(ListKind::Numbered) == QStringLiteral("numbered"));
     CHECK(list_sets::defaultId(ListKind::Bulleted) == QStringLiteral("bulleted"));
     CHECK(list_sets::defaultDefinition(ListKind::Numbered, nullptr) == ListDefinition::numbered());
@@ -253,7 +216,7 @@ TEST_CASE("List sets: exported to a file and imported", "[gui][lists][sets]") {
 
 TEST_CASE("Format > List Sets: the sets in their groups, one chosen for the list",
           "[gui][lists][sets][menu]") {
-    const KeptSettings kept;
+    const test::BuiltInListSets kept;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     const ListSet program = ownSet(QStringLiteral("Steps"), steps(), ListSetPlace::Program);
     list_sets::setProgram({program});
@@ -295,7 +258,7 @@ TEST_CASE("Format > List Sets: the sets in their groups, one chosen for the list
 
 TEST_CASE("Numbering and Bullets: the arrow of each gives the tiles of its sets",
           "[gui][lists][sets][menu]") {
-    const KeptSettings kept;
+    const test::BuiltInListSets kept;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     editor::BookEditor text;
     text.fromKml(QStringLiteral("<kml><ul><li>One</li></ul></kml>"));
@@ -348,7 +311,7 @@ QAction* actionOf(const QMenu& menu, const QString& text) {
 
 TEST_CASE("List set tiles: the arrows go to the nearest tile, the menu of a set",
           "[gui][lists][sets]") {
-    const KeptSettings kept;
+    const test::BuiltInListSets kept;
     // Six tiles in two rows of three
     QWidget area;
     auto* grid = new QGridLayout(&area);
@@ -418,7 +381,7 @@ TEST_CASE("List set tiles: the arrows go to the nearest tile, the menu of a set"
 
 TEST_CASE("Numbering: Restart and Continue Numbering, the arrows from the tiles to the items",
           "[gui][lists][sets][menu]") {
-    const KeptSettings kept;
+    const test::BuiltInListSets kept;
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
     editor::BookEditor text;
     text.fromKml(QStringLiteral("<kml><ol><li>One</li><li>Two</li></ol><p>After</p></kml>"));

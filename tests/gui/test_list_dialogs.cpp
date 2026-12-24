@@ -7,7 +7,6 @@
 ///        fields and what the editor gets from them
 
 #include "kalahari/core/project_manager.h"
-#include "kalahari/core/settings_manager.h"
 #include "kalahari/editor/book_editor.h"
 #include "kalahari/editor/text_lists.h"
 #include "kalahari/gui/command.h"
@@ -22,13 +21,12 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari/gui/widgets/list_set_tile.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
+#include "kalahari_tests/gui/built_in_list_sets.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/gui/item_view_input.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
-
-#include <nlohmann/json_fwd.hpp>
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -54,7 +52,6 @@
 #include <cstdio>
 #include <functional>
 #include <optional>
-#include <string>
 #include <vector>
 
 namespace kalahari::editor {
@@ -387,42 +384,6 @@ TEST_CASE("Editor panel: the list windows change the list at the cursor", "[gui]
 
 namespace {
 
-/// The settings of the sets as they were, given back after a test
-struct KeptListSets {
-    std::vector<std::string> keys{gui::list_sets::PROGRAM_SETS_KEY,
-                                  gui::list_sets::NUMBERED_DEFAULT_KEY,
-                                  gui::list_sets::BULLETED_DEFAULT_KEY};
-    nlohmann::json sets;
-    std::string numbered;
-    std::string bulleted;
-
-    KeptListSets() {
-        auto& settings = core::SettingsManager::getInstance();
-        sets = settings.get<nlohmann::json>(gui::list_sets::PROGRAM_SETS_KEY, nlohmann::json::array());
-        numbered = gui::list_sets::defaultId(ListKind::Numbered).toStdString();
-        bulleted = gui::list_sets::defaultId(ListKind::Bulleted).toStdString();
-        gui::list_sets::setProgram({});
-        gui::list_sets::setDefault(ListKind::Numbered, QStringLiteral("numbered"));
-        gui::list_sets::setDefault(ListKind::Bulleted, QStringLiteral("bulleted"));
-    }
-    ~KeptListSets() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            settings.set<nlohmann::json>(gui::list_sets::PROGRAM_SETS_KEY, sets);
-            settings.set<std::string>(gui::list_sets::NUMBERED_DEFAULT_KEY, numbered);
-            settings.set<std::string>(gui::list_sets::BULLETED_DEFAULT_KEY, bulleted);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the sets of this one
-            static_cast<void>(std::fputs("KeptListSets: the list sets of the test stay\n", stderr));
-        }
-    }
-
-    KeptListSets(const KeptListSets&) = delete;
-    KeptListSets& operator=(const KeptListSets&) = delete;
-    KeptListSets(KeptListSets&&) = delete;
-    KeptListSets& operator=(KeptListSets&&) = delete;
-};
-
 /// Name the set in the window that asks for it, once it is open
 void nameSetSoon(const QString& name) {
     QTimer::singleShot(0, [name]() {
@@ -486,7 +447,7 @@ gui::ListSet stepsSet()
 TEST_CASE("Bullets and Numbering: the tab Sets gives the whole list a set and keeps the "
           "writer's",
           "[gui][lists][dialog][sets]") {
-    const KeptListSets kept;
+    const test::BuiltInListSets kept;
     BulletsNumberingDialog dialog(ListDefinition::numbered(), 0);
     dialog.show();
     QApplication::processEvents();
@@ -559,7 +520,7 @@ TEST_CASE("Bullets and Numbering: the text around the number and the numbers abo
 
 TEST_CASE("Settings > Editor > Lists: the defaults and the sets of the program",
           "[gui][lists][settings][sets]") {
-    const KeptListSets kept;
+    const test::BuiltInListSets kept;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const gui::ListSet steps = stepsSet();
@@ -607,7 +568,7 @@ TEST_CASE("Settings > Editor > Lists: the defaults and the sets of the program",
 TEST_CASE("Bullets and Numbering: a set kept in the book, the menu of a set and the arrows "
           "between the sets",
           "[gui][lists][dialog][sets]") {
-    const KeptListSets kept;
+    const test::BuiltInListSets kept;
     const gui::ListSet steps = stepsSet();
     gui::list_sets::setProgram({steps});
     const test::OpenNovel book(QStringLiteral("Lists"));
@@ -720,7 +681,7 @@ TEST_CASE("Bullets and Numbering: a set kept in the book, the menu of a set and 
 TEST_CASE("Settings > Editor > Lists: a set renamed, the sets of the book, a file that cannot "
           "be written or read",
           "[gui][lists][settings][sets]") {
-    const KeptListSets kept;
+    const test::BuiltInListSets kept;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const gui::ListSet steps = stepsSet();

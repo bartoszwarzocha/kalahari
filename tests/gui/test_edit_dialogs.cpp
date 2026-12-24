@@ -110,8 +110,7 @@ std::string labelsOf(const QWidget& window) {
 
 TEST_CASE("Paste Special: the forms of the clipboard, the one Paste gives chosen first",
           "[gui][paste][dialog]") {
-    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY,
-                                                   editor::PASTE_MODE_MERGE);
+    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY);
     auto& settings = core::SettingsManager::getInstance();
     settings.set<std::string>(editor::PASTE_MODE_KEY, editor::PASTE_MODE_MERGE);
     auto text = editorWith(QStringLiteral("<kml><p>xy</p></kml>"));
@@ -185,8 +184,7 @@ TEST_CASE("Paste Special: the forms of the clipboard, the one Paste gives chosen
 
 TEST_CASE("Paste Special: Edit > Paste Special... pastes in the form chosen",
           "[gui][paste][dialog][clipboard]") {
-    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY,
-                                                   editor::PASTE_MODE_MERGE);
+    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY);
     core::SettingsManager::getInstance().set<std::string>(editor::PASTE_MODE_KEY,
                                                           editor::PASTE_MODE_TEXT);
     gui::registerAllCommands(kalahari::test::commands(), gui::CommandCallbacks{});
@@ -221,8 +219,7 @@ TEST_CASE("Paste Special: Edit > Paste Special... pastes in the form chosen",
 TEST_CASE("Paste Special: the submenu of the text's context menu under Paste",
           "[gui][paste][clipboard][contextmenu]") {
     // Test of 22.11: the forms of Edit > Paste Special... at once, without the window
-    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY,
-                                                   editor::PASTE_MODE_MERGE);
+    const test::KeptSetting<std::string> pasteMode(editor::PASTE_MODE_KEY);
     core::SettingsManager::getInstance().set<std::string>(editor::PASTE_MODE_KEY,
                                                           editor::PASTE_MODE_MERGE);
     auto text = editorWith(QStringLiteral("<kml><p>xy</p></kml>"));

@@ -67,7 +67,7 @@ public:
                     const ProgramTour::Preparing& look = {});
 
 private:
-    KeptSettings m_choices{"export.", "import."};
+    KeptSettings m_choices{settingsStartingWith({"export.", "import."})};
     QTemporaryDir m_folder;
     QString m_file;
 };

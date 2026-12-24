@@ -49,10 +49,9 @@ core::SettingsManager& settings() {
 /// Gives back the settings of the pages as they were before the test (their defaults when
 /// they had none)
 struct KeptPageSettings {
-    test::KeptSetting<bool> mirror{"editor.margins.mirrorEnabled", false};
-    test::KeptSetting<std::string> numbering{BookPageNumbers::NUMBERING_KEY,
-                                             BookPageNumbers::NUMBERING_BOOK};
-    test::KeptSetting<std::string> start{core::TEXTS_START_KEY, core::PAGE_START_RIGHT};
+    test::KeptSetting<bool> mirror{"editor.margins.mirrorEnabled"};
+    test::KeptSetting<std::string> numbering{BookPageNumbers::NUMBERING_KEY};
+    test::KeptSetting<std::string> start{core::TEXTS_START_KEY};
 };
 
 /// A text of many pages: paragraphs of many words

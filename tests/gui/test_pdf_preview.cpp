@@ -7,6 +7,7 @@
 /// a quote, a bookmark and a highlight from it, the PDF file on the card of its material, and
 /// how it opens
 
+#include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
 
 #include "kalahari/core/material_kinds.h"
@@ -58,7 +59,6 @@
 
 #include <cstdio>
 #include <functional>
-#include <map>
 #include <optional>
 #include <string>
 
@@ -176,45 +176,24 @@ bool waitFor(const std::function<bool()>& done) {
     return done();
 }
 
-/// The settings of the preview as they are at first, until the test ends
+/// The settings of the preview as they are at first, until the test ends; then as they were
 struct UsualPdfSettings {
-    std::map<std::string, std::string> saved;
-    bool lastPage = true;
-    bool highlights = false;
-
     UsualPdfSettings() {
         auto& settings = core::SettingsManager::getInstance();
-        const std::map<std::string, std::string> usual{
-            {PdfFiles::OPEN_SETTING, "preview"},     {PdfFiles::LAYOUT_SETTING, "continuous"},
-            {PdfFiles::DARK_SETTING, "file"},        {PdfFiles::ZOOM_SETTING, "pageWidth"},
-            {PdfFiles::LAST_ZOOM_SETTING, "pageWidth"}, {PdfFiles::SIDE_SETTING, "bookmarks"}};
-        for (const auto& [key, value] : usual) {
-            saved[key] = settings.get<std::string>(key, value);
-            settings.set<std::string>(key, value);
-        }
-        lastPage = settings.get<bool>(PdfFiles::LAST_PAGE_SETTING, true);
+        settings.set<std::string>(PdfFiles::OPEN_SETTING, "preview");
+        settings.set<std::string>(PdfFiles::LAYOUT_SETTING, "continuous");
+        settings.set<std::string>(PdfFiles::DARK_SETTING, "file");
+        settings.set<std::string>(PdfFiles::ZOOM_SETTING, "pageWidth");
+        settings.set<std::string>(PdfFiles::LAST_ZOOM_SETTING, "pageWidth");
+        settings.set<std::string>(PdfFiles::SIDE_SETTING, "bookmarks");
         settings.set<bool>(PdfFiles::LAST_PAGE_SETTING, true);
-        highlights = settings.get<bool>(PdfFiles::HIGHLIGHTS_SETTING, false);
         settings.set<bool>(PdfFiles::HIGHLIGHTS_SETTING, false);
     }
-    ~UsualPdfSettings() {
-        try {
-            auto& settings = core::SettingsManager::getInstance();
-            for (const auto& [key, value] : saved) {
-                settings.set<std::string>(key, value);
-            }
-            settings.set<bool>(PdfFiles::LAST_PAGE_SETTING, lastPage);
-            settings.set<bool>(PdfFiles::HIGHLIGHTS_SETTING, highlights);
-        } catch (...) {
-            // A destructor may not throw: the later tests then find the settings of this one
-            static_cast<void>(
-                std::fputs("UsualPdfSettings: the settings of the test stay\n", stderr));
-        }
-    }
-    UsualPdfSettings(const UsualPdfSettings&) = delete;
-    UsualPdfSettings& operator=(const UsualPdfSettings&) = delete;
-    UsualPdfSettings(UsualPdfSettings&&) = delete;
-    UsualPdfSettings& operator=(UsualPdfSettings&&) = delete;
+
+    test::KeptSettings kept{{PdfFiles::OPEN_SETTING, PdfFiles::LAYOUT_SETTING,
+                             PdfFiles::DARK_SETTING, PdfFiles::ZOOM_SETTING,
+                             PdfFiles::LAST_ZOOM_SETTING, PdfFiles::SIDE_SETTING,
+                             PdfFiles::LAST_PAGE_SETTING, PdfFiles::HIGHLIGHTS_SETTING}};
 };
 
 /// The programs that open files, in place of the system's until the test ends
