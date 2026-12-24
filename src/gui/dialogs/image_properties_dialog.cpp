@@ -784,7 +784,8 @@ QWidget* ImagePropertiesDialog::createColorsPage()
         tr("Black and &White"),
         //: A pale picture, to stand behind the text. In Polish: Z&nak wodny
         tr("Was&h")};
-    auto filter = static_cast<int>(ImageFilter::None);
+    // The id of a tile in the group is its filter
+    auto id = static_cast<int>(ImageFilter::None);
     for (const QString& name : names) {
         auto* tile = new QToolButton(page);
         tile->setText(name);
@@ -792,9 +793,9 @@ QWidget* ImagePropertiesDialog::createColorsPage()
         tile->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
         tile->setIconSize(FILTER_TILE);
         tile->setAutoRaise(true);
-        m_filters->addButton(tile, filter);
+        m_filters->addButton(tile, id);
         tiles->addWidget(tile);
-        ++filter;
+        ++id;
     }
     tiles->addStretch(1);
     layout->addLayout(tiles);
