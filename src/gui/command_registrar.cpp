@@ -19,19 +19,19 @@
 
 #include <QCoreApplication>
 
+#include <array>
 #include <functional>
+#include <span>
 #include <string>
-#include <tuple>
+#include <string_view>
 
 namespace kalahari::gui {
 
 namespace {
 
-// Helper function for tr() - must be in a QObject context
-// We use QCoreApplication::translate() as a workaround.
-// lupdate cannot see a label passed through a macro parameter, so every call site
-// marks its label with QT_TRANSLATE_NOOP("CommandRegistrar", ...). The label is the menu
-// text, with its access key: unique in its menu, in each language (test_menu_access_keys).
+// A text of the commands translated in their context, "CommandRegistrar": the tables of the
+// menus mark their menu texts with QT_TRANSLATE_NOOP("CommandRegistrar", ...) for lupdate. A menu
+// text has its access key: unique in its menu, in each language (test_menu_access_keys).
 QString tr(const char* sourceText) {
     return QCoreApplication::translate("CommandRegistrar", sourceText);
 }
@@ -45,114 +45,60 @@ void setTexts(Command& cmd, const char* menuText) {
     cmd.tooltip = cmd.label;
 }
 
-/// The place of Link to a Template Point in the Tools menu
-constexpr int LINK_TO_POINT_MENU_ORDER = 80;
+// =========================================================================
+// THE TABLES OF THE MENUS
+// =========================================================================
 
-/// The callback of a command of the tab guides; none without CommandCallbacks::onTabGuide
-std::function<void()> tabGuideCallback(const CommandCallbacks& callbacks,
-                                       TabGuideCommand command) {
-    if (!callbacks.onTabGuide) {
-        return {};
+/// A command in the table of its menu, each field by its name; the fields left out keep their
+/// defaults. Its label and tooltip are its menu text without the access key, its category the
+/// first part of its menu path
+struct MenuCommand {
+    const char* id = "";  ///< The id of the command ("file.save")
+    /// The text in the menu, with its access key ("Save &As..."), marked for lupdate with
+    /// QT_TRANSLATE_NOOP("CommandRegistrar", ...): it is translated when the command is registered
+    const char* menuText = "";
+    const char* menuPath = "";        ///< The menu and the item ("FILE/Import/DOCX Document...")
+    int menuOrder = 0;                ///< The place in its menu (10, 20, 30... leave room)
+    bool addSeparatorAfter = false;   ///< A separator after the item
+    int phase = 0;                    ///< The phase of the plan that makes it; 0: made
+    KeyboardShortcut shortcut{};      ///< The keys the program gives it
+    std::function<void()> execute{};  ///< None: the feature is not made yet, the item is greyed out
+    bool showInMenu = true;           ///< false: only the toolbars and the list of the shortcuts
+    bool showInToolbar = false;       ///< Offered for the toolbars
+    /// Checkable, the window checks it from what it works on (MainWindow); unchecked until then
+    bool checkable = false;
+    std::string unavailableNote{};  ///< What the list of the shortcuts says while it does not run
+};
+
+/// The command of the registry that an entry of a menu table describes
+Command commandOf(const MenuCommand& entry) {
+    Command command;
+    command.id = entry.id;
+    setTexts(command, entry.menuText);
+    const std::string_view menuPath = entry.menuPath;
+    command.category = std::string(menuPath.substr(0, menuPath.find('/')));
+    command.menuPath = entry.menuPath;
+    command.menuOrder = entry.menuOrder;
+    command.addSeparatorAfter = entry.addSeparatorAfter;
+    command.phase = entry.phase;
+    command.shortcut = entry.shortcut;
+    command.execute = entry.execute;
+    command.showInMenu = entry.showInMenu;
+    command.showInToolbar = entry.showInToolbar;
+    if (entry.checkable) {
+        command.isChecked = []() { return false; };
     }
-    return [onTabGuide = callbacks.onTabGuide, command]() { onTabGuide(command); };
+    command.unavailableNote = entry.unavailableNote;
+    return command;
 }
 
-// =========================================================================
-// MACROS
-// =========================================================================
-
-    // Standard menu command (no toolbar, no shortcut).
-    // No execute callback: the feature is not implemented yet, so its action is disabled.
-    #define REG_CMD(id_, label_tr_, path_, order_, sep_, phase_) \
-        do { \
-            Command cmd; \
-            cmd.id = id_; \
-            setTexts(cmd, label_tr_); \
-            cmd.category = std::string(path_).substr(0, std::string(path_).find('/')); \
-            cmd.menuPath = path_; \
-            cmd.menuOrder = order_; \
-            cmd.addSeparatorAfter = sep_; \
-            cmd.phase = phase_; \
-            cmd.showInMenu = true; \
-            cmd.showInToolbar = false; \
-            registry.registerCommand(cmd); \
-            count++; \
-        } while(0)
-
-    // Menu command with callback
-    #define REG_CMD_CB(id_, label_tr_, path_, order_, sep_, phase_, callback_) \
-        do { \
-            Command cmd; \
-            cmd.id = id_; \
-            setTexts(cmd, label_tr_); \
-            cmd.category = std::string(path_).substr(0, std::string(path_).find('/')); \
-            cmd.menuPath = path_; \
-            cmd.menuOrder = order_; \
-            cmd.addSeparatorAfter = sep_; \
-            cmd.phase = phase_; \
-            cmd.showInMenu = true; \
-            cmd.showInToolbar = false; \
-            cmd.execute = callback_; \
-            registry.registerCommand(cmd); \
-            count++; \
-        } while(0)
-
-    // Menu command with toolbar, shortcut, and icon
-    #define REG_CMD_TOOL_ICON(id_, label_tr_, path_, order_, sep_, phase_, shortcut_, icon_, callback_) \
-        do { \
-            Command cmd; \
-            cmd.id = id_; \
-            setTexts(cmd, label_tr_); \
-            cmd.category = std::string(path_).substr(0, std::string(path_).find('/')); \
-            cmd.menuPath = path_; \
-            cmd.menuOrder = order_; \
-            cmd.addSeparatorAfter = sep_; \
-            cmd.phase = phase_; \
-            cmd.showInMenu = true; \
-            cmd.showInToolbar = true; \
-            cmd.shortcut = shortcut_; \
-            cmd.icons = icon_; \
-            cmd.execute = callback_; \
-            registry.registerCommand(cmd); \
-            count++; \
-        } while(0)
-
-    // Menu command with shortcut (no toolbar). No execute callback, see REG_CMD.
-    #define REG_CMD_KEY(id_, label_tr_, path_, order_, sep_, phase_, shortcut_) \
-        do { \
-            Command cmd; \
-            cmd.id = id_; \
-            setTexts(cmd, label_tr_); \
-            cmd.category = std::string(path_).substr(0, std::string(path_).find('/')); \
-            cmd.menuPath = path_; \
-            cmd.menuOrder = order_; \
-            cmd.addSeparatorAfter = sep_; \
-            cmd.phase = phase_; \
-            cmd.showInMenu = true; \
-            cmd.showInToolbar = false; \
-            cmd.shortcut = shortcut_; \
-            registry.registerCommand(cmd); \
-            count++; \
-        } while(0)
-
-    // Menu command with shortcut and callback (no toolbar)
-    #define REG_CMD_KEY_CB(id_, label_tr_, path_, order_, sep_, phase_, shortcut_, callback_) \
-        do { \
-            Command cmd; \
-            cmd.id = id_; \
-            setTexts(cmd, label_tr_); \
-            cmd.category = std::string(path_).substr(0, std::string(path_).find('/')); \
-            cmd.menuPath = path_; \
-            cmd.menuOrder = order_; \
-            cmd.addSeparatorAfter = sep_; \
-            cmd.phase = phase_; \
-            cmd.showInMenu = true; \
-            cmd.showInToolbar = false; \
-            cmd.shortcut = shortcut_; \
-            cmd.execute = callback_; \
-            registry.registerCommand(cmd); \
-            count++; \
-        } while(0)
+/// Registers the commands of a menu table in its order; the number of the commands
+int registerCommands(CommandRegistry& registry, std::span<const MenuCommand> commands) {
+    for (const MenuCommand& entry : commands) {
+        registry.registerCommand(commandOf(entry));
+    }
+    return static_cast<int>(commands.size());
+}
 
 // =========================================================================
 // SHORTCUTS
@@ -210,126 +156,204 @@ struct SystemKeys {
 /// The commands of the File menu; the number of the commands
 int registerFileMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
                      const SystemKeys& keys) {
-    int count = 0;
-
     // The files first, then the books: New File, Open File, New Book, Open Book, in this order
     // also on the File and Quick Actions toolbars and on the Dashboard
 
-    // A new file of the open book, of the kind and at the place the writer chooses; without a
-    // book, a new file outside one
-    REG_CMD_TOOL_ICON("file.new", QT_TRANSLATE_NOOP("CommandRegistrar", "&New File..."), "FILE/New File...", 10, false, 0,
-                      KeyboardShortcut(Qt::Key_N, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onNewDocument);
+    const auto fileMenu = std::to_array<MenuCommand>({
+        // A new file of the open book, of the kind and at the place the writer chooses; without a
+        // book, a new file outside one
+        {.id = "file.new",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&New File..."),
+         .menuPath = "FILE/New File...",
+         .menuOrder = 10,
+         .shortcut = KeyboardShortcut(Qt::Key_N, Qt::ControlModifier),
+         .execute = callbacks.onNewDocument,
+         .showInToolbar = true},
 
-    // A file outside the book (Ctrl+Shift+O)
-    REG_CMD_TOOL_ICON("file.open.file", QT_TRANSLATE_NOOP("CommandRegistrar", "Open &File..."), "FILE/Open File...", 15, false, 0,
-                      KeyboardShortcut(Qt::Key_O, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onOpenStandaloneFile);
+        // A file outside the book (Ctrl+Shift+O)
+        {.id = "file.open.file",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Open &File..."),
+         .menuPath = "FILE/Open File...",
+         .menuOrder = 15,
+         .shortcut = KeyboardShortcut(Qt::Key_O, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onOpenStandaloneFile,
+         .showInToolbar = true},
 
-    // OpenSpec #00033: New Book command (Ctrl+Shift+N)
-    REG_CMD_TOOL_ICON("file.new.project", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Book..."), "FILE/New Book...", 20, false, 0,
-                      KeyboardShortcut(Qt::Key_N, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onNewProject);
+        // OpenSpec #00033: New Book command (Ctrl+Shift+N)
+        {.id = "file.new.project",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Book..."),
+         .menuPath = "FILE/New Book...",
+         .menuOrder = 20,
+         .shortcut = KeyboardShortcut(Qt::Key_N, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onNewProject,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("file.open", QT_TRANSLATE_NOOP("CommandRegistrar", "&Open Book..."), "FILE/Open Book...", 25, false, 0,
-                      KeyboardShortcut(Qt::Key_O, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onOpenDocument);
+        {.id = "file.open",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Open Book..."),
+         .menuPath = "FILE/Open Book...",
+         .menuOrder = 25,
+         .shortcut = KeyboardShortcut(Qt::Key_O, Qt::ControlModifier),
+         .execute = callbacks.onOpenDocument,
+         .showInToolbar = true},
 
-    // Recent Books - dynamic submenu (registered separately)
+        // Recent Books - dynamic submenu (registered separately)
 
-    // Ctrl+F4, as Windows programs close a document. Not Ctrl+W: next to Ctrl+S and Ctrl+E,
-    // it would close the book by mistake while writing.
-    REG_CMD_TOOL_ICON("file.close", QT_TRANSLATE_NOOP("CommandRegistrar", "&Close Book"), "FILE/Close Book", 40, true, 1,
-                      KeyboardShortcut(Qt::Key_F4, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onCloseDocument);
+        // Ctrl+F4, as Windows programs close a document. Not Ctrl+W: next to Ctrl+S and Ctrl+E,
+        // it would close the book by mistake while writing.
+        {.id = "file.close",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Close Book"),
+         .menuPath = "FILE/Close Book",
+         .menuOrder = 40,
+         .addSeparatorAfter = true,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_F4, Qt::ControlModifier),
+         .execute = callbacks.onCloseDocument,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("file.save", QT_TRANSLATE_NOOP("CommandRegistrar", "&Save"), "FILE/Save", 50, false, 0,
-                      KeyboardShortcut(Qt::Key_S, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onSaveDocument);
+        {.id = "file.save",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Save"),
+         .menuPath = "FILE/Save",
+         .menuOrder = 50,
+         .shortcut = KeyboardShortcut(Qt::Key_S, Qt::ControlModifier),
+         .execute = callbacks.onSaveDocument,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("file.saveAs", QT_TRANSLATE_NOOP("CommandRegistrar", "Save &As..."), "FILE/Save As...", 60, false, 0,
-                      KeyboardShortcut(Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onSaveAsDocument);
+        {.id = "file.saveAs",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Save &As..."),
+         .menuPath = "FILE/Save As...",
+         .menuOrder = 60,
+         .shortcut = KeyboardShortcut(Qt::Key_S, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onSaveAsDocument,
+         .showInToolbar = true},
 
-    // The book and every open file outside it; no shortcut of its own
-    REG_CMD_TOOL_ICON("file.saveAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Save A&ll"),
-                      "FILE/Save All", 70, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onSaveAll);
+        // The book and every open file outside it; no shortcut of its own
+        {.id = "file.saveAll",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Save A&ll"),
+         .menuPath = "FILE/Save All",
+         .menuOrder = 70,
+         .execute = callbacks.onSaveAll,
+         .showInToolbar = true},
 
-    // The versions of the text in front (VersionsCoordinator): Alt+Shift with the letter, as
-    // the pastes (Cmd+Option+Shift on macOS, where Option with a letter types a character)
-    REG_CMD_TOOL_ICON("file.saveVersion", QT_TRANSLATE_NOOP("CommandRegistrar", "Save &Version..."),
-                      "FILE/Save Version...", 72, false, 0,
-                      KeyboardShortcut(Qt::Key_S, keys.pasteModifiers),
-                      IconSet(),
-                      nullptr);
-    REG_CMD_TOOL_ICON("file.versionHistory",
-                      QT_TRANSLATE_NOOP("CommandRegistrar", "Version &History..."),
-                      "FILE/Version History...", 74, true, 0,
-                      KeyboardShortcut(Qt::Key_H, keys.pasteModifiers),
-                      IconSet(),
-                      nullptr);
+        // The versions of the text in front (VersionsCoordinator): Alt+Shift with the letter, as
+        // the pastes (Cmd+Option+Shift on macOS, where Option with a letter types a character)
+        {.id = "file.saveVersion",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Save &Version..."),
+         .menuPath = "FILE/Save Version...",
+         .menuOrder = 72,
+         .shortcut = KeyboardShortcut(Qt::Key_S, keys.pasteModifiers),
+         .showInToolbar = true},
+        {.id = "file.versionHistory",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Version &History..."),
+         .menuPath = "FILE/Version History...",
+         .menuOrder = 74,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_H, keys.pasteModifiers),
+         .showInToolbar = true},
 
-    // Import submenu: DOCX, Markdown, Plain Text, Scrivener Project and Other Formats open the
-    // window of the import (BookImportCoordinator)
-    REG_CMD("file.import.docx", QT_TRANSLATE_NOOP("CommandRegistrar", "&DOCX Document..."), "FILE/Import/DOCX Document...", 80, false, 0);
-    REG_CMD("file.import.markdown", QT_TRANSLATE_NOOP("CommandRegistrar", "&Markdown..."), "FILE/Import/Markdown...", 84, false, 0);
-    REG_CMD("file.import.text", QT_TRANSLATE_NOOP("CommandRegistrar", "Plain &Text..."), "FILE/Import/Plain Text...", 86, false, 0);
-    REG_CMD("file.import.scrivener", QT_TRANSLATE_NOOP("CommandRegistrar", "&Scrivener Project..."), "FILE/Import/Scrivener Project...", 87, false, 0);
-    // The formats of the plugins (core::IImporter); greyed out while no plugin has one
-    REG_CMD("file.import.plugin", QT_TRANSLATE_NOOP("CommandRegistrar", "&Other Formats..."), "FILE/Import/Other Formats...", 88, true, 0);
-    REG_CMD("file.import.pdf", QT_TRANSLATE_NOOP("CommandRegistrar", "&PDF Reference..."), "FILE/Import/PDF Reference...", 90, false, 2);
+        // Import submenu: DOCX, Markdown, Plain Text, Scrivener Project and Other Formats open the
+        // window of the import (BookImportCoordinator)
+        {.id = "file.import.docx",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&DOCX Document..."),
+         .menuPath = "FILE/Import/DOCX Document...",
+         .menuOrder = 80},
+        {.id = "file.import.markdown",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Markdown..."),
+         .menuPath = "FILE/Import/Markdown...",
+         .menuOrder = 84},
+        {.id = "file.import.text",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Plain &Text..."),
+         .menuPath = "FILE/Import/Plain Text...",
+         .menuOrder = 86},
+        {.id = "file.import.scrivener",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Scrivener Project..."),
+         .menuPath = "FILE/Import/Scrivener Project...",
+         .menuOrder = 87},
+        // The formats of the plugins (core::IImporter); greyed out while no plugin has one
+        {.id = "file.import.plugin",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Other Formats..."),
+         .menuPath = "FILE/Import/Other Formats...",
+         .menuOrder = 88,
+         .addSeparatorAfter = true},
+        {.id = "file.import.pdf",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&PDF Reference..."),
+         .menuPath = "FILE/Import/PDF Reference...",
+         .menuOrder = 90,
+         .phase = 2},
 
-    // The archive of a whole book, after the formats (as at the end of Export)
-    REG_CMD_TOOL_ICON("file.import.archive", QT_TRANSLATE_NOOP("CommandRegistrar", "Project &Archive..."), "FILE/Import/Project Archive...", 89, true, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onImportArchive);
+        // The archive of a whole book, after the formats (as at the end of Export)
+        {.id = "file.import.archive",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Project &Archive..."),
+         .menuPath = "FILE/Import/Project Archive...",
+         .menuOrder = 89,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onImportArchive,
+         .showInToolbar = true},
 
-    // Export submenu: PDF, DOCX, EPUB and Markdown, all of the program, open the window of the
-    // export (BookExportCoordinator); the separator only before the formats not made yet
-    REG_CMD("file.export.pdf", QT_TRANSLATE_NOOP("CommandRegistrar", "&PDF..."), "FILE/Export/PDF",
-            120, false, 0);
-    REG_CMD("file.export.docx", QT_TRANSLATE_NOOP("CommandRegistrar", "&DOCX..."),
-            "FILE/Export/DOCX", 130, false, 0);
-    REG_CMD("file.export.epub", QT_TRANSLATE_NOOP("CommandRegistrar", "&EPUB..."),
-            "FILE/Export/EPUB", 140, false, 0);
-    REG_CMD("file.export.markdown", QT_TRANSLATE_NOOP("CommandRegistrar", "&Markdown..."),
-            "FILE/Export/Markdown", 150, true, 0);
-    REG_CMD("file.export.icml", QT_TRANSLATE_NOOP("CommandRegistrar", "&InDesign ICML"), "FILE/Export/InDesign ICML", 170, false, 3);
-    REG_CMD("file.export.latex", QT_TRANSLATE_NOOP("CommandRegistrar", "&LaTeX"), "FILE/Export/LaTeX", 180, false, 3);
-    REG_CMD("file.export.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Export &Settings..."), "FILE/Export/Export Settings...", 190, true, 2);
+        // Export submenu: PDF, DOCX, EPUB and Markdown, all of the program, open the window of the
+        // export (BookExportCoordinator); the separator only before the formats not made yet
+        {.id = "file.export.pdf",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&PDF..."),
+         .menuPath = "FILE/Export/PDF",
+         .menuOrder = 120},
+        {.id = "file.export.docx",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&DOCX..."),
+         .menuPath = "FILE/Export/DOCX",
+         .menuOrder = 130},
+        {.id = "file.export.epub",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&EPUB..."),
+         .menuPath = "FILE/Export/EPUB",
+         .menuOrder = 140},
+        {.id = "file.export.markdown",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Markdown..."),
+         .menuPath = "FILE/Export/Markdown",
+         .menuOrder = 150,
+         .addSeparatorAfter = true},
+        {.id = "file.export.icml",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&InDesign ICML"),
+         .menuPath = "FILE/Export/InDesign ICML",
+         .menuOrder = 170,
+         .phase = 3},
+        {.id = "file.export.latex",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&LaTeX"),
+         .menuPath = "FILE/Export/LaTeX",
+         .menuOrder = 180,
+         .phase = 3},
+        {.id = "file.export.settings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Export &Settings..."),
+         .menuPath = "FILE/Export/Export Settings...",
+         .menuOrder = 190,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    // Export Archive (priority 195 = end of Export submenu)
-    REG_CMD_TOOL_ICON("file.export.archive", QT_TRANSLATE_NOOP("CommandRegistrar", "Project &Archive..."), "FILE/Export/Project Archive...", 195, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onExportArchive);
+        // Export Archive (priority 195 = end of Export submenu)
+        {.id = "file.export.archive",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Project &Archive..."),
+         .menuPath = "FILE/Export/Project Archive...",
+         .menuOrder = 195,
+         .execute = callbacks.onExportArchive,
+         .showInToolbar = true},
 
-    // The window of the print (BookExportCoordinator); Ctrl+P, as in the word processors
-    REG_CMD_TOOL_ICON("file.print", QT_TRANSLATE_NOOP("CommandRegistrar", "&Print..."),
-                      "FILE/Print...", 197, true, 0,
-                      KeyboardShortcut(Qt::Key_P, Qt::ControlModifier),
-                      IconSet(),
-                      nullptr);
+        // The window of the print (BookExportCoordinator); Ctrl+P, as in the word processors
+        {.id = "file.print",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Print..."),
+         .menuPath = "FILE/Print...",
+         .menuOrder = 197,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_P, Qt::ControlModifier),
+         .showInToolbar = true},
 
-    // Alt+F4 (Cmd+Q on macOS, see SHORTCUTS): it closes the window on Windows and on Linux
-    // desktops anyway; the menu shows it, and it works also where the window manager leaves
-    // it to the program
-    REG_CMD_TOOL_ICON("file.exit", QT_TRANSLATE_NOOP("CommandRegistrar", "E&xit"), "FILE/Exit", 200, false, 0,
-                      keys.exitShortcut,
-                      IconSet(),
-                      callbacks.onExit);
-    return count;
+        // Alt+F4 (Cmd+Q on macOS, see SHORTCUTS): it closes the window on Windows and on Linux
+        // desktops anyway; the menu shows it, and it works also where the window manager leaves
+        // it to the program
+        {.id = "file.exit",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "E&xit"),
+         .menuPath = "FILE/Exit",
+         .menuOrder = 200,
+         .shortcut = keys.exitShortcut,
+         .execute = callbacks.onExit,
+         .showInToolbar = true},
+    });
+    return registerCommands(registry, fileMenu);
 }
 
 // =========================================================================
@@ -339,115 +363,195 @@ int registerFileMenu(CommandRegistry& registry, const CommandCallbacks& callback
 /// The commands of the Edit menu; the number of the commands
 int registerEditMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
                      const SystemKeys& keys) {
-    int count = 0;
+    const auto editMenu = std::to_array<MenuCommand>({
+        {.id = "edit.undo",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Undo"),
+         .menuPath = "EDIT/Undo",
+         .menuOrder = 10,
+         .shortcut = KeyboardShortcut(Qt::Key_Z, Qt::ControlModifier),
+         .execute = callbacks.onUndo,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("edit.undo", QT_TRANSLATE_NOOP("CommandRegistrar", "&Undo"), "EDIT/Undo", 10, false, 0,
-                      KeyboardShortcut(Qt::Key_Z, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onUndo);
+        // Ctrl+Y; the editor takes Ctrl+Shift+Z for it too
+        {.id = "edit.redo",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Redo"),
+         .menuPath = "EDIT/Redo",
+         .menuOrder = 20,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_Y, Qt::ControlModifier),
+         .execute = callbacks.onRedo,
+         .showInToolbar = true},
 
-    // Ctrl+Y; the editor takes Ctrl+Shift+Z for it too
-    REG_CMD_TOOL_ICON("edit.redo", QT_TRANSLATE_NOOP("CommandRegistrar", "&Redo"), "EDIT/Redo", 20, true, 0,
-                      KeyboardShortcut(Qt::Key_Y, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onRedo);
+        {.id = "edit.cut",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Cu&t"),
+         .menuPath = "EDIT/Cut",
+         .menuOrder = 30,
+         .shortcut = KeyboardShortcut(Qt::Key_X, Qt::ControlModifier),
+         .execute = callbacks.onCut,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("edit.cut", QT_TRANSLATE_NOOP("CommandRegistrar", "Cu&t"), "EDIT/Cut", 30, false, 0,
-                      KeyboardShortcut(Qt::Key_X, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onCut);
+        // The selection, or the paragraph with the cursor, to a new clipping of the Workshop
+        // (ClippingsCoordinator gives it its callback). Ctrl+Shift+X: Cut with Shift
+        {.id = "edit.cutToClippings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Cut to Clippi&ngs"),
+         .menuPath = "EDIT/Cut to Clippings",
+         .menuOrder = 35,
+         .shortcut = KeyboardShortcut(Qt::Key_X, Qt::ControlModifier | Qt::ShiftModifier)},
 
-    // The selection, or the paragraph with the cursor, to a new clipping of the Workshop
-    // (ClippingsCoordinator gives it its callback). Ctrl+Shift+X: Cut with Shift
-    REG_CMD_KEY("edit.cutToClippings",
-                QT_TRANSLATE_NOOP("CommandRegistrar", "Cut to Clippi&ngs"),
-                "EDIT/Cut to Clippings", 35, false, 0,
-                KeyboardShortcut(Qt::Key_X, Qt::ControlModifier | Qt::ShiftModifier));
+        {.id = "edit.copy",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Copy"),
+         .menuPath = "EDIT/Copy",
+         .menuOrder = 40,
+         .shortcut = KeyboardShortcut(Qt::Key_C, Qt::ControlModifier),
+         .execute = callbacks.onCopy,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("edit.copy", QT_TRANSLATE_NOOP("CommandRegistrar", "&Copy"), "EDIT/Copy", 40, false, 0,
-                      KeyboardShortcut(Qt::Key_C, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onCopy);
+        {.id = "edit.paste",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Paste"),
+         .menuPath = "EDIT/Paste",
+         .menuOrder = 50,
+         .shortcut = KeyboardShortcut(Qt::Key_V, Qt::ControlModifier),
+         .execute = callbacks.onPaste,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("edit.paste", QT_TRANSLATE_NOOP("CommandRegistrar", "&Paste"), "EDIT/Paste", 50, false, 0,
-                      KeyboardShortcut(Qt::Key_V, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onPaste);
+        // Text of other programs in each of the paste modes, whatever Paste does (Settings >
+        // Editor > General): without formatting with Ctrl+Shift+V, as in LibreOffice and the
+        // browsers, the others with Alt+Shift (Option+Shift+Cmd on macOS); Ctrl+Alt is AltGr
+        {.id = "edit.pasteSourceFormatting",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Paste with Source Formatt&ing"),
+         .menuPath = "EDIT/Paste with Source Formatting",
+         .menuOrder = 52,
+         .shortcut = KeyboardShortcut(Qt::Key_V, keys.pasteModifiers),
+         .execute = callbacks.onPasteSourceFormatting},
+        {.id = "edit.pasteMergeFormatting",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Paste and &Merge Formatting"),
+         .menuPath = "EDIT/Paste and Merge Formatting",
+         .menuOrder = 54,
+         .shortcut = KeyboardShortcut(Qt::Key_M, keys.pasteModifiers),
+         .execute = callbacks.onPasteMergeFormatting},
+        {.id = "edit.pasteTextOnly",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Paste Text Onl&y"),
+         .menuPath = "EDIT/Paste Text Only",
+         .menuOrder = 51,
+         .shortcut = KeyboardShortcut(Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onPasteTextOnly},
 
-    // Text of other programs in each of the paste modes, whatever Paste does (Settings >
-    // Editor > General): without formatting with Ctrl+Shift+V, as in LibreOffice and the
-    // browsers, the others with Alt+Shift (Option+Shift+Cmd on macOS); Ctrl+Alt is AltGr
-    REG_CMD_KEY_CB("edit.pasteSourceFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste with Source Formatt&ing"),
-                   "EDIT/Paste with Source Formatting", 52, false, 0,
-                   KeyboardShortcut(Qt::Key_V, keys.pasteModifiers), callbacks.onPasteSourceFormatting);
-    REG_CMD_KEY_CB("edit.pasteMergeFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste and &Merge Formatting"),
-                   "EDIT/Paste and Merge Formatting", 54, false, 0,
-                   KeyboardShortcut(Qt::Key_M, keys.pasteModifiers), callbacks.onPasteMergeFormatting);
-    REG_CMD_KEY_CB("edit.pasteTextOnly", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste Text Onl&y"), "EDIT/Paste Text Only", 51, false, 0,
-                   KeyboardShortcut(Qt::Key_V, Qt::ControlModifier | Qt::ShiftModifier), callbacks.onPasteTextOnly);
+        // The window of the forms of the clipboard's content (no keys: Ctrl+Shift+V pastes the text
+        // only, Ctrl+Alt+V of Word is AltGr+V)
+        {.id = "edit.pasteSpecial",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Paste &Special..."),
+         .menuPath = "EDIT/Paste Special...",
+         .menuOrder = 60,
+         .execute = callbacks.onPasteSpecial},
+        // Delete: in the text and the fields the key deletes the selection itself (and the
+        // character after the cursor without one); the command takes it elsewhere, greyed out
+        {.id = "edit.delete",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Delete"),
+         .menuPath = "EDIT/Delete",
+         .menuOrder = 70,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_Delete, Qt::NoModifier),
+         .execute = callbacks.onDelete},
 
-    // The window of the forms of the clipboard's content (no keys: Ctrl+Shift+V pastes the text
-    // only, Ctrl+Alt+V of Word is AltGr+V)
-    REG_CMD_CB("edit.pasteSpecial", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste &Special..."), "EDIT/Paste Special...", 60, false, 0,
-               callbacks.onPasteSpecial);
-    // Delete: in the text and the fields the key deletes the selection itself (and the
-    // character after the cursor without one); the command takes it elsewhere, greyed out
-    REG_CMD_KEY_CB("edit.delete", QT_TRANSLATE_NOOP("CommandRegistrar", "&Delete"), "EDIT/Delete", 70, true, 0,
-                   KeyboardShortcut(Qt::Key_Delete, Qt::NoModifier), callbacks.onDelete);
+        {.id = "edit.selectAll",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Select &All"),
+         .menuPath = "EDIT/Select All",
+         .menuOrder = 80,
+         .shortcut = KeyboardShortcut(Qt::Key_A, Qt::ControlModifier),
+         .execute = callbacks.onSelectAll,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("edit.selectAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Select &All"), "EDIT/Select All", 80, false, 0,
-                      KeyboardShortcut(Qt::Key_A, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onSelectAll);
+        {.id = "edit.selectWord",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Select &Word"),
+         .menuPath = "EDIT/Select Word",
+         .menuOrder = 90,
+         .execute = callbacks.onSelectWord},
+        {.id = "edit.selectParagraph",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Select Paragrap&h"),
+         .menuPath = "EDIT/Select Paragraph",
+         .menuOrder = 100,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onSelectParagraph},
 
-    REG_CMD_CB("edit.selectWord", QT_TRANSLATE_NOOP("CommandRegistrar", "Select &Word"), "EDIT/Select Word", 90, false, 0,
-               callbacks.onSelectWord);
-    REG_CMD_CB("edit.selectParagraph", QT_TRANSLATE_NOOP("CommandRegistrar", "Select Paragrap&h"), "EDIT/Select Paragraph", 100, true, 0,
-               callbacks.onSelectParagraph);
+        // OpenSpec #00030: Added keyboard shortcuts for Find operations
+        {.id = "edit.find",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Find..."),
+         .menuPath = "EDIT/Find...",
+         .menuOrder = 110,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_F, Qt::ControlModifier),
+         .execute = callbacks.onFind},
+        {.id = "edit.findNext",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Find Ne&xt"),
+         .menuPath = "EDIT/Find Next",
+         .menuOrder = 120,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_F3, Qt::NoModifier),
+         .execute = callbacks.onFindNext},
+        {.id = "edit.findPrevious",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Find Pre&vious"),
+         .menuPath = "EDIT/Find Previous",
+         .menuOrder = 130,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_F3, Qt::ShiftModifier),
+         .execute = callbacks.onFindPrevious},
+        {.id = "edit.findReplace",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Find && Rep&lace..."),
+         .menuPath = "EDIT/Find & Replace...",
+         .menuOrder = 112,
+         .phase = 1,
+         .shortcut = keys.replaceShortcut,
+         .execute = callbacks.onFindReplace},
+        // Find in Book: the Search panel, in all the texts of the book (BookSearchCoordinator gives
+        // it its callback), with the key other editors give their search in all the files
+        {.id = "edit.findInBook",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Find in &Book..."),
+         .menuPath = "EDIT/Find in Book...",
+         .menuOrder = 114,
+         .shortcut = KeyboardShortcut(Qt::Key_F, Qt::ControlModifier | Qt::ShiftModifier)},
+        // A page, a heading, a note, an image, a table or an annotation of the text, with Word's
+        // Ctrl+G (GoToCoordinator gives it its callback)
+        {.id = "edit.goTo",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Go To..."),
+         .menuPath = "EDIT/Go To...",
+         .menuOrder = 151,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_G, Qt::ControlModifier)},
 
-    // OpenSpec #00030: Added keyboard shortcuts for Find operations
-    REG_CMD_KEY_CB("edit.find", QT_TRANSLATE_NOOP("CommandRegistrar", "&Find..."), "EDIT/Find...", 110, false, 1,
-                   KeyboardShortcut(Qt::Key_F, Qt::ControlModifier), callbacks.onFind);
-    REG_CMD_KEY_CB("edit.findNext", QT_TRANSLATE_NOOP("CommandRegistrar", "Find Ne&xt"), "EDIT/Find Next", 120, false, 1,
-                   KeyboardShortcut(Qt::Key_F3, Qt::NoModifier),
-                   callbacks.onFindNext);
-    REG_CMD_KEY_CB("edit.findPrevious", QT_TRANSLATE_NOOP("CommandRegistrar", "Find Pre&vious"), "EDIT/Find Previous", 130, false, 1,
-                   KeyboardShortcut(Qt::Key_F3, Qt::ShiftModifier),
-                   callbacks.onFindPrevious);
-    REG_CMD_KEY_CB("edit.findReplace", QT_TRANSLATE_NOOP("CommandRegistrar", "Find && Rep&lace..."), "EDIT/Find & Replace...", 112, false, 1,
-                   keys.replaceShortcut,
-                   callbacks.onFindReplace);
-    // Find in Book: the Search panel, in all the texts of the book (BookSearchCoordinator gives
-    // it its callback), with the key other editors give their search in all the files
-    REG_CMD_KEY("edit.findInBook", QT_TRANSLATE_NOOP("CommandRegistrar", "Find in &Book..."), "EDIT/Find in Book...", 114, false, 0,
-                KeyboardShortcut(Qt::Key_F, Qt::ControlModifier | Qt::ShiftModifier));
-    // A page, a heading, a note, an image, a table or an annotation of the text, with Word's
-    // Ctrl+G (GoToCoordinator gives it its callback)
-    REG_CMD_KEY("edit.goTo", QT_TRANSLATE_NOOP("CommandRegistrar", "&Go To..."), "EDIT/Go To...", 151, true, 0,
-                KeyboardShortcut(Qt::Key_G, Qt::ControlModifier));
+        // The to-dos not done yet; AnnotationsCoordinator gives them their callbacks. In a submenu:
+        // the Edit menu has no letter left for one more access key of its own
+        {.id = "edit.nextTodo",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&xt To Do"),
+         .menuPath = "EDIT/To Dos/Next To Do",
+         .menuOrder = 152,
+         .shortcut = keys.nextTodoShortcut},
+        {.id = "edit.previousTodo",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Previ&ous To Do"),
+         .menuPath = "EDIT/To Dos/Previous To Do",
+         .menuOrder = 154,
+         .addSeparatorAfter = true,
+         .shortcut = keys.previousTodoShortcut},
 
-    // The to-dos not done yet; AnnotationsCoordinator gives them their callbacks. In a submenu:
-    // the Edit menu has no letter left for one more access key of its own
-    REG_CMD_KEY("edit.nextTodo", QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&xt To Do"), "EDIT/To Dos/Next To Do", 152, false, 0,
-                keys.nextTodoShortcut);
-    REG_CMD_KEY("edit.previousTodo", QT_TRANSLATE_NOOP("CommandRegistrar", "Previ&ous To Do"), "EDIT/To Dos/Previous To Do", 154, true, 0,
-                keys.previousTodoShortcut);
+        // Preferences... opens the window the Edit menu has as Settings..., the name the texts that
+        // point to it give it: the menu has it once, and the command stays for the keys and the
+        // toolbars the writer gave it
+        {.id = "edit.preferences",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Pr&eferences..."),
+         .menuPath = "EDIT/Preferences...",
+         .menuOrder = 160,
+         .execute = callbacks.onSettings,
+         .showInMenu = false},
 
-    // Preferences... opens the window the Edit menu has as Settings..., the name the texts that
-    // point to it give it: the menu has it once, and the command stays for the keys and the
-    // toolbars the writer gave it
-    REG_CMD_CB("edit.preferences", QT_TRANSLATE_NOOP("CommandRegistrar", "Pr&eferences..."), "EDIT/Preferences...", 160, false, 0,
-               callbacks.onSettings);
-    if (Command* preferences = registry.getCommand("edit.preferences")) {
-        preferences->showInMenu = false;
-    }
-
-    // OpenSpec #00037: edit.settings command (alias for Settings dialog, used in Quick Actions toolbar)
-    REG_CMD_TOOL_ICON("edit.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "S&ettings..."), "EDIT/Settings...", 165, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onSettings);
-    return count;
+        // OpenSpec #00037: edit.settings command (alias for Settings dialog, used in Quick Actions
+        // toolbar)
+        {.id = "edit.settings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "S&ettings..."),
+         .menuPath = "EDIT/Settings...",
+         .menuOrder = 165,
+         .execute = callbacks.onSettings,
+         .showInToolbar = true},
+    });
+    return registerCommands(registry, editMenu);
 }
 
 // =========================================================================
@@ -457,120 +561,188 @@ int registerEditMenu(CommandRegistry& registry, const CommandCallbacks& callback
 /// The commands of the Book menu; the number of the commands
 int registerBookMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
                      const SystemKeys& keys) {
-    int count = 0;
-
-    // Add... for what is in front: right after the element in the editor, else in the whole
-    // book (MainWindow)
-    REG_CMD_KEY_CB("book.addElement", QT_TRANSLATE_NOOP("CommandRegistrar", "&Add..."), "BOOK/Add...", 5, true, 1,
-                   KeyboardShortcut(Qt::Key_Return, Qt::ControlModifier | Qt::ShiftModifier),
-                   callbacks.onAddElement);
-
-    // The open book names it after its main texts, "New Story..." (MainWindow)
-    REG_CMD_TOOL_ICON("book.newChapter", QT_TRANSLATE_NOOP("CommandRegistrar", "&New Chapter..."), "BOOK/New Chapter...", 10, false, 1,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onNewChapter);
-
-    // A new book of the series, with the same Workshop; the book becomes its first volume
-    // (MainWindow)
-    REG_CMD_TOOL_ICON("book.newVolume",
-                      QT_TRANSLATE_NOOP("CommandRegistrar", "New &Volume..."),
-                      "BOOK/New Volume...", 72, false, 1,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onNewVolume);
-
-    // A book of the program copied into the series as a new volume, its Workshop joined to the
-    // series' (MainWindow)
-    REG_CMD_TOOL_ICON("book.joinVolume",
-                      //: In Polish: Dołącz książkę &jako tom...
-                      QT_TRANSLATE_NOOP("CommandRegistrar", "&Join Book as Volume..."),
-                      "BOOK/Join Book as Volume...", 73, true, 1,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onJoinVolume);
-
-    REG_CMD("book.newScene", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Scene..."), "BOOK/New Scene...", 20, false, 1);
-
-    // One picture over a left and a right page, right after the element in front or chosen
-    // in the Navigator (MainWindow)
-    REG_CMD_CB("book.newSpread",
-               //: A spread: one picture over two pages of the book. In Polish (the letters of the
-               //: other items of the menu Książka are all taken, so B of the word obraz): Nowa
-               //: rozkładówka z o&brazem...
-               QT_TRANSLATE_NOOP("CommandRegistrar", "New Sp&read..."), "BOOK/New Spread...", 25,
-               false, 1, callbacks.onNewSpread);
-
-    // The kinds of the Workshop: Add Element with the kind chosen, when the program has its
-    // editor (MainWindow greys them out until then, saying why)
+    // What a New command of a kind of the Workshop runs: Add Element with that kind
     const auto newInWorkshop = [&callbacks](const char* kindId) -> std::function<void()> {
         if (!callbacks.onNewWorkshopElement) {
-            return nullptr;
+            return {};
         }
         return [add = callbacks.onNewWorkshopElement, kindId]() {
             add(QString::fromLatin1(kindId));
         };
     };
 
-    REG_CMD_TOOL_ICON("book.newCharacter", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Character..."), "BOOK/New Character...", 30, false, 1,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      newInWorkshop("character"));
+    const auto bookMenu = std::to_array<MenuCommand>({
+        // Add... for what is in front: right after the element in the editor, else in the whole
+        // book (MainWindow)
+        {.id = "book.addElement",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Add..."),
+         .menuPath = "BOOK/Add...",
+         .menuOrder = 5,
+         .addSeparatorAfter = true,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_Return, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onAddElement},
 
-    REG_CMD_TOOL_ICON("book.newLocation", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Location..."), "BOOK/New Location...", 40, false, 1,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      newInWorkshop("location"));
+        // The open book names it after its main texts, "New Story..." (MainWindow)
+        {.id = "book.newChapter",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&New Chapter..."),
+         .menuPath = "BOOK/New Chapter...",
+         .menuOrder = 10,
+         .phase = 1,
+         .execute = callbacks.onNewChapter,
+         .showInToolbar = true},
 
-    REG_CMD_CB("book.newItem", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Item..."), "BOOK/New Item...", 50, false, 1,
-               newInWorkshop("item"));
+        // A new book of the series, with the same Workshop; the book becomes its first volume
+        // (MainWindow)
+        {.id = "book.newVolume",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Volume..."),
+         .menuPath = "BOOK/New Volume...",
+         .menuOrder = 72,
+         .phase = 1,
+         .execute = callbacks.onNewVolume,
+         .showInToolbar = true},
 
-    REG_CMD_CB("book.newMindMap", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Mind Map..."), "BOOK/New Mind Map...", 60, false, 1,
-               newInWorkshop("mindmap"));
-    REG_CMD_CB("book.newTimeline", QT_TRANSLATE_NOOP("CommandRegistrar", "New &Timeline..."), "BOOK/New Timeline...", 70, true, 1,
-               newInWorkshop("timeline"));
+        // A book of the program copied into the series as a new volume, its Workshop joined to the
+        // series' (MainWindow)
+        {.id = "book.joinVolume",
+         //: In Polish: Dołącz książkę &jako tom...
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Join Book as Volume..."),
+         .menuPath = "BOOK/Join Book as Volume...",
+         .menuOrder = 73,
+         .addSeparatorAfter = true,
+         .phase = 1,
+         .execute = callbacks.onJoinVolume,
+         .showInToolbar = true},
 
-    // The cards in the text (CardsInTextCoordinator gives them their callbacks): the paragraph
-    // at the cursor linked with a card, and the card whose name the cursor is in, else the
-    // first card of its paragraph, opened. Alt+Shift with a letter, as the other commands of
-    // the text (Option+Shift+Cmd on macOS): free in the program and in the systems
-    REG_CMD_KEY("book.linkParagraphCard", QT_TRANSLATE_NOOP("CommandRegistrar", "Link Paragraph &with Card..."),
-                "BOOK/Link Paragraph with Card...", 75, false, 0,
-                KeyboardShortcut(Qt::Key_K, keys.pasteModifiers));
-    REG_CMD_KEY("book.openCardAtCursor", QT_TRANSLATE_NOOP("CommandRegistrar", "&Open Card at Cursor"), "BOOK/Open Card at Cursor", 76, true, 0,
-                KeyboardShortcut(Qt::Key_O, keys.pasteModifiers));
+        {.id = "book.newScene",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Scene..."),
+         .menuPath = "BOOK/New Scene...",
+         .menuOrder = 20,
+         .phase = 1},
 
-    // The text from the cursor to a new text right after the text in front, named after the
-    // texts of the book, as New Chapter... (MainWindow); ChapterBreakCoordinator gives it its
-    // callback
-    REG_CMD("book.chapterBreak", QT_TRANSLATE_NOOP("CommandRegistrar", "Chapter Brea&k"), "BOOK/Chapter Break", 80, false, 0);
+        // One picture over a left and a right page, right after the element in front or chosen
+        // in the Navigator (MainWindow)
+        {.id = "book.newSpread",
+         //: A spread: one picture over two pages of the book. In Polish (the letters of the
+         //: other items of the menu Książka are all taken, so B of the word obraz): Nowa
+         //: rozkładówka z o&brazem...
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New Sp&read..."),
+         .menuPath = "BOOK/New Spread...",
+         .menuOrder = 25,
+         .phase = 1,
+         .execute = callbacks.onNewSpread},
 
-    // The same as Insert > Scene Break
-    REG_CMD_CB("book.sceneBreak", QT_TRANSLATE_NOOP("CommandRegistrar", "Sc&ene Break"), "BOOK/Scene Break", 90, true, 0,
-               callbacks.onInsertSceneBreak);
+        // The kinds of the Workshop: Add Element with the kind chosen, when the program has its
+        // editor (MainWindow greys them out until then, saying why)
 
-    // The plan of the book: its texts as cards (the board), in a table (the outline) or in the
-    // order of the story (the chronology), on one tab; in the Book menu, since every letter of
-    // the names has a command of the View menu
-    REG_CMD_KEY_CB("view.plotBoard", QT_TRANSLATE_NOOP("CommandRegistrar", "&Book Plan"), "BOOK/Book Plan", 92, false, 0,
-                   KeyboardShortcut(Qt::Key_T, Qt::ControlModifier | Qt::ShiftModifier),
-                   callbacks.onPlotBoard);
-    REG_CMD_KEY_CB("view.outline", QT_TRANSLATE_NOOP("CommandRegistrar", "O&utline"), "BOOK/Outline", 94, true, 0,
-                   KeyboardShortcut(Qt::Key_L, Qt::ControlModifier | Qt::ShiftModifier),
-                   callbacks.onOutline);
-    // The card For Publishers on its tab: the set, the versions of its texts and their
-    // templates, as Workshop > For Publishers in the Navigator
-    REG_CMD_KEY_CB("book.publishing", QT_TRANSLATE_NOOP("CommandRegistrar", "&For Publishers"), "BOOK/For Publishers", 95, false, 0,
-                   KeyboardShortcut(), callbacks.onPublishing);
-    // The book's dictionary on its tab: its names, spelling rules and words (no keys);
-    // BookDictionaryCoordinator gives it its callback
-    REG_CMD("book.dictionary", QT_TRANSLATE_NOOP("CommandRegistrar", "Book &Dictionary..."), "BOOK/Book Dictionary...", 96, false, 0);
+        {.id = "book.newCharacter",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Character..."),
+         .menuPath = "BOOK/New Character...",
+         .menuOrder = 30,
+         .phase = 1,
+         .execute = newInWorkshop("character"),
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("book.properties", QT_TRANSLATE_NOOP("CommandRegistrar", "Book &Properties..."), "BOOK/Book Properties...", 100, false, 1,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onBookProperties);
-    return count;
+        {.id = "book.newLocation",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Location..."),
+         .menuPath = "BOOK/New Location...",
+         .menuOrder = 40,
+         .phase = 1,
+         .execute = newInWorkshop("location"),
+         .showInToolbar = true},
+
+        {.id = "book.newItem",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Item..."),
+         .menuPath = "BOOK/New Item...",
+         .menuOrder = 50,
+         .phase = 1,
+         .execute = newInWorkshop("item")},
+
+        {.id = "book.newMindMap",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Mind Map..."),
+         .menuPath = "BOOK/New Mind Map...",
+         .menuOrder = 60,
+         .phase = 1,
+         .execute = newInWorkshop("mindmap")},
+        {.id = "book.newTimeline",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "New &Timeline..."),
+         .menuPath = "BOOK/New Timeline...",
+         .menuOrder = 70,
+         .addSeparatorAfter = true,
+         .phase = 1,
+         .execute = newInWorkshop("timeline")},
+
+        // The cards in the text (CardsInTextCoordinator gives them their callbacks): the paragraph
+        // at the cursor linked with a card, and the card whose name the cursor is in, else the
+        // first card of its paragraph, opened. Alt+Shift with a letter, as the other commands of
+        // the text (Option+Shift+Cmd on macOS): free in the program and in the systems
+        {.id = "book.linkParagraphCard",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Link Paragraph &with Card..."),
+         .menuPath = "BOOK/Link Paragraph with Card...",
+         .menuOrder = 75,
+         .shortcut = KeyboardShortcut(Qt::Key_K, keys.pasteModifiers)},
+        {.id = "book.openCardAtCursor",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Open Card at Cursor"),
+         .menuPath = "BOOK/Open Card at Cursor",
+         .menuOrder = 76,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_O, keys.pasteModifiers)},
+
+        // The text from the cursor to a new text right after the text in front, named after the
+        // texts of the book, as New Chapter... (MainWindow); ChapterBreakCoordinator gives it its
+        // callback
+        {.id = "book.chapterBreak",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Chapter Brea&k"),
+         .menuPath = "BOOK/Chapter Break",
+         .menuOrder = 80},
+
+        // The same as Insert > Scene Break
+        {.id = "book.sceneBreak",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Sc&ene Break"),
+         .menuPath = "BOOK/Scene Break",
+         .menuOrder = 90,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onInsertSceneBreak},
+
+        // The plan of the book: its texts as cards (the board), in a table (the outline) or in the
+        // order of the story (the chronology), on one tab; in the Book menu, since every letter of
+        // the names has a command of the View menu
+        {.id = "view.plotBoard",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Book Plan"),
+         .menuPath = "BOOK/Book Plan",
+         .menuOrder = 92,
+         .shortcut = KeyboardShortcut(Qt::Key_T, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onPlotBoard},
+        {.id = "view.outline",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "O&utline"),
+         .menuPath = "BOOK/Outline",
+         .menuOrder = 94,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_L, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onOutline},
+        // The card For Publishers on its tab: the set, the versions of its texts and their
+        // templates, as Workshop > For Publishers in the Navigator
+        {.id = "book.publishing",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&For Publishers"),
+         .menuPath = "BOOK/For Publishers",
+         .menuOrder = 95,
+         .execute = callbacks.onPublishing},
+        // The book's dictionary on its tab: its names, spelling rules and words (no keys);
+        // BookDictionaryCoordinator gives it its callback
+        {.id = "book.dictionary",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Book &Dictionary..."),
+         .menuPath = "BOOK/Book Dictionary...",
+         .menuOrder = 96},
+
+        {.id = "book.properties",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Book &Properties..."),
+         .menuPath = "BOOK/Book Properties...",
+         .menuOrder = 100,
+         .phase = 1,
+         .execute = callbacks.onBookProperties,
+         .showInToolbar = true},
+    });
+    return registerCommands(registry, bookMenu);
 }
 
 // =========================================================================
@@ -580,152 +752,217 @@ int registerBookMenu(CommandRegistry& registry, const CommandCallbacks& callback
 /// The commands of the Insert menu; the number of the commands
 int registerInsertMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
                        const SystemKeys& keys) {
-    int count = 0;
-
-    // An image: the system window choosing a picture, copied into the book's folder of
-    // images (no keys, as in Word)
-    REG_CMD_CB("insert.image", QT_TRANSLATE_NOOP("CommandRegistrar", "&Image..."), "INSERT/Image...", 10, false, 1,
-               callbacks.onInsertImage);
-    // A table: the window of its columns and rows (no keys: Ctrl+F12 of LibreOffice switches
-    // the workspaces of Xfce)
-    REG_CMD_CB("insert.table", QT_TRANSLATE_NOOP("CommandRegistrar", "Ta&ble..."), "INSERT/Table...", 20, false, 1,
-               callbacks.onInsertTable);
-    // The numbered captions: the caption of the image at the cursor (Ctrl+Shift+G, free in the
-    // program and in the systems; also with the cursor just after the image), a cross-reference
-    // to a caption and the list of figures. CaptionCoordinator gives them their callbacks.
-    REG_CMD_KEY("insert.caption", QT_TRANSLATE_NOOP("CommandRegistrar", "&Caption..."), "INSERT/Caption...", 22, false, 0,
-                KeyboardShortcut(Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier));
-    REG_CMD("insert.crossReference", QT_TRANSLATE_NOOP("CommandRegistrar", "Cross-&Reference..."), "INSERT/Cross-Reference...", 24, false, 0);
-    REG_CMD("insert.figureList", QT_TRANSLATE_NOOP("CommandRegistrar", "List of Fi&gures"), "INSERT/List of Figures", 26, false, 0);
-    // A link: the window of its text and address, on a link of the text its editing (Ctrl+K,
-    // as in Word and LibreOffice)
-    REG_CMD_KEY_CB("insert.link", QT_TRANSLATE_NOOP("CommandRegistrar", "&Link..."), "INSERT/Link...", 30, true, 1,
-                   KeyboardShortcut(Qt::Key_K, Qt::ControlModifier), callbacks.onInsertLink);
-
-    // A note: its number at the cursor and the frame of its text (Alt+Shift+F and Alt+Shift+E,
-    // on macOS Shift+Option+Cmd; Word's Ctrl+Alt+F and Ctrl+Alt+D are AltGr on Polish
-    // keyboards). FootnoteCoordinator gives them their callbacks.
-    REG_CMD_KEY("insert.footnote", QT_TRANSLATE_NOOP("CommandRegistrar", "F&ootnote"), "INSERT/Footnote", 40, false, 1,
-                KeyboardShortcut(Qt::Key_F, keys.pasteModifiers));
-    REG_CMD_KEY("insert.endnote", QT_TRANSLATE_NOOP("CommandRegistrar", "&Endnote"), "INSERT/Endnote", 50, false, 1,
-                KeyboardShortcut(Qt::Key_E, keys.pasteModifiers));
-
-    // Annotations on the text; AnnotationsCoordinator gives them their callbacks. Add
-    // Annotation opens a small menu of the kinds at the cursor. Not Ctrl+M (it minimizes
-    // the window on macOS), nor Ctrl+Alt+letter (AltGr on Polish keyboards). Add Comment,
-    // Add To Do and Add Note are also in the text's context menu: their access keys are
-    // unique there too, beside Cut, Copy and Paste.
-    REG_CMD_KEY("insert.annotation", QT_TRANSLATE_NOOP("CommandRegistrar", "Add &Annotation..."), "INSERT/Add Annotation...", 70, false, 0,
-                KeyboardShortcut(Qt::Key_M, Qt::ControlModifier | Qt::ShiftModifier));
-    REG_CMD("insert.comment", QT_TRANSLATE_NOOP("CommandRegistrar", "Add Co&mment"), "INSERT/Add Comment", 71, false, 0);
-    REG_CMD("insert.todo", QT_TRANSLATE_NOOP("CommandRegistrar", "Add To &Do"), "INSERT/Add To Do", 72, false, 0);
-    REG_CMD("insert.note", QT_TRANSLATE_NOOP("CommandRegistrar", "Add &Note"), "INSERT/Add Note", 73, true, 0);
-
-    REG_CMD_CB("insert.specialChar", QT_TRANSLATE_NOOP("CommandRegistrar", "&Special Character..."), "INSERT/Special Character...", 80, false, 0,
-               callbacks.onSpecialCharacter);
-    // The favorites, the characters used last and a search at the cursor. Ctrl+Shift+I: I as
-    // insert, beside Ctrl+I (italic); neither the program nor the systems have it (Ctrl+Shift+E
-    // and Ctrl+. pick an emoji on some Linux desktops, Ctrl+Shift+U types a code there)
-    REG_CMD_KEY_CB("insert.quickCharacter", QT_TRANSLATE_NOOP("CommandRegistrar", "&Quick Character"), "INSERT/Quick Character", 81, false, 0,
-                   KeyboardShortcut(Qt::Key_I, Qt::ControlModifier | Qt::ShiftModifier),
-                   callbacks.onQuickCharacter);
-
-    // Formatting Character: the characters of the typesetting a keyboard does not have, as in
-    // Word and LibreOffice, with Word's keys. Ctrl+_ is Ctrl+Shift+- (the keys are written
-    // as the list of shortcuts records them)
+    // What a command that types characters runs
     const auto insertCharacters = [&callbacks](const QString& characters) -> std::function<void()> {
         if (!callbacks.onInsertCharacters) {
             return {};
         }
         return [onInsert = callbacks.onInsertCharacters, characters]() { onInsert(characters); };
     };
-    REG_CMD_KEY_CB("insert.noBreakSpace", QT_TRANSLATE_NOOP("CommandRegistrar", "&Non-breaking Space"),
-                   "INSERT/Formatting Character/Non-breaking Space", 82, false, 0,
-                   KeyboardShortcut(Qt::Key_Space, Qt::ControlModifier | Qt::ShiftModifier),
-                   insertCharacters(QString(QChar(0x00A0))));
-    REG_CMD_KEY_CB("insert.nonBreakingHyphen", QT_TRANSLATE_NOOP("CommandRegistrar", "Non-breaking &Hyphen"),
-                   "INSERT/Formatting Character/Non-breaking Hyphen", 83, false, 0,
-                   KeyboardShortcut(Qt::Key_Underscore, Qt::ControlModifier),
-                   insertCharacters(QString(QChar(0x2011))));
-    REG_CMD_CB("insert.optionalHyphen", QT_TRANSLATE_NOOP("CommandRegistrar", "&Optional Hyphen"), "INSERT/Formatting Character/Optional Hyphen", 84, true, 0,
-               insertCharacters(QString(QChar(0x00AD))));
-    REG_CMD_KEY_CB("insert.enDash", QT_TRANSLATE_NOOP("CommandRegistrar", "&En Dash"), "INSERT/Formatting Character/En Dash", 85, false, 0,
-                   keys.enDashShortcut, insertCharacters(QString(QChar(0x2013))));
-    REG_CMD_KEY_CB("insert.emDash", QT_TRANSLATE_NOOP("CommandRegistrar", "E&m Dash"), "INSERT/Formatting Character/Em Dash", 86, false, 0,
-                   keys.emDashShortcut, insertCharacters(QString(QChar(0x2014))));
-    // The list of quick insert at the cursor with all its items, as @ and # typed at the start of
-    // a word open it. Ctrl+Shift+W: the program has no other command on it
-    REG_CMD_KEY_CB("insert.quickInsert", QT_TRANSLATE_NOOP("CommandRegistrar", "Q&uick Insert..."), "INSERT/Quick Insert...", 87, false, 0,
-                   KeyboardShortcut(Qt::Key_W, Qt::ControlModifier | Qt::ShiftModifier), callbacks.onQuickInsert);
-    // A clipping of the Workshop at the cursor, or where it was cut from (ClippingsCoordinator
-    // gives it its callback); Alt+Shift with X, as the pastes have Alt+Shift with a letter
-    REG_CMD_KEY("insert.clipping",
-                QT_TRANSLATE_NOOP("CommandRegistrar", "Clipping from the &Workshop..."),
-                "INSERT/Clipping from the Workshop...", 88, false, 0,
-                KeyboardShortcut(Qt::Key_X, keys.pasteModifiers));
-    // Today's date or time as text or as a field (FieldCoordinator gives the callbacks)
-    REG_CMD("insert.dateTime", QT_TRANSLATE_NOOP("CommandRegistrar", "Date && &Time..."), "INSERT/Date & Time...", 90, false, 0);
-    REG_CMD("insert.field", QT_TRANSLATE_NOOP("CommandRegistrar", "&Field..."), "INSERT/Field...", 100, true, 0);
-    // The date (in the format chosen last) and the time at once, as text, as Word's
-    // Alt+Shift+D and Alt+Shift+T: no menu has them, Settings > Keyboard Shortcuts lists them
-    // under Insert
-    for (const auto& [id, text, key, order] :
-         {std::tuple{"insert.date", QT_TRANSLATE_NOOP("CommandRegistrar", "Today's Date as Text"), Qt::Key_D, 91},
-          std::tuple{"insert.time", QT_TRANSLATE_NOOP("CommandRegistrar", "Current Time as Text"), Qt::Key_T, 92}}) {
-        Command cmd;
-        cmd.id = id;
-        setTexts(cmd, text);
-        cmd.category = "INSERT";
-        cmd.menuPath = std::string("INSERT/") + text;
-        cmd.menuOrder = order;
-        cmd.phase = 0;
-        cmd.showInMenu = false;
-        cmd.showInToolbar = false;
-        cmd.shortcut = KeyboardShortcut(key, keys.pasteModifiers);
-        registry.registerCommand(cmd);
-        count++;
-    }
 
-    // The objects of the text (editor/paragraph_styles.h): each a block of its own. Ctrl+Enter
-    // as in Word and LibreOffice; the annotation frame keeps it for its text
-    REG_CMD_CB("insert.horizontalLine", QT_TRANSLATE_NOOP("CommandRegistrar", "Hori&zontal Line"), "INSERT/Horizontal Line", 110, false, 0,
-               callbacks.onInsertHorizontalLine);
-    REG_CMD_CB("insert.sceneBreak", QT_TRANSLATE_NOOP("CommandRegistrar", "Scene Brea&k"), "INSERT/Scene Break", 120, false, 0,
-               callbacks.onInsertSceneBreak);
-    REG_CMD_KEY_CB("insert.pageBreak", QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Break"), "INSERT/Page Break", 130, false, 0,
-                   KeyboardShortcut(Qt::Key_Return, Qt::ControlModifier), callbacks.onInsertPageBreak);
-    return count;
+    const auto insertMenu = std::to_array<MenuCommand>({
+        // An image: the system window choosing a picture, copied into the book's folder of
+        // images (no keys, as in Word)
+        {.id = "insert.image",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Image..."),
+         .menuPath = "INSERT/Image...",
+         .menuOrder = 10,
+         .phase = 1,
+         .execute = callbacks.onInsertImage},
+        // A table: the window of its columns and rows (no keys: Ctrl+F12 of LibreOffice switches
+        // the workspaces of Xfce)
+        {.id = "insert.table",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Ta&ble..."),
+         .menuPath = "INSERT/Table...",
+         .menuOrder = 20,
+         .phase = 1,
+         .execute = callbacks.onInsertTable},
+        // The numbered captions: the caption of the image at the cursor (Ctrl+Shift+G, free in the
+        // program and in the systems; also with the cursor just after the image), a cross-reference
+        // to a caption and the list of figures. CaptionCoordinator gives them their callbacks.
+        {.id = "insert.caption",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Caption..."),
+         .menuPath = "INSERT/Caption...",
+         .menuOrder = 22,
+         .shortcut = KeyboardShortcut(Qt::Key_G, Qt::ControlModifier | Qt::ShiftModifier)},
+        {.id = "insert.crossReference",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Cross-&Reference..."),
+         .menuPath = "INSERT/Cross-Reference...",
+         .menuOrder = 24},
+        {.id = "insert.figureList",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "List of Fi&gures"),
+         .menuPath = "INSERT/List of Figures",
+         .menuOrder = 26},
+        // A link: the window of its text and address, on a link of the text its editing (Ctrl+K,
+        // as in Word and LibreOffice)
+        {.id = "insert.link",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Link..."),
+         .menuPath = "INSERT/Link...",
+         .menuOrder = 30,
+         .addSeparatorAfter = true,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_K, Qt::ControlModifier),
+         .execute = callbacks.onInsertLink},
+
+        // A note: its number at the cursor and the frame of its text (Alt+Shift+F and Alt+Shift+E,
+        // on macOS Shift+Option+Cmd; Word's Ctrl+Alt+F and Ctrl+Alt+D are AltGr on Polish
+        // keyboards). FootnoteCoordinator gives them their callbacks.
+        {.id = "insert.footnote",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "F&ootnote"),
+         .menuPath = "INSERT/Footnote",
+         .menuOrder = 40,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_F, keys.pasteModifiers)},
+        {.id = "insert.endnote",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Endnote"),
+         .menuPath = "INSERT/Endnote",
+         .menuOrder = 50,
+         .phase = 1,
+         .shortcut = KeyboardShortcut(Qt::Key_E, keys.pasteModifiers)},
+
+        // Annotations on the text; AnnotationsCoordinator gives them their callbacks. Add
+        // Annotation opens a small menu of the kinds at the cursor. Not Ctrl+M (it minimizes
+        // the window on macOS), nor Ctrl+Alt+letter (AltGr on Polish keyboards). Add Comment,
+        // Add To Do and Add Note are also in the text's context menu: their access keys are
+        // unique there too, beside Cut, Copy and Paste.
+        {.id = "insert.annotation",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Add &Annotation..."),
+         .menuPath = "INSERT/Add Annotation...",
+         .menuOrder = 70,
+         .shortcut = KeyboardShortcut(Qt::Key_M, Qt::ControlModifier | Qt::ShiftModifier)},
+        {.id = "insert.comment",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Add Co&mment"),
+         .menuPath = "INSERT/Add Comment",
+         .menuOrder = 71},
+        {.id = "insert.todo",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Add To &Do"),
+         .menuPath = "INSERT/Add To Do",
+         .menuOrder = 72},
+        {.id = "insert.note",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Add &Note"),
+         .menuPath = "INSERT/Add Note",
+         .menuOrder = 73,
+         .addSeparatorAfter = true},
+
+        {.id = "insert.specialChar",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Special Character..."),
+         .menuPath = "INSERT/Special Character...",
+         .menuOrder = 80,
+         .execute = callbacks.onSpecialCharacter},
+        // The favorites, the characters used last and a search at the cursor. Ctrl+Shift+I: I as
+        // insert, beside Ctrl+I (italic); neither the program nor the systems have it (Ctrl+Shift+E
+        // and Ctrl+. pick an emoji on some Linux desktops, Ctrl+Shift+U types a code there)
+        {.id = "insert.quickCharacter",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Quick Character"),
+         .menuPath = "INSERT/Quick Character",
+         .menuOrder = 81,
+         .shortcut = KeyboardShortcut(Qt::Key_I, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onQuickCharacter},
+
+        // Formatting Character: the characters of the typesetting a keyboard does not have, as in
+        // Word and LibreOffice, with Word's keys. Ctrl+_ is Ctrl+Shift+- (the keys are written
+        // as the list of shortcuts records them)
+        {.id = "insert.noBreakSpace",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Non-breaking Space"),
+         .menuPath = "INSERT/Formatting Character/Non-breaking Space",
+         .menuOrder = 82,
+         .shortcut = KeyboardShortcut(Qt::Key_Space, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = insertCharacters(QString(QChar(0x00A0)))},
+        {.id = "insert.nonBreakingHyphen",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Non-breaking &Hyphen"),
+         .menuPath = "INSERT/Formatting Character/Non-breaking Hyphen",
+         .menuOrder = 83,
+         .shortcut = KeyboardShortcut(Qt::Key_Underscore, Qt::ControlModifier),
+         .execute = insertCharacters(QString(QChar(0x2011)))},
+        {.id = "insert.optionalHyphen",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Optional Hyphen"),
+         .menuPath = "INSERT/Formatting Character/Optional Hyphen",
+         .menuOrder = 84,
+         .addSeparatorAfter = true,
+         .execute = insertCharacters(QString(QChar(0x00AD)))},
+        {.id = "insert.enDash",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&En Dash"),
+         .menuPath = "INSERT/Formatting Character/En Dash",
+         .menuOrder = 85,
+         .shortcut = keys.enDashShortcut,
+         .execute = insertCharacters(QString(QChar(0x2013)))},
+        {.id = "insert.emDash",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "E&m Dash"),
+         .menuPath = "INSERT/Formatting Character/Em Dash",
+         .menuOrder = 86,
+         .shortcut = keys.emDashShortcut,
+         .execute = insertCharacters(QString(QChar(0x2014)))},
+        // The list of quick insert at the cursor with all its items, as @ and # typed at the start
+        // of a word open it. Ctrl+Shift+W: the program has no other command on it
+        {.id = "insert.quickInsert",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Q&uick Insert..."),
+         .menuPath = "INSERT/Quick Insert...",
+         .menuOrder = 87,
+         .shortcut = KeyboardShortcut(Qt::Key_W, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onQuickInsert},
+        // A clipping of the Workshop at the cursor, or where it was cut from (ClippingsCoordinator
+        // gives it its callback); Alt+Shift with X, as the pastes have Alt+Shift with a letter
+        {.id = "insert.clipping",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Clipping from the &Workshop..."),
+         .menuPath = "INSERT/Clipping from the Workshop...",
+         .menuOrder = 88,
+         .shortcut = KeyboardShortcut(Qt::Key_X, keys.pasteModifiers)},
+        // Today's date or time as text or as a field (FieldCoordinator gives the callbacks)
+        {.id = "insert.dateTime",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Date && &Time..."),
+         .menuPath = "INSERT/Date & Time...",
+         .menuOrder = 90},
+        {.id = "insert.field",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Field..."),
+         .menuPath = "INSERT/Field...",
+         .menuOrder = 100,
+         .addSeparatorAfter = true},
+        // The date (in the format chosen last) and the time at once, as text, as Word's
+        // Alt+Shift+D and Alt+Shift+T: no menu has them, Settings > Keyboard Shortcuts lists them
+        // under Insert
+        {.id = "insert.date",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Today's Date as Text"),
+         .menuPath = "INSERT/Today's Date as Text",
+         .menuOrder = 91,
+         .shortcut = KeyboardShortcut(Qt::Key_D, keys.pasteModifiers),
+         .showInMenu = false},
+        {.id = "insert.time",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Current Time as Text"),
+         .menuPath = "INSERT/Current Time as Text",
+         .menuOrder = 92,
+         .shortcut = KeyboardShortcut(Qt::Key_T, keys.pasteModifiers),
+         .showInMenu = false},
+
+        // The objects of the text (editor/paragraph_styles.h): each a block of its own. Ctrl+Enter
+        // as in Word and LibreOffice; the annotation frame keeps it for its text
+        {.id = "insert.horizontalLine",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Hori&zontal Line"),
+         .menuPath = "INSERT/Horizontal Line",
+         .menuOrder = 110,
+         .execute = callbacks.onInsertHorizontalLine},
+        {.id = "insert.sceneBreak",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Scene Brea&k"),
+         .menuPath = "INSERT/Scene Break",
+         .menuOrder = 120,
+         .execute = callbacks.onInsertSceneBreak},
+        {.id = "insert.pageBreak",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Break"),
+         .menuPath = "INSERT/Page Break",
+         .menuOrder = 130,
+         .shortcut = KeyboardShortcut(Qt::Key_Return, Qt::ControlModifier),
+         .execute = callbacks.onInsertPageBreak},
+    });
+    return registerCommands(registry, insertMenu);
 }
 
 // =========================================================================
 // FORMAT MENU
 // =========================================================================
 
-/// The commands of the Format menu; the number of the commands
+/// The windows of the Format menu and its Text Style submenu; the number of the commands
 int registerFormatMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
                        const SystemKeys& keys) {
-    int count = 0;
-
-    // The windows of the selected text and paragraphs (gui/dialogs/font_dialog.h,
-    // paragraph_dialog.h). Ctrl+D as in Word
-    REG_CMD_KEY_CB("format.font", QT_TRANSLATE_NOOP("CommandRegistrar", "&Font..."), "FORMAT/Font...", 10, false, 0,
-                   KeyboardShortcut(Qt::Key_D, Qt::ControlModifier), callbacks.onFont);
-    REG_CMD_CB("format.paragraph", QT_TRANSLATE_NOOP("CommandRegistrar", "&Paragraph..."), "FORMAT/Paragraph...", 20, false, 0,
-               callbacks.onParagraph);
-    // The formats of the levels of the list in the selected paragraphs (gui/dialogs/list_dialogs.h)
-    REG_CMD_CB("format.bulletsNumbering", QT_TRANSLATE_NOOP("CommandRegistrar", "Bullets and Numberin&g..."), "FORMAT/Bullets and Numbering...", 25, false, 0,
-               callbacks.onBulletsNumbering);
-    // The format of the pages and their margins: Settings > Editor > Pages and Margins, where
-    // a writer looks for them in an editor (Polish: Strona i mar&ginesy...)
-    REG_CMD_CB("format.page", QT_TRANSLATE_NOOP("CommandRegistrar", "Page Si&ze and Margins..."), "FORMAT/Page Size and Margins...", 26, false, 0,
-               callbacks.onPageSettings);
-    // How the book numbers its notes and where its endnotes are; in the Format menu, as the
-    // Insert menu has a key for each letter of its names (Polish: U&stawienia przypisów...)
-    REG_CMD("insert.footnoteSettings", QT_TRANSLATE_NOOP("CommandRegistrar", "Foo&tnote Layout..."), "FORMAT/Footnote Layout...", 27, true, 1);
-
-    // Text Style submenu: the paragraph styles every book has (the package "Base"), by the ids
-    // of editor/paragraph_styles.h; the menu adds the other styles of the book after Code.
-    // Alt with a digit (Option+Cmd on macOS): Alt with a letter opens the menus
+    // What a command of Text Style runs: the paragraph style of its id
     const auto toStyle = [&callbacks](const char* styleId) -> std::function<void()> {
         if (!callbacks.onParagraphStyle) {
             return {};
@@ -734,173 +971,378 @@ int registerFormatMenu(CommandRegistry& registry, const CommandCallbacks& callba
             onStyle(id);
         };
     };
-    REG_CMD_KEY_CB("format.style.heading1", QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &1"), "FORMAT/Text Style/Heading 1", 30, false, 0,
-                   KeyboardShortcut(Qt::Key_1, keys.styleModifiers), toStyle("heading_1"));
-    REG_CMD_KEY_CB("format.style.heading2", QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &2"), "FORMAT/Text Style/Heading 2", 40, false, 0,
-                   KeyboardShortcut(Qt::Key_2, keys.styleModifiers), toStyle("heading_2"));
-    REG_CMD_KEY_CB("format.style.heading3", QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &3"), "FORMAT/Text Style/Heading 3", 50, false, 0,
-                   KeyboardShortcut(Qt::Key_3, keys.styleModifiers), toStyle("heading_3"));
-    REG_CMD_KEY_CB("format.style.body", QT_TRANSLATE_NOOP("CommandRegistrar", "&Normal"), "FORMAT/Text Style/Normal", 60, false, 0,
-                   KeyboardShortcut(Qt::Key_0, keys.styleModifiers), toStyle("normal"));
-    REG_CMD_CB("format.style.quote", QT_TRANSLATE_NOOP("CommandRegistrar", "&Quote"), "FORMAT/Text Style/Quote", 70, false, 0,
-               toStyle("quote"));
-    REG_CMD_CB("format.style.dialogue", QT_TRANSLATE_NOOP("CommandRegistrar", "&Dialogue"), "FORMAT/Text Style/Dialogue", 75, false, 0,
-               toStyle("dialogue"));
-    REG_CMD_CB("format.style.code", QT_TRANSLATE_NOOP("CommandRegistrar", "&Code"), "FORMAT/Text Style/Code", 80, true, 0,
-               toStyle("code"));
-    // The styles of the book: a new one from the paragraph at the cursor, the one at the cursor
-    // changed or deleted, all of them in one window (gui/style_coordinator.h)
-    REG_CMD("format.style.new", QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&w Style..."), "FORMAT/Text Style/New Style...", 82, false, 1);
-    REG_CMD("format.style.modify", QT_TRANSLATE_NOOP("CommandRegistrar", "Modi&fy Style..."), "FORMAT/Text Style/Modify Style...", 84, false, 1);
-    REG_CMD("format.style.delete", QT_TRANSLATE_NOOP("CommandRegistrar", "Dele&te Style"), "FORMAT/Text Style/Delete Style", 86, false, 1);
-    REG_CMD("format.style.manage", QT_TRANSLATE_NOOP("CommandRegistrar", "&Manage Styles..."), "FORMAT/Text Style/Manage Styles...", 90, true, 1);
 
-    // OpenSpec #00030: Added standard formatting shortcuts (Ctrl+B/I/U)
-    // OpenSpec #00042 Phase 7.2: Connected to toolbar and editor
-    REG_CMD_TOOL_ICON("format.bold", QT_TRANSLATE_NOOP("CommandRegistrar", "&Bold"), "FORMAT/Bold", 100, false, 0,
-                      KeyboardShortcut(Qt::Key_B, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onFormatBold);
-    REG_CMD_TOOL_ICON("format.italic", QT_TRANSLATE_NOOP("CommandRegistrar", "&Italic"), "FORMAT/Italic", 110, false, 0,
-                      KeyboardShortcut(Qt::Key_I, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onFormatItalic);
-    REG_CMD_TOOL_ICON("format.underline", QT_TRANSLATE_NOOP("CommandRegistrar", "&Underline"), "FORMAT/Underline", 120, false, 0,
-                      KeyboardShortcut(Qt::Key_U, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onFormatUnderline);
+    const auto formatMenu = std::to_array<MenuCommand>({
+        // The windows of the selected text and paragraphs (gui/dialogs/font_dialog.h,
+        // paragraph_dialog.h). Ctrl+D as in Word
+        {.id = "format.font",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Font..."),
+         .menuPath = "FORMAT/Font...",
+         .menuOrder = 10,
+         .shortcut = KeyboardShortcut(Qt::Key_D, Qt::ControlModifier),
+         .execute = callbacks.onFont},
+        {.id = "format.paragraph",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Paragraph..."),
+         .menuPath = "FORMAT/Paragraph...",
+         .menuOrder = 20,
+         .execute = callbacks.onParagraph},
+        // The formats of the levels of the list in the selected paragraphs
+        // (gui/dialogs/list_dialogs.h)
+        {.id = "format.bulletsNumbering",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Bullets and Numberin&g..."),
+         .menuPath = "FORMAT/Bullets and Numbering...",
+         .menuOrder = 25,
+         .execute = callbacks.onBulletsNumbering},
+        // The format of the pages and their margins: Settings > Editor > Pages and Margins, where
+        // a writer looks for them in an editor (Polish: Strona i mar&ginesy...)
+        {.id = "format.page",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Page Si&ze and Margins..."),
+         .menuPath = "FORMAT/Page Size and Margins...",
+         .menuOrder = 26,
+         .execute = callbacks.onPageSettings},
+        // How the book numbers its notes and where its endnotes are; in the Format menu, as the
+        // Insert menu has a key for each letter of its names (Polish: U&stawienia przypisów...)
+        {.id = "insert.footnoteSettings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Foo&tnote Layout..."),
+         .menuPath = "FORMAT/Footnote Layout...",
+         .menuOrder = 27,
+         .addSeparatorAfter = true,
+         .phase = 1},
 
-    // Text Effects submenu: in the Format menu each item needs an access key of its own,
-    // and the menu has more items than its texts have letters. The keys of the indexes as in
-    // LibreOffice, those of the capitals as in Word
-    REG_CMD_TOOL_ICON("format.strikethrough", QT_TRANSLATE_NOOP("CommandRegistrar", "Stri&kethrough"), "FORMAT/Text Effects/Strikethrough", 122, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onFormatStrikethrough);
-    REG_CMD_TOOL_ICON("format.superscript", QT_TRANSLATE_NOOP("CommandRegistrar", "Su&perscript"), "FORMAT/Text Effects/Superscript", 124, false, 0,
-                      KeyboardShortcut(Qt::Key_P, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onSuperscript);
-    REG_CMD_TOOL_ICON("format.subscript", QT_TRANSLATE_NOOP("CommandRegistrar", "Su&bscript"), "FORMAT/Text Effects/Subscript", 126, false, 0,
-                      KeyboardShortcut(Qt::Key_B, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onSubscript);
-    REG_CMD_TOOL_ICON("format.smallCaps", QT_TRANSLATE_NOOP("CommandRegistrar", "S&mall Caps"), "FORMAT/Text Effects/Small Caps", 127, false, 0,
-                      KeyboardShortcut(Qt::Key_K, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onSmallCaps);
-    REG_CMD_TOOL_ICON("format.allCaps", QT_TRANSLATE_NOOP("CommandRegistrar", "&All Caps"), "FORMAT/Text Effects/All Caps", 128, false, 0,
-                      KeyboardShortcut(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onAllCaps);
+        // Text Style submenu: the paragraph styles every book has (the package "Base"), by the ids
+        // of editor/paragraph_styles.h; the menu adds the other styles of the book after Code.
+        // Alt with a digit (Option+Cmd on macOS): Alt with a letter opens the menus
+        {.id = "format.style.heading1",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &1"),
+         .menuPath = "FORMAT/Text Style/Heading 1",
+         .menuOrder = 30,
+         .shortcut = KeyboardShortcut(Qt::Key_1, keys.styleModifiers),
+         .execute = toStyle("heading_1")},
+        {.id = "format.style.heading2",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &2"),
+         .menuPath = "FORMAT/Text Style/Heading 2",
+         .menuOrder = 40,
+         .shortcut = KeyboardShortcut(Qt::Key_2, keys.styleModifiers),
+         .execute = toStyle("heading_2")},
+        {.id = "format.style.heading3",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Heading &3"),
+         .menuPath = "FORMAT/Text Style/Heading 3",
+         .menuOrder = 50,
+         .shortcut = KeyboardShortcut(Qt::Key_3, keys.styleModifiers),
+         .execute = toStyle("heading_3")},
+        {.id = "format.style.body",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Normal"),
+         .menuPath = "FORMAT/Text Style/Normal",
+         .menuOrder = 60,
+         .shortcut = KeyboardShortcut(Qt::Key_0, keys.styleModifiers),
+         .execute = toStyle("normal")},
+        {.id = "format.style.quote",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Quote"),
+         .menuPath = "FORMAT/Text Style/Quote",
+         .menuOrder = 70,
+         .execute = toStyle("quote")},
+        {.id = "format.style.dialogue",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Dialogue"),
+         .menuPath = "FORMAT/Text Style/Dialogue",
+         .menuOrder = 75,
+         .execute = toStyle("dialogue")},
+        {.id = "format.style.code",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Code"),
+         .menuPath = "FORMAT/Text Style/Code",
+         .menuOrder = 80,
+         .addSeparatorAfter = true,
+         .execute = toStyle("code")},
+        // The styles of the book: a new one from the paragraph at the cursor, the one at the cursor
+        // changed or deleted, all of them in one window (gui/style_coordinator.h)
+        {.id = "format.style.new",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&w Style..."),
+         .menuPath = "FORMAT/Text Style/New Style...",
+         .menuOrder = 82,
+         .phase = 1},
+        {.id = "format.style.modify",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Modi&fy Style..."),
+         .menuPath = "FORMAT/Text Style/Modify Style...",
+         .menuOrder = 84,
+         .phase = 1},
+        {.id = "format.style.delete",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Dele&te Style"),
+         .menuPath = "FORMAT/Text Style/Delete Style",
+         .menuOrder = 86,
+         .phase = 1},
+        {.id = "format.style.manage",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Manage Styles..."),
+         .menuPath = "FORMAT/Text Style/Manage Styles...",
+         .menuOrder = 90,
+         .addSeparatorAfter = true,
+         .phase = 1},
+    });
+    return registerCommands(registry, formatMenu);
+}
 
-    // Change Case submenu, as in Word: each text shows its case
+/// The formats of the characters in the Format menu: Bold, Italic, Underline, Text Effects and
+/// Change Case; the number of the commands
+int registerCharacterFormats(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    // What a command of Change Case runs
     const auto toCase = [&callbacks](editor::CaseChange change) -> std::function<void()> {
         if (!callbacks.onChangeCase) {
             return {};
         }
         return [onCase = callbacks.onChangeCase, change]() { onCase(change); };
     };
-    REG_CMD_CB("format.case.sentence", QT_TRANSLATE_NOOP("CommandRegistrar", "&Sentence case"), "FORMAT/Change Case/Sentence case", 131, false, 0,
-               toCase(editor::CaseChange::Sentence));
-    REG_CMD_CB("format.case.lower", QT_TRANSLATE_NOOP("CommandRegistrar", "&lowercase"), "FORMAT/Change Case/lowercase", 132, false, 0,
-               toCase(editor::CaseChange::Lower));
-    REG_CMD_CB("format.case.upper", QT_TRANSLATE_NOOP("CommandRegistrar", "&UPPERCASE"), "FORMAT/Change Case/UPPERCASE", 133, false, 0,
-               toCase(editor::CaseChange::Upper));
-    REG_CMD_CB("format.case.capitalize", QT_TRANSLATE_NOOP("CommandRegistrar", "&Capitalize Each Word"),
-               "FORMAT/Change Case/Capitalize Each Word", 134, false, 0,
-               toCase(editor::CaseChange::Capitalize));
-    REG_CMD_CB("format.case.toggle", QT_TRANSLATE_NOOP("CommandRegistrar", "&tOGGLE cASE"), "FORMAT/Change Case/tOGGLE cASE", 135, true, 0,
-               toCase(editor::CaseChange::Toggle));
 
-    // Align Text submenu, for the access keys as Text Effects
-    REG_CMD_TOOL_ICON("format.alignLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Align &Left"), "FORMAT/Align Text/Align Left", 140, false, 0,
-                      KeyboardShortcut(Qt::Key_L, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onAlignLeft);
-    REG_CMD_TOOL_ICON("format.alignCenter", QT_TRANSLATE_NOOP("CommandRegistrar", "Align &Center"), "FORMAT/Align Text/Align Center", 150, false, 0,
-                      KeyboardShortcut(Qt::Key_E, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onAlignCenter);
-    REG_CMD_TOOL_ICON("format.alignRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Align &Right"), "FORMAT/Align Text/Align Right", 160, false, 0,
-                      KeyboardShortcut(Qt::Key_R, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onAlignRight);
-    REG_CMD_TOOL_ICON("format.justify", QT_TRANSLATE_NOOP("CommandRegistrar", "&Justify"), "FORMAT/Align Text/Justify", 170, true, 0,
-                      KeyboardShortcut(Qt::Key_J, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onAlignJustify);
+    const auto characterFormats = std::to_array<MenuCommand>({
+        // OpenSpec #00030: Added standard formatting shortcuts (Ctrl+B/I/U)
+        // OpenSpec #00042 Phase 7.2: Connected to toolbar and editor
+        {.id = "format.bold",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Bold"),
+         .menuPath = "FORMAT/Bold",
+         .menuOrder = 100,
+         .shortcut = KeyboardShortcut(Qt::Key_B, Qt::ControlModifier),
+         .execute = callbacks.onFormatBold,
+         .showInToolbar = true},
+        {.id = "format.italic",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Italic"),
+         .menuPath = "FORMAT/Italic",
+         .menuOrder = 110,
+         .shortcut = KeyboardShortcut(Qt::Key_I, Qt::ControlModifier),
+         .execute = callbacks.onFormatItalic,
+         .showInToolbar = true},
+        {.id = "format.underline",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Underline"),
+         .menuPath = "FORMAT/Underline",
+         .menuOrder = 120,
+         .shortcut = KeyboardShortcut(Qt::Key_U, Qt::ControlModifier),
+         .execute = callbacks.onFormatUnderline,
+         .showInToolbar = true},
 
-    // The tab guides of the text: dashed lines down its pages that a Tab aligns it to, set at
-    // the cursor and moved a millimetre at a time from the keys (editor/tab_guides.h). Alt+Shift
-    // with G and the arrows on Windows and Linux; on macOS Option+Shift with an arrow selects
-    // words, so they have Option+Shift+Cmd, as the pastes
-    const auto tabGuide = [&callbacks](TabGuideCommand command) {
-        return tabGuideCallback(callbacks, command);
+        // Text Effects submenu: in the Format menu each item needs an access key of its own,
+        // and the menu has more items than its texts have letters. The keys of the indexes as in
+        // LibreOffice, those of the capitals as in Word
+        {.id = "format.strikethrough",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Stri&kethrough"),
+         .menuPath = "FORMAT/Text Effects/Strikethrough",
+         .menuOrder = 122,
+         .execute = callbacks.onFormatStrikethrough,
+         .showInToolbar = true},
+        {.id = "format.superscript",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Su&perscript"),
+         .menuPath = "FORMAT/Text Effects/Superscript",
+         .menuOrder = 124,
+         .shortcut = KeyboardShortcut(Qt::Key_P, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onSuperscript,
+         .showInToolbar = true},
+        {.id = "format.subscript",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Su&bscript"),
+         .menuPath = "FORMAT/Text Effects/Subscript",
+         .menuOrder = 126,
+         .shortcut = KeyboardShortcut(Qt::Key_B, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onSubscript,
+         .showInToolbar = true},
+        {.id = "format.smallCaps",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "S&mall Caps"),
+         .menuPath = "FORMAT/Text Effects/Small Caps",
+         .menuOrder = 127,
+         .shortcut = KeyboardShortcut(Qt::Key_K, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onSmallCaps,
+         .showInToolbar = true},
+        {.id = "format.allCaps",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&All Caps"),
+         .menuPath = "FORMAT/Text Effects/All Caps",
+         .menuOrder = 128,
+         .shortcut = KeyboardShortcut(Qt::Key_A, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onAllCaps,
+         .showInToolbar = true},
+
+        // Change Case submenu, as in Word: each text shows its case
+        {.id = "format.case.sentence",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Sentence case"),
+         .menuPath = "FORMAT/Change Case/Sentence case",
+         .menuOrder = 131,
+         .execute = toCase(editor::CaseChange::Sentence)},
+        {.id = "format.case.lower",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&lowercase"),
+         .menuPath = "FORMAT/Change Case/lowercase",
+         .menuOrder = 132,
+         .execute = toCase(editor::CaseChange::Lower)},
+        {.id = "format.case.upper",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&UPPERCASE"),
+         .menuPath = "FORMAT/Change Case/UPPERCASE",
+         .menuOrder = 133,
+         .execute = toCase(editor::CaseChange::Upper)},
+        {.id = "format.case.capitalize",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Capitalize Each Word"),
+         .menuPath = "FORMAT/Change Case/Capitalize Each Word",
+         .menuOrder = 134,
+         .execute = toCase(editor::CaseChange::Capitalize)},
+        {.id = "format.case.toggle",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&tOGGLE cASE"),
+         .menuPath = "FORMAT/Change Case/tOGGLE cASE",
+         .menuOrder = 135,
+         .addSeparatorAfter = true,
+         .execute = toCase(editor::CaseChange::Toggle)},
+    });
+    return registerCommands(registry, characterFormats);
+}
+
+/// The formats of the paragraphs in the Format menu: Align Text with the tab guides, the indents
+/// and the lists; the number of the commands
+int registerParagraphFormats(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                             const SystemKeys& keys) {
+    // What a command of the tab guides runs
+    const auto tabGuide = [&callbacks](TabGuideCommand command) -> std::function<void()> {
+        if (!callbacks.onTabGuide) {
+            return {};
+        }
+        return [onTabGuide = callbacks.onTabGuide, command]() { onTabGuide(command); };
     };
-    REG_CMD_KEY_CB("format.tabGuide.toggle", QT_TRANSLATE_NOOP("CommandRegistrar", "Set or Remove Tab &Guide"),
-                   "FORMAT/Align Text/Set or Remove Tab Guide", 172, false, 0,
-                   KeyboardShortcut(Qt::Key_G, keys.pasteModifiers), tabGuide(TabGuideCommand::Toggle));
-    REG_CMD_KEY_CB("format.tabGuide.moveLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Le&ft"),
-                   "FORMAT/Align Text/Move Tab Guide Left", 174, false, 0,
-                   KeyboardShortcut(Qt::Key_Left, keys.pasteModifiers), tabGuide(TabGuideCommand::MoveLeft));
-    REG_CMD_KEY_CB("format.tabGuide.moveRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Righ&t"),
-                   "FORMAT/Align Text/Move Tab Guide Right", 176, false, 0,
-                   KeyboardShortcut(Qt::Key_Right, keys.pasteModifiers), tabGuide(TabGuideCommand::MoveRight));
-    REG_CMD_CB("format.tabGuide.removeAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Remove All Tab Guide&s"),
-               "FORMAT/Align Text/Remove All Tab Guides", 178, false, 0,
-               tabGuide(TabGuideCommand::RemoveAll));
 
-    // A list item goes a level down or up (Tab and Shift+Tab at its start), another paragraph
-    // a step of the indent (editor/text_lists.h, editor/paragraph_format.h)
-    REG_CMD_TOOL_ICON("format.increaseIndent", QT_TRANSLATE_NOOP("CommandRegistrar", "Incre&ase Indent"), "FORMAT/Increase Indent", 180, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onIncreaseIndent);
-    REG_CMD_TOOL_ICON("format.decreaseIndent", QT_TRANSLATE_NOOP("CommandRegistrar", "&Decrease Indent"), "FORMAT/Decrease Indent", 190, true, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onDecreaseIndent);
+    const auto paragraphFormats = std::to_array<MenuCommand>({
+        // Align Text submenu, for the access keys as Text Effects
+        {.id = "format.alignLeft",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Align &Left"),
+         .menuPath = "FORMAT/Align Text/Align Left",
+         .menuOrder = 140,
+         .shortcut = KeyboardShortcut(Qt::Key_L, Qt::ControlModifier),
+         .execute = callbacks.onAlignLeft,
+         .showInToolbar = true},
+        {.id = "format.alignCenter",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Align &Center"),
+         .menuPath = "FORMAT/Align Text/Align Center",
+         .menuOrder = 150,
+         .shortcut = KeyboardShortcut(Qt::Key_E, Qt::ControlModifier),
+         .execute = callbacks.onAlignCenter,
+         .showInToolbar = true},
+        {.id = "format.alignRight",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Align &Right"),
+         .menuPath = "FORMAT/Align Text/Align Right",
+         .menuOrder = 160,
+         .shortcut = KeyboardShortcut(Qt::Key_R, Qt::ControlModifier),
+         .execute = callbacks.onAlignRight,
+         .showInToolbar = true},
+        {.id = "format.justify",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Justify"),
+         .menuPath = "FORMAT/Align Text/Justify",
+         .menuOrder = 170,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_J, Qt::ControlModifier),
+         .execute = callbacks.onAlignJustify,
+         .showInToolbar = true},
 
-    // As in LibreOffice: F12 and Shift+F12
-    REG_CMD_TOOL_ICON("format.bullets", QT_TRANSLATE_NOOP("CommandRegistrar", "Bull&ets"), "FORMAT/Bullets", 200, false, 0,
-                      KeyboardShortcut(Qt::Key_F12, Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onBullets);
-    REG_CMD_TOOL_ICON("format.numbering", QT_TRANSLATE_NOOP("CommandRegistrar", "&Numbering"), "FORMAT/Numbering", 210, false, 0,
-                      KeyboardShortcut(Qt::Key_F12),
-                      IconSet(),
-                      callbacks.onNumbering);
-    // The window gives it its submenu of the sets of list formats (gui/list_sets_menu.h); the
-    // command itself, given keys, opens the submenu at the cursor. In Polish: Zesta&wy list
-    REG_CMD_CB("format.listSets", QT_TRANSLATE_NOOP("CommandRegistrar", "Pic&k List Set"), "FORMAT/Pick List Set", 215, true, 0,
-               callbacks.onListSets);
+        // The tab guides of the text: dashed lines down its pages that a Tab aligns it to, set at
+        // the cursor and moved a millimetre at a time from the keys (editor/tab_guides.h).
+        // Alt+Shift with G and the arrows on Windows and Linux; on macOS Option+Shift with an arrow
+        // selects words, so they have Option+Shift+Cmd, as the pastes
+        {.id = "format.tabGuide.toggle",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Set or Remove Tab &Guide"),
+         .menuPath = "FORMAT/Align Text/Set or Remove Tab Guide",
+         .menuOrder = 172,
+         .shortcut = KeyboardShortcut(Qt::Key_G, keys.pasteModifiers),
+         .execute = tabGuide(TabGuideCommand::Toggle)},
+        {.id = "format.tabGuide.moveLeft",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Le&ft"),
+         .menuPath = "FORMAT/Align Text/Move Tab Guide Left",
+         .menuOrder = 174,
+         .shortcut = KeyboardShortcut(Qt::Key_Left, keys.pasteModifiers),
+         .execute = tabGuide(TabGuideCommand::MoveLeft)},
+        {.id = "format.tabGuide.moveRight",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Move Tab Guide Righ&t"),
+         .menuPath = "FORMAT/Align Text/Move Tab Guide Right",
+         .menuOrder = 176,
+         .shortcut = KeyboardShortcut(Qt::Key_Right, keys.pasteModifiers),
+         .execute = tabGuide(TabGuideCommand::MoveRight)},
+        {.id = "format.tabGuide.removeAll",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Remove All Tab Guide&s"),
+         .menuPath = "FORMAT/Align Text/Remove All Tab Guides",
+         .menuOrder = 178,
+         .execute = tabGuide(TabGuideCommand::RemoveAll)},
 
-    // The window gives each its submenu of colors (gui/widgets/color_menu.h); the command
-    // itself, a toolbar button, gives the color chosen last
-    REG_CMD_TOOL_ICON("format.fontColor", QT_TRANSLATE_NOOP("CommandRegistrar", "F&ont Color"), "FORMAT/Font Color", 220, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onFontColor);
-    REG_CMD_TOOL_ICON("format.highlightColor", QT_TRANSLATE_NOOP("CommandRegistrar", "&Highlight Color"), "FORMAT/Highlight Color", 225, true, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onHighlightColor);
+        // A list item goes a level down or up (Tab and Shift+Tab at its start), another paragraph
+        // a step of the indent (editor/text_lists.h, editor/paragraph_format.h)
+        {.id = "format.increaseIndent",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Incre&ase Indent"),
+         .menuPath = "FORMAT/Increase Indent",
+         .menuOrder = 180,
+         .execute = callbacks.onIncreaseIndent,
+         .showInToolbar = true},
+        {.id = "format.decreaseIndent",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Decrease Indent"),
+         .menuPath = "FORMAT/Decrease Indent",
+         .menuOrder = 190,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onDecreaseIndent,
+         .showInToolbar = true},
 
-    // Without keys: Ctrl+Shift+C and Ctrl+Shift+V are the clipboard's here (Paste Text Only)
-    REG_CMD_TOOL_ICON("format.copyFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Cop&y Formatting"), "FORMAT/Copy Formatting", 230, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onCopyFormatting);
-    REG_CMD_TOOL_ICON("format.pasteFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Paste Fo&rmatting"), "FORMAT/Paste Formatting", 235, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onPasteFormatting);
+        // As in LibreOffice: F12 and Shift+F12
+        {.id = "format.bullets",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Bull&ets"),
+         .menuPath = "FORMAT/Bullets",
+         .menuOrder = 200,
+         .shortcut = KeyboardShortcut(Qt::Key_F12, Qt::ShiftModifier),
+         .execute = callbacks.onBullets,
+         .showInToolbar = true},
+        {.id = "format.numbering",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Numbering"),
+         .menuPath = "FORMAT/Numbering",
+         .menuOrder = 210,
+         .shortcut = KeyboardShortcut(Qt::Key_F12),
+         .execute = callbacks.onNumbering,
+         .showInToolbar = true},
+        // The window gives it its submenu of the sets of list formats (gui/list_sets_menu.h); the
+        // command itself, given keys, opens the submenu at the cursor. In Polish: Zesta&wy list
+        {.id = "format.listSets",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Pic&k List Set"),
+         .menuPath = "FORMAT/Pick List Set",
+         .menuOrder = 215,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onListSets},
+    });
+    return registerCommands(registry, paragraphFormats);
+}
 
-    // As in Word: Ctrl+Space, and Cmd+\ on macOS, where Cmd+Space opens Spotlight
-    REG_CMD_KEY_CB("format.clearFormatting", QT_TRANSLATE_NOOP("CommandRegistrar", "Clear For&matting"), "FORMAT/Clear Formatting", 240, false, 0,
-                   keys.clearFormattingShortcut, callbacks.onClearFormatting);
-    return count;
+/// The colors of the text and Copy, Paste and Clear Formatting in the Format menu; the number
+/// of the commands
+int registerFormattingTools(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                            const SystemKeys& keys) {
+    const auto formattingTools = std::to_array<MenuCommand>({
+        // The window gives each its submenu of colors (gui/widgets/color_menu.h); the command
+        // itself, a toolbar button, gives the color chosen last
+        {.id = "format.fontColor",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "F&ont Color"),
+         .menuPath = "FORMAT/Font Color",
+         .menuOrder = 220,
+         .execute = callbacks.onFontColor,
+         .showInToolbar = true},
+        {.id = "format.highlightColor",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Highlight Color"),
+         .menuPath = "FORMAT/Highlight Color",
+         .menuOrder = 225,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onHighlightColor,
+         .showInToolbar = true},
+
+        // Without keys: Ctrl+Shift+C and Ctrl+Shift+V are the clipboard's here (Paste Text Only)
+        {.id = "format.copyFormatting",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Cop&y Formatting"),
+         .menuPath = "FORMAT/Copy Formatting",
+         .menuOrder = 230,
+         .execute = callbacks.onCopyFormatting,
+         .showInToolbar = true},
+        {.id = "format.pasteFormatting",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Paste Fo&rmatting"),
+         .menuPath = "FORMAT/Paste Formatting",
+         .menuOrder = 235,
+         .execute = callbacks.onPasteFormatting,
+         .showInToolbar = true},
+
+        // As in Word: Ctrl+Space, and Cmd+\ on macOS, where Cmd+Space opens Spotlight
+        {.id = "format.clearFormatting",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Clear For&matting"),
+         .menuPath = "FORMAT/Clear Formatting",
+         .menuOrder = 240,
+         .shortcut = keys.clearFormattingShortcut,
+         .execute = callbacks.onClearFormatting},
+    });
+    return registerCommands(registry, formattingTools);
 }
 
 // =========================================================================
@@ -909,8 +1351,6 @@ int registerFormatMenu(CommandRegistry& registry, const CommandCallbacks& callba
 
 /// The commands of the Table menu; the number of the commands
 int registerTableMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
-    int count = 0;
-
     // The table of the cursor: its rows, columns and cells, its header, the order of its
     // rows, text into a table and back, and its properties (gui/dialogs/table_dialogs.h).
     // Without keys of their own: Alt+Shift+Up and Alt+Shift+Down of the text move its rows
@@ -922,56 +1362,129 @@ int registerTableMenu(CommandRegistry& registry, const CommandCallbacks& callbac
             }
         };
     };
-    REG_CMD_CB("table.insert", QT_TRANSLATE_NOOP("CommandRegistrar", "Insert &Table..."), "TABLE/Insert Table...", 10, true, 0,
-               table(TableCommand::InsertTable));
-    REG_CMD_CB("table.insertRowsAbove", QT_TRANSLATE_NOOP("CommandRegistrar", "Rows &Above"), "TABLE/Insert/Rows Above", 20, false, 0,
-               table(TableCommand::InsertRowsAbove));
-    REG_CMD_CB("table.insertRowsBelow", QT_TRANSLATE_NOOP("CommandRegistrar", "Rows &Below"), "TABLE/Insert/Rows Below", 21, false, 0,
-               table(TableCommand::InsertRowsBelow));
-    REG_CMD_CB("table.insertColumnsLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Columns to the &Left"), "TABLE/Insert/Columns to the Left", 22, false, 0,
-               table(TableCommand::InsertColumnsLeft));
-    REG_CMD_CB("table.insertColumnsRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Columns to the &Right"), "TABLE/Insert/Columns to the Right", 23, false, 0,
-               table(TableCommand::InsertColumnsRight));
-    REG_CMD_CB("table.deleteRows", QT_TRANSLATE_NOOP("CommandRegistrar", "&Rows"), "TABLE/Delete/Rows", 30, false, 0,
-               table(TableCommand::DeleteRows));
-    REG_CMD_CB("table.deleteColumns", QT_TRANSLATE_NOOP("CommandRegistrar", "&Columns"), "TABLE/Delete/Columns", 31, false, 0,
-               table(TableCommand::DeleteColumns));
-    REG_CMD_CB("table.deleteTable", QT_TRANSLATE_NOOP("CommandRegistrar", "&Table"), "TABLE/Delete/Table", 32, false, 0,
-               table(TableCommand::DeleteTable));
-    REG_CMD_CB("table.selectCell", QT_TRANSLATE_NOOP("CommandRegistrar", "C&ell"), "TABLE/Select/Cell", 40, false, 0,
-               table(TableCommand::SelectCell));
-    REG_CMD_CB("table.selectRow", QT_TRANSLATE_NOOP("CommandRegistrar", "&Row"), "TABLE/Select/Row", 41, false, 0,
-               table(TableCommand::SelectRow));
-    REG_CMD_CB("table.selectColumn", QT_TRANSLATE_NOOP("CommandRegistrar", "&Column"), "TABLE/Select/Column", 42, false, 0,
-               table(TableCommand::SelectColumn));
-    REG_CMD_CB("table.selectTable", QT_TRANSLATE_NOOP("CommandRegistrar", "&Table"), "TABLE/Select/Table", 43, true, 0,
-               table(TableCommand::SelectTable));
-    REG_CMD_CB("table.mergeCells", QT_TRANSLATE_NOOP("CommandRegistrar", "Mer&ge Cells"), "TABLE/Merge Cells", 50, false, 0,
-               table(TableCommand::MergeCells));
-    REG_CMD_CB("table.splitCells", QT_TRANSLATE_NOOP("CommandRegistrar", "Spl&it Cells..."), "TABLE/Split Cells...", 60, true, 0,
-               table(TableCommand::SplitCells));
-    REG_CMD_CB("table.distributeRows", QT_TRANSLATE_NOOP("CommandRegistrar", "Distribute Ro&ws Evenly"), "TABLE/Distribute Rows Evenly", 70, false, 0,
-               table(TableCommand::DistributeRows));
-    REG_CMD_CB("table.distributeColumns", QT_TRANSLATE_NOOP("CommandRegistrar", "Distribute Col&umns Evenly"), "TABLE/Distribute Columns Evenly", 80, true, 0,
-               table(TableCommand::DistributeColumns));
-    REG_CMD_CB("table.headerRows", QT_TRANSLATE_NOOP("CommandRegistrar", "Repeat &Header Rows"), "TABLE/Repeat Header Rows", 90, true, 0,
-               table(TableCommand::HeaderRows));
-    REG_CMD_CB("table.sort", QT_TRANSLATE_NOOP("CommandRegistrar", "S&ort..."), "TABLE/Sort...", 100, false, 0,
-               table(TableCommand::Sort));
-    REG_CMD_CB("table.textToTable", QT_TRANSLATE_NOOP("CommandRegistrar", "&Text to Table..."), "TABLE/Convert/Text to Table...", 110, false, 0,
-               table(TableCommand::TextToTable));
-    REG_CMD_CB("table.tableToText", QT_TRANSLATE_NOOP("CommandRegistrar", "Table to Te&xt..."), "TABLE/Convert/Table to Text...", 111, true, 0,
-               table(TableCommand::TableToText));
-    //: Table > Insert Caption...: the numbered caption of the table ("Table 2. ..."). In
-    //: Polish: Wstaw po&dpis...
-    REG_CMD_CB("table.caption", QT_TRANSLATE_NOOP("CommandRegistrar", "Insert Captio&n..."), "TABLE/Insert Caption...", 115, false, 0,
-               table(TableCommand::Caption));
-    REG_CMD_CB("table.properties", QT_TRANSLATE_NOOP("CommandRegistrar", "Ta&ble Properties..."), "TABLE/Table Properties...", 120, false, 0,
-               table(TableCommand::Properties));
-    if (Command* header = registry.getCommand("table.headerRows")) {
-        header->isChecked = []() { return false; };  // the text at the cursor checks it
-    }
-    return count;
+
+    const auto tableMenu = std::to_array<MenuCommand>({
+        {.id = "table.insert",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Insert &Table..."),
+         .menuPath = "TABLE/Insert Table...",
+         .menuOrder = 10,
+         .addSeparatorAfter = true,
+         .execute = table(TableCommand::InsertTable)},
+        {.id = "table.insertRowsAbove",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Rows &Above"),
+         .menuPath = "TABLE/Insert/Rows Above",
+         .menuOrder = 20,
+         .execute = table(TableCommand::InsertRowsAbove)},
+        {.id = "table.insertRowsBelow",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Rows &Below"),
+         .menuPath = "TABLE/Insert/Rows Below",
+         .menuOrder = 21,
+         .execute = table(TableCommand::InsertRowsBelow)},
+        {.id = "table.insertColumnsLeft",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Columns to the &Left"),
+         .menuPath = "TABLE/Insert/Columns to the Left",
+         .menuOrder = 22,
+         .execute = table(TableCommand::InsertColumnsLeft)},
+        {.id = "table.insertColumnsRight",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Columns to the &Right"),
+         .menuPath = "TABLE/Insert/Columns to the Right",
+         .menuOrder = 23,
+         .execute = table(TableCommand::InsertColumnsRight)},
+        {.id = "table.deleteRows",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Rows"),
+         .menuPath = "TABLE/Delete/Rows",
+         .menuOrder = 30,
+         .execute = table(TableCommand::DeleteRows)},
+        {.id = "table.deleteColumns",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Columns"),
+         .menuPath = "TABLE/Delete/Columns",
+         .menuOrder = 31,
+         .execute = table(TableCommand::DeleteColumns)},
+        {.id = "table.deleteTable",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Table"),
+         .menuPath = "TABLE/Delete/Table",
+         .menuOrder = 32,
+         .execute = table(TableCommand::DeleteTable)},
+        {.id = "table.selectCell",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "C&ell"),
+         .menuPath = "TABLE/Select/Cell",
+         .menuOrder = 40,
+         .execute = table(TableCommand::SelectCell)},
+        {.id = "table.selectRow",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Row"),
+         .menuPath = "TABLE/Select/Row",
+         .menuOrder = 41,
+         .execute = table(TableCommand::SelectRow)},
+        {.id = "table.selectColumn",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Column"),
+         .menuPath = "TABLE/Select/Column",
+         .menuOrder = 42,
+         .execute = table(TableCommand::SelectColumn)},
+        {.id = "table.selectTable",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Table"),
+         .menuPath = "TABLE/Select/Table",
+         .menuOrder = 43,
+         .addSeparatorAfter = true,
+         .execute = table(TableCommand::SelectTable)},
+        {.id = "table.mergeCells",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Mer&ge Cells"),
+         .menuPath = "TABLE/Merge Cells",
+         .menuOrder = 50,
+         .execute = table(TableCommand::MergeCells)},
+        {.id = "table.splitCells",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Spl&it Cells..."),
+         .menuPath = "TABLE/Split Cells...",
+         .menuOrder = 60,
+         .addSeparatorAfter = true,
+         .execute = table(TableCommand::SplitCells)},
+        {.id = "table.distributeRows",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Distribute Ro&ws Evenly"),
+         .menuPath = "TABLE/Distribute Rows Evenly",
+         .menuOrder = 70,
+         .execute = table(TableCommand::DistributeRows)},
+        {.id = "table.distributeColumns",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Distribute Col&umns Evenly"),
+         .menuPath = "TABLE/Distribute Columns Evenly",
+         .menuOrder = 80,
+         .addSeparatorAfter = true,
+         .execute = table(TableCommand::DistributeColumns)},
+        {.id = "table.headerRows",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Repeat &Header Rows"),
+         .menuPath = "TABLE/Repeat Header Rows",
+         .menuOrder = 90,
+         .addSeparatorAfter = true,
+         .execute = table(TableCommand::HeaderRows),
+         .checkable = true},
+        {.id = "table.sort",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "S&ort..."),
+         .menuPath = "TABLE/Sort...",
+         .menuOrder = 100,
+         .execute = table(TableCommand::Sort)},
+        {.id = "table.textToTable",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Text to Table..."),
+         .menuPath = "TABLE/Convert/Text to Table...",
+         .menuOrder = 110,
+         .execute = table(TableCommand::TextToTable)},
+        {.id = "table.tableToText",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Table to Te&xt..."),
+         .menuPath = "TABLE/Convert/Table to Text...",
+         .menuOrder = 111,
+         .addSeparatorAfter = true,
+         .execute = table(TableCommand::TableToText)},
+        //: Table > Insert Caption...: the numbered caption of the table ("Table 2. ..."). In
+        //: Polish: Wstaw po&dpis...
+        {.id = "table.caption",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Insert Captio&n..."),
+         .menuPath = "TABLE/Insert Caption...",
+         .menuOrder = 115,
+         .execute = table(TableCommand::Caption)},
+        {.id = "table.properties",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Ta&ble Properties..."),
+         .menuPath = "TABLE/Table Properties...",
+         .menuOrder = 120,
+         .execute = table(TableCommand::Properties)},
+    });
+    return registerCommands(registry, tableMenu);
 }
 
 // =========================================================================
@@ -981,8 +1494,6 @@ int registerTableMenu(CommandRegistry& registry, const CommandCallbacks& callbac
 /// The commands of the Image menu; the number of the commands
 int registerImageMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
                       const SystemKeys& keys) {
-    int count = 0;
-
     // The selected image of the text: its window, its caption and description, its turn,
     // mirror and filter, its crop and size, its file. Ctrl+] and Ctrl+[ make it larger and
     // smaller and Esc goes back to the text (fixed keys of the selected image,
@@ -995,68 +1506,142 @@ int registerImageMenu(CommandRegistry& registry, const CommandCallbacks& callbac
             }
         };
     };
-    REG_CMD_KEY_CB("image.properties", QT_TRANSLATE_NOOP("CommandRegistrar", "Image Prop&erties..."), "IMAGE/Image Properties...", 10, false, 0,
-                   keys.imagePropertiesShortcut, image(ImageCommand::Properties));
-    REG_CMD_CB("image.addCaption", QT_TRANSLATE_NOOP("CommandRegistrar", "Insert Capt&ion..."), "IMAGE/Insert Caption...", 20, false, 0,
-               image(ImageCommand::AddCaption));
-    REG_CMD_CB("image.altText", QT_TRANSLATE_NOOP("CommandRegistrar", "A&lternative Text..."), "IMAGE/Alternative Text...", 30, true, 0,
-               image(ImageCommand::AltText));
-    // How the text flows around an image alone in its paragraph (the one checked: MainWindow)
-    REG_CMD_CB("image.wrapInline", QT_TRANSLATE_NOOP("CommandRegistrar", "&In the Text"), "IMAGE/Wrap Text/In the Text", 35, true, 0,
-               image(ImageCommand::WrapInline));
-    REG_CMD_CB("image.wrapSquareLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Left, Text Beside It"),
-               "IMAGE/Wrap Text/Image on the Left, Text Beside It", 36, false, 0,
-               image(ImageCommand::WrapSquareLeft));
-    REG_CMD_CB("image.wrapSquareRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Right, Text Beside It"),
-               "IMAGE/Wrap Text/Image on the Right, Text Beside It", 37, false, 0,
-               image(ImageCommand::WrapSquareRight));
-    REG_CMD_CB("image.wrapTopBottom", QT_TRANSLATE_NOOP("CommandRegistrar", "Text &Above and Below the Image"),
-               "IMAGE/Wrap Text/Text Above and Below the Image", 38, false, 0,
-               image(ImageCommand::WrapTopBottom));
-    REG_CMD_CB("image.rotateRight", QT_TRANSLATE_NOOP("CommandRegistrar", "Rotate &Right 90°"), "IMAGE/Rotate/Rotate Right 90°", 40, false, 0,
-               image(ImageCommand::RotateRight));
-    REG_CMD_CB("image.rotateLeft", QT_TRANSLATE_NOOP("CommandRegistrar", "Rotate &Left 90°"), "IMAGE/Rotate/Rotate Left 90°", 41, false, 0,
-               image(ImageCommand::RotateLeft));
-    REG_CMD_CB("image.flipHorizontal", QT_TRANSLATE_NOOP("CommandRegistrar", "Flip &Horizontally"), "IMAGE/Rotate/Flip Horizontally", 42, false, 0,
-               image(ImageCommand::FlipHorizontal));
-    REG_CMD_CB("image.flipVertical", QT_TRANSLATE_NOOP("CommandRegistrar", "Flip &Vertically"), "IMAGE/Rotate/Flip Vertically", 43, true, 0,
-               image(ImageCommand::FlipVertical));
-    REG_CMD_CB("image.rotateOptions", QT_TRANSLATE_NOOP("CommandRegistrar", "&More Rotation Options..."), "IMAGE/Rotate/More Rotation Options...", 44, false, 0,
-               image(ImageCommand::RotateOptions));
-    REG_CMD_CB("image.filterNone", QT_TRANSLATE_NOOP("CommandRegistrar", "&Original"), "IMAGE/Filter/Original", 50, false, 0,
-               image(ImageCommand::FilterNone));
-    REG_CMD_CB("image.filterGrayscale", QT_TRANSLATE_NOOP("CommandRegistrar", "&Grayscale"), "IMAGE/Filter/Grayscale", 51, false, 0,
-               image(ImageCommand::FilterGrayscale));
-    REG_CMD_CB("image.filterSepia", QT_TRANSLATE_NOOP("CommandRegistrar", "&Sepia"), "IMAGE/Filter/Sepia", 52, false, 0,
-               image(ImageCommand::FilterSepia));
-    REG_CMD_CB("image.filterBlackWhite", QT_TRANSLATE_NOOP("CommandRegistrar", "&Black and White"), "IMAGE/Filter/Black and White", 53, false, 0,
-               image(ImageCommand::FilterBlackWhite));
-    REG_CMD_CB("image.filterWash", QT_TRANSLATE_NOOP("CommandRegistrar", "&Washout"), "IMAGE/Filter/Washout", 54, true, 0,
-               image(ImageCommand::FilterWash));
-    // The filter of the selected image for every image of the book (open texts and closed)
-    REG_CMD_CB("image.filterAll", QT_TRANSLATE_NOOP("CommandRegistrar", "Same Filter for &All Images..."),
-               "IMAGE/Filter/Same Filter for All Images...", 55, false, 0,
-               image(ImageCommand::FilterAll));
-    REG_CMD_CB("image.colorOptions", QT_TRANSLATE_NOOP("CommandRegistrar", "&Colors and Brightness..."), "IMAGE/Filter/Colors and Brightness...", 56, false, 0,
-               image(ImageCommand::ColorOptions));
-    REG_CMD_CB("image.crop", QT_TRANSLATE_NOOP("CommandRegistrar", "C&rop"), "IMAGE/Crop", 60, false, 0,
-               image(ImageCommand::Crop));
-    REG_CMD_CB("image.originalSize", QT_TRANSLATE_NOOP("CommandRegistrar", "Original Si&ze"), "IMAGE/Original Size", 70, true, 0,
-               image(ImageCommand::OriginalSize));
-    REG_CMD_CB("image.change", QT_TRANSLATE_NOOP("CommandRegistrar", "C&hange Image..."), "IMAGE/Change Image...", 80, false, 0,
-               image(ImageCommand::Change));
-    REG_CMD_CB("image.saveAs", QT_TRANSLATE_NOOP("CommandRegistrar", "Sa&ve as Image..."), "IMAGE/Save as Image...", 90, false, 0,
-               image(ImageCommand::SaveAs));
-    // The filter and the wrap of the selected image are checked (MainWindow)
-    for (const char* id : {"image.filterNone", "image.filterGrayscale", "image.filterSepia",
-                           "image.filterBlackWhite", "image.filterWash", "image.wrapInline",
-                           "image.wrapSquareLeft", "image.wrapSquareRight",
-                           "image.wrapTopBottom"}) {
-        if (Command* filter = registry.getCommand(id)) {
-            filter->isChecked = []() { return false; };
-        }
-    }
-    return count;
+
+    const auto imageMenu = std::to_array<MenuCommand>({
+        {.id = "image.properties",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Image Prop&erties..."),
+         .menuPath = "IMAGE/Image Properties...",
+         .menuOrder = 10,
+         .shortcut = keys.imagePropertiesShortcut,
+         .execute = image(ImageCommand::Properties)},
+        {.id = "image.addCaption",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Insert Capt&ion..."),
+         .menuPath = "IMAGE/Insert Caption...",
+         .menuOrder = 20,
+         .execute = image(ImageCommand::AddCaption)},
+        {.id = "image.altText",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "A&lternative Text..."),
+         .menuPath = "IMAGE/Alternative Text...",
+         .menuOrder = 30,
+         .addSeparatorAfter = true,
+         .execute = image(ImageCommand::AltText)},
+        // How the text flows around an image alone in its paragraph (the one checked: MainWindow)
+        {.id = "image.wrapInline",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&In the Text"),
+         .menuPath = "IMAGE/Wrap Text/In the Text",
+         .menuOrder = 35,
+         .addSeparatorAfter = true,
+         .execute = image(ImageCommand::WrapInline),
+         .checkable = true},
+        {.id = "image.wrapSquareLeft",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Left, Text Beside It"),
+         .menuPath = "IMAGE/Wrap Text/Image on the Left, Text Beside It",
+         .menuOrder = 36,
+         .execute = image(ImageCommand::WrapSquareLeft),
+         .checkable = true},
+        {.id = "image.wrapSquareRight",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Image on the &Right, Text Beside It"),
+         .menuPath = "IMAGE/Wrap Text/Image on the Right, Text Beside It",
+         .menuOrder = 37,
+         .execute = image(ImageCommand::WrapSquareRight),
+         .checkable = true},
+        {.id = "image.wrapTopBottom",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Text &Above and Below the Image"),
+         .menuPath = "IMAGE/Wrap Text/Text Above and Below the Image",
+         .menuOrder = 38,
+         .execute = image(ImageCommand::WrapTopBottom),
+         .checkable = true},
+        {.id = "image.rotateRight",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Rotate &Right 90°"),
+         .menuPath = "IMAGE/Rotate/Rotate Right 90°",
+         .menuOrder = 40,
+         .execute = image(ImageCommand::RotateRight)},
+        {.id = "image.rotateLeft",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Rotate &Left 90°"),
+         .menuPath = "IMAGE/Rotate/Rotate Left 90°",
+         .menuOrder = 41,
+         .execute = image(ImageCommand::RotateLeft)},
+        {.id = "image.flipHorizontal",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Flip &Horizontally"),
+         .menuPath = "IMAGE/Rotate/Flip Horizontally",
+         .menuOrder = 42,
+         .execute = image(ImageCommand::FlipHorizontal)},
+        {.id = "image.flipVertical",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Flip &Vertically"),
+         .menuPath = "IMAGE/Rotate/Flip Vertically",
+         .menuOrder = 43,
+         .addSeparatorAfter = true,
+         .execute = image(ImageCommand::FlipVertical)},
+        {.id = "image.rotateOptions",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&More Rotation Options..."),
+         .menuPath = "IMAGE/Rotate/More Rotation Options...",
+         .menuOrder = 44,
+         .execute = image(ImageCommand::RotateOptions)},
+        {.id = "image.filterNone",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Original"),
+         .menuPath = "IMAGE/Filter/Original",
+         .menuOrder = 50,
+         .execute = image(ImageCommand::FilterNone),
+         .checkable = true},
+        {.id = "image.filterGrayscale",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Grayscale"),
+         .menuPath = "IMAGE/Filter/Grayscale",
+         .menuOrder = 51,
+         .execute = image(ImageCommand::FilterGrayscale),
+         .checkable = true},
+        {.id = "image.filterSepia",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Sepia"),
+         .menuPath = "IMAGE/Filter/Sepia",
+         .menuOrder = 52,
+         .execute = image(ImageCommand::FilterSepia),
+         .checkable = true},
+        {.id = "image.filterBlackWhite",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Black and White"),
+         .menuPath = "IMAGE/Filter/Black and White",
+         .menuOrder = 53,
+         .execute = image(ImageCommand::FilterBlackWhite),
+         .checkable = true},
+        {.id = "image.filterWash",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Washout"),
+         .menuPath = "IMAGE/Filter/Washout",
+         .menuOrder = 54,
+         .addSeparatorAfter = true,
+         .execute = image(ImageCommand::FilterWash),
+         .checkable = true},
+        // The filter of the selected image for every image of the book (open texts and closed)
+        {.id = "image.filterAll",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Same Filter for &All Images..."),
+         .menuPath = "IMAGE/Filter/Same Filter for All Images...",
+         .menuOrder = 55,
+         .execute = image(ImageCommand::FilterAll)},
+        {.id = "image.colorOptions",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Colors and Brightness..."),
+         .menuPath = "IMAGE/Filter/Colors and Brightness...",
+         .menuOrder = 56,
+         .execute = image(ImageCommand::ColorOptions)},
+        {.id = "image.crop",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "C&rop"),
+         .menuPath = "IMAGE/Crop",
+         .menuOrder = 60,
+         .execute = image(ImageCommand::Crop)},
+        {.id = "image.originalSize",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Original Si&ze"),
+         .menuPath = "IMAGE/Original Size",
+         .menuOrder = 70,
+         .addSeparatorAfter = true,
+         .execute = image(ImageCommand::OriginalSize)},
+        {.id = "image.change",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "C&hange Image..."),
+         .menuPath = "IMAGE/Change Image...",
+         .menuOrder = 80,
+         .execute = image(ImageCommand::Change)},
+        {.id = "image.saveAs",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Sa&ve as Image..."),
+         .menuPath = "IMAGE/Save as Image...",
+         .menuOrder = 90,
+         .execute = image(ImageCommand::SaveAs)},
+    });
+    return registerCommands(registry, imageMenu);
 }
 
 // =========================================================================
@@ -1065,100 +1650,157 @@ int registerImageMenu(CommandRegistry& registry, const CommandCallbacks& callbac
 
 /// The commands of the Tools menu; the number of the commands
 int registerToolsMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
-    int count = 0;
+    const auto toolsMenu = std::to_array<MenuCommand>({
+        // Statistics submenu (analysis tools only, panels in VIEW)
+        {.id = "tools.stats.full",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Full Statistics..."),
+         .menuPath = "TOOLS/Statistics/Full Statistics...",
+         .menuOrder = 70,
+         .phase = 2},
 
-    // Statistics submenu (analysis tools only, panels in VIEW)
-    REG_CMD("tools.stats.full", QT_TRANSLATE_NOOP("CommandRegistrar", "&Full Statistics..."), "TOOLS/Statistics/Full Statistics...", 70, false, 2);
+        {.id = "tools.stats.wordCount",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Word Count"),
+         .menuPath = "TOOLS/Statistics/Word Count",
+         .menuOrder = 71,
+         .showInToolbar = true},
 
-    REG_CMD_TOOL_ICON("tools.stats.wordCount", QT_TRANSLATE_NOOP("CommandRegistrar", "&Word Count"), "TOOLS/Statistics/Word Count", 71, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      nullptr);
+        // Turns the spelling as you type on and off (SpellingCoordinator gives it its callback)
+        {.id = "tools.spellcheck",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Check S&pelling as You Type"),
+         .menuPath = "TOOLS/Check Spelling as You Type",
+         .menuOrder = 40,
+         .shortcut = KeyboardShortcut(Qt::Key_F7, Qt::ShiftModifier),
+         .showInToolbar = true},
 
-    // Turns the spelling as you type on and off (SpellingCoordinator gives it its callback)
-    REG_CMD_TOOL_ICON("tools.spellcheck", QT_TRANSLATE_NOOP("CommandRegistrar", "Check S&pelling as You Type"),
-                      "TOOLS/Check Spelling as You Type", 40, false, 0,
-                      KeyboardShortcut(Qt::Key_F7, Qt::ShiftModifier),
-                      IconSet(),
-                      nullptr);
+        // Selects the next misspelled word or grammar issue and offers what to put in its place
+        // (SpellingCoordinator)
+        {.id = "tools.nextMisspelling",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Next Spelling or Grammar Issue"),
+         .menuPath = "TOOLS/Next Spelling or Grammar Issue",
+         .menuOrder = 43,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_F7, Qt::NoModifier)},
 
-    // Selects the next misspelled word or grammar issue and offers what to put in its place
-    // (SpellingCoordinator)
-    REG_CMD_KEY("tools.nextMisspelling", QT_TRANSLATE_NOOP("CommandRegistrar", "&Next Spelling or Grammar Issue"),
-                "TOOLS/Next Spelling or Grammar Issue", 43, true, 0,
-                KeyboardShortcut(Qt::Key_F7, Qt::NoModifier));
+        // Turns the grammar as you type on and off (GrammarCoordinator gives it its callbacks); on
+        // the Tools toolbar right after the spelling
+        {.id = "tools.grammar",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Check &Grammar as You Type"),
+         .menuPath = "TOOLS/Check Grammar as You Type",
+         .menuOrder = 41,
+         .showInToolbar = true},
 
-    // Turns the grammar as you type on and off (GrammarCoordinator gives it its callbacks); on
-    // the Tools toolbar right after the spelling
-    REG_CMD_TOOL_ICON("tools.grammar", QT_TRANSLATE_NOOP("CommandRegistrar", "Check &Grammar as You Type"), "TOOLS/Check Grammar as You Type", 41, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      nullptr);
+        // Turns auto-correct on and off as a whole (AutoCorrectCoordinator gives it its callback);
+        // on the Tools toolbar after the checking of the text
+        {.id = "tools.autocorrect",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "A&uto-correct as You Type"),
+         .menuPath = "TOOLS/Auto-correct as You Type",
+         .menuOrder = 42,
+         .showInToolbar = true},
 
-    // Turns auto-correct on and off as a whole (AutoCorrectCoordinator gives it its callback);
-    // on the Tools toolbar after the checking of the text
-    REG_CMD_TOOL_ICON("tools.autocorrect", QT_TRANSLATE_NOOP("CommandRegistrar", "A&uto-correct as You Type"), "TOOLS/Auto-correct as You Type", 42, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      nullptr);
+        // The panel Repetitions with the keyboard in it, and the next repetition of a word in the
+        // text (RepetitionsCoordinator gives them their callbacks); Ctrl+Shift+F7 beside F7, the
+        // next spelling or grammar issue
+        {.id = "tools.repetitions",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "W&ord Repetitions"),
+         .menuPath = "TOOLS/Word Repetitions",
+         .menuOrder = 57},
+        {.id = "tools.nextRepetition",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&xt Repetition"),
+         .menuPath = "TOOLS/Next Repetition",
+         .menuOrder = 58,
+         .shortcut = KeyboardShortcut(Qt::Key_F7, Qt::ControlModifier | Qt::ShiftModifier)},
 
-    // The panel Repetitions with the keyboard in it, and the next repetition of a word in the
-    // text (RepetitionsCoordinator gives them their callbacks); Ctrl+Shift+F7 beside F7, the next
-    // spelling or grammar issue
-    REG_CMD("tools.repetitions", QT_TRANSLATE_NOOP("CommandRegistrar", "W&ord Repetitions"), "TOOLS/Word Repetitions", 57, false, 0);
-    REG_CMD_KEY("tools.nextRepetition", QT_TRANSLATE_NOOP("CommandRegistrar", "Ne&xt Repetition"), "TOOLS/Next Repetition", 58, false, 0,
-                KeyboardShortcut(Qt::Key_F7, Qt::ControlModifier | Qt::ShiftModifier));
+        {.id = "tools.readability",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Readability Score"),
+         .menuPath = "TOOLS/Readability Score",
+         .menuOrder = 60,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    REG_CMD("tools.readability", QT_TRANSLATE_NOOP("CommandRegistrar", "&Readability Score"), "TOOLS/Readability Score", 60, true, 2);
-
-    // The selection of the version on the card For Publishers linked to a point of its
-    // template, or the link taken away: a menu of the points under the cursor (DockCoordinator
-    // gives it its callback). No menu has it: the card has its buttons, and Settings > Keyboard
-    // Shortcuts lists it under Tools
-    {
-        Command cmd;
-        cmd.id = "tools.publishing.linkPoint";
+        // The selection of the version on the card For Publishers linked to a point of its
+        // template, or the link taken away: a menu of the points under the cursor (DockCoordinator
+        // gives it its callback). No menu has it: the card has its buttons, and Settings > Keyboard
+        // Shortcuts lists it under Tools
         //: In Polish: Powiąż z punktem szablonu
-        setTexts(cmd, QT_TRANSLATE_NOOP("CommandRegistrar", "Link to a Template Point"));
-        cmd.category = "TOOLS";
-        cmd.menuPath = "TOOLS/Link to a Template Point";
-        cmd.menuOrder = LINK_TO_POINT_MENU_ORDER;
-        cmd.phase = 0;
-        cmd.showInMenu = false;
-        cmd.showInToolbar = false;
-        cmd.shortcut = KeyboardShortcut(Qt::Key_D, Qt::ControlModifier | Qt::ShiftModifier);
-        registry.registerCommand(cmd);
-        count++;
-    }
+        {.id = "tools.publishing.linkPoint",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Link to a Template Point"),
+         .menuPath = "TOOLS/Link to a Template Point",
+         .menuOrder = 80,
+         .shortcut = KeyboardShortcut(Qt::Key_D, Qt::ControlModifier | Qt::ShiftModifier),
+         .showInMenu = false},
 
-    REG_CMD("tools.backupNow", QT_TRANSLATE_NOOP("CommandRegistrar", "&Backup Now"), "TOOLS/Backup Now", 100, false, 2);
-    REG_CMD("tools.autoSaveSettings", QT_TRANSLATE_NOOP("CommandRegistrar", "&Auto-Save Settings..."), "TOOLS/Auto-Save Settings...", 110, true, 1);
+        {.id = "tools.backupNow",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Backup Now"),
+         .menuPath = "TOOLS/Backup Now",
+         .menuOrder = 100,
+         .phase = 2},
+        {.id = "tools.autoSaveSettings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Auto-Save Settings..."),
+         .menuPath = "TOOLS/Auto-Save Settings...",
+         .menuOrder = 110,
+         .addSeparatorAfter = true,
+         .phase = 1},
 
-    // Plugins submenu
-    REG_CMD("tools.plugins.manager", QT_TRANSLATE_NOOP("CommandRegistrar", "Plugin &Manager..."), "TOOLS/Plugins/Plugin Manager...", 130, false, 2);
-    REG_CMD("tools.plugins.updates", QT_TRANSLATE_NOOP("CommandRegistrar", "Check for &Updates..."), "TOOLS/Plugins/Check for Updates...", 150, true, 2);
-    REG_CMD("tools.plugins.reload", QT_TRANSLATE_NOOP("CommandRegistrar", "&Reload Plugins"), "TOOLS/Plugins/Reload Plugins", 160, false, 2);
+        // Plugins submenu
+        {.id = "tools.plugins.manager",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Plugin &Manager..."),
+         .menuPath = "TOOLS/Plugins/Plugin Manager...",
+         .menuOrder = 130,
+         .phase = 2},
+        {.id = "tools.plugins.updates",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Check for &Updates..."),
+         .menuPath = "TOOLS/Plugins/Check for Updates...",
+         .menuOrder = 150,
+         .addSeparatorAfter = true,
+         .phase = 2},
+        {.id = "tools.plugins.reload",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Reload Plugins"),
+         .menuPath = "TOOLS/Plugins/Reload Plugins",
+         .menuOrder = 160,
+         .phase = 2},
 
-    REG_CMD("tools.challenges", QT_TRANSLATE_NOOP("CommandRegistrar", "&Challenges && Badges..."), "TOOLS/Challenges & Badges...", 68, false, 2);
-    REG_CMD("tools.addChallenge", QT_TRANSLATE_NOOP("CommandRegistrar", "A&dd Challenge..."), "TOOLS/Add Challenge...", 69, false, 1);
-    REG_CMD("tools.writingGoals", QT_TRANSLATE_NOOP("CommandRegistrar", "&Writing Goals && Deadlines..."), "TOOLS/Writing Goals & Deadlines...", 66, false, 2);
-    // The tab of the schedule of the book (WritingStatsCoordinator); on the Statistics toolbar
-    //: In Polish: &Harmonogram pracy...
-    REG_CMD("tools.writingSchedule", QT_TRANSLATE_NOOP("CommandRegistrar", "Writing Sc&hedule..."), "TOOLS/Writing Schedule...", 67, false, 2);
-    // Settings > Statistics and Goals (WritingStatsCoordinator); on the Statistics toolbar
-    REG_CMD("tools.statsSettings", QT_TRANSLATE_NOOP("CommandRegistrar", "Statistics S&ettings..."), "TOOLS/Statistics Settings...", 72, true, 1);
+        {.id = "tools.challenges",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Challenges && Badges..."),
+         .menuPath = "TOOLS/Challenges & Badges...",
+         .menuOrder = 68,
+         .phase = 2},
+        {.id = "tools.addChallenge",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "A&dd Challenge..."),
+         .menuPath = "TOOLS/Add Challenge...",
+         .menuOrder = 69,
+         .phase = 1},
+        {.id = "tools.writingGoals",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Writing Goals && Deadlines..."),
+         .menuPath = "TOOLS/Writing Goals & Deadlines...",
+         .menuOrder = 66,
+         .phase = 2},
+        // The tab of the schedule of the book (WritingStatsCoordinator); on the Statistics toolbar
+        //: In Polish: &Harmonogram pracy...
+        {.id = "tools.writingSchedule",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Writing Sc&hedule..."),
+         .menuPath = "TOOLS/Writing Schedule...",
+         .menuOrder = 67,
+         .phase = 2},
+        // Settings > Statistics and Goals (WritingStatsCoordinator); on the Statistics toolbar
+        {.id = "tools.statsSettings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Statistics S&ettings..."),
+         .menuPath = "TOOLS/Statistics Settings...",
+         .menuOrder = 72,
+         .addSeparatorAfter = true,
+         .phase = 1},
 
-    // OpenSpec #00037: Toolbar Manager command (used in Quick Actions toolbar). The menus have
-    // the window once, as View > Toolbars > Toolbar Manager...: the command stays for the keys
-    // and the toolbars
-    REG_CMD_TOOL_ICON("tools.toolbarManager", QT_TRANSLATE_NOOP("CommandRegistrar", "Customize &Toolbars..."), "TOOLS/Customize Toolbars...", 210, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      callbacks.onToolbarManager);
-    if (Command* toolbars = registry.getCommand("tools.toolbarManager")) {
-        toolbars->showInMenu = false;
-    }
-    return count;
+        // OpenSpec #00037: Toolbar Manager command (used in Quick Actions toolbar). The menus have
+        // the window once, as View > Toolbars > Toolbar Manager...: the command stays for the keys
+        // and the toolbars
+        {.id = "tools.toolbarManager",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Customize &Toolbars..."),
+         .menuPath = "TOOLS/Customize Toolbars...",
+         .menuOrder = 210,
+         .execute = callbacks.onToolbarManager,
+         .showInMenu = false,
+         .showInToolbar = true},
+    });
+    return registerCommands(registry, toolsMenu);
 }
 
 // =========================================================================
@@ -1167,117 +1809,160 @@ int registerToolsMenu(CommandRegistry& registry, const CommandCallbacks& callbac
 
 /// The commands of the Assistant menu; the number of the commands
 int registerAssistantMenu(CommandRegistry& registry) {
-    int count = 0;
+    const auto assistantMenu = std::to_array<MenuCommand>({
+        {.id = "assistant.ask",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Ask Assistant..."),
+         .menuPath = "ASSISTANT/Ask Assistant...",
+         .menuOrder = 10,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    REG_CMD("assistant.ask", QT_TRANSLATE_NOOP("CommandRegistrar", "&Ask Assistant..."), "ASSISTANT/Ask Assistant...", 10, true, 2);
+        {.id = "assistant.switch",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Switch Assistant..."),
+         .menuPath = "ASSISTANT/Switch Assistant...",
+         .menuOrder = 20,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    REG_CMD("assistant.switch", QT_TRANSLATE_NOOP("CommandRegistrar", "&Switch Assistant..."), "ASSISTANT/Switch Assistant...", 20, true, 2);
+        // Assistant Actions submenu
+        {.id = "assistant.action.grammar",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Check &Grammar"),
+         .menuPath = "ASSISTANT/Assistant Actions/Check Grammar",
+         .menuOrder = 30,
+         .phase = 2},
+        {.id = "assistant.action.style",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Improve Style"),
+         .menuPath = "ASSISTANT/Assistant Actions/Improve Style",
+         .menuOrder = 40,
+         .phase = 2},
+        {.id = "assistant.action.plot",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Analyze Plot"),
+         .menuPath = "ASSISTANT/Assistant Actions/Analyze Plot",
+         .menuOrder = 50,
+         .phase = 2},
+        {.id = "assistant.action.research",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Research Topic..."),
+         .menuPath = "ASSISTANT/Assistant Actions/Research Topic...",
+         .menuOrder = 60,
+         .phase = 2},
+        {.id = "assistant.action.speedDraft",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Speed Draft Mode"),
+         .menuPath = "ASSISTANT/Assistant Actions/Speed Draft Mode",
+         .menuOrder = 70,
+         .phase = 2},
 
-    // Assistant Actions submenu
-    REG_CMD("assistant.action.grammar", QT_TRANSLATE_NOOP("CommandRegistrar", "Check &Grammar"), "ASSISTANT/Assistant Actions/Check Grammar", 30, false, 2);
-    REG_CMD("assistant.action.style", QT_TRANSLATE_NOOP("CommandRegistrar", "&Improve Style"), "ASSISTANT/Assistant Actions/Improve Style", 40, false, 2);
-    REG_CMD("assistant.action.plot", QT_TRANSLATE_NOOP("CommandRegistrar", "&Analyze Plot"), "ASSISTANT/Assistant Actions/Analyze Plot", 50, false, 2);
-    REG_CMD("assistant.action.research", QT_TRANSLATE_NOOP("CommandRegistrar", "&Research Topic..."),
-            "ASSISTANT/Assistant Actions/Research Topic...", 60, false, 2);
-    REG_CMD("assistant.action.speedDraft", QT_TRANSLATE_NOOP("CommandRegistrar", "&Speed Draft Mode"),
-            "ASSISTANT/Assistant Actions/Speed Draft Mode", 70, false, 2);
-
-    REG_CMD("assistant.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Assistant Se&ttings..."), "ASSISTANT/Assistant Settings...", 80, false, 2);
-    return count;
+        {.id = "assistant.settings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Assistant Se&ttings..."),
+         .menuPath = "ASSISTANT/Assistant Settings...",
+         .menuOrder = 80,
+         .phase = 2},
+    });
+    return registerCommands(registry, assistantMenu);
 }
 
 // =========================================================================
 // VIEW MENU
 // =========================================================================
 
-/// The commands of the View menu; the number of the commands
-int registerViewMenu(CommandRegistry& registry, const CommandCallbacks& callbacks,
-                     const SystemKeys& keys) {
-    int count = 0;
+/// The Dashboard and the panels in the View menu; the number of the commands
+int registerViewMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    const auto viewMenu = std::to_array<MenuCommand>({
+        // Dashboard command - shows/activates Dashboard tab (OpenSpec #00036 Phase D)
+        {.id = "view.dashboard",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Dashboard"),
+         .menuPath = "VIEW/Dashboard",
+         .menuOrder = 80,
+         .execute = callbacks.onDashboard},
 
-    // Dashboard command - shows/activates Dashboard tab (OpenSpec #00036 Phase D)
-    REG_CMD_CB("view.dashboard", QT_TRANSLATE_NOOP("CommandRegistrar", "&Dashboard"), "VIEW/Dashboard", 80, false, 0,
-               callbacks.onDashboard);
+        // Panel toggle commands - registered here for CommandRegistry/Toolbar system
+        // Execute callbacks are set later in createDocks() after dock widgets exist
+        {.id = "view.navigator",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Navigator"),
+         .menuPath = "VIEW/Panels/Navigator",
+         .menuOrder = 50,
+         .shortcut = KeyboardShortcut(Qt::Key_F2, Qt::NoModifier)},
 
-    // Panel toggle commands - registered here for CommandRegistry/Toolbar system
-    // Execute callbacks are set later in createDocks() after dock widgets exist
-    REG_CMD_KEY("view.navigator", QT_TRANSLATE_NOOP("CommandRegistrar", "&Navigator"), "VIEW/Panels/Navigator", 50, false, 0,
-                KeyboardShortcut(Qt::Key_F2, Qt::NoModifier));
+        // F8, not F3: F3 is Find Next (edit.findNext)
+        {.id = "view.properties",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Properties"),
+         .menuPath = "VIEW/Panels/Properties",
+         .menuOrder = 51,
+         .shortcut = KeyboardShortcut(Qt::Key_F8, Qt::NoModifier)},
 
-    // F8, not F3: F3 is Find Next (edit.findNext)
-    REG_CMD_KEY("view.properties", QT_TRANSLATE_NOOP("CommandRegistrar", "&Properties"), "VIEW/Panels/Properties", 51, false, 0,
-                KeyboardShortcut(Qt::Key_F8, Qt::NoModifier));
+        // A panel of its own, or the lower part of Properties (Settings > Appearance > General)
+        {.id = "view.paragraph",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Pa&ragraph and Styles"),
+         .menuPath = "VIEW/Panels/Paragraph and Styles",
+         .menuOrder = 52},
 
-    // A panel of its own, or the lower part of Properties (Settings > Appearance > General)
-    REG_CMD("view.paragraph", QT_TRANSLATE_NOOP("CommandRegistrar", "Pa&ragraph and Styles"), "VIEW/Panels/Paragraph and Styles", 52, false, 0);
+        {.id = "view.log",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Log"),
+         .menuPath = "VIEW/Panels/Log",
+         .menuOrder = 62,
+         .shortcut = KeyboardShortcut(Qt::Key_F4, Qt::NoModifier)},
 
-    REG_CMD_KEY("view.log", QT_TRANSLATE_NOOP("CommandRegistrar", "&Log"), "VIEW/Panels/Log", 62, false, 0,
-                KeyboardShortcut(Qt::Key_F4, Qt::NoModifier));
+        {.id = "view.search",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Search"),
+         .menuPath = "VIEW/Panels/Search",
+         .menuOrder = 56,
+         .shortcut = KeyboardShortcut(Qt::Key_F5, Qt::NoModifier)},
 
-    REG_CMD_KEY("view.search", QT_TRANSLATE_NOOP("CommandRegistrar", "&Search"), "VIEW/Panels/Search", 56, false, 0,
-                KeyboardShortcut(Qt::Key_F5, Qt::NoModifier));
+        {.id = "view.assistant",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Assistant"),
+         .menuPath = "VIEW/Panels/Assistant",
+         .menuOrder = 61,
+         .shortcut = KeyboardShortcut(Qt::Key_F6, Qt::NoModifier)},
 
-    REG_CMD_KEY("view.assistant", QT_TRANSLATE_NOOP("CommandRegistrar", "&Assistant"), "VIEW/Panels/Assistant", 61, false, 0,
-                KeyboardShortcut(Qt::Key_F6, Qt::NoModifier));
+        // F9: F7 stays for spelling
+        {.id = "view.annotations",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Ann&otations"),
+         .menuPath = "VIEW/Panels/Annotations",
+         .menuOrder = 53,
+         .shortcut = KeyboardShortcut(Qt::Key_F9, Qt::NoModifier)},
 
-    // F9: F7 stays for spelling
-    REG_CMD_KEY("view.annotations", QT_TRANSLATE_NOOP("CommandRegistrar", "Ann&otations"), "VIEW/Panels/Annotations", 53, false, 0,
-                KeyboardShortcut(Qt::Key_F9, Qt::NoModifier));
+        // No key of its own: Next Spelling or Grammar Issue (F7) opens it at the issue it finds
+        // The footnotes and endnotes of the text in front or of the book; no key of its own (it
+        // can be given one in Keyboard Shortcuts). In Polish: Pr&zypisy
+        {.id = "view.footnotes",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Footnotes"),
+         .menuPath = "VIEW/Panels/Footnotes",
+         .menuOrder = 54},
+        // The images and tables of the text in front or of the book, with their captions; no key
+        // of its own. In Polish: &Obrazy i tabele
+        {.id = "view.figures",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "I&mages and Tables"),
+         .menuPath = "VIEW/Panels/Images and Tables",
+         .menuOrder = 55},
+        {.id = "view.spelling",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Spelling and &Grammar"),
+         .menuPath = "VIEW/Panels/Spelling and Grammar",
+         .menuOrder = 57},
+        // No key of its own: Tools > Word Repetitions opens it with the keyboard in it
+        {.id = "view.repetitionsPanel",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "R&epetitions"),
+         .menuPath = "VIEW/Panels/Repetitions",
+         .menuOrder = 58},
 
-    // No key of its own: Next Spelling or Grammar Issue (F7) opens it at the issue it finds
-    // The footnotes and endnotes of the text in front or of the book; no key of its own (it
-    // can be given one in Keyboard Shortcuts). In Polish: Pr&zypisy
-    REG_CMD("view.footnotes", QT_TRANSLATE_NOOP("CommandRegistrar", "&Footnotes"), "VIEW/Panels/Footnotes", 54, false, 0);
-    // The images and tables of the text in front or of the book, with their captions; no key
-    // of its own. In Polish: &Obrazy i tabele
-    REG_CMD("view.figures", QT_TRANSLATE_NOOP("CommandRegistrar", "I&mages and Tables"), "VIEW/Panels/Images and Tables", 55, false, 0);
-    REG_CMD("view.spelling", QT_TRANSLATE_NOOP("CommandRegistrar", "Spelling and &Grammar"), "VIEW/Panels/Spelling and Grammar", 57, false, 0);
-    // No key of its own: Tools > Word Repetitions opens it with the keyboard in it
-    REG_CMD("view.repetitionsPanel", QT_TRANSLATE_NOOP("CommandRegistrar", "R&epetitions"), "VIEW/Panels/Repetitions", 58, false, 0);
+        // The views of the writing: today, the week, 30 days, the book, the times of writing
+        {.id = "view.statistics",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Statis&tics"),
+         .menuPath = "VIEW/Panels/Statistics",
+         .menuOrder = 59},
+        // The notifications of the session; no key of its own: the notifications open it when it
+        // is their place (Settings > Notifications)
+        {.id = "view.notifications",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Not&ifications"),
+         .menuPath = "VIEW/Panels/Notifications",
+         .menuOrder = 60},
+    });
+    return registerCommands(registry, viewMenu);
+}
 
-    // The views of the writing: today, the week, 30 days, the book, the times of writing
-    REG_CMD("view.statistics", QT_TRANSLATE_NOOP("CommandRegistrar", "Statis&tics"), "VIEW/Panels/Statistics", 59, false, 0);
-    // The notifications of the session; no key of its own: the notifications open it when it
-    // is their place (Settings > Notifications)
-    REG_CMD("view.notifications", QT_TRANSLATE_NOOP("CommandRegistrar", "Not&ifications"), "VIEW/Panels/Notifications", 60, false, 0);
-
-    // View Mode submenu (OpenSpec #00042 Phase 7.3)
-    // View modes for BookEditor - radio group (only one can be active)
-    REG_CMD_TOOL_ICON("view.mode.continuous", QT_TRANSLATE_NOOP("CommandRegistrar", "&Continuous"), "VIEW/View Mode/Continuous", 10, false, 0,
-                      KeyboardShortcut(Qt::Key_1, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onViewModeContinuous);
-    REG_CMD_TOOL_ICON("view.mode.page", QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Layout"), "VIEW/View Mode/Page Layout", 11, false, 0,
-                      KeyboardShortcut(Qt::Key_2, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onViewModePage);
-
-    // Distraction-Free, typewriter scrolling and Focus: toggles on top of the view mode
-    // (the window fills the screen and hides its bars and panels; the cursor line stays at
-    // a fixed height of the view; every paragraph but the cursor's is dimmed). The id of
-    // Distraction-Free stays from the time it was a view mode: toolbars and shortcuts the
-    // user set keep it.
-    REG_CMD_TOOL_ICON("view.mode.distraction-free", QT_TRANSLATE_NOOP("CommandRegistrar", "D&istraction-Free"), "VIEW/Distraction-Free", 12, false, 0,
-                      KeyboardShortcut(Qt::Key_F11, Qt::ShiftModifier),
-                      IconSet(),
-                      callbacks.onDistractionFreeToggle);
-    REG_CMD_KEY_CB("view.typewriter", QT_TRANSLATE_NOOP("CommandRegistrar", "Type&writer Scrolling"), "VIEW/Typewriter Scrolling", 14, true, 0,
-                   KeyboardShortcut(Qt::Key_3, Qt::ControlModifier),
-                   callbacks.onTypewriterToggle);
-    REG_CMD_TOOL_ICON("view.focus", QT_TRANSLATE_NOOP("CommandRegistrar", "&Focus"), "VIEW/Focus", 13, false, 0,
-                      KeyboardShortcut(Qt::Key_4, Qt::ControlModifier),
-                      IconSet(),
-                      callbacks.onFocusToggle);
-
-    // The light or dark paper of every editor, as in the editor's context menu, and the
-    // border around the text of every editor, as in the Settings dialog
-    REG_CMD_CB("view.darkPaper", QT_TRANSLATE_NOOP("CommandRegistrar", "Dar&k Paper"), "VIEW/Dark Paper", 35, false, 0,
-               callbacks.onDarkPaperToggle);
-    REG_CMD_CB("view.textFrameBorder", QT_TRANSLATE_NOOP("CommandRegistrar", "Te&xt Frame Border"), "VIEW/Text Frame Border", 36, false, 0,
-               callbacks.onTextFrameBorderToggle);
-
-    // The working numbers on the margin of every editor, also as in the Settings dialog: one
-    // choice of three (the numbering on chosen again turns it off, as its toolbar button)
+/// The views of the editors in the View menu: the view modes, Distraction-Free, the typewriter
+/// and Focus, the paper, the frame of the text, the margin numbers and the cards of the
+/// annotations; the number of the commands
+int registerEditorViews(CommandRegistry& registry, const CommandCallbacks& callbacks) {
+    // What a command of the margin numbers runs: the numbering of its mode
     const auto toNumbering = [&callbacks](const char* mode) -> std::function<void()> {
         if (!callbacks.onMarginNumbering) {
             return {};
@@ -1286,71 +1971,224 @@ int registerViewMenu(CommandRegistry& registry, const CommandCallbacks& callback
             onNumbering(mode);
         };
     };
-    REG_CMD_CB("view.marginNumbers.none", QT_TRANSLATE_NOOP("CommandRegistrar", "&No Numbering"), "VIEW/Margin Numbering/No Numbering", 37, false, 0,
-               toNumbering(editor::MARGIN_NUMBERING_NONE));
-    REG_CMD_CB("view.marginNumbers.lines", QT_TRANSLATE_NOOP("CommandRegistrar", "&Line Numbers"), "VIEW/Margin Numbering/Line Numbers", 38, false, 0,
-               toNumbering(editor::MARGIN_NUMBERING_LINES));
-    REG_CMD_CB("view.marginNumbers.paragraphs", QT_TRANSLATE_NOOP("CommandRegistrar", "&Paragraph Numbers"),
-               "VIEW/Margin Numbering/Paragraph Numbers", 39, true, 0,
-               toNumbering(editor::MARGIN_NUMBERING_PARAGRAPHS));
-    REG_CMD_CB("view.marginNumbers.settings", QT_TRANSLATE_NOOP("CommandRegistrar", "Numbering &Settings..."),
-               "VIEW/Margin Numbering/Numbering Settings...", 40, true, 0,
-               callbacks.onMarginNumberingSettings);
 
-    // The cards of the annotations under their paragraphs, a setting of every editor as in
-    // the Settings dialog; collapsing and expanding all of them in the editor in front
-    // (AnnotationsCoordinator)
-    REG_CMD_CB("view.annotationCards", QT_TRANSLATE_NOOP("CommandRegistrar", "Annotation &Cards Under Paragraphs"),
-               "VIEW/Annotation Cards Under Paragraphs", 32, false, 0,
-               callbacks.onAnnotationCardsToggle);
-    REG_CMD("view.collapseAllAnnotations", QT_TRANSLATE_NOOP("CommandRegistrar", "Collapse &All Annotations"), "VIEW/Collapse All Annotations", 33, false, 0);
-    REG_CMD("view.expandAllAnnotations", QT_TRANSLATE_NOOP("CommandRegistrar", "&Expand All Annotations"), "VIEW/Expand All Annotations", 34, true, 0);
+    const auto editorViews = std::to_array<MenuCommand>({
+        // View Mode submenu (OpenSpec #00042 Phase 7.3)
+        // View modes for BookEditor - radio group (only one can be active)
+        {.id = "view.mode.continuous",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Continuous"),
+         .menuPath = "VIEW/View Mode/Continuous",
+         .menuOrder = 10,
+         .shortcut = KeyboardShortcut(Qt::Key_1, Qt::ControlModifier),
+         .execute = callbacks.onViewModeContinuous,
+         .showInToolbar = true},
+        {.id = "view.mode.page",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Layout"),
+         .menuPath = "VIEW/View Mode/Page Layout",
+         .menuOrder = 11,
+         .shortcut = KeyboardShortcut(Qt::Key_2, Qt::ControlModifier),
+         .execute = callbacks.onViewModePage,
+         .showInToolbar = true},
 
-    // Perspectives submenu
-    REG_CMD("view.perspectives.writer", QT_TRANSLATE_NOOP("CommandRegistrar", "&Writer"), "VIEW/Perspectives/Writer", 81, false, 1);
-    REG_CMD("view.perspectives.editor", QT_TRANSLATE_NOOP("CommandRegistrar", "&Editor"), "VIEW/Perspectives/Editor", 82, false, 1);
-    REG_CMD("view.perspectives.researcher", QT_TRANSLATE_NOOP("CommandRegistrar", "&Researcher"), "VIEW/Perspectives/Researcher", 83, false, 1);
-    REG_CMD("view.perspectives.planner", QT_TRANSLATE_NOOP("CommandRegistrar", "&Planner"), "VIEW/Perspectives/Planner", 84, true, 1);
-    REG_CMD("view.perspectives.save", QT_TRANSLATE_NOOP("CommandRegistrar", "&Save Current Perspective..."),
-            "VIEW/Perspectives/Save Current Perspective...", 85, false, 1);
-    REG_CMD("view.perspectives.manage", QT_TRANSLATE_NOOP("CommandRegistrar", "&Manage Perspectives..."),
-            "VIEW/Perspectives/Manage Perspectives...", 86, false, 1);
+        // Distraction-Free, typewriter scrolling and Focus: toggles on top of the view mode
+        // (the window fills the screen and hides its bars and panels; the cursor line stays at
+        // a fixed height of the view; every paragraph but the cursor's is dimmed). The id of
+        // Distraction-Free stays from the time it was a view mode: toolbars and shortcuts the
+        // user set keep it.
+        {.id = "view.mode.distraction-free",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "D&istraction-Free"),
+         .menuPath = "VIEW/Distraction-Free",
+         .menuOrder = 12,
+         .shortcut = KeyboardShortcut(Qt::Key_F11, Qt::ShiftModifier),
+         .execute = callbacks.onDistractionFreeToggle,
+         .showInToolbar = true},
+        {.id = "view.typewriter",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Type&writer Scrolling"),
+         .menuPath = "VIEW/Typewriter Scrolling",
+         .menuOrder = 14,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_3, Qt::ControlModifier),
+         .execute = callbacks.onTypewriterToggle},
+        {.id = "view.focus",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Focus"),
+         .menuPath = "VIEW/Focus",
+         .menuOrder = 13,
+         .shortcut = KeyboardShortcut(Qt::Key_4, Qt::ControlModifier),
+         .execute = callbacks.onFocusToggle,
+         .showInToolbar = true},
 
-    // OpenSpec #00030: VIEW/Toolbars submenu is created DYNAMICALLY, right after Panels,
-    // by ToolbarManager::createViewMenuActions() - no static commands here.
-    // Toolbar toggle actions + "Toolbar Manager..." are all dynamic.
+        // The light or dark paper of every editor, as in the editor's context menu, and the
+        // border around the text of every editor, as in the Settings dialog
+        {.id = "view.darkPaper",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Dar&k Paper"),
+         .menuPath = "VIEW/Dark Paper",
+         .menuOrder = 35,
+         .execute = callbacks.onDarkPaperToggle},
+        {.id = "view.textFrameBorder",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Te&xt Frame Border"),
+         .menuPath = "VIEW/Text Frame Border",
+         .menuOrder = 36,
+         .execute = callbacks.onTextFrameBorderToggle},
 
-    REG_CMD("view.showStatusBar", QT_TRANSLATE_NOOP("CommandRegistrar", "Show &Status Bar"), "VIEW/Show Status Bar", 70, false, 0);
-    REG_CMD("view.showStatsBar", QT_TRANSLATE_NOOP("CommandRegistrar", "Show Statistics &Bar"), "VIEW/Show Statistics Bar", 71, false, 1);
-    // The repetitions of words marked in the text while the panel Repetitions is open: the
-    // setting editor.repetitions.highlight (RepetitionsCoordinator gives it its callback)
-    REG_CMD_TOOL_ICON("view.repetitionMarks", QT_TRANSLATE_NOOP("CommandRegistrar", "Repetiti&ons in Text"), "VIEW/Repetitions in Text", 31, false, 0,
-                      KeyboardShortcut(),
-                      IconSet(),
-                      nullptr);
-    // Ctrl+Shift+8 (Shift+Cmd+8 on macOS), as in Word: written with the key, not with the "*"
-    // it types on some keyboards, on every system; Qt matches the key on every keyboard
-    REG_CMD_KEY_CB("view.showFormattingMarks", QT_TRANSLATE_NOOP("CommandRegistrar", "Show Formattin&g Marks"), "VIEW/Show Formatting Marks", 30, false, 0,
-                   KeyboardShortcut(Qt::Key_8, Qt::ControlModifier | Qt::ShiftModifier), callbacks.onFormattingMarksToggle);
+        // The working numbers on the margin of every editor, also as in the Settings dialog: one
+        // choice of three (the numbering on chosen again turns it off, as its toolbar button)
+        {.id = "view.marginNumbers.none",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&No Numbering"),
+         .menuPath = "VIEW/Margin Numbering/No Numbering",
+         .menuOrder = 37,
+         .execute = toNumbering(editor::MARGIN_NUMBERING_NONE)},
+        {.id = "view.marginNumbers.lines",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Line Numbers"),
+         .menuPath = "VIEW/Margin Numbering/Line Numbers",
+         .menuOrder = 38,
+         .execute = toNumbering(editor::MARGIN_NUMBERING_LINES)},
+        {.id = "view.marginNumbers.paragraphs",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Paragraph Numbers"),
+         .menuPath = "VIEW/Margin Numbering/Paragraph Numbers",
+         .menuOrder = 39,
+         .addSeparatorAfter = true,
+         .execute = toNumbering(editor::MARGIN_NUMBERING_PARAGRAPHS)},
+        {.id = "view.marginNumbers.settings",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Numbering &Settings..."),
+         .menuPath = "VIEW/Margin Numbering/Numbering Settings...",
+         .menuOrder = 40,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onMarginNumberingSettings},
 
-    REG_CMD_KEY_CB("view.zoomIn", QT_TRANSLATE_NOOP("CommandRegistrar", "Zoom &In"), "VIEW/Zoom/Zoom In", 20, false, 0,
-                   KeyboardShortcut(Qt::Key_Plus, Qt::ControlModifier), callbacks.onZoomIn);
-    REG_CMD_KEY_CB("view.zoomOut", QT_TRANSLATE_NOOP("CommandRegistrar", "Zoom &Out"), "VIEW/Zoom/Zoom Out", 21, false, 0,
-                   KeyboardShortcut(Qt::Key_Minus, Qt::ControlModifier), callbacks.onZoomOut);
-    REG_CMD_KEY_CB("view.resetZoom", QT_TRANSLATE_NOOP("CommandRegistrar", "Zoom &100%"), "VIEW/Zoom/Zoom 100%", 22, true, 0,
-                   KeyboardShortcut(Qt::Key_0, Qt::ControlModifier), callbacks.onZoomReset);
-    REG_CMD_CB("view.zoomPageWidth", QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Width"), "VIEW/Zoom/Page Width", 23, false, 0,
-               callbacks.onZoomPageWidth);
-    REG_CMD_CB("view.zoomWholePage", QT_TRANSLATE_NOOP("CommandRegistrar", "&Whole Page"), "VIEW/Zoom/Whole Page", 24, true, 0,
-               callbacks.onZoomWholePage);
+        // The cards of the annotations under their paragraphs, a setting of every editor as in
+        // the Settings dialog; collapsing and expanding all of them in the editor in front
+        // (AnnotationsCoordinator)
+        {.id = "view.annotationCards",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Annotation &Cards Under Paragraphs"),
+         .menuPath = "VIEW/Annotation Cards Under Paragraphs",
+         .menuOrder = 32,
+         .execute = callbacks.onAnnotationCardsToggle},
+        {.id = "view.collapseAllAnnotations",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Collapse &All Annotations"),
+         .menuPath = "VIEW/Collapse All Annotations",
+         .menuOrder = 33},
+        {.id = "view.expandAllAnnotations",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Expand All Annotations"),
+         .menuPath = "VIEW/Expand All Annotations",
+         .menuOrder = 34,
+         .addSeparatorAfter = true},
+    });
+    return registerCommands(registry, editorViews);
+}
 
-    // F11 (Control+Cmd+F on macOS, see SHORTCUTS)
-    REG_CMD_KEY("view.fullScreen", QT_TRANSLATE_NOOP("CommandRegistrar", "F&ull Screen"), "VIEW/Full Screen", 72, true, 0,
-                keys.fullScreenShortcut);
+/// The perspectives, the bars, the marks in the text, the zoom, the full screen and the layout
+/// of the window in the View menu; the number of the commands
+int registerWindowViews(CommandRegistry& registry, const CommandCallbacks& callbacks,
+                        const SystemKeys& keys) {
+    const auto windowViews = std::to_array<MenuCommand>({
+        // Perspectives submenu
+        {.id = "view.perspectives.writer",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Writer"),
+         .menuPath = "VIEW/Perspectives/Writer",
+         .menuOrder = 81,
+         .phase = 1},
+        {.id = "view.perspectives.editor",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Editor"),
+         .menuPath = "VIEW/Perspectives/Editor",
+         .menuOrder = 82,
+         .phase = 1},
+        {.id = "view.perspectives.researcher",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Researcher"),
+         .menuPath = "VIEW/Perspectives/Researcher",
+         .menuOrder = 83,
+         .phase = 1},
+        {.id = "view.perspectives.planner",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Planner"),
+         .menuPath = "VIEW/Perspectives/Planner",
+         .menuOrder = 84,
+         .addSeparatorAfter = true,
+         .phase = 1},
+        {.id = "view.perspectives.save",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Save Current Perspective..."),
+         .menuPath = "VIEW/Perspectives/Save Current Perspective...",
+         .menuOrder = 85,
+         .phase = 1},
+        {.id = "view.perspectives.manage",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Manage Perspectives..."),
+         .menuPath = "VIEW/Perspectives/Manage Perspectives...",
+         .menuOrder = 86,
+         .phase = 1},
 
-    REG_CMD_CB("view.resetLayout", QT_TRANSLATE_NOOP("CommandRegistrar", "Reset &Layout"), "VIEW/Reset Layout", 90, false, 0,
-               callbacks.onResetLayout);
-    return count;
+        // OpenSpec #00030: VIEW/Toolbars submenu is created DYNAMICALLY, right after Panels,
+        // by ToolbarManager::createViewMenuActions() - no static commands here.
+        // Toolbar toggle actions + "Toolbar Manager..." are all dynamic.
+
+        {.id = "view.showStatusBar",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Show &Status Bar"),
+         .menuPath = "VIEW/Show Status Bar",
+         .menuOrder = 70},
+        {.id = "view.showStatsBar",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Show Statistics &Bar"),
+         .menuPath = "VIEW/Show Statistics Bar",
+         .menuOrder = 71,
+         .phase = 1},
+        // The repetitions of words marked in the text while the panel Repetitions is open: the
+        // setting editor.repetitions.highlight (RepetitionsCoordinator gives it its callback)
+        {.id = "view.repetitionMarks",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Repetiti&ons in Text"),
+         .menuPath = "VIEW/Repetitions in Text",
+         .menuOrder = 31,
+         .showInToolbar = true},
+        // Ctrl+Shift+8 (Shift+Cmd+8 on macOS), as in Word: written with the key, not with the "*"
+        // it types on some keyboards, on every system; Qt matches the key on every keyboard
+        {.id = "view.showFormattingMarks",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Show Formattin&g Marks"),
+         .menuPath = "VIEW/Show Formatting Marks",
+         .menuOrder = 30,
+         .shortcut = KeyboardShortcut(Qt::Key_8, Qt::ControlModifier | Qt::ShiftModifier),
+         .execute = callbacks.onFormattingMarksToggle},
+
+        {.id = "view.zoomIn",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Zoom &In"),
+         .menuPath = "VIEW/Zoom/Zoom In",
+         .menuOrder = 20,
+         .shortcut = KeyboardShortcut(Qt::Key_Plus, Qt::ControlModifier),
+         .execute = callbacks.onZoomIn},
+        {.id = "view.zoomOut",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Zoom &Out"),
+         .menuPath = "VIEW/Zoom/Zoom Out",
+         .menuOrder = 21,
+         .shortcut = KeyboardShortcut(Qt::Key_Minus, Qt::ControlModifier),
+         .execute = callbacks.onZoomOut},
+        {.id = "view.resetZoom",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Zoom &100%"),
+         .menuPath = "VIEW/Zoom/Zoom 100%",
+         .menuOrder = 22,
+         .addSeparatorAfter = true,
+         .shortcut = KeyboardShortcut(Qt::Key_0, Qt::ControlModifier),
+         .execute = callbacks.onZoomReset},
+        {.id = "view.zoomPageWidth",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Page Width"),
+         .menuPath = "VIEW/Zoom/Page Width",
+         .menuOrder = 23,
+         .execute = callbacks.onZoomPageWidth},
+        {.id = "view.zoomWholePage",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Whole Page"),
+         .menuPath = "VIEW/Zoom/Whole Page",
+         .menuOrder = 24,
+         .addSeparatorAfter = true,
+         .execute = callbacks.onZoomWholePage},
+
+        // F11 (Control+Cmd+F on macOS, see SHORTCUTS)
+        {.id = "view.fullScreen",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "F&ull Screen"),
+         .menuPath = "VIEW/Full Screen",
+         .menuOrder = 72,
+         .addSeparatorAfter = true,
+         .shortcut = keys.fullScreenShortcut},
+
+        {.id = "view.resetLayout",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Reset &Layout"),
+         .menuPath = "VIEW/Reset Layout",
+         .menuOrder = 90,
+         .execute = callbacks.onResetLayout},
+    });
+    return registerCommands(registry, windowViews);
 }
 
 // =========================================================================
@@ -1359,44 +2197,74 @@ int registerViewMenu(CommandRegistry& registry, const CommandCallbacks& callback
 
 /// The commands of the Help menu; the number of the commands
 int registerHelpMenu(CommandRegistry& registry, const CommandCallbacks& callbacks) {
-    int count = 0;
+    const auto helpMenu = std::to_array<MenuCommand>({
+        // OpenSpec #00030: F1 for Help (standard)
+        {.id = "help.manual",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Kalahari &Help"),
+         .menuPath = "HELP/Kalahari Help",
+         .menuOrder = 10,
+         .phase = 2,
+         .shortcut = KeyboardShortcut(Qt::Key_F1, Qt::NoModifier),
+         .unavailableNote = QCoreApplication::translate("CommandRegistrar", "not available yet",
+                                                        "Kalahari Help")
+                                .toStdString()},
+        {.id = "help.tutorial",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Getting Started Tutorial"),
+         .menuPath = "HELP/Getting Started Tutorial",
+         .menuOrder = 20,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    // OpenSpec #00030: F1 for Help (standard)
-    REG_CMD_KEY("help.manual", QT_TRANSLATE_NOOP("CommandRegistrar", "Kalahari &Help"), "HELP/Kalahari Help", 10, false, 2,
-                KeyboardShortcut(Qt::Key_F1, Qt::NoModifier));
-    // F1 waits for the help: the list of the shortcuts says it is not there yet
-    if (Command* help = registry.getCommand("help.manual")) {
-        help->unavailableNote =
-            QCoreApplication::translate("CommandRegistrar", "not available yet", "Kalahari Help")
-                .toStdString();
-    }
-    REG_CMD("help.tutorial", QT_TRANSLATE_NOOP("CommandRegistrar", "&Getting Started Tutorial"), "HELP/Getting Started Tutorial", 20, true, 2);
+        // Opens Settings > Keyboard Shortcuts: the list of the shortcuts, where they are changed
+        {.id = "help.shortcuts",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Keyboard Shortcuts"),
+         .menuPath = "HELP/Keyboard Shortcuts",
+         .menuOrder = 30,
+         .execute = callbacks.onKeyboardShortcuts},
+        {.id = "help.tipsTricks",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Tips && Tricks"),
+         .menuPath = "HELP/Tips & Tricks",
+         .menuOrder = 40,
+         .phase = 2},
+        {.id = "help.whatsNew",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&What's New"),
+         .menuPath = "HELP/What's New",
+         .menuOrder = 50,
+         .addSeparatorAfter = true,
+         .phase = 1},
 
-    // Opens Settings > Keyboard Shortcuts: the list of the shortcuts, where they are changed
-    REG_CMD_CB("help.shortcuts", QT_TRANSLATE_NOOP("CommandRegistrar", "&Keyboard Shortcuts"), "HELP/Keyboard Shortcuts", 30, false, 0,
-               callbacks.onKeyboardShortcuts);
-    REG_CMD("help.tipsTricks", QT_TRANSLATE_NOOP("CommandRegistrar", "&Tips && Tricks"), "HELP/Tips & Tricks", 40, false, 2);
-    REG_CMD("help.whatsNew", QT_TRANSLATE_NOOP("CommandRegistrar", "&What's New"), "HELP/What's New", 50, true, 1);
+        {.id = "help.reportBug",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Report a Bug..."),
+         .menuPath = "HELP/Report a Bug...",
+         .menuOrder = 60,
+         .phase = 1},
+        {.id = "help.suggestFeature",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Suggest a Feature..."),
+         .menuPath = "HELP/Suggest a Feature...",
+         .menuOrder = 70,
+         .phase = 1},
+        {.id = "help.communityForum",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&Community Forum"),
+         .menuPath = "HELP/Community Forum",
+         .menuOrder = 80,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    REG_CMD("help.reportBug", QT_TRANSLATE_NOOP("CommandRegistrar", "&Report a Bug..."), "HELP/Report a Bug...", 60, false, 1);
-    REG_CMD("help.suggestFeature", QT_TRANSLATE_NOOP("CommandRegistrar", "&Suggest a Feature..."), "HELP/Suggest a Feature...", 70, false, 1);
-    REG_CMD("help.communityForum", QT_TRANSLATE_NOOP("CommandRegistrar", "&Community Forum"), "HELP/Community Forum", 80, true, 2);
+        {.id = "help.checkUpdates",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "Check for &Updates..."),
+         .menuPath = "HELP/Check for Updates...",
+         .menuOrder = 90,
+         .addSeparatorAfter = true,
+         .phase = 2},
 
-    REG_CMD("help.checkUpdates", QT_TRANSLATE_NOOP("CommandRegistrar", "Check for &Updates..."), "HELP/Check for Updates...", 90, true, 2);
-
-    REG_CMD_CB("help.about", QT_TRANSLATE_NOOP("CommandRegistrar", "&About Kalahari"), "HELP/About Kalahari", 100, false, 0,
-               callbacks.onAbout);
-    return count;
+        {.id = "help.about",
+         .menuText = QT_TRANSLATE_NOOP("CommandRegistrar", "&About Kalahari"),
+         .menuPath = "HELP/About Kalahari",
+         .menuOrder = 100,
+         .execute = callbacks.onAbout},
+    });
+    return registerCommands(registry, helpMenu);
 }
-
-// =========================================================================
-// Cleanup macros
-// =========================================================================
-    #undef REG_CMD
-    #undef REG_CMD_CB
-    #undef REG_CMD_TOOL_ICON
-    #undef REG_CMD_KEY
-    #undef REG_CMD_KEY_CB
 
 }  // namespace
 
@@ -1410,11 +2278,16 @@ int registerAllCommands(CommandRegistry& registry, const CommandCallbacks& callb
     count += registerBookMenu(registry, callbacks, keys);
     count += registerInsertMenu(registry, callbacks, keys);
     count += registerFormatMenu(registry, callbacks, keys);
+    count += registerCharacterFormats(registry, callbacks);
+    count += registerParagraphFormats(registry, callbacks, keys);
+    count += registerFormattingTools(registry, callbacks, keys);
     count += registerTableMenu(registry, callbacks);
     count += registerImageMenu(registry, callbacks, keys);
     count += registerToolsMenu(registry, callbacks);
     count += registerAssistantMenu(registry);
-    count += registerViewMenu(registry, callbacks, keys);
+    count += registerViewMenu(registry, callbacks);
+    count += registerEditorViews(registry, callbacks);
+    count += registerWindowViews(registry, callbacks, keys);
     count += registerHelpMenu(registry, callbacks);
 
     logger.debug("Commands registered successfully ({} commands)", count);
