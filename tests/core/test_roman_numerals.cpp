@@ -53,7 +53,7 @@ TEST_CASE("Roman numerals: only a number as it is written is read", "[core][roma
     CHECK_FALSE(romanNumberOf(u"vx", LARGEST).has_value());
     CHECK_FALSE(romanNumberOf(u"ic", LARGEST).has_value());
     // Not Roman numerals
-    CHECK_FALSE(romanNumberOf(u"", LARGEST).has_value());
+    CHECK_FALSE(romanNumberOf(QString(), LARGEST).has_value());
     CHECK_FALSE(romanNumberOf(u"xiv.", LARGEST).has_value());
     CHECK_FALSE(romanNumberOf(u"abc", LARGEST).has_value());
 }
