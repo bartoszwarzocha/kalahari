@@ -20,6 +20,7 @@
 #include "kalahari/gui/toolbar_manager.h"
 #include "kalahari/version.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/program_sources.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -61,6 +62,7 @@ using kalahari::gui::dialogs::MessageDialog;
 using kalahari::test::codeOnly;
 using kalahari::test::placesOf;
 using kalahari::test::programFiles;
+using kalahari::test::showsLabelWith;
 
 namespace {
 
@@ -76,16 +78,6 @@ QStringList systemWindows() {
         QStringLiteral("QPrintDialog"),     QStringLiteral("QAbstractPrintDialog"),
         QStringLiteral("QPageSetupDialog"), QStringLiteral("QPrintPreviewDialog"),
     };
-}
-
-/// @brief Whether a label of @p dialog shows @p text
-bool showsText(const QDialog& dialog, const QString& text) {
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&dialog) && label->text().contains(text)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 } // anonymous namespace
@@ -152,8 +144,8 @@ TEST_CASE("Own windows: About has the heading of the program's dialogs and only 
     AboutDialog dialog;
     CHECK(qobject_cast<KalahariDialog*>(&dialog) != nullptr);
     CHECK(dialog.windowTitle() == QStringLiteral("About Kalahari Writer's IDE"));
-    CHECK(showsText(dialog, QString::fromLatin1(kalahari::VERSION_STRING)));
-    CHECK(showsText(dialog, QStringLiteral("Qt %1").arg(QString::fromLatin1(qVersion()))));
+    CHECK(showsLabelWith(dialog, QString::fromLatin1(kalahari::VERSION_STRING)));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Qt %1").arg(QString::fromLatin1(qVersion()))));
     REQUIRE(dialog.tabs() != nullptr);
     CHECK(dialog.tabs()->count() == 4);
 
@@ -192,19 +184,20 @@ TEST_CASE("Own windows: About shows what the program was built from, and copies 
     // When and how it was built, as the Build tab writes it, not on the About tab
     const QString builtAs = QStringLiteral("%1, %2").arg(
         QLocale().toString(built.toLocalTime(), QLocale::ShortFormat), configuration);
-    CHECK_FALSE(showsText(dialog, builtAs));
+    CHECK_FALSE(showsLabelWith(dialog, builtAs));
     dialog.tabs()->setCurrentIndex(1);
-    CHECK(showsText(dialog, builtAs));
+    CHECK(showsLabelWith(dialog, builtAs));
     const QString commit = QString::fromLatin1(build::commit());
     if (!commit.isEmpty()) {
-        CHECK(showsText(dialog, commit));
-        CHECK(showsText(dialog, build::modified()
-                                    ? QStringLiteral("%1 (with changes not committed)").arg(commit)
-                                    : commit));
+        CHECK(showsLabelWith(dialog, commit));
+        CHECK(showsLabelWith(dialog,
+                             build::modified()
+                                 ? QStringLiteral("%1 (with changes not committed)").arg(commit)
+                                 : commit));
     }
     const QString branch = QString::fromUtf8(build::branch());
     if (!branch.isEmpty()) {
-        CHECK(showsText(dialog, branch));
+        CHECK(showsLabelWith(dialog, branch));
     }
 
     // Short: three lines, the version and Qt are in the heading (test of 24.11)
@@ -213,8 +206,8 @@ TEST_CASE("Own windows: About shows what the program was built from, and copies 
     const auto* form = tab->findChild<QFormLayout*>();
     REQUIRE(form != nullptr);
     CHECK(form->rowCount() == 3);
-    CHECK(showsText(dialog, QSysInfo::prettyProductName()));
-    CHECK(showsText(dialog, QString::fromLatin1(kalahari::COMPILER)));
+    CHECK(showsLabelWith(dialog, QSysInfo::prettyProductName()));
+    CHECK(showsLabelWith(dialog, QString::fromLatin1(kalahari::COMPILER)));
 
     // The text to copy: a line for each, the same as the dialog shows
     const QStringList lines = AboutDialog::buildInformation().split(QLatin1Char('\n'));
@@ -233,7 +226,7 @@ TEST_CASE("Own windows: About shows what the program was built from, and copies 
     QGuiApplication::clipboard()->clear();
     dialog.copyButton()->click();
     CHECK(QGuiApplication::clipboard()->text() == AboutDialog::buildInformation());
-    CHECK(showsText(dialog, QStringLiteral("Copied to the clipboard.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Copied to the clipboard.")));
 
     // Opened, Enter still presses Close. The field of the dialog that has the keys, also
     // where the system does not make the dialog the active window (macOS on CI)
@@ -301,7 +294,7 @@ TEST_CASE("Own windows: About keeps the authors and the notices of the GNU GPL",
     CHECK(notice->isVisibleTo(&dialog));
     CHECK(notice->text().contains(QStringLiteral("GNU General Public License version 3")));
     CHECK(notice->text().contains(QStringLiteral("no warranty")));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("MIT")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("MIT")));
 
     // The License tab: the notice, no warranty, the additional terms and the whole licence
     const QString text = AboutDialog::licenseText();
@@ -394,19 +387,19 @@ TEST_CASE("Own windows: the About tab has its parts apart, and the authors of 25
     AboutDialog dialog;
     // The heading names the program beside its logo; the window keeps its title
     CHECK(dialog.windowTitle() == QStringLiteral("About Kalahari Writer's IDE"));
-    CHECK(showsText(dialog, QStringLiteral("Kalahari Writer's IDE")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Kalahari Writer's IDE")));
 
     // The parts, each with its heading
     for (const char* part : {"Authors", "Thanks", "Project"}) {
         INFO(part);
-        CHECK(showsText(dialog, QString::fromLatin1(part)));
+        CHECK(showsLabelWith(dialog, QString::fromLatin1(part)));
     }
     // Authors: the idea and the overall architecture, and the company that created Kalahari
     // (test of 25.11: "that I had the idea and made the architecture of the whole, and that
     // BW Digital Systems & Publishing made it")
-    CHECK(showsText(dialog, QStringLiteral("Idea and overall architecture")));
-    CHECK(showsText(dialog, QStringLiteral("<b>Bartosz W. Warzocha</b>")));
-    CHECK(showsText(dialog, QStringLiteral("Kalahari – created by")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Idea and overall architecture")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("<b>Bartosz W. Warzocha</b>")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Kalahari – created by")));
     const auto* company = dialog.findChild<QLabel*>(QStringLiteral("aboutAttribution"));
     REQUIRE(company != nullptr);
     CHECK(company->text() ==
@@ -414,13 +407,13 @@ TEST_CASE("Own windows: the About tab has its parts apart, and the authors of 25
                          "<a href=\"https://bwdsp.com.pl/\">https://bwdsp.com.pl/</a>"));
     // Gone: the team, the vision, the address of e-mail; and in Project only the technologies,
     // no dates (test of 25.11: "they make no sense at all, remove them")
-    CHECK_FALSE(showsText(dialog, QStringLiteral("Development Team")));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("Vision")));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("@gmail.com")));
-    CHECK(showsText(dialog, QStringLiteral("Technologies")));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("Work began")));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("Release")));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("2027")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("Development Team")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("Vision")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("@gmail.com")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Technologies")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("Work began")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("Release")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("2027")));
 
     // The legal notices at the bottom, under the parts
     const auto* copyrightLabel = dialog.findChild<QLabel*>(QStringLiteral("aboutCopyright"));
@@ -449,9 +442,9 @@ TEST_CASE("Own windows: in Polish About keeps the name and the address of the au
         CHECK(dialog.tabs()->tabText(3) == QStringLiteral("Licencja"));
         // The About tab: the authors in the words of 25.11, the row of the company as the
         // attribution reads
-        CHECK(showsText(dialog, QStringLiteral("Twórcy")));
-        CHECK(showsText(dialog, QStringLiteral("Pomysł i architektura całości")));
-        CHECK(showsText(dialog, QStringLiteral("Realizacja programu Kalahari")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("Twórcy")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("Pomysł i architektura całości")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("Realizacja programu Kalahari")));
         CHECK(attribution.startsWith(QStringLiteral("Realizacja programu Kalahari")));
         const auto* license = dialog.findChild<QTextEdit*>(QStringLiteral("aboutLicenseText"));
         REQUIRE(license != nullptr);

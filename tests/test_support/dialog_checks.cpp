@@ -120,6 +120,25 @@ bool onItsTab(const QWidget* widget) {
     return widget == page || widget->isVisibleTo(page);
 }
 
+bool hasLabel(const QWidget& window, const QString& text) {
+    return std::ranges::any_of(window.findChildren<QLabel*>(),
+                               [&text](const QLabel* label) { return label->text() == text; });
+}
+
+bool showsLabel(const QWidget& window, const QString& text) {
+    return std::ranges::any_of(window.findChildren<QLabel*>(),
+                               [&window, &text](const QLabel* label) {
+                                   return label->isVisibleTo(&window) && label->text() == text;
+                               });
+}
+
+bool showsLabelWith(const QWidget& window, const QString& part) {
+    return std::ranges::any_of(window.findChildren<QLabel*>(), [&window,
+                                                                &part](const QLabel* label) {
+        return label->isVisibleTo(&window) && label->text().contains(part);
+    });
+}
+
 QString keyProblems(const QWidget& dialog, const QTabWidget& tabs) {
     QStringList problems;
     for (int tab = 0; tab < tabs.count(); ++tab) {

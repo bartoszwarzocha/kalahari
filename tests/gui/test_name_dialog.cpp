@@ -18,6 +18,8 @@
 #include "kalahari/gui/name_labels.h"
 #include "kalahari/gui/widgets/name_forms_table.h"
 
+#include "kalahari_tests/test_support/dialog_checks.h"
+
 #include <QCheckBox>
 #include <QComboBox>
 #include <QCoreApplication>
@@ -46,6 +48,7 @@ using core::SpellingRule;
 using gui::NameFormsTable;
 using gui::dialogs::NameDialog;
 using gui::dialogs::RuleDialog;
+using kalahari::test::hasLabel;
 
 namespace {
 
@@ -280,9 +283,7 @@ TEST_CASE("Name window: a new name with its forms and other names", "[gui][dicti
     CHECK(lists.at(1)->findData(NameDeclension::unchanged()) >= 0);
     const QString wordLabel = QLocale().quoteString(QStringLiteral("Wolska")) +
                               QStringLiteral(" declines like:");
-    CHECK(std::ranges::any_of(dialog.findChildren<QLabel*>(), [&wordLabel](const QLabel* label) {
-        return label->text() == wordLabel;
-    }));
+    CHECK(hasLabel(dialog, wordLabel));
 
     // The surname alone, chosen in the list: its own fields
     list->setCurrentItem(list->topLevelItem(2));

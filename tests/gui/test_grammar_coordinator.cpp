@@ -33,6 +33,7 @@
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
 #include "kalahari_tests/gui/grammar_test_utils.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -91,6 +92,7 @@ using test::languageToolFileName;
 using test::languageToolZip;
 using test::runEventLoop;
 using test::ScopedEnvironment;
+using test::showsLabel;
 using test::TemporaryGrammarFolder;
 using test::waitUntil;
 using Readiness = GrammarCoordinator::Readiness;
@@ -214,16 +216,6 @@ QStringList wavyPhrases(const editor::BookEditor& bookEditor, int paragraph) {
         }
     }
     return phrases;
-}
-
-/// Whether a label of a window, visible in it, shows a text
-bool shows(const QWidget& window, const QString& text) {
-    for (const QLabel* label : window.findChildren<QLabel*>()) {
-        if (label->text() == text && label->isVisibleTo(&window)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// Open the page with a title under a category of the settings
@@ -761,7 +753,7 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
     CHECK(page.enabledBox()->isEnabled());
     CHECK(page.javaField()->text() == GrammarComponents::downloadedJava());
     CHECK(page.folderField()->text() == GrammarComponents::languageToolFolder());
-    CHECK(shows(page, QStringLiteral("LanguageTool 6.6 - Java 21 (Eclipse Temurin)")));
+    CHECK(showsLabel(page, QStringLiteral("LanguageTool 6.6 - Java 21 (Eclipse Temurin)")));
     CHECK(page.javaStatus()->text() == QStringLiteral("Java 21 (Eclipse Temurin)"));
     CHECK(page.folderStatus()->text() == QStringLiteral("LanguageTool 6.6"));
     CHECK(page.removeButton()->isVisibleTo(&page));
@@ -903,7 +895,7 @@ TEST_CASE("Grammar settings: the card says what grammar as you type can do",
     CHECK(page.cardTitle()->text() == QStringLiteral("Grammar checking is ready"));
     CHECK(page.cardText()->text() == QStringLiteral("It works on this computer - the text of the "
                                                     "book does not leave the computer."));
-    CHECK(shows(page, QStringLiteral("LanguageTool 6.6 - Java 21 (Eclipse Temurin)")));
+    CHECK(showsLabel(page, QStringLiteral("LanguageTool 6.6 - Java 21 (Eclipse Temurin)")));
     CHECK_FALSE(page.prepareButton()->isVisibleTo(&page));
     CHECK(page.enabledBox()->isEnabled());
 
@@ -952,9 +944,9 @@ TEST_CASE("Grammar settings: with both files downloaded nothing is left to downl
     EditorGrammarPage page(kalahari::test::book(), &coordinator);
     page.load();
     CHECK(page.card() == EditorGrammarPage::Card::NotPrepared);
-    CHECK(shows(page, QStringLiteral(
-                          "Java and LanguageTool are downloaded already - nothing is left to "
-                          "download.")));
+    CHECK(showsLabel(page, QStringLiteral(
+                               "Java and LanguageTool are downloaded already - nothing is left to "
+                               "download.")));
     bool languageToolLeft = false;
     for (const QLabel* label : page.findChildren<QLabel*>()) {
         languageToolLeft = languageToolLeft ||
@@ -1141,7 +1133,7 @@ TEST_CASE("Grammar settings: the ignored rules, restored one by one or all",
     CHECK(rules->item(1)->text() == QStringLiteral("Use of 'a' vs. 'an'"));
     CHECK(rules->item(1)->toolTip() == QStringLiteral("EN_A_VS_AN"));
     CHECK(rules->isVisibleTo(&page));
-    CHECK_FALSE(shows(page, QStringLiteral("No rule is ignored.")));
+    CHECK_FALSE(showsLabel(page, QStringLiteral("No rule is ignored.")));
     CHECK_FALSE(page.restoreButton()->isEnabled());
     CHECK(page.restoreAllButton()->isEnabled());
 
@@ -1159,7 +1151,7 @@ TEST_CASE("Grammar settings: the ignored rules, restored one by one or all",
     page.restoreAllButton()->click();
     CHECK(rules->count() == 0);
     CHECK_FALSE(rules->isVisibleTo(&page));
-    CHECK(shows(page, QStringLiteral("No rule is ignored.")));
+    CHECK(showsLabel(page, QStringLiteral("No rule is ignored.")));
     CHECK_FALSE(page.restoreAllButton()->isEnabled());
     page.apply();
     CHECK(GrammarCoordinator::ignoredRules().isEmpty());

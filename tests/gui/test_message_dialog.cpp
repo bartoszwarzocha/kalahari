@@ -11,6 +11,7 @@
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/dialogs/progress_dialog.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -45,20 +46,12 @@
 
 namespace kalahari::gui::dialogs {
 
+using test::showsLabelWith;
+
 namespace {
 
 /// @brief The colours of a palette of the colour window
 constexpr int PALETTE_COLORS = PALETTE_FAMILIES * PALETTE_SHADES;
-
-/// @brief The labels of a dialog that show a text, also while the dialog is hidden
-bool showsText(const QDialog& dialog, const QString& text) {
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&dialog) && label->text().contains(text)) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /// @brief Press a key in a dialog, as the writer does
 void press(QDialog& dialog, Qt::Key key) {
@@ -83,8 +76,8 @@ TEST_CASE("Own messages: a message with OK, its text and Copy", "[gui][dialogs][
                          QStringLiteral("The archive could not be read."));
 
     CHECK(dialog.windowTitle() == QStringLiteral("Import Failed"));
-    CHECK(showsText(dialog, QStringLiteral("Import Failed")));
-    CHECK(showsText(dialog, QStringLiteral("The archive could not be read.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Import Failed")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("The archive could not be read.")));
 
     // Only OK and Copy: no Cancel, Apply, alternative or Show Details
     CHECK(dialog.acceptButton()->isVisibleTo(&dialog));
@@ -279,7 +272,7 @@ TEST_CASE("Own messages: a text to type", "[gui][dialogs]") {
                                  QStringLiteral("Mine"));
 
     CHECK(dialog.windowTitle() == QStringLiteral("Rename Toolbar"));
-    CHECK(showsText(dialog, QStringLiteral("New name")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("New name")));
     CHECK(dialog.field()->text() == QStringLiteral("Mine"));
     CHECK(dialog.field()->selectedText() == QStringLiteral("Mine"));
     CHECK(dialog.acceptButton()->isEnabled());
@@ -315,7 +308,7 @@ TEST_CASE("Own messages: the progress of a long task", "[gui][dialogs]") {
     REQUIRE(bar != nullptr);
 
     CHECK(dialog.windowTitle() == QStringLiteral("Export"));
-    CHECK(showsText(dialog, QStringLiteral("Exporting the archive...")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Exporting the archive...")));
     CHECK(dialog.windowModality() == Qt::WindowModal);
     CHECK_FALSE(dialog.acceptButton()->isVisibleTo(&dialog));
     CHECK(dialog.cancelButton()->isVisibleTo(&dialog));
@@ -436,7 +429,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
     ColorDialog dialog(QColor(QStringLiteral("#123456")), QStringLiteral("Primary icon color"));
 
     CHECK(dialog.windowTitle() == QStringLiteral("Select Color"));
-    CHECK(showsText(dialog, QStringLiteral("Primary icon color")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Primary icon color")));
     CHECK(dialog.color() == QColor(QStringLiteral("#123456")));
     CHECK(dialog.hexField()->text() == QStringLiteral("#123456"));
     CHECK(dialog.redField()->value() == 0x12);
@@ -464,7 +457,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
             CHECK(dialog.paletteBox()->itemText(i) == names.at(i));
         }
         CHECK(dialog.paletteBox()->currentIndex() == 0);
-        CHECK(showsText(dialog, dialog.palettes().at(0).description));
+        CHECK(showsLabelWith(dialog, dialog.palettes().at(0).description));
         REQUIRE(dialog.paletteList()->count() == PALETTE_COLORS);
         // Each swatch says its name
         CHECK(swatchName(dialog.paletteList(), 0) == QStringLiteral("White"));
@@ -479,7 +472,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
         CHECK(dialog.paletteList()->item(0)->data(Qt::UserRole).value<QColor>() ==
               paletteColor(dialog, 1, 0));
         CHECK(swatchName(dialog.paletteList(), 0) == QStringLiteral("Stone, very light"));
-        CHECK(showsText(dialog, dialog.palettes().at(1).description));
+        CHECK(showsLabelWith(dialog, dialog.palettes().at(1).description));
         CHECK(settings.get<std::string>("ui.colorPalette", "") == "kalahari");
 
         const ColorDialog next{QColor(Qt::red)};

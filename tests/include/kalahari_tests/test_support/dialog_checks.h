@@ -26,6 +26,17 @@ const QWidget* tabPageOf(const QWidget* widget);
 /// @brief Whether @p widget shows on its tab, whichever tab is in front
 bool onItsTab(const QWidget* widget);
 
+/// @brief Whether a label of @p window has the text @p text, shown or hidden
+bool hasLabel(const QWidget& window, const QString& text);
+
+/// @brief Whether @p window shows a label with the text @p text, also while the window itself
+///        is still hidden
+bool showsLabel(const QWidget& window, const QString& text);
+
+/// @brief Whether @p window shows a label whose text holds @p part, also while the window
+///        itself is still hidden
+bool showsLabelWith(const QWidget& window, const QString& part);
+
 /// @brief The texts with the same access key, or with a key that is not a Latin letter or
 ///        digit (Alt does not reach "ś"), on any tab of @p tabs in front: the titles of the
 ///        tabs shown, and the labels of the fields, the buttons and the groups that show on

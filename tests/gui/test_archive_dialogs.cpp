@@ -17,6 +17,7 @@
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/export_samples.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -59,6 +60,8 @@ namespace kalahari {
 using gui::dialogs::ArchiveDialog;
 using gui::dialogs::ExportArchiveDialog;
 using gui::dialogs::ImportArchiveDialog;
+using test::showsLabel;
+using test::showsLabelWith;
 
 namespace {
 
@@ -72,22 +75,10 @@ const core::BookTypeRegistry& builtInTypes() {
     return registry;
 }
 
-/// @brief Whether a label of @p dialog shows @p text, also while the dialog is hidden
-bool showsText(const QDialog& dialog, const QString& text) {
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&dialog) && label->text() == text) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /// @brief Whether @p dialog shows @p text anywhere: in a label or in a box of text
 bool showsAnywhere(const QDialog& dialog, const QString& text) {
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&dialog) && label->text().contains(text)) {
-            return true;
-        }
+    if (showsLabelWith(dialog, text)) {
+        return true;
     }
     for (const QPlainTextEdit* box : dialog.findChildren<QPlainTextEdit*>()) {
         if (box->isVisibleTo(&dialog) && box->toPlainText().contains(text)) {
@@ -292,7 +283,7 @@ TEST_CASE("Export Project Archive: the folder and the name of the archive",
     CHECK(dialog.nameField()->selectedText() == QStringLiteral("Travels"));
     CHECK(dialog.folder() == folder);
     CHECK_FALSE(dialog.unreadyGroup()->isVisibleTo(&dialog));
-    CHECK(showsText(dialog, QStringLiteral("The progress and the result will show here.")));
+    CHECK(showsLabel(dialog, QStringLiteral("The progress and the result will show here.")));
     CHECK_FALSE(dialog.progressBar()->isVisibleTo(&dialog));
 
     SECTION("A folder that does not exist yet is created") {
@@ -382,11 +373,11 @@ TEST_CASE("Export Project Archive: the files that are not ready and the unsaved 
     CHECK(list->topLevelItem(0)->text(1) == QStringLiteral("Draft"));
     CHECK(list->topLevelItem(1)->text(0) == QStringLiteral("Epilogue"));
     CHECK(list->topLevelItem(1)->text(1) == QStringLiteral("Revision"));
-    CHECK(showsText(dialog, QStringLiteral("These files go to the archive as they are. You "
-                                           "change their status in the Navigator.")));
-    CHECK(showsText(dialog, QStringLiteral("Kalahari saves the unsaved changes before the "
-                                           "export. The progress and the result will show "
-                                           "here.")));
+    CHECK(showsLabel(dialog, QStringLiteral("These files go to the archive as they are. You "
+                                            "change their status in the Navigator.")));
+    CHECK(showsLabel(dialog, QStringLiteral("Kalahari saves the unsaved changes before the "
+                                            "export. The progress and the result will show "
+                                            "here.")));
 }
 
 TEST_CASE("Export Project Archive: the progress and the result in the window",
@@ -439,8 +430,8 @@ TEST_CASE("Export Project Archive: the progress and the result in the window",
         CHECK(dialog.acceptButton()->isEnabled());
         CHECK_FALSE(dialog.cancelButton()->isVisibleTo(&dialog));
         CHECK_FALSE(dialog.copyButton()->isVisibleTo(&dialog));
-        CHECK_FALSE(showsText(dialog, QStringLiteral("The progress and the result will show "
-                                                     "here.")));
+        CHECK_FALSE(showsLabel(dialog, QStringLiteral("The progress and the result will show "
+                                                      "here.")));
 
         dialog.showResult();
         CHECK(fileManager.shown == QStringList{path});
@@ -459,7 +450,7 @@ TEST_CASE("Export Project Archive: the progress and the result in the window",
         CHECK(dialog.resultText() == QStringLiteral("The archive could not be saved."));
         CHECK(dialog.reasonText() == QStringLiteral("There is no room left on the disk. Free some "
                                                     "space or choose another folder."));
-        CHECK(showsText(dialog, dialog.reasonText()));
+        CHECK(showsLabel(dialog, dialog.reasonText()));
         // The description of libzip only goes to the clipboard
         CHECK(dialog.detailsText() ==
               QStringLiteral("Travels.klh.zip: Write error: No space left on device"));
@@ -481,8 +472,8 @@ TEST_CASE("Export Project Archive: the progress and the result in the window",
         dialog.accept();
         CHECK(dialog.isDone());
         CHECK(dialog.reasonText().isEmpty());
-        CHECK_FALSE(showsText(dialog, QStringLiteral("There is no room left on the disk. Free "
-                                                     "some space or choose another folder.")));
+        CHECK_FALSE(showsLabel(dialog, QStringLiteral("There is no room left on the disk. Free "
+                                                      "some space or choose another folder.")));
         CHECK(dialog.detailsText().isEmpty());
         CHECK_FALSE(dialog.copyButton()->isVisibleTo(&dialog));
         CHECK(written == QStringList{path, path});
@@ -527,7 +518,7 @@ TEST_CASE("Export Project Archive: why the archive could not be saved",
         dialog.accept();
         CHECK(dialog.resultText() == QStringLiteral("The archive could not be saved."));
         CHECK(dialog.reasonText() == reason);
-        CHECK(showsText(dialog, reason));
+        CHECK(showsLabel(dialog, reason));
         CHECK_FALSE(showsAnywhere(dialog, QStringLiteral("what went wrong")));
         CHECK(dialog.copyButton()->isVisibleTo(&dialog));
     }
@@ -551,7 +542,7 @@ TEST_CASE("Export Project Archive: a changed field takes away the failure of the
     const QString hint = QStringLiteral("The progress and the result will show here.");
     dialog.accept();
     REQUIRE(dialog.resultText() == QStringLiteral("The archive could not be saved."));
-    REQUIRE_FALSE(showsText(dialog, hint));
+    REQUIRE_FALSE(showsLabel(dialog, hint));
 
     SECTION("The name") {
         dialog.nameField()->setText(QStringLiteral("Travels 2"));
@@ -567,9 +558,9 @@ TEST_CASE("Export Project Archive: a changed field takes away the failure of the
     CHECK(dialog.resultText().isEmpty());
     CHECK(dialog.reasonText().isEmpty());
     CHECK(dialog.detailsText().isEmpty());
-    CHECK_FALSE(showsText(dialog, QStringLiteral("There is no room left on the disk. Free some "
-                                                 "space or choose another folder.")));
-    CHECK(showsText(dialog, hint));
+    CHECK_FALSE(showsLabel(dialog, QStringLiteral("There is no room left on the disk. Free some "
+                                                  "space or choose another folder.")));
+    CHECK(showsLabel(dialog, hint));
     CHECK_FALSE(dialog.copyButton()->isVisibleTo(&dialog));
     CHECK(dialog.clipboardText() == QStringLiteral("Export Project Archive"));
     CHECK(dialog.acceptButton()->isEnabled());
@@ -944,10 +935,10 @@ TEST_CASE("Import Project Archive: the book of the archive before the import",
     CHECK(dialog.bookText().isEmpty());
     CHECK(dialog.archiveNote().isEmpty());
     CHECK(dialog.folderNote().isEmpty());
-    CHECK(showsText(dialog, QStringLiteral("The progress of the import will show here. When "
-                                           "something goes wrong, the description of the error "
-                                           "stays in this window, and Copy puts it on the "
-                                           "clipboard.")));
+    CHECK(showsLabel(dialog, QStringLiteral("The progress of the import will show here. When "
+                                            "something goes wrong, the description of the error "
+                                            "stays in this window, and Copy puts it on the "
+                                            "clipboard.")));
 
     SECTION("The book, read from the archive, and the folder it goes to") {
         dialog.setArchive(archive);
@@ -1413,7 +1404,7 @@ TEST_CASE("Import Project Archive: why the archive could not be imported",
         dialog.accept();
         CHECK(dialog.resultText() == QStringLiteral("The archive could not be imported."));
         CHECK(dialog.reasonText() == reason);
-        CHECK(showsText(dialog, reason));
+        CHECK(showsLabel(dialog, reason));
         CHECK_FALSE(showsAnywhere(dialog, QStringLiteral("what went wrong")));
         CHECK(dialog.detailsText() == QStringLiteral("Travels.klh.zip: what went wrong"));
     }
@@ -1440,7 +1431,7 @@ TEST_CASE("Import Project Archive: a changed field takes away the failure of the
                                         "clipboard.");
     dialog.accept();
     REQUIRE(dialog.reasonText() == QStringLiteral("This archive is damaged."));
-    REQUIRE_FALSE(showsText(dialog, hint));
+    REQUIRE_FALSE(showsLabel(dialog, hint));
 
     SECTION("Another archive") {
         const QString other = QDir(dir.path()).filePath(QStringLiteral("Other.klh.zip"));
@@ -1474,8 +1465,8 @@ TEST_CASE("Import Project Archive: a changed field takes away the failure of the
     CHECK(dialog.resultText().isEmpty());
     CHECK(dialog.reasonText().isEmpty());
     CHECK(dialog.detailsText().isEmpty());
-    CHECK_FALSE(showsText(dialog, QStringLiteral("This archive is damaged.")));
-    CHECK(showsText(dialog, hint));
+    CHECK_FALSE(showsLabel(dialog, QStringLiteral("This archive is damaged.")));
+    CHECK(showsLabel(dialog, hint));
 }
 
 }  // namespace kalahari

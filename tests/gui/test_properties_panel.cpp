@@ -19,6 +19,7 @@
 #include "kalahari/gui/utils/reading_time.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -41,6 +42,8 @@
 #include <algorithm>
 
 namespace kalahari {
+
+using test::showsLabel;
 
 namespace {
 
@@ -95,16 +98,6 @@ QString count(const gui::PropertiesPanel& panel, const QString& toolTip) {
     INFO("The count with the tooltip " << toolTip.toStdString());
     REQUIRE(shown != labels.end());
     return (*shown)->text();
-}
-
-/// Whether the page in front shows a label with the text @p text
-bool shows(const gui::PropertiesPanel& panel, const QString& text) {
-    for (const QLabel* label : panel.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&panel) && label->text() == text) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// The .klh file of the book is a folder until the object goes: no change of the book can be
@@ -200,7 +193,7 @@ TEST_CASE("Properties panel: the page of the editor without an editor shows no c
     gui::PropertiesPanel panel(kalahari::test::book());
     panel.showEditorProperties();
     CHECK(panel.currentPage() == gui::PropertiesPanel::Page::Editor);
-    CHECK(shows(panel, QStringLiteral("No Editor")));
+    CHECK(showsLabel(panel, QStringLiteral("No Editor")));
     CHECK(labelText(panel, "editorWordCount") == QStringLiteral("0"));
     CHECK(labelText(panel, "editorReadingTime") == gui::utils::readingTimeText(0));
 }
@@ -340,7 +333,7 @@ TEST_CASE("Properties panel: the counts of a section and of a part by the status
 
     panel.showPartProperties(part);
     REQUIRE(panel.currentPage() == gui::PropertiesPanel::Page::Part);
-    CHECK(shows(panel, QStringLiteral("Part One")));
+    CHECK(showsLabel(panel, QStringLiteral("Part One")));
     checkStatuses(QStringLiteral("1"));
     // The counts again, and the materials: the same page
     panel.updateWordCounts();
@@ -361,8 +354,8 @@ TEST_CASE("Properties panel: the counts of a section and of a part by the status
 
     // The front section counts its elements, not chapters
     panel.showSectionProperties(core::BookPlace::Front);
-    CHECK(shows(panel, QStringLiteral("Elements:")));
-    CHECK_FALSE(shows(panel, QStringLiteral("Chapters:")));
+    CHECK(showsLabel(panel, QStringLiteral("Elements:")));
+    CHECK_FALSE(showsLabel(panel, QStringLiteral("Chapters:")));
 }
 
 }  // namespace kalahari

@@ -9,6 +9,7 @@
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/context_menu_reader.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/art_provider.h>
 #include <kalahari/core/book_dictionary.h>
@@ -95,7 +96,6 @@
 #include <QUrl>
 #include <QtMath>
 
-#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <optional>
@@ -104,6 +104,8 @@
 #include <vector>
 
 namespace kalahari {
+
+using test::showsLabel;
 
 namespace {
 
@@ -2739,21 +2741,14 @@ TEST_CASE("Navigator commands: the sections are hidden, shown and renamed, saved
                       QStringLiteral("Back Section")});
     CHECK(novel.savedBook().sectionNames == novel.book().sectionNames);
     CHECK(navigator.section(QStringLiteral("section_body"))->text(0) == QStringLiteral("Story"));
-    const auto propertiesShow = [&navigator](const QString& text) {
-        return std::ranges::any_of(navigator.properties->findChildren<QLabel*>(),
-                                   [&navigator, &text](const QLabel* label) {
-                                       return label->isVisibleTo(navigator.properties) &&
-                                              label->text() == text;
-                                   });
-    };
-    CHECK(propertiesShow(QStringLiteral("Story")));
-    CHECK(propertiesShow(QStringLiteral("Chapters:")));
+    CHECK(showsLabel(*navigator.properties, QStringLiteral("Story")));
+    CHECK(showsLabel(*navigator.properties, QStringLiteral("Chapters:")));
 
     // The back section counts its elements, not chapters
     navigator.properties->showSectionProperties(core::BookPlace::Back);
-    CHECK(propertiesShow(QStringLiteral("Back Section")));
-    CHECK(propertiesShow(QStringLiteral("Elements:")));
-    CHECK_FALSE(propertiesShow(QStringLiteral("Chapters:")));
+    CHECK(showsLabel(*navigator.properties, QStringLiteral("Back Section")));
+    CHECK(showsLabel(*navigator.properties, QStringLiteral("Elements:")));
+    CHECK_FALSE(showsLabel(*navigator.properties, QStringLiteral("Chapters:")));
 
     // A dialog closed without a new name changes nothing
     CHECK(answering([&] {

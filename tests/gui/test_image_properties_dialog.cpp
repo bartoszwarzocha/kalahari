@@ -17,6 +17,7 @@
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_approx.hpp>
@@ -49,7 +50,6 @@
 #include <QToolButton>
 #include <QTranslator>
 
-#include <algorithm>
 #include <functional>
 #include <map>
 #include <optional>
@@ -62,8 +62,9 @@ using kalahari::gui::IMAGE_SPACE_ABOVE_KEY;
 using kalahari::gui::IMAGE_SPACE_BESIDE_KEY;
 using kalahari::gui::LengthSpinBox;
 using kalahari::gui::LengthUnit;
-using kalahari::test::ChangedSetting;
 using kalahari::gui::dialogs::ImagePropertiesDialog;
+using kalahari::test::ChangedSetting;
+using kalahari::test::hasLabel;
 
 namespace {
 
@@ -1062,11 +1063,6 @@ TEST_CASE("Image Properties window: the caption, its label and number, below or 
     REQUIRE(above != nullptr);
     REQUIRE(below != nullptr);
     REQUIRE(unnumbered != nullptr);
-    const auto shows = [&page](const QString& wanted) {
-        return std::ranges::any_of(page.findChildren<QLabel*>(), [&wanted](const QLabel* each) {
-            return each->text() == wanted;
-        });
-    };
 
     // No caption yet: the fields wait for it
     CHECK_FALSE(shown->isChecked());
@@ -1078,7 +1074,7 @@ TEST_CASE("Image Properties window: the caption, its label and number, below or 
     shown->setChecked(true);
     CHECK(label->isEnabled());
     CHECK(label->currentText() == QStringLiteral("Figure"));
-    CHECK(shows(QStringLiteral("the program gives the number: 3")));
+    CHECK(hasLabel(page, QStringLiteral("the program gives the number: 3")));
     CHECK(below->isChecked());
     text->setText(QStringLiteral("The bridge "));
     emit text->textEdited(text->text());
@@ -1087,7 +1083,7 @@ TEST_CASE("Image Properties window: the caption, its label and number, below or 
 
     // Another label: its number; above the image
     label->setCurrentIndex(1);
-    CHECK(shows(QStringLiteral("the program gives the number: 1")));
+    CHECK(hasLabel(page, QStringLiteral("the program gives the number: 1")));
     above->setChecked(true);
     CHECK(dialog.data().caption ==
           ImageCaption{true, true, QStringLiteral("Map"), QStringLiteral("The bridge"), true});
@@ -1095,7 +1091,7 @@ TEST_CASE("Image Properties window: the caption, its label and number, below or 
     // The text alone: without it, no caption
     unnumbered->setChecked(true);
     CHECK_FALSE(label->isEnabled());
-    CHECK_FALSE(shows(QStringLiteral("the program gives the number: 1")));
+    CHECK_FALSE(hasLabel(page, QStringLiteral("the program gives the number: 1")));
     CHECK(dialog.data().caption.shown);
     CHECK_FALSE(dialog.data().caption.numbered);
     text->setText(QString());

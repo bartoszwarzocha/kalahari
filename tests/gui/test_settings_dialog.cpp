@@ -23,6 +23,7 @@
 #include "kalahari/gui/widgets/color_config_widget.h"
 #include "kalahari/gui/widgets/length_spin_box.h"
 #include "kalahari_tests/mindmap/registered_mind_maps.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include "kalahari_tests/timeline/registered_timelines.h"
 
@@ -64,6 +65,8 @@
 #include <vector>
 
 namespace kalahari::gui {
+
+using test::hasLabel;
 
 namespace {
 
@@ -1285,11 +1288,7 @@ TEST_CASE("Settings dialog: options that need a restart are marked", "[gui][sett
     REQUIRE(language != nullptr);
     CHECK(language->toolTip().contains(QStringLiteral("restarting")));
 
-    bool noteShown = false;
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        noteShown = noteShown || label->text() == QStringLiteral("Takes effect after restarting Kalahari.");
-    }
-    CHECK(noteShown);
+    CHECK(hasLabel(dialog, QStringLiteral("Takes effect after restarting Kalahari.")));
 }
 
 TEST_CASE("Settings dialog: the notes can be read in every theme", "[gui][settings]") {

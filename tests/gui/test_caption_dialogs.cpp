@@ -14,6 +14,7 @@
 #include "kalahari/gui/dialogs/message_dialog.h"
 #include "kalahari/gui/settings_dialog.h"
 #include "kalahari_tests/gui/document_window.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -46,6 +47,7 @@ using gui::dialogs::InsertCaptionDialog;
 using gui::dialogs::InsertCrossReferenceDialog;
 using gui::dialogs::KalahariDialog;
 using gui::dialogs::TextInputDialog;
+using test::showsLabel;
 
 namespace {
 
@@ -71,17 +73,6 @@ Button* buttonOf(const QWidget& parent, const QString& text)
         }
     }
     return nullptr;
-}
-
-/// Whether a label with this text is shown
-bool showsLabel(const QWidget& parent, const QString& text)
-{
-    for (const QLabel* each : parent.findChildren<QLabel*>()) {
-        if (each->text() == text && each->isVisibleTo(&parent)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// The access key of a text: the letter after a single "&"

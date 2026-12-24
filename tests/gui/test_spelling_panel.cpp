@@ -35,6 +35,7 @@
 #include "kalahari_tests/changed_setting.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/editor/fake_language_tool.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -82,6 +83,7 @@ using kalahari::test::DICTIONARY_WAIT_MS;
 using kalahari::test::FakeIssue;
 using kalahari::test::FakeLanguageTool;
 using kalahari::test::kmlOf;
+using kalahari::test::showsLabel;
 using kalahari::test::waitUntil;
 
 namespace {
@@ -194,16 +196,6 @@ QStringList listed(const SpellingPanel& panel) {
         list.append(QStringLiteral("%1 %2 %3").arg(kind).arg(issue.number).arg(issue.issue.text));
     }
     return list;
-}
-
-/// Whether a panel shows a text (in a label it shows)
-bool says(const QWidget& panel, const QString& text) {
-    for (const QLabel* label : panel.findChildren<QLabel*>()) {
-        if (label->text() == text && label->isVisibleTo(&panel)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// The texts a panel shows in its labels, for the messages of failed checks
@@ -491,8 +483,8 @@ TEST_CASE("Spelling panel: a card unfolded shows the suggestions and the actions
     card.setIssue(issues.at(0));
     card.setSuggestions({QStringLiteral("mistake"), QStringLiteral("mistakes")});
     CHECK_FALSE(card.isExpanded());
-    CHECK(says(card, QStringLiteral("Spelling")));
-    CHECK(says(card, QStringLiteral("paragraph 1")));
+    CHECK(showsLabel(card, QStringLiteral("Spelling")));
+    CHECK(showsLabel(card, QStringLiteral("paragraph 1")));
     CHECK(buttonTexts(card.buttons(), card).isEmpty());
 
     // Unfolded: its sentence, the suggestions, Ignore Word and Add to Your Words
@@ -527,15 +519,15 @@ TEST_CASE("Spelling panel: a card unfolded shows the suggestions and the actions
     // A grammar issue: what is wrong, its replacements and Ignore Rule
     card.setIssue(issues.at(1));
     card.setSuggestions(issues.at(1).issue.suggestions);
-    CHECK(says(card, QStringLiteral("Grammar")));
-    CHECK(says(card, QStringLiteral("Use \"an\" instead of \"a\".")));
+    CHECK(showsLabel(card, QStringLiteral("Grammar")));
+    CHECK(showsLabel(card, QStringLiteral("Use \"an\" instead of \"a\".")));
     CHECK(card.contextText() == QStringLiteral("This is a apple."));
     CHECK(buttonTexts(card.suggestionButtons(), card) == QStringList{QStringLiteral("an apple")});
     CHECK(buttonTexts(card.actionButtons(), card) == QStringList{QStringLiteral("Ignore Rule")});
 
     // No suggestions: the card says so
     card.setSuggestions({});
-    CHECK(says(card, QStringLiteral("(No suggestions)")));
+    CHECK(showsLabel(card, QStringLiteral("(No suggestions)")));
 
     // What it reports
     int chosen = -1;
@@ -876,8 +868,8 @@ TEST_CASE("Spelling panel: the cards of the book's dictionary",
         rule.issue.suggestions = {QStringLiteral("e-mail")};
         card.setIssue(rule);
         card.setSuggestions(rule.issue.suggestions);
-        CHECK(says(card, QStringLiteral("Book rule")));
-        CHECK(says(card, rule.issue.message));
+        CHECK(showsLabel(card, QStringLiteral("Book rule")));
+        CHECK(showsLabel(card, rule.issue.message));
         CHECK(buttonTexts(card.suggestionButtons(), card) == QStringList{QStringLiteral("e-mail")});
         CHECK(buttonTexts(card.actionButtons(), card) ==
               QStringList{QStringLiteral("Ignore Word")});
@@ -1002,7 +994,7 @@ TEST_CASE("Spelling panel: the buttons of the kinds count the issues and show or
     // Both hidden: no card matches
     spellingButton->click();
     CHECK(panel.shownIssues().empty());
-    CHECK(says(panel, QStringLiteral("No issue matches the filters.")));
+    CHECK(showsLabel(panel, QStringLiteral("No issue matches the filters.")));
 
     // Shown again; then the grammar not checked: "–" on its greyed out button, no card of it
     spellingButton->click();
@@ -1015,9 +1007,9 @@ TEST_CASE("Spelling panel: the buttons of the kinds count the issues and show or
 
     // The row under the buttons: how far the text is checked, or why it is not
     panel.setStatus(QStringLiteral("Checking the spelling: paragraph 2 of 3..."), false);
-    CHECK(says(panel, QStringLiteral("Checking the spelling: paragraph 2 of 3...")));
+    CHECK(showsLabel(panel, QStringLiteral("Checking the spelling: paragraph 2 of 3...")));
     panel.setStatus(QString(), false);
-    CHECK_FALSE(says(panel, QStringLiteral("Checking the spelling: paragraph 2 of 3...")));
+    CHECK_FALSE(showsLabel(panel, QStringLiteral("Checking the spelling: paragraph 2 of 3...")));
 }
 
 TEST_CASE("Spelling panel: without cards it says what to open, how to turn the checking on, "
@@ -1032,19 +1024,21 @@ TEST_CASE("Spelling panel: without cards it says what to open, how to turn the c
     // Nothing in front: what to open
     panel.setContent(SpellingPanel::Content::NoText);
     panel.setKindNames(std::nullopt, std::nullopt, false);
-    CHECK(says(panel, QStringLiteral("Open a book or a file to see the spelling and grammar issues.")));
+    CHECK(showsLabel(panel, QStringLiteral(
+                                "Open a book or a file to see the spelling and grammar issues.")));
     panel.setKindNames(std::nullopt, std::nullopt, true);
-    CHECK(says(panel, QStringLiteral("Open an element of the book or a file to see its spelling "
-                                     "and grammar issues.")));
+    CHECK(showsLabel(panel,
+                     QStringLiteral("Open an element of the book or a file to see its spelling "
+                                    "and grammar issues.")));
     panel.setKindNames(std::nullopt, chapterWords(), true);
-    CHECK(says(panel,
-               QStringLiteral("Open a chapter or a file to see its spelling and grammar issues.")));
+    CHECK(showsLabel(
+        panel, QStringLiteral("Open a chapter or a file to see its spelling and grammar issues.")));
     CHECK_FALSE(turnOn->isVisibleTo(&panel));
     CHECK_FALSE(panel.kindButton(TextIssueKind::Spelling)->isVisibleTo(&panel));
 
     // Nothing checked: the button turns the checking on
     panel.setContent(SpellingPanel::Content::NotChecked);
-    CHECK(says(panel, QStringLiteral("Spelling and grammar are not checked.")));
+    CHECK(showsLabel(panel, QStringLiteral("Spelling and grammar are not checked.")));
     REQUIRE(turnOn->isVisibleTo(&panel));
     int turnedOn = 0;
     QObject::connect(&panel, &SpellingPanel::turnOnCheckingRequested,
@@ -1060,18 +1054,18 @@ TEST_CASE("Spelling panel: without cards it says what to open, how to turn the c
     panel.setKindNames(chapterWords(), chapterWords(), true);
     panel.setComplete(false);
     CAPTURE(shownTexts(panel));
-    CHECK(says(panel, QStringLiteral("No issues found yet.")));
+    CHECK(showsLabel(panel, QStringLiteral("No issues found yet.")));
     CHECK_FALSE(turnOn->isVisibleTo(&panel));
     panel.setComplete(true);
-    CHECK(says(panel, QStringLiteral("No spelling or grammar issues in this chapter.")));
+    CHECK(showsLabel(panel, QStringLiteral("No spelling or grammar issues in this chapter.")));
     panel.setKindChecked(TextIssueKind::Grammar, false);
-    CHECK(says(panel, QStringLiteral("No misspelled words in this chapter.")));
+    CHECK(showsLabel(panel, QStringLiteral("No misspelled words in this chapter.")));
     panel.setKindChecked(TextIssueKind::Grammar, true);
     panel.setKindChecked(TextIssueKind::Spelling, false);
-    CHECK(says(panel, QStringLiteral("No grammar issues in this chapter.")));
+    CHECK(showsLabel(panel, QStringLiteral("No grammar issues in this chapter.")));
     panel.setKindChecked(TextIssueKind::Spelling, true);
     panel.setKindNames(fileWords(), std::nullopt, false);
-    CHECK(says(panel, QStringLiteral("No spelling or grammar issues in this file.")));
+    CHECK(showsLabel(panel, QStringLiteral("No spelling or grammar issues in this file.")));
 }
 
 TEST_CASE("Spelling panel: its keys select the issues and fix the selected one, ahead of the "
@@ -1238,8 +1232,9 @@ TEST_CASE("Spelling panel: the misspelled words of the text in front, selected i
     // No text in front
     desk.openPanel();
     CHECK(desk.panel->content() == SpellingPanel::Content::NoText);
-    CHECK(says(*desk.panel,
-               QStringLiteral("Open a book or a file to see the spelling and grammar issues.")));
+    CHECK(showsLabel(*desk.panel,
+                     QStringLiteral(
+                         "Open a book or a file to see the spelling and grammar issues.")));
 
     // A file in front: its misspelled words in the order of the text, numbered by the
     // paragraphs with text
@@ -1255,7 +1250,7 @@ TEST_CASE("Spelling panel: the misspelled words of the text in front, selected i
         return desk.panel->statusText() ==
                QStringLiteral("The whole file is checked. The grammar is not checked.");
     }));
-    CHECK(says(*desk.panel, QStringLiteral("F7 – next issue (the keys go to the panel)")));
+    CHECK(showsLabel(*desk.panel, QStringLiteral("F7 – next issue (the keys go to the panel)")));
 
     // An issue selected in the panel is selected in the text
     press(desk.panel->list(), Qt::Key_Down);
@@ -1274,7 +1269,8 @@ TEST_CASE("Spelling panel: the misspelled words of the text in front, selected i
     CHECK(waitUntil([&desk]() { return desk.panel->list()->isExpandedAll(); }));
     settings().set<std::string>("spellingPanel.nextIssue", "menu");
     CHECK(waitUntil([&desk]() {
-        return says(*desk.panel, QStringLiteral("F7 – next issue, with its menu at the word"));
+        return showsLabel(*desk.panel,
+                          QStringLiteral("F7 – next issue, with its menu at the word"));
     }));
 
     // A language without a dictionary: the row under the counts says why nothing is listed
@@ -1458,9 +1454,9 @@ TEST_CASE("Spelling panel: the misspelled words of the notes' texts, at their no
                         QStringLiteral("spelling 1 wrnog"), QStringLiteral("spelling 2 Secnod")}));
 
     // The card names the paragraph and the note
-    CHECK(says(*desk.panel, QStringLiteral("paragraph 1")));
-    CHECK(says(*desk.panel, QStringLiteral("paragraph 1, footnote 1")));
-    CHECK(says(*desk.panel, QStringLiteral("paragraph 2, endnote i")));
+    CHECK(showsLabel(*desk.panel, QStringLiteral("paragraph 1")));
+    CHECK(showsLabel(*desk.panel, QStringLiteral("paragraph 1, footnote 1")));
+    CHECK(showsLabel(*desk.panel, QStringLiteral("paragraph 2, endnote i")));
 
     // Selected in the panel: in the text the note's number, its word shown selected
     QWidget* list = desk.panel->list();
@@ -1627,8 +1623,8 @@ TEST_CASE("Spelling panel: Next Spelling or Grammar Issue opens the panel, which
         CHECK(desk.panel->selectedIssue()->issue.text == QStringLiteral("mistakke"));
         CHECK(editor->selectedText() == QStringLiteral("mistakke"));
         CHECK(desk.panel->hasFocusInside());
-        CHECK(says(*desk.panel, QStringLiteral("Enter, 1–5 – fix · Esc – back "
-                                               "to the text")));
+        CHECK(showsLabel(*desk.panel, QStringLiteral("Enter, 1–5 – fix · Esc – back "
+                                                     "to the text")));
 
         // The keys look through the issues
         press(QApplication::focusWidget(), Qt::Key_Down);

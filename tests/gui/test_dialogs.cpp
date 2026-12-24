@@ -26,6 +26,7 @@
 #include "kalahari/gui/widgets/fitting_scroll_area.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_message.hpp>
@@ -64,18 +65,9 @@ using kalahari::core::KindRef;
 using kalahari::core::ProjectElement;
 using kalahari::gui::PickerSection;
 using kalahari::gui::SectionWords;
+using kalahari::test::showsLabelWith;
 
 namespace {
-
-/// @brief The labels of a dialog that show a text, also while the dialog is hidden
-bool showsText(const QDialog& dialog, const QString& text) {
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&dialog) && label->text().contains(text)) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /// @brief Type a letter into a field, as the writer does
 void type(QLineEdit* field, const QString& letter) {
@@ -252,15 +244,15 @@ TEST_CASE("Own dialogs: the heading and the buttons of the base", "[gui][dialogs
     dialog.setAcceptText(QStringLiteral("Add"));
 
     CHECK(dialog.windowTitle() == QStringLiteral("Add Chapter"));
-    CHECK(showsText(dialog, QStringLiteral("Add Chapter")));
-    CHECK(showsText(dialog, QStringLiteral("Where it goes")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Add Chapter")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Where it goes")));
     CHECK(dialog.acceptButton()->text() == QStringLiteral("Add"));
     CHECK(dialog.acceptButton()->isDefault());
     CHECK(dialog.cancelButton()->isVisibleTo(&dialog));
 
     SECTION("Without a description the heading shows only the title") {
         dialog.setHeading(QStringLiteral("Rename"));
-        CHECK_FALSE(showsText(dialog, QStringLiteral("Where it goes")));
+        CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("Where it goes")));
     }
 
     SECTION("Apply is hidden until shown, and it keeps the dialog open") {
@@ -318,7 +310,7 @@ TEST_CASE("Navigator: the rename dialog starts with the current name", "[gui][di
     const RenameElementDialog dialog(QStringLiteral("Chapter One"),
                                      QStringLiteral("template.chapter"));
 
-    CHECK(showsText(dialog, QStringLiteral("Chapter One")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Chapter One")));
     auto* name = dialog.findChild<QLineEdit*>();
     REQUIRE(name != nullptr);
     CHECK(name->text() == QStringLiteral("Chapter One"));
@@ -957,10 +949,10 @@ TEST_CASE("Preview: the text of a file that no element has, and what can be done
     SECTION("Its title, its file, its status, its words and its text") {
         const FilePreviewDialog dialog(chapter, path, folder);
         CHECK(dialog.windowTitle() == QStringLiteral("Preview"));
-        CHECK(showsText(dialog, QStringLiteral("Chapter 2")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("Chapter 2")));
         const QString file = QStringLiteral("manuscript/chapter_002.kchapter");
-        CHECK(showsText(dialog, QDir::toNativeSeparators(file) +
-                                    QStringLiteral(" · Status: Revision · Words: 7")));
+        CHECK(showsLabelWith(dialog, QDir::toNativeSeparators(file) +
+                                         QStringLiteral(" · Status: Revision · Words: 7")));
         CHECK(dialog.text()->toPlainText() ==
               QStringLiteral("The storm came at night.\nNobody slept."));
         CHECK(dialog.text()->isReadOnly());
@@ -1000,9 +992,9 @@ TEST_CASE("Preview: the text of a file that no element has, and what can be done
         chapter.setStatus(QStringLiteral("unknown"));
         chapter.setKml(QStringLiteral("<kml></kml>"));
         const FilePreviewDialog dialog(chapter, path, folder);
-        CHECK(showsText(dialog, QStringLiteral("chapter_002.kchapter")));
-        CHECK_FALSE(showsText(dialog, QStringLiteral("Status:")));
-        CHECK(showsText(dialog, QStringLiteral("Words: 0")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("chapter_002.kchapter")));
+        CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("Status:")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("Words: 0")));
         CHECK(dialog.text()->toPlainText().isEmpty());
         CHECK(dialog.text()->placeholderText() == QStringLiteral("The file has no text."));
     }
@@ -1029,9 +1021,10 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
                                       .inBook = false},
                                      book, builtInTypes());
         CHECK(dialog.windowTitle() == QStringLiteral("Add to Book"));
-        CHECK(showsText(dialog, QStringLiteral("Add the File to the Book")));
-        CHECK(showsText(dialog, QStringLiteral("The file becomes an element of the book, with the "
-                                               "title, the status and the notes saved in it.")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("Add the File to the Book")));
+        CHECK(showsLabelWith(dialog,
+                             QStringLiteral("The file becomes an element of the book, with the "
+                                            "title, the status and the notes saved in it.")));
         REQUIRE(dialog.copyButton() != nullptr);
         REQUIRE(dialog.moveButton() != nullptr);
         CHECK(dialog.copyButton()->isChecked());
@@ -1066,8 +1059,8 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
                                       .status = QString(),
                                       .inBook = false},
                                      book, builtInTypes());
-        CHECK(showsText(dialog, QStringLiteral("The text of the file becomes a new element of "
-                                               "the book; its lines become paragraphs.")));
+        CHECK(showsLabelWith(dialog, QStringLiteral("The text of the file becomes a new element of "
+                                                    "the book; its lines become paragraphs.")));
         CHECK(dialog.titleEdit()->text() == QStringLiteral("storm notes"));
         CHECK(dialog.statusLabel()->text() == QStringLiteral("Draft"));
     }
@@ -1079,9 +1072,10 @@ TEST_CASE("Add to Book: the file, the kind, the title and the place of the new e
              .status = QStringLiteral("revision"),
              .inBook = true},
             book, builtInTypes());
-        CHECK(showsText(dialog, QStringLiteral("The file goes back to the book as an element, "
-                                               "with the title, the status and the notes saved "
-                                               "in it.")));
+        CHECK(
+            showsLabelWith(dialog, QStringLiteral("The file goes back to the book as an element, "
+                                                  "with the title, the status and the notes saved "
+                                                  "in it.")));
         CHECK(dialog.copyButton() == nullptr);
         CHECK(dialog.moveButton() == nullptr);
         CHECK(dialog.copy());
@@ -1121,15 +1115,15 @@ TEST_CASE("Move: the writer chooses a new place for the epilogue", "[gui][dialog
                                   QStringLiteral("Afterword"))});
     const MoveElementDialog dialog(book, builtInTypes());
     CHECK(dialog.windowTitle() == QStringLiteral("Move"));
-    CHECK(showsText(dialog, QStringLiteral("Move \"Epilogue\"")));
-    CHECK(showsText(dialog, QStringLiteral("Choose the new place. The list shows the epilogue "
-                                           "where it goes.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Move \"Epilogue\"")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Choose the new place. The list shows the epilogue "
+                                                "where it goes.")));
     CHECK(dialog.acceptButton()->text() == QStringLiteral("Move"));
 
     // Where it is now; the list shows only the main section, where an epilogue can be
-    CHECK(showsText(dialog, QStringLiteral("Current place: at the end of the main section. "
-                                           "Click the element the epilogue is to go before, "
-                                           "or move it with the buttons")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Current place: at the end of the main section. "
+                                                "Click the element the epilogue is to go before, "
+                                                "or move it with the buttons")));
     CHECK(shownPlace(dialog, QStringLiteral("Epilogue")) == "Main Section >");
     CHECK(dialog.place() == mainAt(QString(), 3));
     CHECK(listItem(dialog, QStringLiteral("Main Section")) != nullptr);
@@ -1159,7 +1153,7 @@ TEST_CASE("Move: the writer chooses a new place for the epilogue", "[gui][dialog
     CHECK(dialog.place() == mainAt(QStringLiteral("part2"), 1));
     CHECK(shownPlace(dialog, QStringLiteral("Epilogue")) == "Part Two >");
     CHECK(dialog.acceptButton()->isEnabled());
-    CHECK_FALSE(showsText(dialog, QStringLiteral("will not be the last element")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("will not be the last element")));
 
     // Before "Chapter 3": the dialog says that it no longer ends the main section
     auto* list = dialog.findChild<QTreeWidget*>();
@@ -1167,8 +1161,8 @@ TEST_CASE("Move: the writer chooses a new place for the epilogue", "[gui][dialog
     emit list->itemClicked(listItem(dialog, QStringLiteral("Chapter 3")), 0);
     CHECK(dialog.place() == mainAt(QString(), 1));
     CHECK(elsewhere->isChecked());
-    CHECK(showsText(dialog, QStringLiteral("\"Epilogue\" will not be the last element in the "
-                                           "main section.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("\"Epilogue\" will not be the last element in the "
+                                                "main section.")));
 
     // Up and Down in the list move it at once; back at its place, nothing to accept
     press(list, Qt::Key_Down);
@@ -1194,8 +1188,8 @@ TEST_CASE("Move: what changes is said against the book as it is", "[gui][dialogs
     book.from = mainAt(QString(), 1);
     book.sections = bookSections({}, body, {});
     MoveElementDialog dialog(book, builtInTypes());
-    CHECK(showsText(dialog, QStringLiteral("Current place: in the main section, before \"Part "
-                                           "Two\".")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Current place: in the main section, before \"Part "
+                                                "Two\".")));
     CHECK(shownPlace(dialog, QStringLiteral("Chapter 3")) == "Main Section > Part Two");
 
     // A chapter also goes to the front and the back section (test report of 19 October, part 3)
@@ -1216,18 +1210,20 @@ TEST_CASE("Move: what changes is said against the book as it is", "[gui][dialogs
     // A chapter has no options; after the epilogue, the epilogue no longer ends the section
     CHECK_FALSE(option(dialog, QStringLiteral("Elsewhere: show the place in the list"))
                     ->isVisibleTo(&dialog));
-    CHECK_FALSE(showsText(dialog, QStringLiteral("will no longer be")));
+    CHECK_FALSE(showsLabelWith(dialog, QStringLiteral("will no longer be")));
     dialog.picker()->setPlace(mainAt(QString(), 3));
-    CHECK(showsText(dialog, QStringLiteral("\"Epilogue\" will no longer be the last element in "
-                                           "the main section.")));
+    CHECK(
+        showsLabelWith(dialog, QStringLiteral("\"Epilogue\" will no longer be the last element in "
+                                              "the main section.")));
 
     // A chapter that is already after the epilogue: where it is, nothing changes
     MoveElementDialog::Book after = book;
     after.from = mainAt(QString(), 3);
     const MoveElementDialog already(after, builtInTypes());
     CHECK(already.place() == mainAt(QString(), 3));
-    CHECK_FALSE(showsText(already, QStringLiteral("will no longer be")));
-    CHECK(showsText(already, QStringLiteral("Current place: at the end of the main section.")));
+    CHECK_FALSE(showsLabelWith(already, QStringLiteral("will no longer be")));
+    CHECK(
+        showsLabelWith(already, QStringLiteral("Current place: at the end of the main section.")));
 }
 
 TEST_CASE("Move: a part goes with its chapters, only where a part can be", "[gui][dialogs]") {
@@ -1237,9 +1233,10 @@ TEST_CASE("Move: a part goes with its chapters, only where a part can be", "[gui
     book.from = mainAt(QString(), 2);
     book.sections = bookSections({}, body, {});
     const MoveElementDialog dialog(book, builtInTypes());
-    CHECK(showsText(dialog, QStringLiteral("Choose the new place. The list shows the part where "
-                                           "it goes.")));
-    CHECK(showsText(dialog, QStringLiteral("Current place: at the end of the main section.")));
+    CHECK(
+        showsLabelWith(dialog, QStringLiteral("Choose the new place. The list shows the part where "
+                                              "it goes.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Current place: at the end of the main section.")));
 
     // In the main section only, not inside "Part One"; the chapter goes with it
     CHECK(dialog.picker()->places() ==
@@ -1269,7 +1266,7 @@ TEST_CASE("Move: in a book without sections the list is one, and every press mov
                                               QStringLiteral("Afterword"))},
                                  &flat);
     const MoveElementDialog dialog(book, builtInTypes());
-    CHECK(showsText(dialog, QStringLiteral("Current place: before the content of the book.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Current place: before the content of the book.")));
     auto* list = dialog.findChild<QTreeWidget*>();
     REQUIRE(list != nullptr);
     CHECK(list->topLevelItemCount() == 3);

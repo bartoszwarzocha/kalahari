@@ -8,6 +8,7 @@
 
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/test_support/built_in_book_types.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
@@ -54,6 +55,7 @@ using gui::dialogs::MessageDialog;
 using gui::dialogs::NewBookOpening;
 using gui::dialogs::NewItemDialog;
 using gui::dialogs::UserProjectDialog;
+using test::showsLabelWith;
 
 namespace {
 
@@ -155,16 +157,6 @@ void clickName(const Tile& tile) {
     QMouseEvent release(QEvent::MouseButtonRelease, center, name->mapToGlobal(center),
                         Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
     QCoreApplication::sendEvent(name, &release);
-}
-
-/// @brief The labels of a dialog that show a text, also while the dialog is hidden
-bool showsText(const QDialog& dialog, const QString& text) {
-    for (const QLabel* label : dialog.findChildren<QLabel*>()) {
-        if (label->isVisibleTo(&dialog) && label->text().contains(text)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /// @brief A click on the link @p text over the palette
@@ -550,8 +542,8 @@ TEST_CASE("User project: the window starts with the kinds of \"Base\" and a chap
     dialog.setBook(QStringLiteral("Desert"), QStringLiteral("en"), std::nullopt);
 
     CHECK(dialog.windowTitle() == QStringLiteral("New Book – User Project"));
-    CHECK(showsText(dialog, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
-    CHECK(showsText(dialog, QStringLiteral("Checked kinds: 30")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Checked kinds: 30")));
     CHECK(dialog.acceptButton()->text() == QStringLiteral("Create Book"));
     CHECK(dialog.acceptButton()->isEnabled());
 
@@ -580,7 +572,7 @@ TEST_CASE("User project: the window starts with the kinds of \"Base\" and a chap
     CHECK(palette.groupName(BookPlace::Workshop) == QStringLiteral("Workshop"));
 
     // The tools of the types are to come
-    CHECK(showsText(dialog, QStringLiteral("No type has tools yet.")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("No type has tools yet.")));
 }
 
 TEST_CASE("User project: the groups have the names of the sections of the book, in its language",
@@ -612,7 +604,7 @@ TEST_CASE("User project: the groups have the names of the sections of the book, 
     CHECK(palette.groupName(BookPlace::Main) == QStringLiteral("Content"));
     CHECK(palette.groupName(BookPlace::Back) == QStringLiteral("End of the Book"));
     CHECK(palette.groupName(BookPlace::Workshop) == QStringLiteral("Workshop"));
-    CHECK(showsText(dialog, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
 }
 
 TEST_CASE("User project: the links over the palette, and Create Book with no kind",
@@ -622,7 +614,7 @@ TEST_CASE("User project: the links over the palette, and Create Book with no kin
 
     clickLink(dialog, QStringLiteral("Uncheck All"));
     CHECK(dialog.palette()->checkedCount() == 0);
-    CHECK(showsText(dialog, QStringLiteral("Checked kinds: 0")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Checked kinds: 0")));
     CHECK_FALSE(dialog.acceptButton()->isEnabled());
     CHECK(dialog.acceptButton()->toolTip() == QStringLiteral("Check at least one kind."));
     CHECK(dialog.skipButton()->isEnabled());  // Skip creates the book of "Base"
@@ -630,13 +622,13 @@ TEST_CASE("User project: the links over the palette, and Create Book with no kin
     clickLink(dialog, QStringLiteral("Check All"));
     const qsizetype all = builtInTypes().allKinds().size();
     CHECK(dialog.palette()->checkedCount() == all);
-    CHECK(showsText(dialog, QStringLiteral("Checked kinds: %1").arg(all)));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Checked kinds: %1").arg(all)));
     CHECK(dialog.acceptButton()->isEnabled());
     CHECK(dialog.acceptButton()->toolTip().isEmpty());
 
     clickLink(dialog, QStringLiteral("Only \"Base\""));
     CHECK(packagesOf(dialog.palette()->choice().kinds) == "kalahari.base");
-    CHECK(showsText(dialog, QStringLiteral("Checked kinds: 30")));
+    CHECK(showsLabelWith(dialog, QStringLiteral("Checked kinds: 30")));
 }
 
 TEST_CASE("User project: Create Book takes the palette as it is, Skip as it was at first",
@@ -885,7 +877,8 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
         {.is = is<UserProjectDialog>,
          .act = [](QDialog& dialog) {
              auto& kinds = static_cast<UserProjectDialog&>(dialog);
-             CHECK(showsText(kinds, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
+             CHECK(
+                 showsLabelWith(kinds, QStringLiteral("Kinds of Elements of the Book \"Desert\"")));
              clickLink(kinds, QStringLiteral("Uncheck All"));
              for (const QString& name : {QStringLiteral("Chapter"), QStringLiteral("Prologue")}) {
                  const Tile tile = tileOf(*kinds.palette(), name);
@@ -907,7 +900,8 @@ TEST_CASE("New Book: a user project gets the kinds and the elements chosen in th
          }},
         {.is = is<UserProjectDialog>, .act = [](QDialog& dialog) {
              auto& kinds = static_cast<UserProjectDialog&>(dialog);
-             CHECK(showsText(kinds, QStringLiteral("Kinds of Elements of the Book \"Oasis\"")));
+             CHECK(
+                 showsLabelWith(kinds, QStringLiteral("Kinds of Elements of the Book \"Oasis\"")));
              CHECK(idsOf(kinds.palette()->choice().kinds) == "chapter, prologue");
              later(kinds.acceptButton());
          }}};

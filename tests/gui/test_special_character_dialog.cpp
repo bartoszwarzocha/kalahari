@@ -20,6 +20,7 @@
 #include "kalahari/gui/special_character_choices.h"
 #include "kalahari/gui/special_character_coordinator.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -57,6 +58,7 @@ namespace kalahari::gui {
 
 using kalahari::gui::dialogs::CharacterTarget;
 using kalahari::gui::dialogs::SpecialCharacterDialog;
+using kalahari::test::showsLabel;
 
 namespace {
 
@@ -468,13 +470,7 @@ TEST_CASE("Special character window: Insert greyed out, saying why",
     dialog->show();
     CHECK_FALSE(dialog->acceptButton()->isEnabled());
     CHECK(dialog->acceptButton()->toolTip() == QStringLiteral("The book is open read-only"));
-    bool said = false;
-    for (const QLabel* label : dialog->findChildren<QLabel*>()) {
-        said = said ||
-               (label->isVisibleTo(dialog.get()) &&
-                label->text() == QStringLiteral("Insert is greyed out: The book is open read-only"));
-    }
-    CHECK(said);
+    CHECK(showsLabel(*dialog, QStringLiteral("Insert is greyed out: The book is open read-only")));
     dialog->accept();
     CHECK(inserted.isEmpty());
     CHECK(dialog->isVisible());

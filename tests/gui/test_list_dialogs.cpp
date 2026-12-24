@@ -24,6 +24,7 @@
 #include "kalahari_tests/gui/built_in_list_sets.h"
 #include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/gui/item_view_input.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -62,6 +63,7 @@ using kalahari::gui::dialogs::ListNumberSpinBox;
 using kalahari::gui::dialogs::ListPreview;
 using kalahari::gui::dialogs::NumberingValueDialog;
 using kalahari::gui::dialogs::SpecialCharacterDialog;
+using kalahari::test::hasLabel;
 
 namespace {
 
@@ -197,11 +199,7 @@ TEST_CASE("Bullets and Numbering: the tab Bullets gives the level a bullet",
     buttonOf(dialog, QStringLiteral("&Character..."))->click();
     CHECK(dialog.definition().levels[0].bullet == QStringLiteral("★"));
     CHECK(tileOf(dialog, QStringLiteral("Check mark"))->isChecked() == false);
-    bool named = false;
-    for (QLabel* label : dialog.findChildren<QLabel*>()) {
-        named = named || label->text() == QStringLiteral("The bullet: ★");
-    }
-    CHECK(named);
+    CHECK(hasLabel(dialog, QStringLiteral("The bullet: ★")));
     CHECK(previewOf(dialog)->shownMarks().first() == QStringLiteral("★"));
 
     // Chosen nothing: the bullet stays

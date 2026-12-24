@@ -13,6 +13,7 @@
 #include "kalahari/gui/language_tool_server.h"
 #include "kalahari_tests/editor/editor_test_utils.h"
 #include "kalahari_tests/gui/grammar_test_utils.h"
+#include "kalahari_tests/test_support/dialog_checks.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -23,14 +24,13 @@
 #include <QPushButton>
 #include <QTcpServer>
 
-#include <algorithm>
-
 namespace kalahari::gui {
 
 using dialogs::GrammarSetupDialog;
 using test::downloadOf;
 using test::FakeDownloads;
 using test::FakeJavaLibraries;
+using test::hasLabel;
 using test::javaFileName;
 using test::javaZip;
 using test::languageToolFileName;
@@ -55,12 +55,6 @@ int freePort() {
 /// The parts of the files being downloaded
 QStringList partFiles() {
     return QDir(GrammarComponents::archiveFolder()).entryList({QStringLiteral("*.part")});
-}
-
-/// Whether a label of a window shows a text
-bool shows(const QWidget& window, const QString& text) {
-    return std::ranges::any_of(window.findChildren<QLabel*>(),
-                               [&text](const QLabel* label) { return label->text() == text; });
 }
 
 /// The sites of Java and LanguageTool, a server and its preparation, in a folder of the test
@@ -271,8 +265,9 @@ TEST_CASE("Grammar setup window: what is downloaded, then the steps, in the back
     CHECK(dialog.acceptButton()->isEnabled());
     // No Apply, which adding Cancel of the steps would show again
     CHECK_FALSE(dialog.applyButton()->isVisibleTo(&dialog));
-    CHECK(shows(dialog, QStringLiteral("about %1").arg(GrammarComponents::sizeText(300'000'000))));
-    CHECK(shows(dialog, QStringLiteral("LanguageTool 6.6")));
+    CHECK(
+        hasLabel(dialog, QStringLiteral("about %1").arg(GrammarComponents::sizeText(300'000'000))));
+    CHECK(hasLabel(dialog, QStringLiteral("LanguageTool 6.6")));
 
     // Started: the steps as they go
     preparation.site.hold();
@@ -295,7 +290,7 @@ TEST_CASE("Grammar setup window: what is downloaded, then the steps, in the back
     GrammarSetupDialog again(&setup);
     CHECK(again.page() == GrammarSetupDialog::Page::Done);
     CHECK(again.acceptButton()->text() == QStringLiteral("&Finish"));
-    CHECK(shows(again, QStringLiteral("Grammar checking is ready and turned on.")));
+    CHECK(hasLabel(again, QStringLiteral("Grammar checking is ready and turned on.")));
     again.acceptButton()->click();
     CHECK(again.result() == QDialog::Accepted);
     preparation.server.stop();
