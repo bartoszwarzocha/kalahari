@@ -222,7 +222,7 @@ QString name(core::BadgeKind kind)
         //: In Polish: Tygodnie z celem
         return BadgePainter::tr("Weeks with the Goal");
     }
-    return QString();
+    return {};
 }
 
 QString description(const core::BadgeProgress& progress)
@@ -291,7 +291,7 @@ QString description(const core::BadgeProgress& progress)
         //: In Polish: Tygodnie tego miesiąca z osiągniętym celem tygodniowym.
         return BadgePainter::tr("The weeks of this month with the weekly goal reached.");
     }
-    return QString();
+    return {};
 }
 
 QString levelName(int level)
@@ -480,7 +480,7 @@ QString challengeTitle(const core::WritingChallenge& challenge)
                            : BadgePainter::tr("%1 writing days", nullptr, target)
                                  .arg(number(target));
     }
-    return QString();
+    return {};
 }
 
 QString challengePeriod(const core::WritingChallenge& challenge)

@@ -86,8 +86,8 @@ QRectF caretAt(BookEditor& editor, const CursorPosition& position) {
 QRect rangeArea(BookEditor& editor, int paragraph, int start, int end) {
     const QRectF first = caretAt(editor, {.paragraph = paragraph, .offset = start});
     const QRectF last = caretAt(editor, {.paragraph = paragraph, .offset = end});
-    return QRect(QPoint(static_cast<int>(first.right()) + 1, static_cast<int>(first.top())),
-                 QPoint(static_cast<int>(last.left()) - 1, static_cast<int>(first.bottom())));
+    return {QPoint(static_cast<int>(first.right()) + 1, static_cast<int>(first.top())),
+            QPoint(static_cast<int>(last.left()) - 1, static_cast<int>(first.bottom()))};
 }
 
 /// Pixels of an area that differ between two images of the same size
@@ -124,8 +124,8 @@ int pixelsOtherThan(const QImage& image, QRgb color, const QRect& area) {
 /// The page's margin left of a paragraph's first line (40 pixels of the default inch)
 QRect marginOf(BookEditor& editor, int paragraph) {
     const QRectF line = caretAt(editor, {.paragraph = paragraph, .offset = 0});
-    return QRect(QPoint(static_cast<int>(line.left()) - 40, static_cast<int>(line.top())),
-                 QPoint(static_cast<int>(line.left()) - 2, static_cast<int>(line.bottom())));
+    return {QPoint(static_cast<int>(line.left()) - 40, static_cast<int>(line.top())),
+            QPoint(static_cast<int>(line.left()) - 2, static_cast<int>(line.bottom()))};
 }
 
 }  // anonymous namespace

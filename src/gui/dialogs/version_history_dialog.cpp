@@ -787,11 +787,11 @@ void VersionHistoryDialog::updateButtons() {
 QString VersionHistoryDialog::selectedFragment() const {
     const QTextCursor selection = m_preview->selectionCursor();
     if (selection.isNull() || !selection.hasSelection()) {
-        return QString();
+        return {};
     }
     const auto kml = m_kml.constFind(m_shownFile);
     if (kml == m_kml.cend()) {
-        return QString();
+        return {};
     }
     // The text of the version: in its changes, without what was written later
     int start = selection.selectionStart();
@@ -799,11 +799,11 @@ QString VersionHistoryDialog::selectedFragment() const {
     if (m_showsChanges) {
         const auto comparison = m_comparisons.constFind(m_shownFile);
         if (comparison == m_comparisons.cend()) {
-            return QString();
+            return {};
         }
         const editor::ComparisonRange range = comparison->olderRange(start, end);
         if (range.isEmpty()) {
-            return QString();
+            return {};
         }
         start = range.start;
         end = range.end;

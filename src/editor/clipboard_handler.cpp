@@ -36,16 +36,16 @@ namespace kalahari::editor {
 QString clipboard::sceneBreakText(const QString& style)
 {
     if (style == QStringLiteral("asterism")) {
-        return QString(core::ASTERISM);
+        return {core::ASTERISM};
     }
     if (style == QStringLiteral("fleuron")) {
-        return QString(core::FLEURON);
+        return {core::FLEURON};
     }
     if (style == QStringLiteral("line")) {
-        return QString(3, core::BOX_LINE);  // a short line
+        return {3, core::BOX_LINE};  // a short line
     }
     if (style == QStringLiteral("blank")) {
-        return QString();
+        return {};
     }
     return QStringLiteral("* * *");
 }

@@ -118,7 +118,7 @@ QString itemText(const QMenu& menu, const QString& label) {
             return action->text();
         }
     }
-    return QString();
+    return {};
 }
 
 /// An item of Qt's menus of the fields with its keys after a tab

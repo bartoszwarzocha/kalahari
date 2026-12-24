@@ -41,7 +41,7 @@ QChar accessKey(const QString& text) {
             return text.at(i + 1).toLower();
         }
     }
-    return QChar();
+    return {};
 }
 
 /// The text of @p widget that can have an access key: of a label of a field, a button or a

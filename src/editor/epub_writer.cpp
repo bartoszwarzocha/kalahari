@@ -94,7 +94,7 @@ QString listType(ListNumberFormat format) {
         case ListNumberFormat::Decimal:
         case ListNumberFormat::Bullet: break;
     }
-    return QString();
+    return {};
 }
 
 /// Whether the items of a level need their marks written out: HTML lists have no text around

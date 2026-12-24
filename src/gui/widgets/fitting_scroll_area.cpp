@@ -321,7 +321,7 @@ void FittingScrollArea::dropNeedlessScrollBar()
 
 QSize FittingScrollArea::borders() const
 {
-    return QSize(2 * frameWidth(), 2 * frameWidth());
+    return {2 * frameWidth(), 2 * frameWidth()};
 }
 
 } // namespace kalahari::gui

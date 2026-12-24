@@ -371,7 +371,7 @@ ImageCaption BookEditor::captionOfBlock(const QTextBlock& block) const
 QString BookEditor::captionNumberAt(int position, const QString& label) const
 {
     if (!m_textBuffer) {
-        return QString();
+        return {};
     }
     const QTextBlock imageBlock = m_textBuffer->findBlock(position);
     return captionNumberIn(captionBlockOf(imageBlock), imageBlock.position(), label);

@@ -290,7 +290,7 @@ std::filesystem::path PluginManager::getPluginsDirectory() const {
 
     // Not found - return empty path
     Logger::getInstance().warn("PluginManager: plugins/ directory not found in any search path");
-    return std::filesystem::path();
+    return {};
 }
 
 void PluginManager::setPluginFolders(std::vector<std::filesystem::path> folders) {

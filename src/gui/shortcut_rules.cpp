@@ -221,7 +221,7 @@ QKeyCombination ShortcutRules::keysOf(const QKeyEvent* event) {
     case Qt::Key_Mode_switch:
     case Qt::Key_unknown:
     case 0:
-        return QKeyCombination(Qt::Key_unknown);
+        return {Qt::Key_unknown};
     case Qt::Key_Backtab:
         key = Qt::Key_Tab;
         modifiers |= Qt::ShiftModifier;

@@ -156,17 +156,17 @@ QColor TagDetector::colorForType(TagType type)
 {
     switch (type) {
         case TagType::Todo:
-            return QColor(255, 165, 0);   // Orange
+            return {255, 165, 0};  // Orange
         case TagType::Fix:
-            return QColor(255, 80, 80);   // Red
+            return {255, 80, 80};  // Red
         case TagType::Check:
-            return QColor(80, 160, 255);  // Blue
+            return {80, 160, 255};  // Blue
         case TagType::Note:
-            return QColor(80, 200, 80);   // Green
+            return {80, 200, 80};  // Green
         case TagType::Warning:
-            return QColor(255, 200, 0);   // Yellow/Gold
+            return {255, 200, 0};  // Yellow/Gold
         default:
-            return QColor(128, 128, 128); // Gray
+            return {128, 128, 128};  // Gray
     }
 }
 

@@ -714,7 +714,7 @@ size_t BookEditor::paragraphCount() const
 QString BookEditor::paragraphPlainText(size_t index) const
 {
     if (!m_textBuffer) {
-        return QString();
+        return {};
     }
     const QTextBlock block = m_textBuffer->findBlockByNumber(static_cast<int>(index));
     return block.isValid() ? block.text() : QString();
@@ -723,7 +723,7 @@ QString BookEditor::paragraphPlainText(size_t index) const
 QString BookEditor::plainText() const
 {
     if (!m_textBuffer) {
-        return QString();
+        return {};
     }
     // As toPlainText(), which would also turn no-break spaces into spaces and the line
     // breaks in the paragraphs into newlines

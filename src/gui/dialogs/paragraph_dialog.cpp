@@ -579,7 +579,7 @@ ParagraphFormat ParagraphDialog::shownFormat() const
 
 Qt::Alignment ParagraphDialog::shownAlignment() const
 {
-    return Qt::Alignment(m_alignmentBox->currentData().toInt());
+    return Qt::Alignment::fromInt(m_alignmentBox->currentData().toInt());
 }
 
 ParagraphFormat ParagraphDialog::changes() const

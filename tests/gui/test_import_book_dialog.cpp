@@ -297,7 +297,7 @@ QChar accessKey(const QString& text) {
             return text.at(i + 1).toLower();
         }
     }
-    return QChar();
+    return {};
 }
 
 /// The texts with an access key while tab @p tab is in front: the titles of the visible tabs,
@@ -542,7 +542,7 @@ QString mainText(const QString& id) {
             return QString::fromUtf8(file.readAll());
         }
     }
-    return QString();
+    return {};
 }
 
 }  // namespace

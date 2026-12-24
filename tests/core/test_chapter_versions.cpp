@@ -32,7 +32,7 @@ const QString CHAPTER = QStringLiteral("book/chapter_002.kchapter");
 
 /// A moment of the day of the tests, in UTC
 QDateTime at(int hour, int minute, int second = 0, int msec = 0) {
-    return QDateTime(QDate(2026, 10, 21), QTime(hour, minute, second, msec), QTimeZone::utc());
+    return {QDate(2026, 10, 21), QTime(hour, minute, second, msec), QTimeZone::utc()};
 }
 
 QString kmlWith(const QString& text) {

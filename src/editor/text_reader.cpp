@@ -338,7 +338,7 @@ QString decodeText(const QByteArray& data, TextEncoding encoding) {
             return withLineFeeds(text);
         }
     }
-    return QString();
+    return {};
 }
 
 // =============================================================================

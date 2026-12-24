@@ -184,7 +184,7 @@ void SettingsManager::resetToDefaults() {
 QSize SettingsManager::getWindowSize() const {
     const int width = get<int>("window.width");
     const int height = get<int>("window.height");
-    return QSize(width, height);
+    return {width, height};
 }
 
 void SettingsManager::setWindowSize(const QSize& size) {
@@ -195,7 +195,7 @@ void SettingsManager::setWindowSize(const QSize& size) {
 QPoint SettingsManager::getWindowPosition() const {
     const int x = get<int>("window.x");
     const int y = get<int>("window.y");
-    return QPoint(x, y);
+    return {x, y};
 }
 
 void SettingsManager::setWindowPosition(const QPoint& pos) {

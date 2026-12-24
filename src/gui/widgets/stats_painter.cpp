@@ -371,7 +371,7 @@ QString temperatureName(core::WritingTemperature temperature)
     case core::WritingTemperature::Unknown:
         break;
     }
-    return QString();
+    return {};
 }
 
 void drawGrid(QPainter& painter, const QRectF& rect, int columns, int rows, const QColor& color)

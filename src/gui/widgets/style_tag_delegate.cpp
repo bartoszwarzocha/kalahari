@@ -56,7 +56,7 @@ QString StyleTagDelegate::tagText(editor::StyleOrigin origin) {
         case editor::StyleOrigin::Type:
             break;
     }
-    return QString();
+    return {};
 }
 
 void StyleTagDelegate::tagItem(QListWidgetItem* item, editor::StyleOrigin origin) {

@@ -68,7 +68,7 @@ static QString getPlainText(QTextDocument* doc)
 static QTextCharFormat getFormatAt(QTextDocument* doc, int position)
 {
     if (doc == nullptr) {
-        return QTextCharFormat();
+        return {};
     }
     QTextCursor cursor(doc);
     cursor.setPosition(position);
@@ -86,7 +86,7 @@ static int blockCount(QTextDocument* doc)
 static QString blockText(QTextDocument* doc, int index)
 {
     if (doc == nullptr || index < 0) {
-        return QString();
+        return {};
     }
     QTextBlock block = doc->begin();
     for (int i = 0; i < index && block.isValid(); ++i) {

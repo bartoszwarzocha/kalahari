@@ -68,7 +68,7 @@ void settle() {
 QIcon iconOf(Qt::GlobalColor color) {
     QPixmap pixmap(16, 16);
     pixmap.fill(color);
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 /// The names of the tabs, in their order

@@ -277,7 +277,7 @@ bool isNumberSeparator(QChar character)
 QTextBlock captionBlockOf(const QTextBlock& imageBlock)
 {
     if (!imageBlock.isValid()) {
-        return QTextBlock();
+        return {};
     }
     const QTextBlock next = imageBlock.next();
     if (isCaptionBlock(next) && !isCaptionAbove(next.blockFormat()) && inOnePlace(imageBlock, next)) {
@@ -288,13 +288,13 @@ QTextBlock captionBlockOf(const QTextBlock& imageBlock)
         inOnePlace(imageBlock, previous)) {
         return previous;
     }
-    return QTextBlock();
+    return {};
 }
 
 QTextBlock imageBlockOfCaption(const QTextBlock& captionBlock)
 {
     if (!isCaptionBlock(captionBlock)) {
-        return QTextBlock();
+        return {};
     }
     const QTextBlock image =
         isCaptionAbove(captionBlock.blockFormat()) ? captionBlock.next() : captionBlock.previous();

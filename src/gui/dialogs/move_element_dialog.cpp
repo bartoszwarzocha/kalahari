@@ -238,7 +238,7 @@ QString MoveElementDialog::placeText(const core::ElementPlace& place) const
     if (!place.groupId.isEmpty()) {
         const core::ProjectElement* group = groupOf(place.groupId);
         if (group == nullptr) {
-            return QString();
+            return {};
         }
         if (group->elements.isEmpty()) {
             //: Where an element is: in a group without other elements; %1: the title of the
@@ -261,7 +261,7 @@ QString MoveElementDialog::placeText(const core::ElementPlace& place) const
 
     const PickerSection* section = sectionOf(place.place);
     if (section == nullptr) {
-        return QString();
+        return {};
     }
     if (section->elements.isEmpty()) {
         return section->words.inPart;

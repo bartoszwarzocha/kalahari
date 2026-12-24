@@ -167,7 +167,7 @@ public:
     /// The annotations of the text in KML; empty: it has none
     [[nodiscard]] QString kml() const {
         if (m_order.empty()) {
-            return QString();
+            return {};
         }
         QString kml = QStringLiteral("<annotations>");
         for (const int index : m_order) {
@@ -356,7 +356,7 @@ private:
 
     QString noteKml(int index) {
         if (index < 0 || index >= static_cast<int>(m_document->notes.size())) {
-            return QString();
+            return {};
         }
         const ImportNote& note = m_document->notes[static_cast<size_t>(index)];
         std::vector<ImportBlock> paragraphs = note.paragraphs;
@@ -386,7 +386,7 @@ private:
 
     QString imageKml(int index) const {
         if (index < 0 || index >= static_cast<int>(m_document->images.size())) {
-            return QString();
+            return {};
         }
         const ImportImage& image = m_document->images[static_cast<size_t>(index)];
         const QString source = static_cast<size_t>(index) < m_options->imageSources.size()
@@ -510,7 +510,7 @@ private:
     /// A table of the text
     QString tableKml(const ImportTable& table) {
         if (table.rows.empty()) {
-            return QString();
+            return {};
         }
         QString kml = QStringLiteral("<table");
         if (!table.align.isEmpty()) {

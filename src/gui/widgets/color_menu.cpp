@@ -72,7 +72,7 @@ QIcon swatchIcon(const QColor& color, const QColor& border, int side)
     }
     painter.setPen(border);
     painter.drawRect(pixmap.rect().adjusted(1, 1, -2, -2));
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 // =============================================================================
@@ -110,7 +110,7 @@ QColor ColorSwatches::colorAt(int index) const
 QString ColorSwatches::textAt(int index) const
 {
     if (index < 0 || index >= count()) {
-        return QString();
+        return {};
     }
     const QString hex = m_colors.at(index).name().toUpper();
     //: A swatch of a color submenu: the name of the color and its HEX, "Red (#CC0000)"

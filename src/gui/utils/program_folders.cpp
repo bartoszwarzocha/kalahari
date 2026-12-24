@@ -191,18 +191,18 @@ QString ProgramFolders::problemOf(const QString& folder) {
         return info.exists() ? tr("Kalahari cannot save files in this folder.")
                              : tr("Kalahari cannot create this folder.");
     }
-    return QString();
+    return {};
 }
 
 QString ProgramFolders::existingFolderAt(const QString& folder) {
     QString path = cleanPath(folder);
     if (path.isEmpty() || QDir::isRelativePath(path)) {
-        return QString();
+        return {};
     }
     while (!QFileInfo(path).isDir()) {
         const QString parent = QFileInfo(path).absolutePath();
         if (parent == path) {
-            return QString();
+            return {};
         }
         path = parent;
     }

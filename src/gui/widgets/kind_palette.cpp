@@ -312,7 +312,7 @@ QString KindPalette::groupName(core::BookPlace place) const
             return group.name->text();
         }
     }
-    return QString();
+    return {};
 }
 
 void KindPalette::setChoice(const core::PaletteChoice& choice)

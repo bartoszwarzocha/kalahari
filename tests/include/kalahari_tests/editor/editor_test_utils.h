@@ -282,7 +282,7 @@ inline QTextCharFormat formatOfFragmentContaining(const QTextBlock& block, const
             return fragment.charFormat();
         }
     }
-    return QTextCharFormat();
+    return {};
 }
 
 /// Metadata map stored under a KML metadata property

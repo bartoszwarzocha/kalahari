@@ -587,7 +587,7 @@ QChar accessKey(const QString& text) {
             return text.at(i + 1).toLower();
         }
     }
-    return QChar();
+    return {};
 }
 
 /// The texts with access keys of a window: of the labels with a field, the buttons, the groups

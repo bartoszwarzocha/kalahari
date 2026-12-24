@@ -454,12 +454,11 @@ QRectF BookEditor::noteRect(const QString& id) const
     if (!rect) {
         return {};
     }
-    return QRectF(m_renderPipeline->documentToWidget(rect->topLeft()),
-                  m_renderPipeline->documentToWidget(rect->bottomRight()));
+    return {m_renderPipeline->documentToWidget(rect->topLeft()),
+            m_renderPipeline->documentToWidget(rect->bottomRight())};
 }
 
-void BookEditor::setNoteFrameRoom(const QString& id, qreal height)
-{
+void BookEditor::setNoteFrameRoom(const QString& id, qreal height) {
     KalahariTextDocumentLayout* layout = layoutOf(m_textBuffer.get());
     if (layout == nullptr) {
         return;

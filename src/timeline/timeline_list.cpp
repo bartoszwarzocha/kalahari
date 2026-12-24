@@ -218,13 +218,13 @@ QString TimelineList::cellText(const TimelineEvent& event, int column) const {
         default:
             break;
     }
-    return QString();
+    return {};
 }
 
 QString TimelineList::editText(const QString& id, int column) const {
     const TimelineEvent* event = m_document.timeline().event(id);
     if (event == nullptr) {
-        return QString();
+        return {};
     }
     switch (column) {
         case When:
@@ -240,7 +240,7 @@ QString TimelineList::editText(const QString& id, int column) const {
         default:
             break;
     }
-    return QString();
+    return {};
 }
 
 void TimelineList::rebuild() {

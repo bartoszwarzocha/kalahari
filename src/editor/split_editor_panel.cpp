@@ -77,7 +77,7 @@ QString SplitEditorPanel::toKml() const
     if (m_primaryEditor != nullptr) {
         return m_primaryEditor->toKml();
     }
-    return QString();
+    return {};
 }
 
 // =============================================================================

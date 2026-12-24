@@ -42,7 +42,7 @@ py::list listOf(const py::object& instance, const char* method) {
     if (result.is_none()) {
         return py::list();
     }
-    return py::list(result);
+    return {result};
 }
 
 }  // namespace

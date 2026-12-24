@@ -74,7 +74,7 @@ BookProject projectOf(const QByteArray& text) {
 }
 
 QDateTime utc(int day, int hour, int minute, int second = 0) {
-    return QDateTime(QDate(2026, 10, day), QTime(hour, minute, second), QTimeZone::utc());
+    return {QDate(2026, 10, day), QTime(hour, minute, second), QTimeZone::utc()};
 }
 
 /// A novel with a kind of literature non-fiction, with every field the program knows

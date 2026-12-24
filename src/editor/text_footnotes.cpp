@@ -108,12 +108,12 @@ NoteNumberFormat noteNumberFormatOf(const QString& code) {
 
 QString noteNumberText(int number, NoteNumberFormat format) {
     if (number < 1) {
-        return QString();
+        return {};
     }
     if (format == NoteNumberFormat::Symbols) {
         const auto index = static_cast<size_t>((number - 1) % static_cast<int>(NOTE_SYMBOLS.size()));
         const int times = ((number - 1) / static_cast<int>(NOTE_SYMBOLS.size())) + 1;
-        return QString(times, QChar(NOTE_SYMBOLS.at(index)));
+        return {times, QChar(NOTE_SYMBOLS.at(index))};
     }
     return listNumberText(number, listFormatOf(format));
 }
@@ -284,7 +284,7 @@ QString FootnoteNumbers::numberOf(const QString& id) const {
             return m_numbers[i];
         }
     }
-    return QString();
+    return {};
 }
 
 void FootnoteNumbers::shift(int from, int delta) {

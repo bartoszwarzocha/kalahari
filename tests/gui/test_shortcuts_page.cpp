@@ -60,7 +60,7 @@ constexpr Qt::KeyboardModifiers SHIFT = Qt::ShiftModifier;
 constexpr int LINE_EDIT_MARGIN = 2;
 
 KeyboardShortcut shortcut(Qt::Key key, Qt::KeyboardModifiers modifiers = Qt::NoModifier) {
-    return KeyboardShortcut(key, modifiers);
+    return {key, modifiers};
 }
 
 QString native(const KeyboardShortcut& keys) {

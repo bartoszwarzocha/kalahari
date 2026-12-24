@@ -403,7 +403,7 @@ QString BookExportCoordinator::whyNotExport() const {
     const EditorPanel* front = m_currentEditor ? m_currentEditor() : nullptr;
     if (m_book.isProjectOpen() ||
         (front != nullptr && front->getBookEditor() != nullptr)) {
-        return QString();
+        return {};
     }
     //: The tooltip of File > Export > DOCX, PDF, Markdown and EPUB while they are greyed out.
     //: In Polish: Otwórz książkę albo tekst, który chcesz wyeksportować
@@ -412,7 +412,7 @@ QString BookExportCoordinator::whyNotExport() const {
 
 QString BookExportCoordinator::whyNotPrint() const {
     if (whyNotExport().isEmpty()) {
-        return QString();
+        return {};
     }
     //: The tooltip of File > Print while it is greyed out. In Polish: Otwórz książkę albo
     //: tekst, który chcesz wydrukować

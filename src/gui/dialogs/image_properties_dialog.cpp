@@ -156,11 +156,11 @@ QString lineWidthText(double points)
 QImage previewPicture(const QString& path)
 {
     if (path.isEmpty()) {
-        return QImage();
+        return {};
     }
     const std::optional<QSize> size = editor::ImageStore::fileSize(path);
     if (!size) {
-        return QImage();
+        return {};
     }
     const QSize small = size->scaled(QSize(PREVIEW_PICTURE_PIXELS, PREVIEW_PICTURE_PIXELS),
                                      Qt::KeepAspectRatio)

@@ -336,7 +336,7 @@ QString StyleDraft::ownSummary() const {
 
 QString StyleDraft::problem() const {
     if (isFixed()) {
-        return QString();
+        return {};
     }
     const QString name = m_name.trimmed();
     if (name.isEmpty()) {
@@ -349,7 +349,7 @@ QString StyleDraft::problem() const {
             return tr("The book has a style \"%1\" already.").arg(style.name);
         }
     }
-    return QString();
+    return {};
 }
 
 std::optional<core::BookParagraphStyle> StyleDraft::entry(const QString& id) const {
@@ -512,7 +512,7 @@ QString StyleDraft::flowPhrase(const QString& name, bool on) {
         //: In Polish: pisownia sprawdzana / bez sprawdzania pisowni
         return on ? tr("spelling checked") : tr("spelling not checked");
     }
-    return QString();
+    return {};
 }
 
 }  // namespace kalahari::gui

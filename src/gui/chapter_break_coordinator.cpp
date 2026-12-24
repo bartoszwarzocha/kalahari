@@ -93,12 +93,12 @@ QString chapterBreakTitle(const QTextDocument& document, int from) {
     for (int skipped = 0; block.isValid() && skipped <= EMPTY_PARAGRAPHS_BEFORE_TITLE;
          block = block.next(), ++skipped, offset = 0) {
         if (QTextCursor(block).currentTable() != nullptr) {
-            return QString();  // a table first
+            return {};  // a table first
         }
         const QString line = lineOf(block, offset);
         if (line.isEmpty()) {
             if (block.text().mid(offset).contains(QChar::ObjectReplacementCharacter)) {
-                return QString();  // an image first
+                return {};  // an image first
             }
             continue;  // an empty paragraph before the start
         }
@@ -106,7 +106,7 @@ QString chapterBreakTitle(const QTextDocument& document, int from) {
             editor::headingLevelOf(editor::paragraphStyleOf(block.blockFormat())) > 0;
         return heading ? line : QString();
     }
-    return QString();
+    return {};
 }
 
 ChapterBreakCoordinator::ChapterBreakCoordinator(core::ProjectManager& book,
@@ -190,7 +190,7 @@ QString ChapterBreakCoordinator::whyNotBreak(const editor::BookEditor* text) con
         //: In Polish: Za kursorem nie ma tekstu
         return tr("There is no text after the cursor");
     }
-    return QString();
+    return {};
 }
 
 QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
@@ -200,7 +200,7 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
     if (const QString why = whyNotBreak(text);
         !why.isEmpty() || text == nullptr || text->textDocument() == nullptr) {
         say(why);
-        return QString();
+        return {};
     }
     EditorPanel* panel = panelOf(text);
     const QString elementId = panel->property("elementId").toString();
@@ -220,7 +220,7 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
             //: nie podzielono. Szczegóły są w dzienniku programu.
             tr("The changes of this text could not be saved to its file, so it was not split. "
                "The program's log has the details."));
-        return QString();
+        return {};
     }
 
     // The new text, right after it, with the text from the cursor
@@ -245,7 +245,7 @@ QString ChapterBreakCoordinator::breakText(editor::BookEditor* text) {
             //: podzielono. Szczegóły są w dzienniku programu.
             tr("The new text could not be added to the book, so the text was not split. The "
                "program's log has the details."));
-        return QString();
+        return {};
     }
 
     // The text without it, saved at once (as the book is)

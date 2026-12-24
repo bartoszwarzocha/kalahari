@@ -44,7 +44,7 @@ bool sameFolder(const QString& first, const QString& second) {
 QString bookFolderOf(const QString& folder) {
     QFile file(QDir(folder).filePath(QString::fromLatin1(BackupManager::BOOK_FILE)));
     if (!file.open(QIODevice::ReadOnly)) {
-        return QString();
+        return {};
     }
     const QJsonObject book = QJsonDocument::fromJson(file.readAll()).object();
     return book.value(QStringLiteral("folder")).toString();
@@ -138,11 +138,11 @@ QString BackupManager::createBackup()
     if (!QFile::exists(dbPath)) {
         m_lastError = "Database file does not exist";
         Logger::getInstance().warn("BackupManager: {}", m_lastError.toStdString());
-        return QString();
+        return {};
     }
 
     if (!ensureBackupDirExists()) {
-        return QString();
+        return {};
     }
 
     const QString backupName = generateBackupName();
@@ -151,7 +151,7 @@ QString BackupManager::createBackup()
     if (!QFile::copy(dbPath, backupPath)) {
         m_lastError = "Failed to copy database file";
         Logger::getInstance().error("BackupManager: {}", m_lastError.toStdString());
-        return QString();
+        return {};
     }
 
     Logger::getInstance().info("BackupManager: Created backup {}", backupName.toStdString());
@@ -178,7 +178,7 @@ QStringList BackupManager::availableBackups() const
 {
     const QDir dir(m_backupDir);
     if (!dir.exists()) {
-        return QStringList();
+        return {};
     }
 
     QStringList filters;

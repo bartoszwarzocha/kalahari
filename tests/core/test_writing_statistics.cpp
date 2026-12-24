@@ -26,7 +26,7 @@ constexpr qint64 MINUTE = 60 * 1000;
 // November 2026: the 2nd, 9th and 16th are Mondays
 QDate nov(int day)
 {
-    return QDate(2026, 11, day);
+    return {2026, 11, day};
 }
 
 WritingActivity entry(const QDate& date, const QTime& time, int written, int deleted = 0,

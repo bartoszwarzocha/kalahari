@@ -356,7 +356,7 @@ QString EditorPanel::getText() const {
     if (m_bookEditor != nullptr) {
         return m_bookEditor->plainText();
     }
-    return QString();
+    return {};
 }
 
 bool EditorPanel::setContent(const QString& content) {
@@ -407,7 +407,7 @@ QString EditorPanel::getContent() const {
     if (m_bookEditor != nullptr) {
         return m_bookEditor->toKml();
     }
-    return QString();
+    return {};
 }
 
 bool EditorPanel::isModified() const {

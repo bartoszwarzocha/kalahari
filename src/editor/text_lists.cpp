@@ -288,7 +288,7 @@ ListDefinition ListDefinition::fromString(const QString& text) {
 QString listNumberText(int number, ListNumberFormat format) {
     switch (format) {
         case ListNumberFormat::Bullet:
-            return QString();
+            return {};
         case ListNumberFormat::Decimal:
             return QString::number(number);
         case ListNumberFormat::LowerAlpha:

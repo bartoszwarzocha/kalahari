@@ -127,7 +127,7 @@ QRect bandOf(BookEditor& editor, int paragraph) {
     const QScrollBar* scrollBar = editor.verticalScrollBar();
     const int width =
         scrollBar != nullptr && !scrollBar->isHidden() ? scrollBar->x() : editor.width();
-    return QRect(0, caret.top(), width, caret.height());
+    return {0, caret.top(), width, caret.height()};
 }
 
 /// Pixels of a band that are dark: the ink of the text's color

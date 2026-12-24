@@ -751,7 +751,7 @@ void ExportBookDialog::setFolder(const QString& folder)
 QString ExportBookDialog::filePath() const
 {
     if (!ProgramFolders::problemOf(m_folder).isEmpty() || !nameProblem().isEmpty()) {
-        return QString();
+        return {};
     }
     const QString path = QDir(m_folder).filePath(fileName());
     return QFileInfo(path).isDir() ? QString() : path;
@@ -1280,7 +1280,7 @@ QString ExportBookDialog::nameProblem() const
         return tr("A name cannot have the characters %1.")
             .arg(characters.join(QLatin1Char(' ')));
     }
-    return QString();
+    return {};
 }
 
 QString ExportBookDialog::reasonOf(const editor::ExportProblem& problem) const
@@ -1302,7 +1302,7 @@ QString ExportBookDialog::reasonOf(const editor::ExportProblem& problem) const
             return tr("There is no room left on the disk. Free some space or choose another "
                       "folder.");
     }
-    return QString();
+    return {};
 }
 
 } // namespace kalahari::gui::dialogs

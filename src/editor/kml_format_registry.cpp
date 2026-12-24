@@ -178,7 +178,7 @@ QString canonicalFormattingTag(const QString& tag)
     }
 
     // Not a formatting tag
-    return QString();
+    return {};
 }
 
 QString formatToOpenTags(const QTextCharFormat& format)

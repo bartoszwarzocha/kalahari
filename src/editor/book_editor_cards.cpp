@@ -283,10 +283,10 @@ QRectF BookEditor::annotationCardRect(const QString& id) const
     for (const AnnotationCardBox& card :
          m_annotationCards.cardsOf(block, top, m_textBuffer->textWidth())) {
         if (card.mark.id == id) {
-            return QRectF(m_renderPipeline->documentToWidget(
-                              QPointF(card.rect.left(), blockY + card.rect.top())),
-                          m_renderPipeline->documentToWidget(
-                              QPointF(card.rect.right(), blockY + card.rect.bottom())));
+            return {m_renderPipeline->documentToWidget(
+                        QPointF(card.rect.left(), blockY + card.rect.top())),
+                    m_renderPipeline->documentToWidget(
+                        QPointF(card.rect.right(), blockY + card.rect.bottom()))};
         }
     }
     return {};
@@ -416,9 +416,8 @@ QRectF BookEditor::annotationCardWritingTextRect() const
         return {};
     }
     const qreal blockY = layout->blockY(block.blockNumber());
-    return QRectF(m_renderPipeline->documentToWidget(QPointF(text.left(), blockY + text.top())),
-                  m_renderPipeline->documentToWidget(
-                      QPointF(text.right(), blockY + text.bottom())));
+    return {m_renderPipeline->documentToWidget(QPointF(text.left(), blockY + text.top())),
+            m_renderPipeline->documentToWidget(QPointF(text.right(), blockY + text.bottom()))};
 }
 
 QFont BookEditor::annotationCardTextFont() const

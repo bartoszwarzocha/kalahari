@@ -155,7 +155,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
     // Check if icon is registered
     if (!hasIcon(actionId)) {
         Logger::getInstance().warn("IconRegistry: Icon '{}' not registered", actionId.toStdString());
-        return QIcon();
+        return {};
     }
 
     // Get IconDescriptor
@@ -203,7 +203,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
 
     if (svgContent.isEmpty()) {
         Logger::getInstance().warn("IconRegistry: Failed to load SVG from '{}'", svgPath.toStdString());
-        return QIcon();
+        return {};
     }
 
     // Replace color placeholders
@@ -214,7 +214,7 @@ QIcon IconRegistry::getIcon(const QString& actionId, const QString& theme, int s
 
     if (icon.isNull()) {
         Logger::getInstance().error("IconRegistry: Failed to create icon for '{}'", actionId.toStdString());
-        return QIcon();
+        return {};
     }
 
     // Cache the QIcon
@@ -229,7 +229,7 @@ QIcon IconRegistry::getIconWithColors(const QString& actionId, const QString& th
     // Check if icon is registered
     if (!hasIcon(actionId)) {
         Logger::getInstance().warn("IconRegistry: Icon '{}' not registered", actionId.toStdString());
-        return QIcon();
+        return {};
     }
 
     // Get IconDescriptor
@@ -245,7 +245,7 @@ QIcon IconRegistry::getIconWithColors(const QString& actionId, const QString& th
 
     if (svgContent.isEmpty()) {
         Logger::getInstance().warn("IconRegistry: Failed to load SVG from '{}'", svgPath.toStdString());
-        return QIcon();
+        return {};
     }
 
     // Replace color placeholders with PROVIDED colors (not theme colors!)
@@ -256,7 +256,7 @@ QIcon IconRegistry::getIconWithColors(const QString& actionId, const QString& th
 
     if (icon.isNull()) {
         Logger::getInstance().error("IconRegistry: Failed to create icon for '{}'", actionId.toStdString());
-        return QIcon();
+        return {};
     }
 
     // Don't cache - this is for preview only
@@ -275,7 +275,7 @@ QIcon IconRegistry::getIconFromFile(const QString& svgPath) {
     }
     const QString svgContent = loadSVGFromFile(svgPath);
     if (svgContent.isEmpty()) {
-        return QIcon();
+        return {};
     }
     QIcon icon = createIconFromSVG(replaceColorPlaceholders(svgContent, primary, secondary));
     if (!icon.isNull()) {
@@ -293,7 +293,7 @@ const QStringList& IconRegistry::iconThemes() {
 QString IconRegistry::svgFileOf(const QString& actionId, const QString& theme) const {
     const IconDescriptor* desc = getIconDescriptor(actionId);
     if (desc == nullptr || desc->defaultSVGPath.isEmpty()) {
-        return QString();
+        return {};
     }
     const QString path = resolveSVGPath(inIconTheme(desc->defaultSVGPath, theme));
     return QFileInfo(path).isFile() ? path : QString();
@@ -325,7 +325,7 @@ QString IconRegistry::getIconLabel(const QString& actionId) const {
     if (desc != nullptr) {
         return desc->label;
     }
-    return QString();
+    return {};
 }
 
 // ============================================================================
@@ -545,12 +545,12 @@ QString IconRegistry::loadSVGFromFile(const QString& filePath) const {
 
     if (!file.exists()) {
         Logger::getInstance().warn("IconRegistry: Icon file not found: {}", resolvedPath.toStdString());
-        return QString();
+        return {};
     }
 
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         Logger::getInstance().error("IconRegistry: Failed to open icon file: {}", filePath.toStdString());
-        return QString();
+        return {};
     }
 
     QTextStream stream(&file);
@@ -590,7 +590,7 @@ QPixmap IconRegistry::renderSVGToPixmap(const QString& svgContent, int size) con
 
     if (!renderer.isValid()) {
         Logger::getInstance().error("IconRegistry: Failed to parse SVG (invalid XML)");
-        return QPixmap();
+        return {};
     }
 
     QPixmap pixmap(size, size);
@@ -613,7 +613,7 @@ QIcon IconRegistry::createIconFromSVG(const QString& svgContent) const {
 
     if (!renderer.isValid()) {
         Logger::getInstance().error("IconRegistry: Failed to parse SVG for QIcon creation (invalid XML)");
-        return QIcon();
+        return {};
     }
 
     // Pre-render at all common sizes

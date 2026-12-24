@@ -104,7 +104,7 @@ QString ResourcePaths::findResourcesDir() const {
             }
         }
     }
-    return QString();
+    return {};
 }
 
 // ============================================================================
@@ -117,35 +117,35 @@ QString ResourcePaths::getResourcesDir() const {
 
 QString ResourcePaths::getIconPath(const QString& iconTheme, const QString& iconName) const {
     if (m_foundResourcesDir.isEmpty()) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(m_foundResourcesDir + "/icons/" + iconTheme + "/" + iconName);
 }
 
 QString ResourcePaths::getThemePath(const QString& themeName) const {
     if (m_foundResourcesDir.isEmpty()) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(m_foundResourcesDir + "/themes/" + themeName + ".json");
 }
 
 QString ResourcePaths::getThemesDir() const {
     if (m_foundResourcesDir.isEmpty()) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(m_foundResourcesDir + "/themes");
 }
 
 QString ResourcePaths::getIconsDir() const {
     if (m_foundResourcesDir.isEmpty()) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(m_foundResourcesDir + "/icons");
 }
 
 QString ResourcePaths::getBookTypesDir() const {
     if (m_foundResourcesDir.isEmpty()) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(m_foundResourcesDir + "/booktypes");
 }

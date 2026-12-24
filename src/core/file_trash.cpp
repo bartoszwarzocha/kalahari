@@ -110,7 +110,7 @@ QString userDataFolder() {
     if (!QDir().mkpath(folder)) {
         Logger::getInstance().warn("Trash: the folder of the user's data {} cannot be made",
                                    folder.toStdString());
-        return QString();
+        return {};
     }
     QFile::setPermissions(folder,
                           QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);

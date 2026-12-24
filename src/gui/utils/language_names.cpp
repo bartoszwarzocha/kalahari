@@ -118,7 +118,7 @@ constexpr Language LANGUAGES[] = {
 QString languageName(const QString& language) {
     const QString given = language.trimmed();
     if (given.isEmpty()) {
-        return QString();
+        return {};
     }
 
     // The language is the first part of the code: fr of fr_FR, en of en-GB

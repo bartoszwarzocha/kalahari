@@ -460,7 +460,7 @@ QString LanguageToolServer::settingsFile()
         if (!QDir::isAbsolutePath(folder)) {
             core::Logger::getInstance().warn("LanguageToolServer: No settings file, the server "
                                              "checks slower: no temporary folder");
-            return QString();
+            return {};
         }
         const QString name = QStringLiteral("kalahari-languagetool-XXXXXX.properties");
         auto* file = new QTemporaryFile(QDir(folder).filePath(name), this);
@@ -469,7 +469,7 @@ QString LanguageToolServer::settingsFile()
                                              "checks slower: {}",
                                              file->errorString().toStdString());
             delete file;
-            return QString();
+            return {};
         }
         file->close();
         m_settings = file;

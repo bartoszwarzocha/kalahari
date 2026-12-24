@@ -403,7 +403,7 @@ QString VersionsCoordinator::whyNot(const EditorPanel* panel, bool saving) const
     if (saving && pm.isReadOnly()) {
         return readOnlyReason();
     }
-    return QString();
+    return {};
 }
 
 void VersionsCoordinator::say(const QString& message) const {

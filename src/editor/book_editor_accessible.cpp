@@ -35,7 +35,7 @@ QString keyText(TextKeyAction action) {
             return QKeySequence(textKey.keys).toString(QKeySequence::NativeText);
         }
     }
-    return QString();
+    return {};
 }
 
 }  // namespace
@@ -84,7 +84,7 @@ QString BookEditorAccessible::text(QAccessible::Text t) const
 {
     BookEditor* editor = bookEditor();
     if (editor == nullptr) {
-        return QString();
+        return {};
     }
 
     switch (t) {
@@ -104,7 +104,7 @@ QString BookEditorAccessible::text(QAccessible::Text t) const
                 return block.text().replace(QChar(QChar::LineSeparator), QLatin1Char('\n'));
             }
         }
-        return QString();
+        return {};
 
     case QAccessible::Help:
         // The keys of the editor on the system the program runs on
@@ -196,7 +196,7 @@ QString BookEditorAccessible::text(int startOffset, int endOffset) const
     const QString fullText = documentText();
     if (startOffset < 0) startOffset = 0;
     if (endOffset > fullText.length()) endOffset = fullText.length();
-    if (startOffset >= endOffset) return QString();
+    if (startOffset >= endOffset) return {};
 
     return fullText.mid(startOffset, endOffset - startOffset);
 }
@@ -211,7 +211,7 @@ QRect BookEditorAccessible::characterRect(int offset) const
     BookEditor* editor = bookEditor();
     auto* doc = editor != nullptr ? editor->textDocument() : nullptr;
     if (doc == nullptr) {
-        return QRect();
+        return {};
     }
 
     int paraIndex = 0, charOffset = 0;
@@ -220,18 +220,18 @@ QRect BookEditorAccessible::characterRect(int offset) const
     // Get block and layout (Phase 11: QTextDocument)
     const QTextBlock block = doc->findBlockByNumber(paraIndex);
     if (!block.isValid()) {
-        return QRect();
+        return {};
     }
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
     if (layout == nullptr) {
-        return QRect();
+        return {};
     }
 
     // Get cursor rect from QTextLayout
     const QTextLine line = layout->lineForTextPosition(charOffset);
     if (!line.isValid()) {
-        return QRect();
+        return {};
     }
 
     const qreal x = line.cursorToX(charOffset);
@@ -311,7 +311,7 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     if (doc == nullptr) {
         if (startOffset != nullptr) *startOffset = offset;
         if (endOffset != nullptr) *endOffset = offset;
-        return QString();
+        return {};
     }
 
     int paraIndex = 0, charOffset = 0;
@@ -322,7 +322,7 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     if (!block.isValid()) {
         if (startOffset != nullptr) *startOffset = offset;
         if (endOffset != nullptr) *endOffset = offset;
-        return QString();
+        return {};
     }
 
     // Calculate run boundaries (for now, whole paragraph)
@@ -421,7 +421,7 @@ QString BookEditorAccessible::documentText() const
     BookEditor* editor = bookEditor();
     const QTextDocument* doc = editor != nullptr ? editor->textDocument() : nullptr;
     if (doc == nullptr) {
-        return QString();
+        return {};
     }
 
     // Every edit raises revision(), so the text is read again only after a change

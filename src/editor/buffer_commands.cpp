@@ -62,7 +62,7 @@ CursorPosition absoluteToCursorPosition(const QTextDocument* document, int absol
 QTextCursor createCursor(QTextDocument* document, const CursorPosition& pos)
 {
     if (document == nullptr) {
-        return QTextCursor();
+        return {};
     }
 
     const int absPos = calculateAbsolutePosition(document, pos);
@@ -74,7 +74,7 @@ QTextCursor createCursor(QTextDocument* document, const CursorPosition& pos)
 QTextCursor createCursor(QTextDocument* document, const CursorPosition& start, const CursorPosition& end)
 {
     if (document == nullptr) {
-        return QTextCursor();
+        return {};
     }
 
     const int startPos = calculateAbsolutePosition(document, start);

@@ -41,7 +41,7 @@ namespace kalahari::editor {
 /// @param index Block/paragraph index
 /// @return Text content of the paragraph
 inline QString paragraphText(QTextDocument* doc, int index) {
-    if (doc == nullptr) return QString();
+    if (doc == nullptr) return {};
     const QTextBlock block = doc->findBlockByNumber(index);
     return block.isValid() ? block.text() : QString();
 }
@@ -298,7 +298,7 @@ bool BookEditor::removeSelection(bool keepAnnotations)
 QString BookEditor::kmlFrom(const CursorPosition& at) const
 {
     if (!m_textBuffer) {
-        return QString();
+        return {};
     }
     const int from = calculateAbsolutePosition(at);
     const int to = m_textBuffer->characterCount() - 1;  // before the end of the last paragraph

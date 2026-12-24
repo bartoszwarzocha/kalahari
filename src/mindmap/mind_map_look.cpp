@@ -96,12 +96,12 @@ QString markerSign(const QString& marker) {
         return QStringLiteral("!");
     }
     if (marker == QLatin1String(MindMapNode::IDEA)) {
-        return QString(QChar(u'★'));
+        return {QChar(u'★')};
     }
     if (marker == QLatin1String(MindMapNode::DONE)) {
-        return QString(QChar(u'✓'));
+        return {QChar(u'✓')};
     }
-    return QString(QChar(u'⌕'));
+    return {QChar(u'⌕')};
 }
 
 MindMapLook MindMapLook::current() {

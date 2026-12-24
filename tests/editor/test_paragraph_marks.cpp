@@ -56,7 +56,7 @@ std::unique_ptr<BookEditor> editorWith(const QStringList& paragraphs) {
 QIcon redIcon() {
     QPixmap pixmap(32, 32);
     pixmap.fill(Qt::red);
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 /// The mark of paragraph @p paragraph naming @p ids with @p titles

@@ -255,7 +255,7 @@ public:
 
 /// The day of January 2000 when a backup is made
 QDateTime dayOfBackup(int day) {
-    return QDateTime(QDate(2000, 1, day), QTime(0, 0));
+    return {QDate(2000, 1, day), QTime(0, 0)};
 }
 
 /// Write backup @p path, made on @p day of January 2000

@@ -244,7 +244,7 @@ public:
     ///
     /// Consecutive boxes of a paragraph touch. Paragraph coordinates.
     [[nodiscard]] virtual QRectF lineBox(size_t /*index*/, const QTextLine& line) const {
-        return QRectF(line.x(), line.y(), line.width(), line.height());
+        return {line.x(), line.y(), line.width(), line.height()};
     }
 
     /// @brief Space the layout leaves below every paragraph (current font, pixels)

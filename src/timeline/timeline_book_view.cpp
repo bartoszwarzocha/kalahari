@@ -376,7 +376,7 @@ QString TimelineBookView::idAt(const QPointF& point) const {
             return chip.id;
         }
     }
-    return QString();
+    return {};
 }
 
 // =============================================================================

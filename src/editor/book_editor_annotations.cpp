@@ -69,7 +69,7 @@ Annotation BookEditor::addAnnotation(int from, int to, AnnotationKind kind, cons
 QTextCursor BookEditor::selectionCursor() const
 {
     if (!m_textBuffer) {
-        return QTextCursor();
+        return {};
     }
     if (hasSelection()) {
         const SelectionRange sel = m_selection.normalized();
@@ -81,7 +81,7 @@ QTextCursor BookEditor::selectionCursor() const
 QRectF BookEditor::placeRect(int position, bool afterText) const
 {
     if (!m_textBuffer || !m_renderPipeline) {
-        return QRectF();
+        return {};
     }
     const int last = m_textBuffer->characterCount() - 1;
     return m_renderPipeline->placeRect(calculateCursorPosition(std::clamp(position, 0, last)),
@@ -91,13 +91,15 @@ QRectF BookEditor::placeRect(int position, bool afterText) const
 QRectF BookEditor::textColumnRect(double y) const
 {
     if (!m_renderPipeline) {
-        return QRectF(rect());
+        return {rect()};
     }
     // Of the page there: mirror margins shift the text of every other page
     const auto& computed = m_renderPipeline->context().computed;
-    const double left = m_renderPipeline->documentToWidget(
-        QPointF(0.0, m_renderPipeline->widgetToDocument(QPointF(0.0, y)).y())).x();
-    return QRectF(left, 0.0, computed.textWidth * computed.viewScale, height());
+    const double left = m_renderPipeline
+                            ->documentToWidget(QPointF(
+                                0.0, m_renderPipeline->widgetToDocument(QPointF(0.0, y)).y()))
+                            .x();
+    return {left, 0.0, computed.textWidth * computed.viewScale, static_cast<qreal>(height())};
 }
 
 QString BookEditor::annotationMarkAt(const QPointF& point) const

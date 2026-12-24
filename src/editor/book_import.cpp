@@ -409,7 +409,7 @@ QString builtInStyleOf(const QString& name) {
         lower == QLatin1String("source code")) {
         return QStringLiteral("code");
     }
-    return QString();
+    return {};
 }
 
 }  // namespace
@@ -596,7 +596,7 @@ QString kindOfTitle(const QString& title, const std::vector<KindTitle>& kinds) {
             }
         }
     }
-    return QString();
+    return {};
 }
 
 // =============================================================================

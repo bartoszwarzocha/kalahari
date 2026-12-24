@@ -209,7 +209,7 @@ QString SectionWords::groupName(core::BookPlace place)
     case core::BookPlace::Workshop:
         break;
     }
-    return QString();
+    return {};
 }
 
 QString SectionWords::capitalized(const QString& phrase)

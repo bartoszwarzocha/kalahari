@@ -54,7 +54,7 @@ size_t QTextDocumentSource::paragraphCount() const {
 
 QString QTextDocumentSource::paragraphText(size_t index) const {
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return QString();
+    if (!block.isValid()) return {};
     return block.text();
 }
 
@@ -65,7 +65,7 @@ size_t QTextDocumentSource::paragraphLength(size_t index) const {
 }
 
 QString QTextDocumentSource::plainText() const {
-    if (m_document == nullptr) return QString();
+    if (m_document == nullptr) return {};
     return m_document->toPlainText();
 }
 
@@ -485,7 +485,7 @@ QFont QTextDocumentSource::font() const {
     if (m_document != nullptr) {
         return m_document->defaultFont();
     }
-    return QFont();
+    return {};
 }
 
 void QTextDocumentSource::setTypography(const LayoutTypography& typography) {
@@ -541,7 +541,7 @@ KalahariTextDocumentLayout* QTextDocumentSource::kalahariLayout() const {
 }
 
 QTextBlock QTextDocumentSource::blockAt(size_t index) const {
-    if (m_document == nullptr) return QTextBlock();
+    if (m_document == nullptr) return {};
     return m_document->findBlockByNumber(static_cast<int>(index));
 }
 

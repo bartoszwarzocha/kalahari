@@ -75,7 +75,7 @@ QString suffixOf(LengthUnit unit) {
     case LengthUnit::Inches:      return LengthSpinBox::tr(" in");
     case LengthUnit::Points:      return LengthSpinBox::tr(" pt");
     }
-    return QString();
+    return {};
 }
 
 } // namespace

@@ -137,8 +137,7 @@ int wavePixels(const QImage& waved, const QImage& plain, const QRect& area, cons
 QRect waveArea(const BookEditor& editor, int start, int end) {
     const QRect first = editor.placeRect(start, false).toAlignedRect();
     const QRect last = editor.placeRect(end, true).toAlignedRect();
-    return QRect(QPoint(first.right() + 1, first.top()),
-                 QPoint(last.left() - 1, first.bottom() + 8));
+    return {QPoint(first.right() + 1, first.top()), QPoint(last.left() - 1, first.bottom() + 8)};
 }
 
 }  // namespace

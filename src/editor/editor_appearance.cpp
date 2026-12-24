@@ -36,7 +36,7 @@ QSizeF PageLayout::pageSizeMm() const
         case PageSize::Legal:
             return QPageSize::size(QPageSize::Legal, QPageSize::Millimeter);
         case PageSize::Custom:
-            return QSizeF(customWidth, customHeight);
+            return {customWidth, customHeight};
     }
     return QPageSize::size(QPageSize::A4, QPageSize::Millimeter);
 }

@@ -104,7 +104,7 @@ core::KindWords wordsOfAll(const core::BookTypeRegistry& registry,
 QString fileOf(const DeleteFromBookDialog::Content& content,
                const core::ProjectElement& element) {
     if (element.file.isEmpty()) {
-        return QString();
+        return {};
     }
     const QString path = QDir::cleanPath(QDir(content.projectFolder).filePath(element.file));
     return content.files.contains(path) ? path : QString();

@@ -83,7 +83,7 @@ public:
 
     /// @brief The title of its page of Settings, in the language of the program; empty: it
     /// has none
-    [[nodiscard]] virtual QString settingsTitle() const { return QString(); }
+    [[nodiscard]] virtual QString settingsTitle() const { return {}; }
 
     /// @brief Its page of Settings (a gui::SettingsPage), owned by the window of Settings
     [[nodiscard]] virtual QWidget* createSettingsPage() { return nullptr; }

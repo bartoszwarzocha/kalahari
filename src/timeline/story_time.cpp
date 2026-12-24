@@ -112,7 +112,7 @@ QString partText(const StoryTime& time, const StoryTimeStyle& style) {
         return clockText(time.minutes);
     }
     if (!isNamedPart(time.part)) {
-        return QString();
+        return {};
     }
     const std::size_t index = partIndex(time.part);
     if (style.parts == PartStyle::Clock) {
@@ -569,7 +569,7 @@ QString StoryTime::yearText(int year, TimeLanguage language) {
 
 QString StoryTime::monthName(int month, TimeLanguage language) {
     if (month < 1 || month > MONTHS_PER_YEAR) {
-        return QString();
+        return {};
     }
     return language == TimeLanguage::Polish
                ? polishMonths().at(static_cast<std::size_t>(month - 1))

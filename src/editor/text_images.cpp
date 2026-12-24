@@ -448,8 +448,8 @@ QRect croppedRect(const QSize& filePixels, const ImageCrop& crop)
     const int right = static_cast<int>(std::lround(filePixels.width() * clamped.right / 100.0));
     const int top = static_cast<int>(std::lround(filePixels.height() * clamped.top / 100.0));
     const int bottom = static_cast<int>(std::lround(filePixels.height() * clamped.bottom / 100.0));
-    return QRect(left, top, std::max(1, filePixels.width() - left - right),
-                 std::max(1, filePixels.height() - top - bottom));
+    return {left, top, std::max(1, filePixels.width() - left - right),
+            std::max(1, filePixels.height() - top - bottom)};
 }
 
 namespace {
@@ -541,7 +541,7 @@ QSize shownPixels(const QSize& filePixels, const ImageProperties& image)
 QString pictureLookKey(const ImageProperties& image)
 {
     if (image.hasPlainPicture()) {
-        return QString();
+        return {};
     }
     const ImageCrop& crop = image.crop;
     return QStringLiteral("%1|%2%3|%4,%5,%6,%7|%8,%9,%10,%11,%12")

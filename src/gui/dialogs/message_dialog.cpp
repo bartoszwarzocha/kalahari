@@ -41,7 +41,7 @@ QString iconId(MessageDialog::Kind kind)
         case MessageDialog::Kind::Error: return QStringLiteral("common.error");
         case MessageDialog::Kind::Question: return QStringLiteral("help.help");
     }
-    return QString();
+    return {};
 }
 
 /// @brief Show a message with an OK button

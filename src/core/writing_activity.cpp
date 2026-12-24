@@ -25,8 +25,8 @@ QDateTime activitySlotStart(const QDate& date, int slot)
 {
     const int days = slot / ACTIVITY_SLOTS_PER_DAY;
     const int inDay = slot % ACTIVITY_SLOTS_PER_DAY;
-    return QDateTime(date.addDays(days),
-                     QTime(0, 0).addSecs(inDay * ACTIVITY_SLOT_MINUTES * SECONDS_PER_MINUTE));
+    return {date.addDays(days),
+            QTime(0, 0).addSecs(inDay * ACTIVITY_SLOT_MINUTES * SECONDS_PER_MINUTE)};
 }
 
 // =============================================================================

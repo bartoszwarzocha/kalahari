@@ -66,7 +66,7 @@ public:
 
     /// @brief The address of a file
     [[nodiscard]] QUrl url(const QString& path) const {
-        return QUrl(QStringLiteral("http://127.0.0.1:%1/%2").arg(m_server.serverPort()).arg(path));
+        return {QStringLiteral("http://127.0.0.1:%1/%2").arg(m_server.serverPort()).arg(path)};
     }
 
     /// @brief Serve a file

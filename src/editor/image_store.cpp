@@ -56,7 +56,7 @@ QByteArray fileData(const QString& path)
 {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
-        return QByteArray();
+        return {};
     }
     return file.readAll();
 }
@@ -66,18 +66,18 @@ QByteArray fileData(const QString& path)
 QByteArray smallerData(const QString& path, int maxWidth)
 {
     if (maxWidth <= 0 || isSvgFile(path)) {
-        return QByteArray();
+        return {};
     }
     QImageReader reader(path);
     reader.setAutoTransform(true);
     const QByteArray format = reader.format();
     if (format.isEmpty() || !QImageWriter::supportedImageFormats().contains(format) ||
         (reader.supportsAnimation() && reader.imageCount() > 1)) {
-        return QByteArray();  // e.g. an animated GIF stays as it is
+        return {};  // e.g. an animated GIF stays as it is
     }
     const QImage picture = reader.read();
     if (picture.isNull() || picture.width() <= maxWidth) {
-        return QByteArray();
+        return {};
     }
     QByteArray data;
     QBuffer buffer(&data);
@@ -87,7 +87,7 @@ QByteArray smallerData(const QString& path, int maxWidth)
         writer.setQuality(SMALLER_JPEG_QUALITY);
     }
     if (!writer.write(picture.scaledToWidth(maxWidth, Qt::SmoothTransformation))) {
-        return QByteArray();
+        return {};
     }
     return data;
 }
@@ -116,7 +116,7 @@ QString ImageStore::filePath(const QString& source) const
         return *outside;
     }
     if (m_folder.isEmpty() || !isSafeImageSource(source)) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(m_folder + QLatin1Char('/') +
                            QString(source).replace(QLatin1Char('\\'), QLatin1Char('/')));
@@ -164,7 +164,7 @@ QImage ImageStore::picture(const QString& source, const QSize& pixels) const
 {
     const QString path = filePath(source);
     if (path.isEmpty() || pixels.isEmpty() || !pixelSize(source)) {
-        return QImage();
+        return {};
     }
     const QString key = path + QLatin1Char('@') + QString::number(pixels.width()) +
                         QLatin1Char('x') + QString::number(pixels.height());
@@ -195,7 +195,7 @@ QImage ImageStore::picture(const QString& source, const QSize& pixels) const
         }
     }
     if (image.isNull()) {
-        return QImage();
+        return {};
     }
     const auto kilobytes = static_cast<int>(std::max<qsizetype>(1, image.sizeInBytes() / 1024));
     m_pictures.insert(key, new QImage(image), kilobytes);
@@ -206,7 +206,7 @@ QImage ImageStore::shownImage(const ImageProperties& image, const QSize& pixels)
 {
     const std::optional<QSize> file = pixelSize(image.source);
     if (!file || pixels.isEmpty()) {
-        return QImage();
+        return {};
     }
     if (image.hasPlainPicture()) {
         return picture(image.source, pixels);
@@ -236,7 +236,7 @@ QImage ImageStore::shownImage(const ImageProperties& image, const QSize& pixels)
     }
     QImage shown = shownPicture(picture(image.source, whole), image, pixels);
     if (shown.isNull()) {
-        return QImage();
+        return {};
     }
     const auto kilobytes = static_cast<int>(std::max<qsizetype>(1, shown.sizeInBytes() / 1024));
     m_pictures.insert(key, new QImage(shown), kilobytes);
@@ -252,11 +252,11 @@ std::optional<QSize> ImageStore::shownPixelSize(const ImageProperties& image) co
 QString ImageStore::addFile(const QString& path, int maxWidth)
 {
     if (m_folder.isEmpty()) {
-        return QString();
+        return {};
     }
     const QFileInfo file(path);
     if (!file.isFile()) {
-        return QString();
+        return {};
     }
     // A file of the book's folder of images is used as it is
     const QString imagesFolder = m_folder + QLatin1Char('/') + QLatin1String(IMAGES_FOLDER);
@@ -270,7 +270,7 @@ QString ImageStore::addFile(const QString& path, int maxWidth)
         data = fileData(file.absoluteFilePath());
     }
     if (data.isEmpty()) {
-        return QString();
+        return {};
     }
     return storeData(data, file.fileName());
 }
@@ -278,13 +278,13 @@ QString ImageStore::addFile(const QString& path, int maxWidth)
 QString ImageStore::addPicture(const QImage& picture, const QString& baseName)
 {
     if (m_folder.isEmpty() || picture.isNull()) {
-        return QString();
+        return {};
     }
     QByteArray data;
     QBuffer buffer(&data);
     buffer.open(QIODevice::WriteOnly);
     if (!picture.save(&buffer, "PNG")) {
-        return QString();
+        return {};
     }
     return storeData(data, baseName + QStringLiteral(".png"));
 }
@@ -292,7 +292,7 @@ QString ImageStore::addPicture(const QImage& picture, const QString& baseName)
 QString ImageStore::addData(const QByteArray& data, const QString& fileName)
 {
     if (m_folder.isEmpty() || data.isEmpty()) {
-        return QString();
+        return {};
     }
     return storeData(data, QFileInfo(QString(fileName).replace(QLatin1Char('\\'), QLatin1Char('/'))).fileName());
 }
@@ -335,7 +335,7 @@ QString ImageStore::storeData(const QByteArray& data, const QString& name)
 {
     const QString imagesFolder = m_folder + QLatin1Char('/') + QLatin1String(IMAGES_FOLDER);
     if (!QDir().mkpath(imagesFolder)) {
-        return QString();
+        return {};
     }
     const QFileInfo named(name);
     const QString base = named.completeBaseName().isEmpty() ? QStringLiteral("image")
@@ -358,13 +358,13 @@ QString ImageStore::storeData(const QByteArray& data, const QString& name)
         QFile file(target);
         if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size()) {
             file.remove();
-            return QString();
+            return {};
         }
         file.close();
         forget(source);
         return source;
     }
-    return QString();
+    return {};
 }
 
 }  // namespace kalahari::editor

@@ -266,7 +266,7 @@ QString TimelineWords::laneKind(TimelineView::Lanes lanes) {
         case TimelineView::Lanes::One:
             break;
     }
-    return QString();
+    return {};
 }
 
 QString TimelineWords::scaleName(TimelineView::Scale scale) {

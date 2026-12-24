@@ -71,7 +71,7 @@ QString vendorOf(const QString& implementor, const QString& implementorVersion) 
     }
     if (implementor.isEmpty() || implementor == QLatin1String("N/A") ||
         implementor == QLatin1String("Private Build")) {
-        return QString();
+        return {};
     }
     return implementor;
 }
@@ -93,7 +93,7 @@ QString jarVersion(const QString& jar) {
     int error = 0;
     zip_t* archive = zip_open(jar.toUtf8().constData(), ZIP_RDONLY, &error);
     if (archive == nullptr) {
-        return QString();
+        return {};
     }
     QString version;
     if (zip_file_t* manifest = zip_fopen(archive, "META-INF/MANIFEST.MF", 0)) {
@@ -142,7 +142,7 @@ QString GrammarComponents::archiveFolder() {
 
 QString GrammarComponents::javaIn(const QString& javaFolder) {
     if (javaFolder.isEmpty()) {
-        return QString();
+        return {};
     }
 #ifdef Q_OS_WIN
     const QString program = QStringLiteral("java.exe");
@@ -156,7 +156,7 @@ QString GrammarComponents::javaIn(const QString& javaFolder) {
             return QDir::toNativeSeparators(java);
         }
     }
-    return QString();
+    return {};
 }
 
 QString GrammarComponents::downloadedJava() {
@@ -177,7 +177,7 @@ QString GrammarComponents::javaArchive() {
             return QDir(archiveFolder()).filePath(file);
         }
     }
-    return QString();
+    return {};
 }
 
 QString GrammarComponents::languageToolArchive() {

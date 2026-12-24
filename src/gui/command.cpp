@@ -201,7 +201,7 @@ QString keyText(int keyCode) {
 
 QString KeyboardShortcut::toString() const {
     if (isEmpty()) {
-        return QString();
+        return {};
     }
 
     QString result;
@@ -259,7 +259,7 @@ KeyboardShortcut KeyboardShortcut::fromQKeySequence(const QKeySequence& seq) {
 
 KeyboardShortcut KeyboardShortcut::fromString(const QString& str) {
     if (str.isEmpty()) {
-        return KeyboardShortcut();
+        return {};
     }
 
     // Use QKeySequence parser (handles platform differences automatically)

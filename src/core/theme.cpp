@@ -85,8 +85,8 @@ QColor mixedColor(const QColor& under, const QColor& over, double amount) {
     const auto channel = [amount](int a, int b) {
         return static_cast<int>(std::lround(a + ((b - a) * amount)));
     };
-    return QColor(channel(under.red(), over.red()), channel(under.green(), over.green()),
-                  channel(under.blue(), over.blue()));
+    return {channel(under.red(), over.red()), channel(under.green(), over.green()),
+            channel(under.blue(), over.blue())};
 }
 
 QColor readableColor(const QColor& color, const QColor& background, double ratio) {

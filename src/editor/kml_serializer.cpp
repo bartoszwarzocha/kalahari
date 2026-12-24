@@ -219,7 +219,7 @@ KmlSerializer::KmlSerializer() = default;
 QString KmlSerializer::toKml(const QTextDocument* document) const
 {
     if (document == nullptr) {
-        return QString();
+        return {};
     }
 
     // The whole text, without the paragraph separator that ends the document
@@ -245,7 +245,7 @@ QString KmlSerializer::toKml(const QTextDocument* document) const
 QString KmlSerializer::toKml(const QTextDocument* document, int from, int to) const
 {
     if (document == nullptr) {
-        return QString();
+        return {};
     }
 
     const int end = document->characterCount() - 1;
@@ -576,7 +576,7 @@ QString KmlSerializer::cellContentToKml(const QTextTable& table, const QTextTabl
 QString KmlSerializer::toKml(const TableCellRange& cells) const
 {
     if (cells.table == nullptr) {
-        return QString();
+        return {};
     }
     const QString newline = m_indented ? QStringLiteral("\n") : QString();
     const QString indent = m_indented ? QStringLiteral("  ") : QString();
@@ -597,7 +597,7 @@ QString KmlSerializer::toKml(const TableCellRange& cells) const
 QString KmlSerializer::blockToKml(const QTextBlock& block) const
 {
     if (!block.isValid()) {
-        return QString();
+        return {};
     }
 
     return serializeBlockContent(block, block.position(), block.position() + block.length() - 1,
@@ -758,7 +758,7 @@ QString KmlSerializer::serializeRun(const QString& text, const QTextCharFormat& 
     // Handle special case: paragraph separator (0x2029)
     // These are inserted by Qt between blocks - skip them
     if (text == QString(QChar::ParagraphSeparator)) {
-        return QString();
+        return {};
     }
 
     // The fragments the run belongs to: their anchors enclose everything else

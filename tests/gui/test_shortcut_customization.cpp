@@ -34,7 +34,7 @@ using ShortcutMap = CommandRegistry::ShortcutMap;
 namespace {
 
 KeyboardShortcut ctrl(Qt::Key key) {
-    return KeyboardShortcut(key, Qt::ControlModifier);
+    return {key, Qt::ControlModifier};
 }
 
 /// A command of the menus with keys, which the program runs

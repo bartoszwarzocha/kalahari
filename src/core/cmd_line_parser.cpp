@@ -186,14 +186,14 @@ bool CmdLineParser::hasOption(const QString& name) const {
 QString CmdLineParser::getOptionValue(const QString& name) const {
     if (!m_parsed) {
         Logger::getInstance().warn("getOptionValue() called before parse()");
-        return QString();
+        return {};
     }
 
     // Check if option name is valid
     auto it = std::ranges::find(m_options, name);
     if (it == m_options.end()) {
         Logger::getInstance().warn("Unknown option: {}", name.toStdString());
-        return QString();
+        return {};
     }
 
     // Return option value (empty string if not set)

@@ -251,7 +251,7 @@ QString StyleCoordinator::whyNotDelete(const QString& id) const {
                   "deleted")
             .arg(style->name, typeName());
     }
-    return QString();
+    return {};
 }
 
 QString StyleCoordinator::whyNotReset(const QString& id) const {
@@ -269,7 +269,7 @@ QString StyleCoordinator::whyNotReset(const QString& id) const {
         //: In Polish: „%1” jest taki jak w typie „%2”
         return tr("\"%1\" is as the type \"%2\" has it").arg(style->name, typeName());
     }
-    return QString();
+    return {};
 }
 
 // =============================================================================
@@ -279,7 +279,7 @@ QString StyleCoordinator::whyNotReset(const QString& id) const {
 QString StyleCoordinator::newStyle(const QString& baseId, bool applyToText, QWidget* parent) {
     if (const QString reason = whyNotChange(); !reason.isEmpty()) {
         say(reason);
-        return QString();
+        return {};
     }
     editor::BookEditor* text = editorInFront();
     const QString atCursor = styleAtCursor();
@@ -293,11 +293,11 @@ QString StyleCoordinator::newStyle(const QString& baseId, bool applyToText, QWid
     dialogs::StyleDialog dialog(StyleDraft::newStyle(styles(), base, own), typeName(), offer,
                                 parent != nullptr ? parent : m_window);
     if (dialog.exec() != QDialog::Accepted) {
-        return QString();
+        return {};
     }
     QString id = saveDraft(dialog.draft());
     if (id.isEmpty()) {
-        return QString();
+        return {};
     }
     // The formatting the style took from the paragraph is the style's now
     if (offer && dialog.applyToText() && text == editorInFront()) {
@@ -442,7 +442,7 @@ void StyleCoordinator::manageStyles(const QString& selectedId) {
 
 QString StyleCoordinator::saveDraft(const StyleDraft& draft) {
     if (!whyNotChange().isEmpty() || !draft.problem().isEmpty()) {
-        return QString();
+        return {};
     }
     const QList<core::BookParagraphStyle> now = entries();
     const QString id = draft.kind() == StyleDraft::Kind::New ? newStyleId(draft, now) : draft.id();
@@ -470,7 +470,7 @@ QString StyleCoordinator::saveDraft(const StyleDraft& draft) {
                              : tr("changing the style \"%1\"").arg(draft.name());
     if (change(text, next, std::nullopt) < 0) {
         say(tr("The file of the book could not be saved."));
-        return QString();
+        return {};
     }
     return id;
 }

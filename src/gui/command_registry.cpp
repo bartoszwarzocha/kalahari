@@ -187,7 +187,7 @@ std::vector<std::string> CommandRegistry::getCategories() const {
     }
 
     // Convert to vector
-    return std::vector<std::string>(categories.begin(), categories.end());
+    return {categories.begin(), categories.end()};
 }
 
 // ============================================================================

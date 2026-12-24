@@ -672,7 +672,7 @@ QString ParagraphPanel::paletteStyle() const {
         return item->data(Qt::UserRole).toString();
     }
     if (m_editor == nullptr) {
-        return QString();
+        return {};
     }
     // Paragraphs of different styles selected: the style of the one with the cursor
     const QString selected = m_editor->selectedParagraphStyle();

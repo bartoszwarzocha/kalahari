@@ -96,7 +96,7 @@ QChar accessKey(const QString& text)
             return text.at(i + 1).toLower();
         }
     }
-    return QChar();
+    return {};
 }
 
 /// The texts of the labels with a field, the buttons and the groups of a window

@@ -384,9 +384,8 @@ bool ViewportManager::isScrollbarNeeded() const {
 // =============================================================================
 
 QRectF ViewportManager::viewportRect() const {
-    return QRectF(0.0, m_scrollY - (m_viewTopInset / m_viewScale),
-                  static_cast<double>(m_viewportSize.width()) / m_viewScale,
-                  visibleDocumentHeight());
+    return {0.0, m_scrollY - (m_viewTopInset / m_viewScale),
+            static_cast<double>(m_viewportSize.width()) / m_viewScale, visibleDocumentHeight()};
 }
 
 double ViewportManager::totalDocumentHeight() const {

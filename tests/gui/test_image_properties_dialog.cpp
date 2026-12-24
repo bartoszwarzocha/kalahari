@@ -114,7 +114,7 @@ QChar accessKey(const QString& text)
             return text.at(i + 1).toLower();
         }
     }
-    return QChar();
+    return {};
 }
 
 /// The texts with an access key that is not a Latin letter or digit (Alt does not reach "ś")

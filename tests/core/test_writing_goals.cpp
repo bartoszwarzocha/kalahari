@@ -25,7 +25,7 @@ namespace {
 
 QDate day(int year, int month, int dayOfMonth)
 {
-    return QDate(year, month, dayOfMonth);
+    return {year, month, dayOfMonth};
 }
 
 WritingActivity entry(const QDate& date, int slot, const QString& bookId, int written,

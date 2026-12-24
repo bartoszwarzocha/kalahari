@@ -151,7 +151,7 @@ public:
                                  const QModelIndex& index) const override {
         QStyleOptionViewItem atWidth = option;
         atWidth.rect = QRect(0, 0, m_view->viewport()->width(), 0);
-        return QSize(atWidth.rect.width(), cardOf(atWidth, index).height);
+        return {atWidth.rect.width(), cardOf(atWidth, index).height};
     }
 
     bool editorEvent(QEvent* event, QAbstractItemModel* model, const QStyleOptionViewItem& option,

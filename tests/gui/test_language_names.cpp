@@ -30,7 +30,7 @@ public:
     QString translate(const char* context, const char* sourceText, const char* /*disambiguation*/,
                       int /*n*/) const override {
         if (qstrcmp(context, "LanguageNames") != 0) {
-            return QString();
+            return {};
         }
         if (qstrcmp(sourceText, "French") == 0) {
             return QStringLiteral("francuski");
@@ -38,7 +38,7 @@ public:
         if (qstrcmp(sourceText, "Polish") == 0) {
             return QStringLiteral("polski");
         }
-        return QString();
+        return {};
     }
 };
 

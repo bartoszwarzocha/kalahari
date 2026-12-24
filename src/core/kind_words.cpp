@@ -124,14 +124,14 @@ void addSpecProblem(const Marker& marker, const QString& inside, QStringList& pr
 
 QString KindWords::form(const QString& name) const {
     if (!formNames().contains(name)) {
-        return QString();
+        return {};
     }
     const auto given = forms.constFind(name);
     if (given != forms.constEnd()) {
         return given.value();
     }
     if (name == SINGULAR || name == PLURAL) {
-        return QString();
+        return {};
     }
     // A case of the plural comes from the plural, any other form from the singular
     return forms.value(name.endsWith(PLURAL_SUFFIX) ? PLURAL : SINGULAR);

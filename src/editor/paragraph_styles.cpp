@@ -436,7 +436,7 @@ QString styleAlignmentName(Qt::Alignment alignment) {
         case Qt::AlignJustify:
             return QStringLiteral("justify");
         default:
-            return QString();
+            return {};
     }
 }
 

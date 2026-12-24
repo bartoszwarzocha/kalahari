@@ -647,7 +647,7 @@ QString GrammarSetupDialog::message() const {
     case GrammarSetup::Failure::None:
         break;
     }
-    return QString();
+    return {};
 }
 
 QString GrammarSetupDialog::details() const {

@@ -119,7 +119,7 @@ QString GrammarCheckService::endpointFor(const QString& server)
 {
     QString address = server.trimmed();
     if (address.isEmpty()) {
-        return QString();
+        return {};
     }
     if (!address.contains(QLatin1String("://"))) {
         address.prepend(QLatin1String("http://"));

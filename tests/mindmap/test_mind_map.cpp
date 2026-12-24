@@ -57,7 +57,7 @@ QStringList textsOf(const MindMap& map, const QStringList& ids) {
 
 /// Every node is 100 x 20
 QSizeF fixedSize(const MindMapNode& /*node*/, int /*depth*/) {
-    return QSizeF(100, 20);
+    return {100, 20};
 }
 
 }  // namespace

@@ -148,12 +148,11 @@ QIcon settingIcon(int lines, const QColor& color, const QColor& faint)
         draw(QLineF(box.left(), y, box.right(), y), borders.has(editor::BORDER_ROWS));
         draw(QLineF(x, box.top(), x, box.bottom()), borders.has(editor::BORDER_COLUMNS));
     }
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 /// The setting of the lines: None, Box, Grid, or Custom for any other lines
-BorderSetting settingOf(int lines)
-{
+BorderSetting settingOf(int lines) {
     return lines == editor::BORDER_NONE  ? SettingNone
            : lines == editor::BORDER_BOX ? SettingBox
            : lines == editor::BORDER_GRID ? SettingGrid

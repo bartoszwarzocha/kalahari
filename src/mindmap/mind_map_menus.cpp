@@ -61,7 +61,7 @@ QIcon swatch(const QColor& color, const QColor& frame) {
     painter.drawRoundedRect(QRectF(editor::HALF_PIXEL, editor::HALF_PIXEL, SWATCH - 1.0,
                                    SWATCH - 1.0),
                             SWATCH_RADIUS, SWATCH_RADIUS);
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 }  // namespace
@@ -143,7 +143,7 @@ bool MindMapMenus::remove(MindMapDocument& document, const QString& id, QString*
 
 QString MindMapMenus::copy(const MindMapDocument& document, const QString& id) {
     if (document.map().node(id) == nullptr) {
-        return QString();
+        return {};
     }
     const QString outline = document.map().outlineOf(
         id, [&document](const MindMapNode& node) { return document.shownText(node); });

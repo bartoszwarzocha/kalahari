@@ -46,7 +46,7 @@ QString firstLaneOf(const TimelineEvent& event, TimelineView::Lanes lanes) {
         case TimelineView::Lanes::One:
             break;
     }
-    return QString();
+    return {};
 }
 
 /// A new event in lane @p lane, with the thread of @p base (or the first thread)
@@ -437,7 +437,7 @@ QIcon TimelineEdits::swatch(const QColor& color, const QColor& frame) {
     painter.setBrush(color);
     painter.drawEllipse(QRectF(HALF_PIXEL, HALF_PIXEL, SWATCH - 1.0, SWATCH - 1.0));
     painter.end();
-    return QIcon(pixmap);
+    return {pixmap};
 }
 
 QString TimelineEdits::quoted(const QString& title) {

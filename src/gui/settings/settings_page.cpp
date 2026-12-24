@@ -124,12 +124,12 @@ json spinValue(double shown, double scale, const json& like) {
 
 /// The color of a binding's value ("#rrggbb"; invalid for anything else)
 QColor colorOf(const json& value) {
-    return QColor(QString::fromStdString(value.is_string() ? value.get<std::string>() : std::string()));
+    return {QString::fromStdString(value.is_string() ? value.get<std::string>() : std::string())};
 }
 
 /// A color as a binding's value
 json colorValue(const QColor& color) {
-    return json(color.name().toStdString());
+    return color.name().toStdString();
 }
 
 /// The value a control shows, and how it shows a value (SettingsPage::Binding)

@@ -604,7 +604,7 @@ QString MindMapScene::nodeAt(const QPointF& point) const {
             return it->id;
         }
     }
-    return QString();
+    return {};
 }
 
 std::optional<SocketBox> MindMapScene::socketAt(const QPointF& point, double reach) const {
@@ -658,7 +658,7 @@ QString MindMapScene::frameAt(const QPointF& point) const {
 QString MindMapScene::nodeToward(const QString& id, int dx, int dy) const {
     const NodeBox* from = box(id);
     if (from == nullptr) {
-        return QString();
+        return {};
     }
     const QPointF centre = from->rect.center();
     QString best;

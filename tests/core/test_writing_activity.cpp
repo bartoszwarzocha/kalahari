@@ -15,7 +15,7 @@ namespace {
 
 QDateTime at(int hour, int minute, int second = 0)
 {
-    return QDateTime(QDate(2026, 11, 12), QTime(hour, minute, second));
+    return {QDate(2026, 11, 12), QTime(hour, minute, second)};
 }
 
 constexpr qint64 MINUTE = 60 * 1000;

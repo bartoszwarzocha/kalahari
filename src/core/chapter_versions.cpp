@@ -118,19 +118,19 @@ QString ChapterVersions::folderOf(const QString& projectDir, const QString& file
     path.replace(QLatin1Char('\\'), QLatin1Char('/'));
     if (projectDir.isEmpty() || path.isEmpty() || QDir::isAbsolutePath(path) ||
         path.startsWith(QLatin1Char('/')) || path.contains(QLatin1Char(':'))) {
-        return QString();
+        return {};
     }
     QStringList parts = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
     parts.removeAll(QStringLiteral("."));
     if (parts.isEmpty() || parts.contains(QStringLiteral(".."))) {
-        return QString();
+        return {};
     }
     QString& name = parts.last();
     if (name.endsWith(CHAPTER_EXTENSION, Qt::CaseInsensitive)) {
         name.chop(CHAPTER_EXTENSION.size());
     }
     if (name.isEmpty()) {
-        return QString();
+        return {};
     }
     return QDir::cleanPath(QDir(projectDir).filePath(QString::fromLatin1(FOLDER) +
                                                      QLatin1Char('/') +

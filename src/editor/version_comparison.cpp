@@ -253,7 +253,7 @@ QString kmlFragment(const QString& kml, int from, int to) {
     from = std::clamp(from, 0, last);
     to = std::clamp(to, 0, last);
     if (to <= from) {
-        return QString();
+        return {};
     }
     return KmlSerializer().toKml(&document, from, to);
 }

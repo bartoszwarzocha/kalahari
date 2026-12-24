@@ -252,7 +252,7 @@ const ElementKind* PackageCard::kind(const QString& kindId) const {
 
 QString PackageCard::iconFile(const QString& iconId, const QString& theme) const {
     if (directory.isEmpty() || !isIconFileName(iconId) || !isIconFileName(theme)) {
-        return QString();
+        return {};
     }
     const QString path = QDir(directory).filePath(QStringLiteral("%1/%2/%3.svg")
                                                       .arg(QLatin1String(ICONS_FOLDER), theme,

@@ -88,7 +88,7 @@ QString firstTextOf(const core::ProjectManager& book, const QStringList& added) 
             return element->elements.front().id;
         }
     }
-    return QString();
+    return {};
 }
 
 /// Add the new styles @p made to @p book, as the outcome of @p report says; false, with what

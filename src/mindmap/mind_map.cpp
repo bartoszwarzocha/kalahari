@@ -109,7 +109,7 @@ QStringList MindMap::descendantsOf(const QString& id) const {
 
 QString MindMap::branchOf(const QString& id) const {
     if (id == m_root || node(id) == nullptr) {
-        return QString();
+        return {};
     }
     QString at = id;
     while (!m_parents.value(at).isEmpty() && m_parents.value(at) != m_root) {
@@ -138,7 +138,7 @@ QString MindMap::newId() const {
 QString MindMap::addChild(const QString& parent, const QString& text, qsizetype index) {
     MindMapNode* own = findNode(parent);
     if (own == nullptr) {
-        return QString();
+        return {};
     }
     MindMapNode child;
     child.id = newId();
@@ -153,7 +153,7 @@ QString MindMap::addChild(const QString& parent, const QString& text, qsizetype 
 
 QString MindMap::addSibling(const QString& id, const QString& text, bool before) {
     if (node(id) == nullptr) {
-        return QString();
+        return {};
     }
     if (id == m_root) {
         return addChild(id, text);
@@ -193,7 +193,7 @@ void MindMap::detach(const QString& id) {
 
 QStringList MindMap::remove(const QString& id) {
     if (id == m_root || node(id) == nullptr) {
-        return QStringList();
+        return {};
     }
     QStringList removed{id};
     removed.append(descendantsOf(id));

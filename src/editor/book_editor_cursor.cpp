@@ -382,7 +382,7 @@ bool BookEditor::hasSelection() const
 QString BookEditor::selectedText() const
 {
     if (m_selection.isEmpty() || !m_textBuffer) {
-        return QString();
+        return {};
     }
     if (const std::optional<TableCellRange> cells = selectedCellRange()) {
         return cellRangeText(*cells);

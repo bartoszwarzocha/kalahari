@@ -123,7 +123,7 @@ VoiceInfo TextToSpeechService::currentVoice() const
             return voice;
         }
     }
-    return VoiceInfo();
+    return {};
 }
 
 // =============================================================================

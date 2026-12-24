@@ -110,9 +110,9 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override {
         const QFontMetricsF metrics(m_font);
-        return QSize(static_cast<int>(std::ceil(metrics.horizontalAdvance(QLatin1Char('M')) *
-                                                SCENE_BREAK_PREVIEW_EMS)),
-                     static_cast<int>(std::ceil(metrics.height())));
+        return {static_cast<int>(std::ceil(metrics.horizontalAdvance(QLatin1Char('M')) *
+                                           SCENE_BREAK_PREVIEW_EMS)),
+                static_cast<int>(std::ceil(metrics.height()))};
     }
 
 protected:
@@ -182,8 +182,8 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override {
         const QSizeF page = pageSize();
-        return QSize(static_cast<int>(std::ceil(page.width() * SPREAD_PAGES)) + 1,
-                     static_cast<int>(std::ceil(page.height())) + 1);
+        return {static_cast<int>(std::ceil(page.width() * SPREAD_PAGES)) + 1,
+                static_cast<int>(std::ceil(page.height())) + 1};
     }
 
 protected:
@@ -239,7 +239,7 @@ private:
     /// The size of a page on the screen, in pixels
     [[nodiscard]] QSizeF pageSize() const {
         const qreal height = std::round(fontMetrics().height() * SPREAD_PREVIEW_PAGE_LINES);
-        return QSizeF(std::round(height * m_size.width() / m_size.height()), height);
+        return {std::round(height * m_size.width() / m_size.height()), height};
     }
 
     QSizeF m_size = editor::PageLayout().pageSizeMm();  ///< Until setPage(): of a new book
@@ -316,12 +316,12 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override {
         const Geometry geometry = measure();
-        return QSize(sideBySideWidth(geometry), rowHeight(geometry));
+        return {sideBySideWidth(geometry), rowHeight(geometry)};
     }
 
     [[nodiscard]] QSize minimumSizeHint() const override {
         const Geometry geometry = measure();
-        return QSize(static_cast<int>(std::ceil(geometry.box.width())) + 1, rowHeight(geometry));
+        return {static_cast<int>(std::ceil(geometry.box.width())) + 1, rowHeight(geometry)};
     }
 
     [[nodiscard]] bool hasHeightForWidth() const override { return true; }
@@ -451,7 +451,7 @@ private:
             case editor::MarginNumbering::None:
                 break;
         }
-        return QString();
+        return {};
     }
 
     QStringList m_lines;

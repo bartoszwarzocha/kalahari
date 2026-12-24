@@ -134,9 +134,9 @@ const QList<QKeyCombination>& copyKeys() {
 
 /// A copy of a key event, of another type or as a repeated key
 QKeyEvent copyOf(const QKeyEvent* event, QEvent::Type type, bool autoRepeat) {
-    return QKeyEvent(type, event->key(), event->modifiers(), event->nativeScanCode(),
-                     event->nativeVirtualKey(), event->nativeModifiers(), event->text(),
-                     autoRepeat, event->count(), event->device());
+    return {type, event->key(), event->modifiers(), event->nativeScanCode(),
+            event->nativeVirtualKey(), event->nativeModifiers(), event->text(),
+            autoRepeat, static_cast<quint16>(event->count()), event->device()};
 }
 
 /// Whether the widget itself, without the filters of the program, keeps the key from the

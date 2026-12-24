@@ -85,7 +85,7 @@ QString versionOrigin(const core::ChapterVersion& version, const core::KindWords
         return VersionTexts::tr("Before the version of %1 was restored")
             .arg(version.restored.isValid() ? versionTime(version.restored) : QString());
     }
-    return QString();
+    return {};
 }
 
 QString versionTitle(const core::ChapterVersion& version, const core::KindWords& kind) {
