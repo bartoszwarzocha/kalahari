@@ -124,6 +124,8 @@ int BookSearchCoordinator::replaceAllInBook() {
     if (!confirm(found.matches, found.texts) || !m_query) {
         return 0;
     }
+    // What the writer agreed to replace
+    const Query query = *m_query;
 
     // The change, kept so that it can be undone; the texts as they are after the question
     forgetUndo();
@@ -132,7 +134,7 @@ int BookSearchCoordinator::replaceAllInBook() {
     const QHash<QString, editor::BookEditor*> open = openEditors();
     Step step;
     const int changed = replaceInTexts(
-        open, m_panel != nullptr ? m_panel->replaceText() : QString(), step);
+        open, query, m_panel != nullptr ? m_panel->replaceText() : QString(), step);
     m_undo = step;
     // The writer's Undo in a text it changed, or in an open text not changed since, undoes it
     // in all of them (user's test of 16.11)
@@ -152,8 +154,8 @@ int BookSearchCoordinator::replaceAllInBook() {
 }
 
 int BookSearchCoordinator::replaceInTexts(const QHash<QString, editor::BookEditor*>& open,
-                                          const QString& replacement, Step& step) {
-    const Query query = *m_query;
+                                          const Query& query, const QString& replacement,
+                                          Step& step) {
     int changed = 0;
     for (const TextMatches& text : m_found) {
         if (editor::BookEditor* editor = open.value(text.elementId, nullptr)) {

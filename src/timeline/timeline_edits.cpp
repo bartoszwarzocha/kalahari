@@ -180,10 +180,11 @@ QString TimelineEdits::addAt(TimelineDocument& document, double day, int slot,
         event.order = slot + 1;
     } else {
         event.time = StoryTime::day(static_cast<qint64>(std::floor(day)));
+        // In the order of the story: after the events with a time up to its day
         int order = 0;
-        for (const TimelineEvent* other : timeline.eventsInTime()) {
-            if (other->time->start() <= day) {
-                order = std::max(order, other->order);
+        for (const TimelineEvent& other : timeline.events()) {
+            if (other.time && other.time->start() <= day) {
+                order = std::max(order, other.order);
             }
         }
         event.order = order + 1;

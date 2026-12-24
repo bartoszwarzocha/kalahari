@@ -401,11 +401,11 @@ private:
     /// @brief Ask whether to replace
     [[nodiscard]] bool confirm(int matches, int texts) const;
 
-    /// @brief Replace the matches of the texts found with @p replacement: of the open texts
-    ///        (@p open) in their editors, of the others as the book keeps them
+    /// @brief Replace the matches of @p query in the texts found with @p replacement: of the
+    ///        open texts (@p open) in their editors, of the others as the book keeps them
     /// @param step Gets the texts changed
     /// @return The matches replaced
-    int replaceInTexts(const QHash<QString, editor::BookEditor*>& open,
+    int replaceInTexts(const QHash<QString, editor::BookEditor*>& open, const Query& query,
                        const QString& replacement, Step& step);
 
     /// @brief Say that @p changed matches were replaced: a bar with Undo and Save All under

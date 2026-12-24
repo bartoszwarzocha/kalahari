@@ -74,12 +74,19 @@ QString labelOf(const StoryTime& time, const ChronologyOptions& options) {
     return capitalized(shown.dateText(options.style));
 }
 
+/// The first card of a time: its place among the items and the time
+struct FirstCard {
+    int item = 0;
+    StoryTime time;
+};
+
 /// The first card of each time of @p items (by its days), in the order of time
-std::map<std::pair<qint64, qint64>, int> firstCardsOfTimes(const QList<ChronologyItem>& items) {
-    std::map<std::pair<qint64, qint64>, int> first;
+std::map<std::pair<qint64, qint64>, FirstCard> firstCardsOfTimes(
+    const QList<ChronologyItem>& items) {
+    std::map<std::pair<qint64, qint64>, FirstCard> first;
     for (int i = 0; i < items.size(); ++i) {
         if (const std::optional<StoryTime>& time = items.at(i).time) {
-            first.try_emplace(ChronologyLayout::daysOf(*time), i);
+            first.try_emplace(ChronologyLayout::daysOf(*time), FirstCard{.item = i, .time = *time});
         }
     }
     return first;
@@ -203,14 +210,14 @@ void ChronologyLayout::layOutColumns(const ChronologyOptions& options) {
     std::map<std::pair<qint64, qint64>, int> columnOfDays;
     std::optional<qint64> reached;  // the last day of the times so far
     bool lastWasDay = false;
-    for (const auto& [days, item] : firstCardsOfTimes(m_items)) {
-        const StoryTime& time = *m_items.at(item).time;
+    for (const auto& [days, card] : firstCardsOfTimes(m_items)) {
+        const StoryTime& time = card.time;
         const bool day = time.precision == StoryTime::Precision::Day && !time.isSpan();
         if (reached && !ordered && days.first > *reached + 1) {
             addGapColumns(*reached + 1, days.first - 1, day && lastWasDay, options);
         }
         ChronologyColumn column;
-        column.label = ordered ? capitalized(m_items.at(item).timeText.simplified())
+        column.label = ordered ? capitalized(m_items.at(card.item).timeText.simplified())
                                : labelOf(time, options);
         column.from = days.first;
         column.to = days.second;
