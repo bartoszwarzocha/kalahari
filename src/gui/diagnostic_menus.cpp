@@ -18,7 +18,7 @@ namespace kalahari::gui {
 namespace {
 
 /// The texts are DiagnosticController's, as before they were moved here
-constexpr char CONTEXT[] = "kalahari::gui::DiagnosticController";
+constexpr const char* CONTEXT = "kalahari::gui::DiagnosticController";
 
 struct Item {
     DiagnosticTool tool;

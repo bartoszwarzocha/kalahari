@@ -52,6 +52,7 @@
 #include <QTreeWidgetItemIterator>
 
 #include <algorithm>
+#include <array>
 #include <cstdio>
 #include <string>
 #include <utility>
@@ -803,9 +804,9 @@ TEST_CASE("Spelling settings: a language whose dictionary is gone is kept",
 
     // A language the program knows (Hunspell has no dictionary for Japanese), and one it
     // does not know
-    const std::pair<std::string, QString> gone[] = {
-        {"ja_JP", QStringLiteral("Japanese (ja_JP): no dictionary")},
-        {"xx_YY", QStringLiteral("xx_YY: no dictionary")}};
+    const auto gone = std::to_array<std::pair<std::string, QString>>(
+        {{"ja_JP", QStringLiteral("Japanese (ja_JP): no dictionary")},
+         {"xx_YY", QStringLiteral("xx_YY: no dictionary")}});
     for (const auto& [stored, shown] : gone) {
         INFO(stored);
         settings.set<std::string>(LANGUAGE_KEY, stored);

@@ -34,8 +34,8 @@ namespace {
 
 /// Marks the widgets the layout hid and the menu commands it gave to the window, so that
 /// it brings back exactly those (one deleted meanwhile is simply gone)
-constexpr char HIDDEN_PROPERTY[] = "kalahariDistractionFreeHidden";
-constexpr char SHORTCUT_PROPERTY[] = "kalahariDistractionFreeShortcut";
+constexpr const char* HIDDEN_PROPERTY = "kalahariDistractionFreeHidden";
+constexpr const char* SHORTCUT_PROPERTY = "kalahariDistractionFreeShortcut";
 
 /// The mouse this close to the top of the window shows the menus, and this far below them
 /// hides them again

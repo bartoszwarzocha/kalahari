@@ -49,6 +49,7 @@
 #include <QToolButton>
 #include <QTreeWidget>
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <map>
@@ -99,7 +100,7 @@ public:
     KeptSettings& operator=(KeptSettings&&) = delete;
 
 private:
-    static constexpr const char* KEYS[] = {
+    static constexpr std::array KEYS = {
         Coordinator::DISTANCE_KEY,    Coordinator::MIN_LENGTH_KEY, Coordinator::MERGE_FORMS_KEY,
         Coordinator::SKIP_COMMON_KEY, Coordinator::SKIPPED_KEY,    Coordinator::HIGHLIGHT_KEY,
         Coordinator::STYLE_KEY,       "editor.spellCheck.language"};

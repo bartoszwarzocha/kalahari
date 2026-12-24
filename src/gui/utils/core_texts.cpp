@@ -13,9 +13,11 @@
 
 #include <QtGlobal>
 
+#include <array>
+
 namespace {
 
-[[maybe_unused]] const char* const CORE_TEXTS[] = {
+[[maybe_unused]] constexpr std::array CORE_TEXTS = {
     // core/cmd_line_parser.cpp: the parser's own --help switch
     QT_TRANSLATE_NOOP("kalahari::core::CmdLineParser", "Displays help on commandline options."),
 

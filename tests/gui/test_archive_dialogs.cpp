@@ -48,6 +48,7 @@
 #include <QTreeWidget>
 
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <utility>
 
@@ -239,11 +240,12 @@ public:
                          : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 1
                                                                                             : 2;
         if (source == QLatin1String("%n {kind:plural}")) {
-            const char* forms[] = {"%n {kind}", "%n {kind:plural}", "%n {kind:genitivePlural}"};
+            constexpr std::array forms = {"%n {kind}", "%n {kind:plural}",
+                                          "%n {kind:genitivePlural}"};
             return QString::fromLatin1(forms[form]);
         }
         if (source == QLatin1String("%n elements: %1")) {
-            const char* forms[] = {"%n element: %1", "%n elementy: %1", "%n elementów: %1"};
+            constexpr std::array forms = {"%n element: %1", "%n elementy: %1", "%n elementów: %1"};
             return QString::fromUtf8(forms[form]);
         }
         if (source == QLatin1String("{kind:indefinite}")) {

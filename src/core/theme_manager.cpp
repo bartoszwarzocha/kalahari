@@ -50,7 +50,7 @@ constexpr QStringView EDITOR_OVERRIDE_PREFIX = u"editor.";
 
 /// @brief The colors of the papers the settings kept outside the themes, and their names in the
 ///        themes' "editor" sections (ThemeManager::moveFormerPaperColors())
-constexpr std::pair<const char*, const char*> FORMER_PAPER_COLORS[] = {
+constexpr auto FORMER_PAPER_COLORS = std::to_array<std::pair<const char*, const char*>>({
     {"editor.colors.backgroundLight", "paperLight"},
     {"editor.colors.textLight", "textLight"},
     {"editor.colors.inactiveLight", "focusDimmedLight"},
@@ -59,7 +59,7 @@ constexpr std::pair<const char*, const char*> FORMER_PAPER_COLORS[] = {
     {"editor.colors.textDark", "textDark"},
     {"editor.colors.inactiveDark", "focusDimmedDark"},
     {"editor.colors.formattingMarksDark", "formattingMarksDark"},
-};
+});
 
 /// @brief Whether a setting changes how the editor colors are shown: a user's editor color of a
 ///        theme or "Optimize colors in themes"

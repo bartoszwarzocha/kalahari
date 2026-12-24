@@ -17,6 +17,8 @@
 #include <QMainWindow>
 #include <QTabBar>
 
+#include <array>
+
 namespace kalahari::gui::utils {
 
 namespace {
@@ -41,10 +43,10 @@ TEST_CASE("Panel toggles: checked while the panel is open, also under another ta
     // another tab as hidden, so only the panel on top of a tab group was checked
     QMainWindow window;
     window.setCentralWidget(new QLabel(QStringLiteral("text")));
-    const QString names[3] = {QStringLiteral("Properties"), QStringLiteral("Search"),
+    const std::array names = {QStringLiteral("Properties"), QStringLiteral("Search"),
                               QStringLiteral("Assistant")};
-    QDockWidget* docks[3] = {};
-    QAction* toggles[3] = {};
+    std::array<QDockWidget*, 3> docks{};
+    std::array<QAction*, 3> toggles{};
     for (int i = 0; i < 3; ++i) {
         docks[i] = new QDockWidget(names[i], &window);
         docks[i]->setObjectName(names[i]);

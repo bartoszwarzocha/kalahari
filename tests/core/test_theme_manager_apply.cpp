@@ -26,6 +26,7 @@
 #include <QPalette>
 #include <QToolTip>
 
+#include <array>
 #include <map>
 #include <set>
 #include <string>
@@ -230,7 +231,7 @@ TEST_CASE("Both themes give the colors of both papers as the editor had them",
           "[core][theme][colors]") {
     // The theme in use is not changed: the files are read as they are
     const EditorColors own;
-    const std::pair<std::string, QColor> colors[] = {
+    const auto colors = std::to_array<std::pair<std::string, QColor>>({
         {LIGHT_PAPER_COLOR_KEYS.paper, own.continuous.backgroundLight},
         {LIGHT_PAPER_COLOR_KEYS.text, own.continuous.textLight},
         {LIGHT_PAPER_COLOR_KEYS.focusDimmed, own.focus.inactiveLight},
@@ -264,7 +265,7 @@ TEST_CASE("Both themes give the colors of both papers as the editor had them",
         {SELECTION_COLOR_KEY, underTextColor(own.selection, 255)},
         {SEARCH_MATCH_COLOR_KEY, underTextColor(own.searchMatch, 255)},
         {CURRENT_SEARCH_MATCH_COLOR_KEY, underTextColor(own.currentSearchMatch, 255)},
-    };
+    });
     for (const char* name : {"Light", "Dark"}) {
         const Theme theme = ThemeManager::getInstance().loadTheme(QString::fromLatin1(name));
         for (const auto& [key, color] : colors) {
@@ -299,13 +300,13 @@ TEST_CASE("The colors of the papers kept outside the themes move into each theme
         return ThemeManager::editorColorSetting(theme, key);
     };
     const std::string keptInDark = setting("Dark", LIGHT_PAPER_COLOR_KEYS.paper);
-    const std::string added[] = {
+    const auto added = std::to_array<std::string>({
         setting("Light", LIGHT_PAPER_COLOR_KEYS.paper),
         setting("Light", DARK_PAPER_COLOR_KEYS.text),
         setting("Dark", DARK_PAPER_COLOR_KEYS.text),
         setting("Light", LIGHT_PAPER_COLOR_KEYS.formattingMarks),
         setting("Dark", LIGHT_PAPER_COLOR_KEYS.formattingMarks),
-    };
+    });
     const auto clear = [&]() {
         settings.removeKey(keptInDark);
         for (const std::string& key : added) {

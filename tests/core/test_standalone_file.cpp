@@ -86,8 +86,7 @@ TEST_CASE("A text file opens as paragraphs and is saved in its own format",
     CHECK(bytesOf(path) == "\xEF\xBB\xBFOne\r\nTwo & <three>\r\nFour\r\n");
 
     SECTION("Control characters do not break its paragraphs") {
-        static constexpr char bytes[] = "a\fb\0c\nd\te";
-        writeBytes(path, QByteArray(bytes, sizeof(bytes) - 1));  // without the terminating null
+        writeBytes(path, QByteArrayLiteral("a\fb\0c\nd\te"));  // the null inside it too
         REQUIRE(StandaloneFile::open(path, kml).has_value());
         CHECK(paragraphsOf(kml) == QStringList{"abc", "d\te"});
     }

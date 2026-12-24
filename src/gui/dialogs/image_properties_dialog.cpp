@@ -115,7 +115,7 @@ constexpr int DESCRIPTION_ROOM = 8;
 constexpr int CAPTION_LABEL_CHARACTERS = 12;
 
 /// The widths of a border's line (points)
-constexpr double LINE_WIDTHS[] = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
+constexpr std::array LINE_WIDTHS = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
 
 /// The ratios of the Crop page: free, the original, then width to height
 constexpr std::array ASPECTS{0.0, 0.0, 1.0, 4.0 / 3.0, 3.0 / 2.0, 16.0 / 9.0};
@@ -258,7 +258,7 @@ ImagePropertiesDialog::ImagePropertiesDialog(const editor::ImagePropertiesData& 
     m_pages->addWidget(createColorsPage());
     m_pages->addWidget(createDescriptionPage());
     m_pages->addWidget(createCaptionPage());
-    const QString names[] = {
+    const std::array names = {
         //: The pages of Image Properties. In Polish: &Obraz
         tr("&Image"),
         //: In Polish: &Rozmiar i obrót
@@ -474,7 +474,7 @@ QWidget* ImagePropertiesDialog::createCropPage()
 
     auto* column = new QVBoxLayout();
     auto* grid = new QGridLayout();
-    const QString names[] = {
+    const std::array names = {
         //: The sides of an image's crop. In Polish: Z &lewej
         tr("&Left"),
         //: In Polish: Z pr&awej
@@ -718,15 +718,15 @@ QWidget* ImagePropertiesDialog::createBorderPage()
     m_colorButton->setMenu(m_colorMenu);
     m_padding = new LengthSpinBox(LengthUnit::Points, 0.0, editor::MAX_IMAGE_BORDER_PADDING, page);
     m_padding->setFixedWidth(NUMBER_FIELD_WIDTH);
-    const std::pair<QString, QWidget*> fields[] = {
-        //: In Polish: Li&nia
-        {tr("&Line"), m_line},
-        //: The width of the border's line. In Polish: Gr&ubość
-        {tr("&Width", "line"), m_lineWidth},
-        //: In Polish: &Barwa
-        {tr("Colo&r"), m_colorButton},
-        //: The room between an image's border and its picture. In Polish: Ods&tęp od obrazu
-        {tr("Space i&nside"), m_padding}};
+    const auto fields = std::to_array<std::pair<QString, QWidget*>>(
+        {//: In Polish: Li&nia
+         {tr("&Line"), m_line},
+         //: The width of the border's line. In Polish: Gr&ubość
+         {tr("&Width", "line"), m_lineWidth},
+         //: In Polish: &Barwa
+         {tr("Colo&r"), m_colorButton},
+         //: The room between an image's border and its picture. In Polish: Ods&tęp od obrazu
+         {tr("Space i&nside"), m_padding}});
     int row = 0;
     for (const auto& [text, field] : fields) {
         auto* label = new QLabel(text, page);
@@ -826,27 +826,27 @@ QWidget* ImagePropertiesDialog::createColorsPage()
         int minimum;
         int maximum;
     };
-    const Slider sliders[] = {
-        //: In Polish: &Jasność
-        {.slider = &m_brightness,
-         .label = tr("B&rightness"),
-         .minimum = editor::MIN_IMAGE_CORRECTION,
-         .maximum = editor::MAX_IMAGE_CORRECTION},
-        //: In Polish: Kon&trast
-        {.slider = &m_contrast,
-         .label = tr("Co&ntrast"),
-         .minimum = editor::MIN_IMAGE_CORRECTION,
-         .maximum = editor::MAX_IMAGE_CORRECTION},
-        //: The gray that becomes black in Black and White. In Polish: Pró&g czerni
-        {.slider = &m_threshold,
-         .label = tr("&Threshold"),
-         .minimum = editor::MIN_IMAGE_THRESHOLD,
-         .maximum = editor::MAX_IMAGE_THRESHOLD},
-        //: In Polish: Przezroczy&stość
-        {.slider = &m_transparency,
-         .label = tr("Transparenc&y"),
-         .minimum = 0,
-         .maximum = editor::MAX_IMAGE_TRANSPARENCY}};
+    const auto sliders = std::to_array<Slider>(
+        {//: In Polish: &Jasność
+         {.slider = &m_brightness,
+          .label = tr("B&rightness"),
+          .minimum = editor::MIN_IMAGE_CORRECTION,
+          .maximum = editor::MAX_IMAGE_CORRECTION},
+         //: In Polish: Kon&trast
+         {.slider = &m_contrast,
+          .label = tr("Co&ntrast"),
+          .minimum = editor::MIN_IMAGE_CORRECTION,
+          .maximum = editor::MAX_IMAGE_CORRECTION},
+         //: The gray that becomes black in Black and White. In Polish: Pró&g czerni
+         {.slider = &m_threshold,
+          .label = tr("&Threshold"),
+          .minimum = editor::MIN_IMAGE_THRESHOLD,
+          .maximum = editor::MAX_IMAGE_THRESHOLD},
+         //: In Polish: Przezroczy&stość
+         {.slider = &m_transparency,
+          .label = tr("Transparenc&y"),
+          .minimum = 0,
+          .maximum = editor::MAX_IMAGE_TRANSPARENCY}});
     int row = 0;
     for (const Slider& each : sliders) {
         auto* slider = new QSlider(Qt::Horizontal, page);
@@ -1257,7 +1257,7 @@ void ImagePropertiesDialog::refreshSpacePage()
 void ImagePropertiesDialog::refreshCropPage()
 {
     const ImageCrop crop = editor::shownCrop(m_image);
-    const double sides[] = {crop.left, crop.right, crop.top, crop.bottom};
+    const std::array sides = {crop.left, crop.right, crop.top, crop.bottom};
     for (size_t side = 0; side < m_cropSides.size(); ++side) {
         m_cropSides[side]->setValue(sides[side]);
     }

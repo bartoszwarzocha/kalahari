@@ -14,14 +14,49 @@
 #include <QString>
 #include <QStringList>
 
+#include <initializer_list>
+#include <string>
+#include <string_view>
+#include <vector>
+
 namespace kalahari::core {
+
+namespace {
+
+/// @brief The arguments of a run of the program, as main() gets them
+class Arguments {
+public:
+    /// @brief The arguments @p texts, the first the program's name
+    Arguments(std::initializer_list<std::string_view> texts) : m_texts(texts.begin(), texts.end()) {
+        for (std::string& text : m_texts) {
+            m_values.push_back(text.data());
+        }
+        m_values.push_back(nullptr);  // argv[argc], as in main()
+    }
+    ~Arguments() = default;
+    // The values point into the texts of this object
+    Arguments(const Arguments&) = delete;
+    Arguments& operator=(const Arguments&) = delete;
+    Arguments(Arguments&&) = delete;
+    Arguments& operator=(Arguments&&) = delete;
+
+    /// @brief How many there are: argc
+    [[nodiscard]] int count() const { return static_cast<int>(m_texts.size()); }
+    /// @brief The texts, a null after the last: argv
+    [[nodiscard]] char** values() { return m_values.data(); }
+
+private:
+    std::vector<std::string> m_texts;
+    std::vector<char*> m_values;
+};
+
+}  // namespace
 
 TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     SECTION("Parse with no arguments") {
-        char* argv[] = { const_cast<char*>("kalahari") };
-        const int argc = 1;
+        Arguments arguments{"kalahari"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == true);
@@ -30,10 +65,9 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     }
 
     SECTION("Parse with short switch") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d") };
-        const int argc = 2;
+        Arguments arguments{"kalahari", "-d"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == true);
@@ -42,10 +76,9 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     }
 
     SECTION("Parse with long switch") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("--diag") };
-        const int argc = 2;
+        Arguments arguments{"kalahari", "--diag"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == true);
@@ -54,14 +87,9 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     }
 
     SECTION("Parse with multiple switches") {
-        char* argv[] = {
-            const_cast<char*>("kalahari"),
-            const_cast<char*>("-d"),
-            const_cast<char*>("--verbose")
-        };
-        const int argc = 3;
+        Arguments arguments{"kalahari", "-d", "--verbose"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
         parser.addSwitch("v", "verbose", "Enable verbose logging");
 
@@ -71,10 +99,9 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     }
 
     SECTION("Check unknown switch") {
-        char* argv[] = { const_cast<char*>("kalahari") };
-        const int argc = 1;
+        Arguments arguments{"kalahari"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == true);
@@ -84,10 +111,9 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
     }
 
     SECTION("hasSwitch before parse") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d") };
-        const int argc = 2;
+        Arguments arguments{"kalahari", "-d"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         // hasSwitch() should return false if parse() not called yet
@@ -101,10 +127,9 @@ TEST_CASE("CmdLineParser basic functionality", "[cmdline]") {
 
 TEST_CASE("CmdLineParser edge cases", "[cmdline]") {
     SECTION("Add switch after parse (still works)") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d") };
-        const int argc = 2;
+        Arguments arguments{"kalahari", "-d"};
 
-        CmdLineParser parser(argc, argv);
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == true);
@@ -119,8 +144,8 @@ TEST_CASE("CmdLineParser edge cases", "[cmdline]") {
     }
 
     SECTION("--help leaves the help to the caller instead of exiting") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("--help") };
-        CmdLineParser parser(2, argv);
+        Arguments arguments{"kalahari", "--help"};
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == false);
@@ -130,8 +155,8 @@ TEST_CASE("CmdLineParser edge cases", "[cmdline]") {
     }
 
     SECTION("An unknown switch is an error the caller can show") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("--unknown") };
-        CmdLineParser parser(2, argv);
+        Arguments arguments{"kalahari", "--unknown"};
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
 
         REQUIRE(parser.parse() == false);
@@ -142,9 +167,8 @@ TEST_CASE("CmdLineParser edge cases", "[cmdline]") {
 
 TEST_CASE("CmdLineParser: the book or the file to open, without a name", "[cmdline]") {
     SECTION("A book after a switch") {
-        char* argv[] = { const_cast<char*>("kalahari"), const_cast<char*>("-d"),
-                         const_cast<char*>("Burza.klh") };
-        CmdLineParser parser(3, argv);
+        Arguments arguments{"kalahari", "-d", "Burza.klh"};
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addSwitch("d", "diag", "Enable diagnostic mode");
         parser.addPositionalArgument("file", "A book or another file to open", "[file]");
 
@@ -156,8 +180,8 @@ TEST_CASE("CmdLineParser: the book or the file to open, without a name", "[cmdli
     }
 
     SECTION("Nothing to open") {
-        char* argv[] = { const_cast<char*>("kalahari") };
-        CmdLineParser parser(1, argv);
+        Arguments arguments{"kalahari"};
+        CmdLineParser parser(arguments.count(), arguments.values());
         parser.addPositionalArgument("file", "A book or another file to open", "[file]");
 
         REQUIRE(parser.parse() == true);
@@ -170,8 +194,8 @@ TEST_CASE("The program version comes from the project version", "[cmdline][versi
     const QString shown = QString::fromLatin1(kalahari::VERSION_STRING);
     REQUIRE(shown.startsWith(QString::fromLatin1(kalahari::VERSION)));
 
-    char* argv[] = { const_cast<char*>("kalahari") };
-    CmdLineParser parser(1, argv);
+    Arguments arguments{"kalahari"};
+    CmdLineParser parser(arguments.count(), arguments.values());
     // The test program keeps its own name: under the program's name, files that later tests
     // write through QStandardPaths would land in the user's Kalahari folder
     const QString testProgramName = QCoreApplication::applicationName();

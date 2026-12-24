@@ -12,6 +12,7 @@
 #include "kalahari/core/settings_manager.h"
 #include "kalahari/core/theme.h"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 // Note: ThemeManager.h not included here - connection made externally by MainWindow
@@ -606,7 +607,7 @@ QIcon IconRegistry::createIconFromSVG(const QString& svgContent) const {
     // Create QIcon by pre-rendering SVG at multiple common sizes
     // This provides crisp icons at any size Qt might request
     // Common icon sizes: 16 (menu/tree), 20 (button/panel), 24 (toolbar), 32 (dialog), 48/64/128 (hi-dpi)
-    static const int sizes[] = {16, 20, 24, 32, 48, 64, 128};
+    static constexpr std::array sizes = {16, 20, 24, 32, 48, 64, 128};
 
     QIcon icon;
     QSvgRenderer renderer(svgContent.toUtf8());

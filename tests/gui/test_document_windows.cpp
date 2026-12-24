@@ -31,6 +31,7 @@
 #include <QTabWidget>
 #include <QToolBar>
 
+#include <array>
 #include <cstdio>
 #include <memory>
 #include <string>
@@ -236,7 +237,7 @@ public:
     static constexpr const char* TAB_LIST = "window.tabList";
 
 private:
-    static constexpr const char* IDS[] = {MOVE, RETURN, NEXT, PREVIOUS, SETTINGS, TAB_LIST};
+    static constexpr std::array IDS = {MOVE, RETURN, NEXT, PREVIOUS, SETTINGS, TAB_LIST};
 };
 
 }  // namespace

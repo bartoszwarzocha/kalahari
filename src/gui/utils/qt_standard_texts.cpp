@@ -13,9 +13,11 @@
 
 #include <QtGlobal>
 
+#include <array>
+
 namespace {
 
-[[maybe_unused]] const char* const QT_STANDARD_TEXTS[] = {
+[[maybe_unused]] constexpr std::array QT_STANDARD_TEXTS = {
     // Standard buttons (QDialogButtonBox, QMessageBox)
     QT_TRANSLATE_NOOP("QPlatformTheme", "OK"),
     QT_TRANSLATE_NOOP("QPlatformTheme", "Save"),

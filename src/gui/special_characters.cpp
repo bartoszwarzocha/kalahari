@@ -15,7 +15,6 @@
 
 #include <algorithm>
 #include <array>
-#include <iterator>
 #include <optional>
 #include <span>
 #include <utility>
@@ -49,7 +48,7 @@ struct Greek {
 
 // The names are those of Unicode, shorter where they are long, in sentence case
 
-const Named PUNCTUATION[] = {
+constexpr auto PUNCTUATION = std::to_array<Named>({
     {.code = 0x2014,  // —
      .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Em dash"),
      .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "dash dialogue")},
@@ -149,9 +148,9 @@ const Named PUNCTUATION[] = {
     {.code = 0x203B,  // ※
      .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Reference mark"),
      .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "note")},
-};
+});
 
-const Named SPACES[] = {
+constexpr auto SPACES = std::to_array<Named>({
     {.code = 0x00A0,  // U+00A0
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "No-break space"),
          .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "hard nbsp"),
@@ -186,9 +185,9 @@ const Named SPACES[] = {
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Zero width space"),
          .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "invisible break"),
          .mark = "ZWSP"},
-};
+});
 
-const Named ARROWS[] = {
+constexpr auto ARROWS = std::to_array<Named>({
     {.code = 0x2190,  // ←
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Leftwards arrow"),
          .words = nullptr},
@@ -234,9 +233,9 @@ const Named ARROWS[] = {
     {.code = 0x2794,  // ➔
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Heavy rightwards arrow"),
          .words = nullptr},
-};
+});
 
-const Named MATHEMATICS[] = {
+constexpr auto MATHEMATICS = std::to_array<Named>({
     {.code = 0x00B1,  // ±
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Plus-minus sign"),
          .words = nullptr},
@@ -318,9 +317,9 @@ const Named MATHEMATICS[] = {
     {.code = 0x2225,  // ∥
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Parallel to"),
          .words = nullptr},
-};
+});
 
-const Named CURRENCIES[] = {
+constexpr auto CURRENCIES = std::to_array<Named>({
     {.code = 0x20AC,  // €
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Euro sign"),
          .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
@@ -363,9 +362,9 @@ const Named CURRENCIES[] = {
     {.code = 0x00A4,  // ¤
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Currency sign"),
          .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "currency money")},
-};
+});
 
-const Named FRACTIONS[] = {
+constexpr auto FRACTIONS = std::to_array<Named>({
     {.code = 0x00BD,  // ½
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "One half"),
          .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction half")},
@@ -396,9 +395,9 @@ const Named FRACTIONS[] = {
     {.code = 0x215E,  // ⅞
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Seven eighths"),
          .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fraction")},
-};
+});
 
-const Named ORNAMENTS[] = {
+constexpr auto ORNAMENTS = std::to_array<Named>({
     {.code = 0x2766,  // ❦
      .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Floral heart"),
      .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "fleuron scene break")},
@@ -471,9 +470,9 @@ const Named ORNAMENTS[] = {
     {.code = 0x270D,  // ✍
      .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Writing hand"),
      .words = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "write")},
-};
+});
 
-const Named OWN_LETTERS[] = {
+constexpr auto OWN_LETTERS = std::to_array<Named>({
     {.code = 0x00E6,  // æ
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Ligature ae"),
          .words = nullptr},
@@ -522,9 +521,9 @@ const Named OWN_LETTERS[] = {
     {.code = 0x0131,  // ı
          .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "Dotless i"),
          .words = nullptr},
-};
+});
 
-const Mark MARKS[] = {
+constexpr auto MARKS = std::to_array<Mark>({
     {.code = 0x0301, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with acute")},
     {.code = 0x0300, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with grave")},
     {.code = 0x0302,
@@ -548,9 +547,9 @@ const Mark MARKS[] = {
      .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with double acute")},
     {.code = 0x0326,
      .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "%1 with comma below")},
-};
+});
 
-const Greek GREEK[] = {
+constexpr auto GREEK = std::to_array<Greek>({
     {.code = 0x03B1, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "alpha")},  // α
     {.code = 0x03B2, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "beta")},   // β
     {.code = 0x03B3, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "gamma")},  // γ
@@ -575,11 +574,11 @@ const Greek GREEK[] = {
     {.code = 0x03C7, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "chi")},    // χ
     {.code = 0x03C8, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "psi")},    // ψ
     {.code = 0x03C9, .name = QT_TRANSLATE_NOOP("kalahari::gui::SpecialCharacters", "omega")},  // ω
-};
+});
 
 /// @brief The letters with accents of the European languages written in the Latin alphabet;
 ///        the window has their capitals after them
-constexpr char32_t ACCENTED_LETTERS[] = {
+constexpr std::array ACCENTED_LETTERS = {
     U'á', U'à', U'â', U'ä', U'ã', U'å', U'ā', U'ă', U'ą', U'æ', U'ç', U'ć', U'č', U'ď',
     U'đ', U'é', U'è', U'ê', U'ë', U'ě', U'ę', U'ė', U'ē', U'ğ', U'í', U'ì', U'î', U'ï',
     U'ī', U'ı', U'ł', U'ľ', U'ĺ', U'ń', U'ň', U'ñ', U'ó', U'ò', U'ô', U'ö', U'õ', U'ő',
@@ -644,8 +643,8 @@ QList<SpecialCharacter> namedCharacters(std::span<const Named> list) {
 ///        mark, unless it has a name of its own (ł, ø, æ: Unicode does not decompose them);
 ///        none for a letter of no mark known
 std::optional<SpecialCharacter> accentedLetter(char32_t code, const QString& words) {
-    if (const auto* own = std::ranges::find(OWN_LETTERS, code, &Named::code);
-        own != std::end(OWN_LETTERS)) {
+    if (const auto own = std::ranges::find(OWN_LETTERS, code, &Named::code);
+        own != OWN_LETTERS.end()) {
         return SpecialCharacter{.code = code,
                                 .name = translated(own->name),
                                 .englishName = QString::fromUtf8(own->name),
@@ -658,8 +657,8 @@ std::optional<SpecialCharacter> accentedLetter(char32_t code, const QString& wor
     if (decomposed.size() != 2) {
         return std::nullopt;
     }
-    const auto* mark = std::ranges::find(MARKS, char32_t{decomposed.at(1).unicode()}, &Mark::code);
-    if (mark == std::end(MARKS)) {
+    const auto mark = std::ranges::find(MARKS, char32_t{decomposed.at(1).unicode()}, &Mark::code);
+    if (mark == MARKS.end()) {
         return std::nullopt;
     }
     const QString letter = decomposed.left(1);

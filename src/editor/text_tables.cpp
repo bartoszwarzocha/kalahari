@@ -18,6 +18,7 @@
 #include <QTextTable>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -29,8 +30,8 @@ namespace kalahari::editor {
 namespace {
 
 /// The properties of rows and cells in a cell's format
-constexpr int CELL_PROPERTIES[] = {ROW_MIN_HEIGHT_PROPERTY, ROW_SPLIT_PROPERTY,
-                                   CELL_ALIGNMENT_PROPERTY, CELL_BACKGROUND_PROPERTY};
+constexpr std::array CELL_PROPERTIES = {ROW_MIN_HEIGHT_PROPERTY, ROW_SPLIT_PROPERTY,
+                                        CELL_ALIGNMENT_PROPERTY, CELL_BACKGROUND_PROPERTY};
 
 /// A table without a width of its own is as wide as the text: in percent of its width
 constexpr qreal FULL_WIDTH_PERCENT = 100;

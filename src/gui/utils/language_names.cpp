@@ -12,7 +12,7 @@
 #include <QLocale>
 
 #include <algorithm>
-#include <iterator>
+#include <array>
 
 namespace kalahari::gui::utils {
 
@@ -29,7 +29,7 @@ struct Language {
 
 /// @brief The languages of the books (the Properties panel) and of the spelling
 ///        dictionaries of LibreOffice and of the systems, by their codes
-constexpr Language LANGUAGES[] = {
+constexpr auto LANGUAGES = std::to_array<Language>({
     {.code = "af", .name = QT_TRANSLATE_NOOP("LanguageNames", "Afrikaans")},
     {.code = "an", .name = QT_TRANSLATE_NOOP("LanguageNames", "Aragonese")},
     {.code = "ar", .name = QT_TRANSLATE_NOOP("LanguageNames", "Arabic")},
@@ -111,7 +111,7 @@ constexpr Language LANGUAGES[] = {
     {.code = "uz", .name = QT_TRANSLATE_NOOP("LanguageNames", "Uzbek")},
     {.code = "vi", .name = QT_TRANSLATE_NOOP("LanguageNames", "Vietnamese")},
     {.code = "zh", .name = QT_TRANSLATE_NOOP("LanguageNames", "Chinese")},
-};
+});
 
 }  // namespace
 
@@ -128,10 +128,10 @@ QString languageName(const QString& language) {
         ++end;
     }
     const QString code = given.left(end).toLower();
-    const auto* known = std::ranges::find_if(LANGUAGES, [&code](const Language& entry) {
+    const auto known = std::ranges::find_if(LANGUAGES, [&code](const Language& entry) {
         return code == QLatin1String(entry.code);
     });
-    if (known != std::end(LANGUAGES)) {
+    if (known != LANGUAGES.end()) {
         return QCoreApplication::translate(CONTEXT, known->name);
     }
 

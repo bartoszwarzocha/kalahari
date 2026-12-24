@@ -22,6 +22,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <utility>
@@ -477,7 +478,7 @@ void BookEditor::paintImageCropping(QPainter& painter) const
     const qreal top = kept.top();
     const qreal bottom = kept.bottom();
     const QPointF middle = kept.center();
-    const QRectF parts[] = {
+    const auto parts = std::to_array<QRectF>({
         // The corners: an angle each
         {left - thick, top - thick, length, thick},
         {left - thick, top - thick, thick, length},
@@ -492,7 +493,7 @@ void BookEditor::paintImageCropping(QPainter& painter) const
         {middle.x() - (length / 2.0), bottom, length, thick},
         {left - thick, middle.y() - (length / 2.0), thick, length},
         {right, middle.y() - (length / 2.0), thick, length},
-    };
+    });
     for (const QRectF& part : parts) {
         painter.fillRect(part, marks);
     }

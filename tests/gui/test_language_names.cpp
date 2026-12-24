@@ -15,6 +15,7 @@
 #include <QStringList>
 #include <QTranslator>
 
+#include <array>
 #include <utility>
 
 using kalahari::gui::utils::bookLanguages;
@@ -56,10 +57,10 @@ TEST_CASE("Language names: the language of a code, with its country or without i
     CHECK(languageName(QStringLiteral("nn_NO")) == QStringLiteral("Norwegian Nynorsk"));
 
     // Every language a book can be in (its Properties) has the name the Properties give it
-    const std::pair<const char*, const char*> bookLanguages[] = {
-        {"en", "English"}, {"pl", "Polish"},  {"de", "German"},     {"fr", "French"},
-        {"es", "Spanish"}, {"it", "Italian"}, {"pt", "Portuguese"}, {"ru", "Russian"},
-        {"zh", "Chinese"}, {"ja", "Japanese"}};
+    const auto bookLanguages = std::to_array<std::pair<const char*, const char*>>(
+        {{"en", "English"}, {"pl", "Polish"},  {"de", "German"},     {"fr", "French"},
+         {"es", "Spanish"}, {"it", "Italian"}, {"pt", "Portuguese"}, {"ru", "Russian"},
+         {"zh", "Chinese"}, {"ja", "Japanese"}});
     for (const auto& [code, name] : bookLanguages) {
         INFO(code);
         CHECK(languageName(QString::fromLatin1(code)) == QString::fromLatin1(name));

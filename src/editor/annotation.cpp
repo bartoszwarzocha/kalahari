@@ -258,7 +258,7 @@ int characterStartBefore(const QTextDocument& document, const QTextBlock& block,
 }
 
 /// @brief The property of a document that keeps no annotations (see keepsAnnotations())
-constexpr char NO_ANNOTATIONS_PROPERTY[] = "kalahariKeepsNoAnnotations";
+constexpr const char* NO_ANNOTATIONS_PROPERTY = "kalahariKeepsNoAnnotations";
 
 }  // namespace
 

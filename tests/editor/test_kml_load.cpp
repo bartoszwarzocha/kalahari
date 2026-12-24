@@ -23,6 +23,7 @@
 #include <QTimeZone>
 #include <QVariantMap>
 
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -129,7 +130,7 @@ TEST_CASE("KML load: formatting tags and their synonyms", "[editor][kml][load]")
     const auto sup = [](const QTextCharFormat& f) {
         return f.verticalAlignment() == QTextCharFormat::AlignSuperScript;
     };
-    const Case cases[] = {
+    const auto cases = std::to_array<Case>({
         {.tag = "b", .applied = bold},
         {.tag = "bold", .applied = bold},
         {.tag = "strong", .applied = bold},
@@ -145,7 +146,7 @@ TEST_CASE("KML load: formatting tags and their synonyms", "[editor][kml][load]")
         {.tag = "subscript", .applied = sub},
         {.tag = "sup", .applied = sup},
         {.tag = "superscript", .applied = sup},
-    };
+    });
 
     for (const auto& c : cases) {
         DYNAMIC_SECTION("<" << c.tag << ">") {
@@ -327,7 +328,7 @@ TEST_CASE("KML load: XML entities are decoded", "[editor][kml][load]") {
 }
 
 TEST_CASE("KML load: Unicode text", "[editor][kml][load]") {
-    const QString samples[] = {
+    const std::array samples = {
         QString::fromUtf8("Zażółć gęślą jaźń"),
         QString::fromUtf8("中文测试"),
         QString::fromUtf8("Hello 👋 world 🌍"),

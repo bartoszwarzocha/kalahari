@@ -38,6 +38,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <array>
 #include <string>
 #include <utility>
 
@@ -308,11 +309,11 @@ TEST_CASE("Settings: the colors of the annotations, on the Annotations page",
 
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     QWidget* page = openPage(dialog, QStringLiteral("Annotations"), QStringLiteral("General"));
-    const std::pair<const char*, std::string> colors[] = {
+    const auto colors = std::to_array<std::pair<const char*, std::string>>({
         {"Comment", kalahari::editor::annotationColorKey(AnnotationKind::Comment)},
         {"To-do", kalahari::editor::annotationColorKey(AnnotationKind::Todo)},
         {"Note", kalahari::editor::annotationColorKey(AnnotationKind::Note)},
-    };
+    });
     for (const auto& [label, key] : colors) {
         INFO(label);
         REQUIRE(themeColor(key).isValid());
@@ -350,18 +351,17 @@ TEST_CASE("Settings: the colors of the papers, on the Editor > Colors page",
     CHECK(darkPaper->isChecked() == settings.get<bool>("editor.darkMode"));
 
     // Each paper with its colors, in the order of the page, and the colors under the text
-    const std::pair<QString, const PaperColorKeys*> papers[] = {
+    const auto papers = std::to_array<std::pair<QString, const PaperColorKeys*>>({
         {QStringLiteral("Light Paper"), &kalahari::editor::LIGHT_PAPER_COLOR_KEYS},
         {QStringLiteral("Dark Paper"), &kalahari::editor::DARK_PAPER_COLOR_KEYS},
-    };
+    });
     for (const auto& [title, keys] : papers) {
         const QList<ColorConfigWidget*> colors = colorsOfGroup(page, title);
-        const std::string names[] = {keys->paper,      keys->text,        keys->focusDimmed,
-                                     keys->formattingMarks, keys->tabGuide, keys->link,
-                                     keys->tableLines, keys->tableHeader, keys->tableGridlines,
-                                     keys->imageCropMarks, keys->imageMissing, keys->field,
-                                     keys->brokenField, keys->noteLine, keys->noteFrame,
-                                     keys->spreadFold, keys->spreadGuide, keys->desk};
+        const auto names = std::to_array<std::string>(
+            {keys->paper, keys->text, keys->focusDimmed, keys->formattingMarks, keys->tabGuide,
+             keys->link, keys->tableLines, keys->tableHeader, keys->tableGridlines,
+             keys->imageCropMarks, keys->imageMissing, keys->field, keys->brokenField,
+             keys->noteLine, keys->noteFrame, keys->spreadFold, keys->spreadGuide, keys->desk});
         REQUIRE(colors.size() == 18);
         for (int i = 0; i < 18; ++i) {
             INFO(title.toStdString() << " " << names[i]);

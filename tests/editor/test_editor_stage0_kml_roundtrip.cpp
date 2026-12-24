@@ -29,6 +29,7 @@
 #include <QTextBlock>
 #include <QTextDocument>
 
+#include <array>
 #include <utility>
 #include <vector>
 
@@ -57,12 +58,12 @@ TEST_CASE("Stage0 KML: paragraph alignment survives load", "[editor][stage0][kml
         const char* attr;
         Qt::Alignment expected;
     };
-    const Case cases[] = {
+    const auto cases = std::to_array<Case>({
         {.attr = "left", .expected = Qt::AlignLeft},
         {.attr = "center", .expected = Qt::AlignHCenter},
         {.attr = "right", .expected = Qt::AlignRight},
         {.attr = "justify", .expected = Qt::AlignJustify},
-    };
+    });
 
     for (const auto& c : cases) {
         DYNAMIC_SECTION("align=" << c.attr) {
@@ -348,11 +349,11 @@ namespace {
 /// The KML the editor writes for @p kml: the synonyms of the formatting tags become their
 /// short form (docs/kml_format.md, "Inline formatting"); nothing else changes.
 QString writtenForm(QString kml) {
-    static const std::pair<const char*, const char*> synonyms[] = {
+    static constexpr auto synonyms = std::to_array<std::pair<const char*, const char*>>({
         {"bold", "b"},       {"strong", "b"},       {"italic", "i"},
         {"em", "i"},         {"underline", "u"},    {"strikethrough", "s"},
         {"strike", "s"},     {"subscript", "sub"},  {"superscript", "sup"},
-    };
+    });
     for (const auto& [synonym, tag] : synonyms) {
         const QRegularExpression element(QStringLiteral("<(/?)%1(?=[\\s>/])")
                                              .arg(QLatin1String(synonym)));

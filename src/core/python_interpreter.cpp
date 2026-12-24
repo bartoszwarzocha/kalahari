@@ -28,14 +28,11 @@
 
 #ifdef _WIN32
 #include <windows.h>  // GetModuleFileNameW
-#else
-#include <climits>   // PATH_MAX
-#include <unistd.h>  // readlink
-#ifdef __APPLE__
+#elif defined(__APPLE__)
+#include <climits>        // PATH_MAX
 #include <mach-o/dyld.h>  // _NSGetExecutablePath
 #else
-#include <dlfcn.h>        // dladdr
-#endif
+#include <dlfcn.h>  // dladdr
 #endif
 
 namespace py = pybind11;
@@ -461,11 +458,10 @@ std::filesystem::path PythonInterpreter::detectPythonHome() const {
 
 #else
     // Linux: Check vcpkg first, then system
-    char exePath[PATH_MAX];
-    const ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
-    if (len != -1) {
-        exePath[len] = '\0';
-        const std::filesystem::path exeDir = std::filesystem::path(exePath).parent_path();
+    std::error_code error;
+    const std::filesystem::path exePath = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        const std::filesystem::path exeDir = exePath.parent_path();
 
         // Development: vcpkg Python
         std::filesystem::path vcpkgPython = exeDir.parent_path() / "vcpkg_installed" / "x64-linux" / "tools" / "python3";

@@ -26,6 +26,7 @@
 #include <QSpinBox>
 #include <QVBoxLayout>
 
+#include <array>
 #include <initializer_list>
 
 namespace kalahari::gui {
@@ -33,7 +34,7 @@ namespace kalahari::gui {
 namespace {
 
 /// The minutes the writer can choose between the versions kept when a chapter is saved
-constexpr int ON_SAVE_MINUTES[] = {5, 10, 15, 30, 60, 120};
+constexpr std::array ON_SAVE_MINUTES = {5, 10, 15, 30, 60, 120};
 
 /// At most this many versions kept by the program in each chapter
 constexpr int MAX_KEPT = 500;

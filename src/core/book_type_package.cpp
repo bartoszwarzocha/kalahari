@@ -20,6 +20,7 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <array>
 #include <initializer_list>
 #include <iterator>
 #include <optional>
@@ -40,10 +41,10 @@ using package_json::readIdList;
 using package_json::readJsonObject;
 using package_json::readText;
 
-const char* const PLACE_NAMES[] = {"front", "main", "back", "workshop"};
+constexpr std::array PLACE_NAMES = {"front", "main", "back", "workshop"};
 
 /// Names of the groups of the Workshop, from WorkshopGroup::Libraries on
-const char* const WORKSHOP_GROUP_NAMES[] = {"libraries", "resources"};
+constexpr std::array WORKSHOP_GROUP_NAMES = {"libraries", "resources"};
 
 /// Package ids: "kalahari.novel"
 bool isPackageId(const QString& text) {
@@ -60,9 +61,9 @@ bool isVersion(const QString& text) {
 }
 
 QString toRoman(int number) {
-    static const std::pair<int, const char*> NUMERALS[] = {
-        {1000, "M"}, {900, "CM"}, {500, "D"}, {400, "CD"}, {100, "C"}, {90, "XC"}, {50, "L"},
-        {40, "XL"},  {10, "X"},   {9, "IX"},  {5, "V"},    {4, "IV"},  {1, "I"}};
+    static constexpr auto NUMERALS = std::to_array<std::pair<int, const char*>>(
+        {{1000, "M"}, {900, "CM"}, {500, "D"}, {400, "CD"}, {100, "C"}, {90, "XC"}, {50, "L"},
+         {40, "XL"},  {10, "X"},   {9, "IX"},  {5, "V"},    {4, "IV"},  {1, "I"}});
     QString roman;
     for (const auto& [value, letters] : NUMERALS) {
         while (number >= value) {

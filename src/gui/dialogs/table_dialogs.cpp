@@ -85,7 +85,7 @@ constexpr double DEFAULT_MIN_HEIGHT = 0.8 * editor::POINTS_PER_CENTIMETRE;  ///<
 constexpr double SAME_WIDTH = 0.005;                       ///< Points
 
 /// The widths of the lines a table can have, in points (as Word has them)
-constexpr double LINE_WIDTHS[] = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
+constexpr std::array LINE_WIDTHS = {0.25, 0.5, 0.75, 1.0, 1.5, 2.25, 3.0, 4.5, 6.0};
 
 /// The lines of the borders, in the order of their boxes
 constexpr std::array<editor::TableBorderLine, 6> BORDER_LINES{
@@ -747,8 +747,8 @@ QWidget* TablePropertiesDialog::createTableTab()
     auto* alignmentLayout = new QGridLayout(alignmentGroup);
     m_alignment = new QButtonGroup(this);
     //: Table Properties: where the table is; in Polish: Do &lewej, Do ś&rodka, Do &prawej
-    const QString alignments[] = {tr("&Left", "table alignment"), tr("&Center", "table alignment"),
-                                  tr("&Right", "table alignment")};
+    const std::array alignments = {tr("&Left", "table alignment"), tr("&Center", "table alignment"),
+                                   tr("&Right", "table alignment")};
     for (int alignment = 0; alignment < 3; ++alignment) {
         alignmentLayout->addWidget(radio(alignments[alignment], m_alignment, alignment, alignmentGroup),
                                    0, alignment);
@@ -961,8 +961,8 @@ QWidget* TablePropertiesDialog::createCellTab()
     auto* alignmentLayout = new QHBoxLayout(alignmentGroup);
     m_cellAlignment = new QButtonGroup(this);
     //: Table Properties: where the text of a cell is; in Polish: Do &góry, Do ś&rodka, Do &dołu
-    const QString alignments[] = {tr("&Top", "cell alignment"), tr("&Center", "cell alignment"),
-                                  tr("B&ottom", "cell alignment")};
+    const std::array alignments = {tr("&Top", "cell alignment"), tr("&Center", "cell alignment"),
+                                   tr("B&ottom", "cell alignment")};
     for (int alignment = 0; alignment < 3; ++alignment) {
         alignmentLayout->addWidget(
             radio(alignments[alignment], m_cellAlignment, alignment, alignmentGroup));
@@ -1037,9 +1037,9 @@ QWidget* TablePropertiesDialog::createBordersTab()
 
     auto* linesLayout = new QGridLayout();
     //: Table Properties: the lines of the borders; in Polish: &Górna, &Dolna, L&ewa, &Prawa
-    const QString lineNames[] = {tr("&Top", "border line"),  tr("B&ottom", "border line"),
-                                 tr("&Left", "border line"), tr("&Right", "border line"),
-                                 tr("Inside hori&zontal"),   tr("Inside &vertical")};
+    const std::array lineNames = {tr("&Top", "border line"),  tr("B&ottom", "border line"),
+                                  tr("&Left", "border line"), tr("&Right", "border line"),
+                                  tr("Inside hori&zontal"),   tr("Inside &vertical")};
     for (size_t line = 0; line < std::size(BORDER_LINES); ++line) {
         auto* box = new QCheckBox(lineNames[line], linesGroup);
         m_lines.push_back(box);
@@ -1090,9 +1090,10 @@ QGridLayout* TablePropertiesDialog::createLineGrid(QWidget* tab)
     m_lineColorMenu = new ColorMenu(
         ColorMenu::Kind::Text, [this]() { return m_data.table.borders.color; }, this);
     m_lineColorButton->setMenu(m_lineColorMenu);
-    const std::pair<QString, QWidget*> fields[] = {{tr("&Style"), m_lineStyle},
-                                                   {tr("W&idth"), m_lineWidth},
-                                                   {tr("&Color"), m_lineColorButton}};
+    const auto fields = std::to_array<std::pair<QString, QWidget*>>(
+        {{tr("&Style"), m_lineStyle},
+         {tr("W&idth"), m_lineWidth},
+         {tr("&Color"), m_lineColorButton}});
     for (int field = 0; field < 3; ++field) {
         auto* label = new QLabel(fields[field].first, tab);
         label->setBuddy(fields[field].second);

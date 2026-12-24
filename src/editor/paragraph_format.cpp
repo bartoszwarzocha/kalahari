@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/paragraph_format.h>
 
+#include <QLatin1String>
 #include <QTextBlockFormat>
 
 #include <algorithm>
@@ -20,18 +21,18 @@ namespace kalahari::editor {
 namespace {
 
 /// KML attributes of the paragraph's own formatting
-constexpr char KML_LEFT_INDENT[] = "indent-left";
-constexpr char KML_RIGHT_INDENT[] = "indent-right";
-constexpr char KML_FIRST_LINE_INDENT[] = "indent-first";
-constexpr char KML_SPACE_BEFORE[] = "space-before";
-constexpr char KML_SPACE_AFTER[] = "space-after";
-constexpr char KML_LINE_HEIGHT[] = "line-height";
-constexpr char KML_LINE_HEIGHT_MIN[] = "line-height-min";
-constexpr char KML_LINE_HEIGHT_EXACT[] = "line-height-exact";
-constexpr char KML_KEEP_WITH_NEXT[] = "keep-with-next";
-constexpr char KML_KEEP_TOGETHER[] = "keep-together";
-constexpr char KML_PAGE_BREAK_BEFORE[] = "page-break-before";
-constexpr char KML_WIDOW_CONTROL[] = "widow-control";
+constexpr QLatin1String KML_LEFT_INDENT("indent-left");
+constexpr QLatin1String KML_RIGHT_INDENT("indent-right");
+constexpr QLatin1String KML_FIRST_LINE_INDENT("indent-first");
+constexpr QLatin1String KML_SPACE_BEFORE("space-before");
+constexpr QLatin1String KML_SPACE_AFTER("space-after");
+constexpr QLatin1String KML_LINE_HEIGHT("line-height");
+constexpr QLatin1String KML_LINE_HEIGHT_MIN("line-height-min");
+constexpr QLatin1String KML_LINE_HEIGHT_EXACT("line-height-exact");
+constexpr QLatin1String KML_KEEP_WITH_NEXT("keep-with-next");
+constexpr QLatin1String KML_KEEP_TOGETHER("keep-together");
+constexpr QLatin1String KML_PAGE_BREAK_BEFORE("page-break-before");
+constexpr QLatin1String KML_WIDOW_CONTROL("widow-control");
 
 /// Decimals of a number of points in KML
 constexpr int KML_DECIMALS = 2;
@@ -58,14 +59,13 @@ void putProperty(QTextBlockFormat& format, int property, const std::optional<T>&
 }
 
 /// A number of an attribute, brought into [minimum, maximum]; nothing without one
-std::optional<qreal> kmlNumberOf(const QXmlStreamAttributes& attributes, const char* name,
+std::optional<qreal> kmlNumberOf(const QXmlStreamAttributes& attributes, QLatin1String name,
                                  qreal minimum, qreal maximum) {
-    const QString name16 = QLatin1String(name);
-    if (!attributes.hasAttribute(name16)) {
+    if (!attributes.hasAttribute(name)) {
         return std::nullopt;
     }
     bool ok = false;
-    const qreal value = attributes.value(name16).toString().trimmed().toDouble(&ok);
+    const qreal value = attributes.value(name).toString().trimmed().toDouble(&ok);
     if (!ok || !std::isfinite(value)) {
         return std::nullopt;
     }
@@ -73,12 +73,11 @@ std::optional<qreal> kmlNumberOf(const QXmlStreamAttributes& attributes, const c
 }
 
 /// A flag of an attribute: "true" or "1" set it (any letter case), anything else clears it
-std::optional<bool> kmlFlagOf(const QXmlStreamAttributes& attributes, const char* name) {
-    const QString name16 = QLatin1String(name);
-    if (!attributes.hasAttribute(name16)) {
+std::optional<bool> kmlFlagOf(const QXmlStreamAttributes& attributes, QLatin1String name) {
+    if (!attributes.hasAttribute(name)) {
         return std::nullopt;
     }
-    const QString value = attributes.value(name16).toString().trimmed().toLower();
+    const QString value = attributes.value(name).toString().trimmed().toLower();
     return value == QLatin1String("true") || value == QLatin1String("1");
 }
 
@@ -195,14 +194,14 @@ ParagraphFormat paragraphFormatFromKml(const QXmlStreamAttributes& attributes) {
 
 std::vector<std::pair<QString, QString>> paragraphFormatToKml(const ParagraphFormat& paragraph) {
     std::vector<std::pair<QString, QString>> attributes;
-    const auto number = [&attributes](const char* name, const std::optional<qreal>& value) {
+    const auto number = [&attributes](QLatin1String name, const std::optional<qreal>& value) {
         if (value.has_value()) {
-            attributes.emplace_back(QLatin1String(name), kmlNumber(*value));
+            attributes.emplace_back(name, kmlNumber(*value));
         }
     };
-    const auto flag = [&attributes](const char* name, const std::optional<bool>& value) {
+    const auto flag = [&attributes](QLatin1String name, const std::optional<bool>& value) {
         if (value.has_value()) {
-            attributes.emplace_back(QLatin1String(name), kmlFlag(*value));
+            attributes.emplace_back(name, kmlFlag(*value));
         }
     };
     number(KML_LEFT_INDENT, paragraph.leftIndent);
@@ -211,10 +210,11 @@ std::vector<std::pair<QString, QString>> paragraphFormatToKml(const ParagraphFor
     number(KML_SPACE_BEFORE, paragraph.spaceBefore);
     number(KML_SPACE_AFTER, paragraph.spaceAfter);
     if (paragraph.lineSpacing.has_value()) {
-        const char* name = paragraph.lineSpacing->rule == LineSpacingRule::AtLeast ? KML_LINE_HEIGHT_MIN
-                           : paragraph.lineSpacing->rule == LineSpacingRule::Exactly
-                               ? KML_LINE_HEIGHT_EXACT
-                               : KML_LINE_HEIGHT;
+        const QLatin1String name = paragraph.lineSpacing->rule == LineSpacingRule::AtLeast
+                                       ? KML_LINE_HEIGHT_MIN
+                                   : paragraph.lineSpacing->rule == LineSpacingRule::Exactly
+                                       ? KML_LINE_HEIGHT_EXACT
+                                       : KML_LINE_HEIGHT;
         number(name, paragraph.lineSpacing->value);
     }
     flag(KML_KEEP_WITH_NEXT, paragraph.keepWithNext);

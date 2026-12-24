@@ -44,9 +44,6 @@
 
 #ifdef _WIN32
 #include <windows.h>  // GetModuleFileNameW
-#else
-#include <climits>    // PATH_MAX
-#include <unistd.h>   // readlink
 #endif
 
 namespace kalahari::core {
@@ -266,11 +263,10 @@ std::filesystem::path PluginManager::getPluginsDirectory() const {
         search_paths.push_back(exeDir.parent_path() / "plugins");
     }
 #else
-    char exePath[PATH_MAX];
-    const ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
-    if (len != -1) {
-        exePath[len] = '\0';
-        const std::filesystem::path exeDir = std::filesystem::path(exePath).parent_path();
+    std::error_code error;
+    const std::filesystem::path exePath = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (!error) {
+        const std::filesystem::path exeDir = exePath.parent_path();
 
         // Strategy 2: exe_dir/plugins (portable app)
         search_paths.push_back(exeDir / "plugins");

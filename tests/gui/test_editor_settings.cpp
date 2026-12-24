@@ -44,6 +44,7 @@
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 
+#include <array>
 #include <initializer_list>
 #include <map>
 #include <memory>
@@ -143,10 +144,10 @@ TEST_CASE("Editor settings: the waves and the marks in the theme's colors, optim
     // The theme's papers
     const QColor lightPaper(QStringLiteral("#ffffff"));
     const QColor darkPaper(QStringLiteral("#232328"));
-    const std::string papers[] = {
+    const auto papers = std::to_array<std::string>({
         core::ThemeManager::editorColorSetting(theme, editor::LIGHT_PAPER_COLOR_KEYS.paper),
         core::ThemeManager::editorColorSetting(theme, editor::DARK_PAPER_COLOR_KEYS.paper),
-    };
+    });
     for (const std::string& paper : papers) {
         settings.removeKey(paper);
     }
@@ -201,7 +202,7 @@ TEST_CASE("Editor settings: both papers, the desk, the selection and the search'
     const std::string selection = setting(editor::SELECTION_COLOR_KEY);
     const std::string hits = setting(editor::SEARCH_MATCH_COLOR_KEY);
     const std::string current = setting(editor::CURRENT_SEARCH_MATCH_COLOR_KEY);
-    const std::string all[] = {cream, ink, desk, dimmed, selection, hits, current};
+    const std::array all = {cream, ink, desk, dimmed, selection, hits, current};
     const auto clear = [&]() {
         for (const std::string& key : all) {
             settings.removeKey(key);

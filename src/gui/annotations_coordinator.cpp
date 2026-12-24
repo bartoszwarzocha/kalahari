@@ -43,6 +43,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <iterator>
 #include <optional>
@@ -61,10 +62,10 @@ constexpr int REFRESH_DELAY_MS = 300;
 constexpr int MESSAGE_TIMEOUT_MS = 3000;
 
 /// @brief The commands of the annotations, whose state follows the document in front
-const char* const COMMANDS[] = {"insert.annotation",           "insert.comment",
-                                "insert.todo",                 "insert.note",
-                                "edit.nextTodo",               "edit.previousTodo",
-                                "view.collapseAllAnnotations", "view.expandAllAnnotations"};
+constexpr std::array COMMANDS = {"insert.annotation",           "insert.comment",
+                                 "insert.todo",                 "insert.note",
+                                 "edit.nextTodo",               "edit.previousTodo",
+                                 "view.collapseAllAnnotations", "view.expandAllAnnotations"};
 
 /// @brief The annotations of an editor's document, in text order
 editor::AnnotationList annotationsOf(const editor::BookEditor& editor) {

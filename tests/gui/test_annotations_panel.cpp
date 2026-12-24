@@ -384,7 +384,7 @@ TEST_CASE("Colors: a kind's color as Optimize colors in themes shows it", "[gui]
     // changes of a version and the repetitions), on both papers and on the panels of both themes
     const QColor lightBase = themeNamed(QStringLiteral("Light")).palette.base;
     const QColor darkBase = themeNamed(QStringLiteral("Dark")).palette.base;
-    const std::string marks[] = {
+    const auto marks = std::to_array<std::string>({
         editor::annotationColorKey(editor::AnnotationKind::Comment),
         editor::annotationColorKey(editor::AnnotationKind::Todo),
         editor::annotationColorKey(editor::AnnotationKind::Note),
@@ -393,7 +393,7 @@ TEST_CASE("Colors: a kind's color as Optimize colors in themes shows it", "[gui]
         editor::DELETED_COLOR_KEY,
         editor::ADDED_COLOR_KEY,
         editor::REPETITION_COLOR_KEY,
-    };
+    });
     for (const QString& name : {QStringLiteral("Light"), QStringLiteral("Dark")}) {
         const core::Theme theme = themeNamed(name);
         for (const std::string& key : marks) {

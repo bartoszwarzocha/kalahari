@@ -24,7 +24,7 @@ namespace kalahari::test {
 namespace {
 
 /// The kinds of addresses the program gives QDesktopServices::openUrl() itself
-constexpr const char* SCHEMES[] = {"http", "https", "mailto", "file"};
+constexpr std::array SCHEMES = {"http", "https", "mailto", "file"};
 
 }  // namespace
 
@@ -135,4 +135,5 @@ QStringList SealedSystem::given() const {
 
 #include "sealed_system.moc"
 
+#include <array>
 #include <memory>

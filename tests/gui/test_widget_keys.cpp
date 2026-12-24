@@ -46,6 +46,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <utility>
@@ -131,10 +132,10 @@ QString withKeys(const char* context, const char* label, QKeyCombination keys) {
 
 /// The items of the menus of the fields that have keys, with the keys of Windows
 void checkMenuKeys(const QMenu& menu, const char* context) {
-    const std::pair<const char*, QKeyCombination> items[] = {
+    const auto items = std::to_array<std::pair<const char*, QKeyCombination>>({
         {"&Undo", QKeyCombination(CTRL, Qt::Key_Z)}, {"&Redo", QKeyCombination(CTRL, Qt::Key_Y)},
         {"Cu&t", QKeyCombination(CTRL, Qt::Key_X)},  {"&Copy", QKeyCombination(CTRL, Qt::Key_C)},
-        {"&Paste", QKeyCombination(CTRL, Qt::Key_V)}};
+        {"&Paste", QKeyCombination(CTRL, Qt::Key_V)}});
     for (const auto& [label, keys] : items) {
         CAPTURE(label);
         CHECK(itemText(menu, QCoreApplication::translate(context, label)) ==
@@ -394,11 +395,11 @@ TEST_CASE("Alt with a letter types nothing in a field, AltGr types", "[gui][widg
         QTextEdit rich;
         QComboBox combo;
         combo.setEditable(true);
-        const std::pair<QWidget*, std::function<QString()>> fields[] = {
-            {&line, [&line] { return line.text(); }},
-            {&plain, [&plain] { return plain.toPlainText(); }},
-            {&rich, [&rich] { return rich.toPlainText(); }},
-            {&combo, [&combo] { return combo.currentText(); }}};
+        const auto fields = std::to_array<std::pair<QWidget*, std::function<QString()>>>(
+            {{&line, [&line] { return line.text(); }},
+             {&plain, [&plain] { return plain.toPlainText(); }},
+             {&rich, [&rich] { return rich.toPlainText(); }},
+             {&combo, [&combo] { return combo.currentText(); }}});
         for (const auto& [field, textOf] : fields) {
             CAPTURE(field->metaObject()->className());
             // On to the window, where it opens the menu with the letter
@@ -489,7 +490,7 @@ TEST_CASE("Alt with the digits of the keypad runs no shortcut: Windows types a c
     REQUIRE(runs == 1);
 
     const InstalledKeys keys(platform);
-    QWidget* const widgets[] = {line, list, &window};
+    const std::array<QWidget*, 3> widgets = {line, list, &window};
     for (QWidget* widget : widgets) {
         CAPTURE(widget->metaObject()->className());
         const int before = runs;

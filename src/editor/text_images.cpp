@@ -42,7 +42,7 @@ using images::WRAP_NAMES;
 namespace {
 
 /// The image properties of a character's format
-constexpr int IMAGE_PROPERTIES[] = {
+constexpr std::array IMAGE_PROPERTIES = {
     IMAGE_SOURCE_PROPERTY,          IMAGE_ALT_PROPERTY,           IMAGE_WIDTH_UNIT_PROPERTY,
     IMAGE_WIDTH_PROPERTY,           IMAGE_HEIGHT_PROPERTY,        IMAGE_NAME_PROPERTY,
     IMAGE_DESCRIPTION_PROPERTY,     IMAGE_DECORATIVE_PROPERTY,    IMAGE_ROTATION_PROPERTY,
@@ -55,7 +55,7 @@ constexpr int IMAGE_PROPERTIES[] = {
     IMAGE_SPACE_BELOW_PROPERTY,     IMAGE_SPACE_BESIDE_PROPERTY};
 
 /// The extensions of the files the editor shows
-constexpr const char* IMAGE_EXTENSIONS[] = {"png", "jpg", "jpeg", "gif", "bmp", "svg"};
+constexpr std::array IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "bmp", "svg"};
 
 /// The first of the two last codes of UTF-16, U+FFFE and U+FFFF, which XML does not take
 constexpr char16_t FIRST_NOT_IN_XML = 0xFFFE;

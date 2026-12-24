@@ -131,7 +131,7 @@ public:
     KeptSettings& operator=(KeptSettings&&) = delete;
 
 private:
-    static constexpr const char* KEYS[] = {
+    static constexpr std::array KEYS = {
         "editor.spellCheck.enabled",      "editor.spellCheck.language",
         "editor.grammarCheck.enabled",    "editor.grammarCheck.mode",
         "editor.grammarCheck.serverUrl",  "editor.grammarCheck.username",

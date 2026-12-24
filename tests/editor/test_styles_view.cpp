@@ -34,6 +34,7 @@
 #include <QTextLayout>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <string>
@@ -358,9 +359,9 @@ TEST_CASE("Formatting marks: the spaces, the breaks and the end of a paragraph",
 
     const QTextBlock block = blockOf(*editor, 0);
     const std::vector<FormattingMark> marks = formattingMarksOf(block);
-    const char16_t expected[] = {SPACE_MARK, NO_BREAK_SPACE_MARK, TAB_MARK, LINE_BREAK_MARK,
-                                 PARAGRAPH_MARK};
-    REQUIRE(glyphsOf(marks) == QString::fromUtf16(expected, 5));
+    constexpr std::array expected = {SPACE_MARK, NO_BREAK_SPACE_MARK, TAB_MARK, LINE_BREAK_MARK,
+                                     PARAGRAPH_MARK};
+    REQUIRE(glyphsOf(marks) == QString::fromUtf16(expected.data(), std::ssize(expected)));
 
     // · in the middle of its space, → of its tab
     const QTextLayout* layout = block.layout();

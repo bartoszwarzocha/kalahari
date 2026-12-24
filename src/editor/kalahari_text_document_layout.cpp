@@ -30,6 +30,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <utility>
@@ -49,9 +50,10 @@ namespace {
 constexpr int IMMEDIATE_LAYOUT_LIMIT = 32;
 
 /// The object types the layout sizes and draws
-constexpr int LAYOUT_OBJECTS[] = {HORIZONTAL_RULE_OBJECT, SCENE_BREAK_OBJECT,  PAGE_BREAK_OBJECT,
-                                  IMAGE_OBJECT,           FIGURE_LIST_OBJECT,  CAPTION_NUMBER_OBJECT,
-                                  CROSS_REFERENCE_OBJECT, FOOTNOTE_OBJECT};
+constexpr std::array LAYOUT_OBJECTS = {HORIZONTAL_RULE_OBJECT, SCENE_BREAK_OBJECT,
+                                       PAGE_BREAK_OBJECT,      IMAGE_OBJECT,
+                                       FIGURE_LIST_OBJECT,     CAPTION_NUMBER_OBJECT,
+                                       CROSS_REFERENCE_OBJECT, FOOTNOTE_OBJECT};
 
 /// @brief An image alone in its paragraph keeps its room on the side of its caption, and the
 ///        caption keeps it (imageBlockSpace()): a change of either one lays out the other one
