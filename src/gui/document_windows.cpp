@@ -657,7 +657,9 @@ void DocumentWindows::showTabMenu(QTabWidget& tabs, int index, const QPoint& glo
     //: The menu of a tab of a text: it goes to a window of its own. In Polish: &Przenieś do
     //: nowego okna
     QAction* toWindow = menu.addAction(tr("&Move to New Window"));
-    toWindow->setEnabled(canDetach(page) && !(isDetached(page) && tabs.count() == 1));
+    // The only tab of a window of its own is in one already
+    const bool aloneInOwnWindow = isDetached(page) && tabs.count() == 1;
+    toWindow->setEnabled(canDetach(page) && !aloneInOwnWindow);
     //: The menu of a tab in a window of its own: the text goes back to the book window. In
     //: Polish: Przy&wróć do okna książki
     QAction* back = menu.addAction(tr("&Return to Book Window"));
