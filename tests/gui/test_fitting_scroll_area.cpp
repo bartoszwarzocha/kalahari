@@ -122,7 +122,7 @@ struct LowArea {
     }
 
     /// @brief Make the area lower, as the system or the writer makes a window lower
-    void lower() {
+    void lower() const {
         area->resize(area->width(), area->height() - 40);
         settle();
     }

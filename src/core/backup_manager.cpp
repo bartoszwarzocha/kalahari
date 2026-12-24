@@ -158,7 +158,7 @@ QString BackupManager::createBackup()
     return backupPath;
 }
 
-void BackupManager::rotateBackups(int keepCount)
+void BackupManager::rotateBackups(int keepCount) const
 {
     QStringList backups = availableBackups();
 

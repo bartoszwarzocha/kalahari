@@ -378,7 +378,7 @@ struct Desk {
     }
 
     /// Open the panel as View > Panels does: its tab comes on top
-    void openPanel() {
+    void openPanel() const {
         REQUIRE_FALSE(utils::isPanelOpen(dock));
         utils::togglePanel(dock);
         QApplication::processEvents();

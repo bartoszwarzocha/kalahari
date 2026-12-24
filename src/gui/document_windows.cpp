@@ -422,7 +422,7 @@ QList<QWidget*> DocumentWindows::bookWindows() const {
     return list;
 }
 
-void DocumentWindows::activateNextWindow(int step) {
+void DocumentWindows::activateNextWindow(int step) const {
     const QList<QWidget*> list = programWindows();
     if (list.size() < 2) {
         return;

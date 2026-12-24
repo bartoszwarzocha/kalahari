@@ -82,7 +82,7 @@ struct LaidOutDocument {
     }
 
     /// Replace the content with @p paragraphs and lay everything out (initial load).
-    void load(const QStringList& paragraphs) {
+    void load(const QStringList& paragraphs) const {
         QTextCursor cursor(doc.get());
         cursor.beginEditBlock();
         cursor.select(QTextCursor::Document);

@@ -120,14 +120,14 @@ struct Fixture {
     }
 
     /// Type the text as the keyboard does, a character at a time
-    void type(const QString& text) {
+    void type(const QString& text) const {
         for (const QChar ch : text) {
             QKeyEvent event(QEvent::KeyPress, 0, Qt::NoModifier, QString(ch));
             QCoreApplication::sendEvent(editor.get(), &event);
         }
     }
 
-    void press(int key) {
+    void press(int key) const {
         QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
         QCoreApplication::sendEvent(editor.get(), &event);
     }

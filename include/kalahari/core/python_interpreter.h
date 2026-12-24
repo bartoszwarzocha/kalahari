@@ -84,7 +84,7 @@ public:
     /// @brief Execute test Python code to verify integration
     /// Tests: basic execution, imports, variable access
     /// @return Test results as string (for display/logging)
-    std::string executeTest();
+    std::string executeTest() const;
 
 private:
     /// @brief Private constructor (singleton)

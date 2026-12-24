@@ -670,7 +670,7 @@ struct Navigator {
     /// and @p choose says so; @p toolTip gets the tooltip of the action
     /// @return Whether the menu had the action, enabled
     bool inMenuOf(QTreeWidgetItem* found, const QString& text, bool choose = true,
-                  QString* toolTip = nullptr) {
+                  QString* toolTip = nullptr) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
         REQUIRE(found != nullptr);
@@ -703,7 +703,7 @@ struct Navigator {
 
     /// The texts of the actions of the menu of @p found, without their access keys and keys;
     /// @p bold gets the texts of the actions in bold
-    QStringList menuTexts(QTreeWidgetItem* found, QStringList* bold = nullptr) {
+    QStringList menuTexts(QTreeWidgetItem* found, QStringList* bold = nullptr) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
         REQUIRE(found != nullptr);
@@ -727,7 +727,7 @@ struct Navigator {
     }
 
     /// The commands of the menu of @p found that add: "Add..." and those named after kinds
-    QStringList addCommandsOf(QTreeWidgetItem* found) {
+    [[nodiscard]] QStringList addCommandsOf(QTreeWidgetItem* found) const {
         QStringList adding;
         for (const QString& text : menuTexts(found)) {
             if (text.startsWith(QStringLiteral("Add "), Qt::CaseSensitive) ||
@@ -751,7 +751,7 @@ struct Navigator {
     }
 
     /// Make @p found the current item of the tree
-    void select(QTreeWidgetItem* found) {
+    void select(QTreeWidgetItem* found) const {
         auto* tree = panel->findChild<QTreeWidget*>();
         REQUIRE(tree != nullptr);
         REQUIRE(found != nullptr);

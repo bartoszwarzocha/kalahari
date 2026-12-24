@@ -391,7 +391,7 @@ bool WidgetKeys::eventFilter(QObject* watched, QEvent* event) {
     }
 }
 
-bool WidgetKeys::shortcutOverride(QWidget* widget, QKeyEvent* event) {
+bool WidgetKeys::shortcutOverride(QWidget* widget, QKeyEvent* event) const {
     if (records(widget)) {
         return false;
     }

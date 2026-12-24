@@ -1134,7 +1134,7 @@ struct PagedTable {
         }
     }
 
-    void inPages(qreal pitch, qreal textHeight) {
+    void inPages(qreal pitch, qreal textHeight) const {
         layout->setPageFlow(PageFlow{.enabled = true, .pitch = pitch, .textHeight = textHeight});
         layout->layoutPendingBlocks();
     }

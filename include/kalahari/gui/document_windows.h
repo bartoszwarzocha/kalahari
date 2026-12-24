@@ -188,7 +188,7 @@ public:
 
     /// @brief Bring the next window of the program (+1) or the previous one (-1) to the front,
     /// in the order of programWindows()
-    void activateNextWindow(int step);
+    void activateNextWindow(int step) const;
 
     // ------------------------------------------------------------------------
     // The Window menu

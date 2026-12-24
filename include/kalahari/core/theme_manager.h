@@ -185,7 +185,7 @@ private:
     bool m_optimizesEditorColors = true;             ///< optimizesEditorColors() at the last reload
 
     /// @brief Apply m_currentTheme's palette to the application and its tooltips
-    void applyPalette();
+    void applyPalette() const;
 
     /// @brief Load theme JSON file from resources/themes/
     /// @param themeName Theme name

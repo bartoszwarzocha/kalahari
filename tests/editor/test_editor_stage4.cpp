@@ -104,7 +104,7 @@ struct PagedDocument {
         layout->setPageFlow(PageFlow{.enabled = true, .pitch = kPitch, .textHeight = kTextHeight});
     }
 
-    void load(const QStringList& paragraphs) {
+    void load(const QStringList& paragraphs) const {
         QTextCursor cursor(doc.get());
         cursor.beginEditBlock();
         for (int i = 0; i < paragraphs.size(); ++i) {

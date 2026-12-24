@@ -635,7 +635,7 @@ void ThemeManager::setColorOverride(const QString& key, const QColor& color) {
     followThemeColor();
 }
 
-void ThemeManager::applyPalette() {
+void ThemeManager::applyPalette() const {
     // The palette alone styles the whole application (tooltips included, drawn by
     // KalahariStyle). An application style sheet is avoided on purpose: setting one
     // re-polishes every widget, which made a theme switch take about 1.2 s on Windows

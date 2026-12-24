@@ -56,7 +56,7 @@ public:
 
     /// @brief Rotate backups, keeping only the most recent N
     /// @param keepCount Number of backups to keep
-    void rotateBackups(int keepCount);
+    void rotateBackups(int keepCount) const;
 
     /// @brief Get list of available backups (newest first)
     /// @return List of backup file paths

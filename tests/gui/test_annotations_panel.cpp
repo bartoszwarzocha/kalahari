@@ -205,10 +205,10 @@ struct Desk {
             AnnotationsCoordinator::WindowParts{.panel = &panel, .centralTabs = &tabs}, nullptr);
     }
 
-    editor::BookEditor& editor() { return *document->getBookEditor(); }
+    [[nodiscard]] editor::BookEditor& editor() const { return *document->getBookEditor(); }
 
     /// The annotation with this id (none: an annotation without an id)
-    editor::Annotation annotation(const QString& id) {
+    [[nodiscard]] editor::Annotation annotation(const QString& id) const {
         for (const editor::AnnotationPlace& place : editor().annotations()) {
             if (place.annotation.id == id) {
                 return place.annotation;
@@ -218,7 +218,7 @@ struct Desk {
     }
 
     /// The listed entry of the annotation with this id
-    AnnotationEntry entry(const QString& id) {
+    [[nodiscard]] AnnotationEntry entry(const QString& id) const {
         for (const AnnotationEntry& listed : panel.entries()) {
             if (listed.annotation.id == id) {
                 return listed;
@@ -228,7 +228,7 @@ struct Desk {
     }
 
     /// The text box of the open frame
-    QTextEdit* frameText() {
+    [[nodiscard]] QTextEdit* frameText() const {
         REQUIRE(coordinator->frame() != nullptr);
         return coordinator->frame()->findChild<QTextEdit*>();
     }

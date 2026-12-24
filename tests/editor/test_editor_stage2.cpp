@@ -76,7 +76,7 @@ struct TypesetDocument {
         doc->setTextWidth(kWidth);
     }
 
-    void load(const QStringList& paragraphs) {
+    void load(const QStringList& paragraphs) const {
         QTextCursor cursor(doc.get());
         cursor.beginEditBlock();
         for (int i = 0; i < paragraphs.size(); ++i) {

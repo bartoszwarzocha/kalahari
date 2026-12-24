@@ -69,7 +69,7 @@ protected:
 
 private:
     /// @brief Whether a field keeps a key from the window's shortcuts
-    bool shortcutOverride(QWidget* widget, QKeyEvent* event);
+    bool shortcutOverride(QWidget* widget, QKeyEvent* event) const;
 
     /// @brief A key pressed in a widget
     bool keyPress(QWidget* widget, QKeyEvent* event);

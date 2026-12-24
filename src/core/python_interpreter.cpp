@@ -306,7 +306,7 @@ std::filesystem::path PythonInterpreter::compiledModulesFolder() {
     return pathOfText(cache.toStdString()) / "kalahari" / "python";
 }
 
-std::string PythonInterpreter::executeTest() {
+std::string PythonInterpreter::executeTest() const {
     if (!m_initialized) {
         return "ERROR: Python not initialized";
     }
