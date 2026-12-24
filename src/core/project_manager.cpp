@@ -43,7 +43,6 @@
 
 namespace kalahari::core {
 
-using projects::DATABASE_LOG;
 using projects::folderOf;
 using projects::now;
 using projects::scenesWith;
@@ -64,7 +63,8 @@ bool copyDatabase(const QString& projectDir, const QString& to) {
                (QFile::copy(from, copy) &&
                 QFile::setPermissions(copy, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
     };
-    return std::ranges::all_of(std::array{QStringLiteral("project.db"), QString(DATABASE_LOG)},
+    return std::ranges::all_of(std::array{QString(ProjectDatabase::FILE_NAME),
+                                          QString(ProjectDatabase::LOG_FILE)},
                                copied);
 }
 

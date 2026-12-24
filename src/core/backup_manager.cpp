@@ -10,6 +10,7 @@
 #include "kalahari/core/backup_manager.h"
 
 #include "kalahari/core/logger.h"
+#include "kalahari/core/project_database.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -101,7 +102,7 @@ bool BackupManager::writeBookFile() const
 
 QString BackupManager::databasePath() const
 {
-    return QDir(m_projectPath).filePath("project.db");
+    return QDir(m_projectPath).filePath(ProjectDatabase::FILE_NAME);
 }
 
 bool BackupManager::ensureBackupDirExists()

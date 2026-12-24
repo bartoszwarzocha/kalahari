@@ -14,6 +14,7 @@
 #include <kalahari/core/card_relations.h>
 #include <kalahari/core/detail/project_manager_internal.h>
 #include <kalahari/core/logger.h>
+#include <kalahari/core/project_database.h>
 #include <kalahari/core/settings_manager.h>
 #include <kalahari/core/volume_materials.h>
 #include <kalahari/core/window_editor_provider.h>
@@ -67,7 +68,7 @@ bool isArchivedBackup(const QString& path) {
 /// the shared memory of its database, which archives of earlier versions have. The log of the
 /// database stays, as it may have changes that the database file does not have.
 bool isArchivedLocalFile(const QString& path) {
-    return path == QLatin1String(".kalahari.lock") || path == QLatin1String("project.db-shm");
+    return path == QLatin1String(".kalahari.lock") || path == ProjectDatabase::SHARED_MEMORY_FILE;
 }
 
 /// Whether archive entry @p path is a .klh file at the top of the project

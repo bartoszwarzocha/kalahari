@@ -101,9 +101,6 @@ namespace kalahari::core::projects {
 // Defined in project_manager_archive.cpp
 // ---------------------------------------------------------------------------------------------
 
-/// @brief Log of the database of a project, which has the changes not yet written to project.db
-inline constexpr QLatin1String DATABASE_LOG("project.db-wal");
-
 /// @brief Folder of the backups of the database, in a project's folder and in its archive
 inline constexpr QLatin1String BACKUPS_FOLDER(".backups");
 

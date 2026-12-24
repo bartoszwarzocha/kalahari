@@ -47,16 +47,13 @@ namespace {
 /// The most books a project looks for a free folder among: book2 ... book9999
 constexpr int MOST_BOOKS = 9999;
 
-/// The file of the database of a project, in its folder (ProjectDatabase)
-constexpr const char* DATABASE_FILE = "project.db";
-
 /// The goals of the book in folder @p bookDir (BookGoals), read from a copy of its database:
 /// opening a database may change it, and the book stays as it is; empty: none
 QString goalsOfBook(const QString& bookDir) {
-    const QString database = QDir(bookDir).filePath(QString::fromLatin1(DATABASE_FILE));
+    const QString database = QDir(bookDir).filePath(ProjectDatabase::FILE_NAME);
     const QTemporaryDir copy;
     if (!QFileInfo::exists(database) || !copy.isValid() ||
-        !QFile::copy(database, QDir(copy.path()).filePath(QString::fromLatin1(DATABASE_FILE)))) {
+        !QFile::copy(database, QDir(copy.path()).filePath(ProjectDatabase::FILE_NAME))) {
         return {};
     }
     ProjectDatabase other;

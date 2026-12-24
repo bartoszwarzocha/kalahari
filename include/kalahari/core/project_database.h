@@ -17,6 +17,7 @@
 #include "kalahari/core/writing_activity.h"
 
 #include <QDateTime>
+#include <QLatin1String>
 #include <QList>
 #include <QSqlDatabase>
 #include <QString>
@@ -44,6 +45,18 @@ public:
     ProjectDatabase& operator=(const ProjectDatabase&) = delete;
     ProjectDatabase(ProjectDatabase&&) = delete;
     ProjectDatabase& operator=(ProjectDatabase&&) = delete;
+
+    /// @name The files of the database in a book's folder
+    /// @{
+    /// @brief The database
+    static constexpr QLatin1String FILE_NAME{"project.db"};
+    /// @brief Its write-ahead log: the changes not yet written to the database file
+    static constexpr QLatin1String LOG_FILE{"project.db-wal"};
+    /// @brief The shared memory of the log, which serves only the program that has it open
+    static constexpr QLatin1String SHARED_MEMORY_FILE{"project.db-shm"};
+    /// @brief The journal of a transaction of a database without a write-ahead log
+    static constexpr QLatin1String JOURNAL_FILE{"project.db-journal"};
+    /// @}
 
     // =========================================================================
     // Connection Management

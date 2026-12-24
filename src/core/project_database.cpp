@@ -69,7 +69,7 @@ bool ProjectDatabase::open(const QString& projectPath)
     m_projectPath = projectPath;
     m_connectionName = "project_" + QUuid::createUuid().toString(QUuid::WithoutBraces);
 
-    const QString dbPath = QDir(projectPath).filePath("project.db");
+    const QString dbPath = QDir(projectPath).filePath(FILE_NAME);
 
     // Create database if it doesn't exist
     if (!QFile::exists(dbPath)) {

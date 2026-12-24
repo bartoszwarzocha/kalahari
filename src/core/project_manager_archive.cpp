@@ -38,7 +38,6 @@
 namespace kalahari::core {
 
 using projects::BACKUPS_FOLDER;
-using projects::DATABASE_LOG;
 using projects::FULL_PROGRESS;
 using projects::ZipFailure;
 using projects::failureOf;
@@ -50,10 +49,11 @@ namespace {
 /// Whether file @p path of a project, relative to its folder, serves only the project open
 /// in this place: its lock, the log files of its database and the database's backups
 bool isLocalFile(const QString& path) {
-    static const QStringList files{QStringLiteral(".kalahari.lock"), QString(DATABASE_LOG),
-                                   QStringLiteral("project.db-shm"),
-                                   QStringLiteral("project.db-journal")};
-    static const QStringList folders{QStringLiteral(".backups"), QStringLiteral(".kalahari")};
+    static const QStringList files{QStringLiteral(".kalahari.lock"),
+                                   QString(ProjectDatabase::LOG_FILE),
+                                   QString(ProjectDatabase::SHARED_MEMORY_FILE),
+                                   QString(ProjectDatabase::JOURNAL_FILE)};
+    static const QStringList folders{QString(BACKUPS_FOLDER), QStringLiteral(".kalahari")};
     const QString first = path.section(QLatin1Char('/'), 0, 0);
     return files.contains(path) || (path.contains(QLatin1Char('/')) && folders.contains(first));
 }
@@ -287,8 +287,8 @@ bool ProjectManager::exportArchive(const QString& outputPath,
     if (m_database && m_database->isOpen() && !m_database->checkpoint()) {
         logger.warn("exportArchive: The database log cannot be written to project.db, so the "
                     "archive has the log");
-        if (QFileInfo::exists(QDir(projectDir).filePath(DATABASE_LOG))) {
-            files.append(DATABASE_LOG);
+        if (QFileInfo::exists(QDir(projectDir).filePath(ProjectDatabase::LOG_FILE))) {
+            files.append(ProjectDatabase::LOG_FILE);
         }
     }
     if (files.isEmpty()) {
