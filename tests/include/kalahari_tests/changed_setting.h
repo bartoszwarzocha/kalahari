@@ -69,7 +69,7 @@ public:
 class KeptSettings {
 public:
     /// @brief Keep the values of the settings whose keys start with one of @p prefixes
-    explicit KeptSettings(std::initializer_list<std::string_view> prefixes) {
+    KeptSettings(std::initializer_list<std::string_view> prefixes) {
         const core::SettingsManager& settings = core::SettingsManager::getInstance();
         for (const auto& [key, fallback] : core::settings_schema::defaults()) {
             for (const std::string_view prefix : prefixes) {

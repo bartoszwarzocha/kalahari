@@ -97,7 +97,7 @@ struct Event {
     /// @brief Constructor with type and optional data
     /// @param eventType Type identifier for this event
     /// @param eventData Optional data payload
-    Event(std::string eventType = "", std::any eventData = std::any())
+    explicit Event(std::string eventType = "", std::any eventData = std::any())
         : type(std::move(eventType)), data(std::move(eventData)) {}
 };
 

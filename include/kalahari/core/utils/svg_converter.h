@@ -39,7 +39,7 @@ struct SvgConversionResult {
     QString errorMessage;           ///< Error message (empty if succeeded)
 
     /// @brief Check if conversion succeeded
-    operator bool() const { return success; }
+    explicit operator bool() const { return success; }
 };
 
 /// @brief SVG converter for Material Design → Kalahari template format

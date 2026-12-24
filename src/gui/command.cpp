@@ -231,8 +231,8 @@ QKeyCombination KeyboardShortcut::toKeyCombination() const {
 
 KeyboardShortcut KeyboardShortcut::fromKeyCombination(QKeyCombination keys) {
     const auto modifierBits = static_cast<unsigned>(Qt::KeyboardModifierMask);
-    return {static_cast<int>(static_cast<unsigned>(keys.toCombined()) & ~modifierBits),
-            keys.keyboardModifiers()};
+    const auto key = static_cast<int>(static_cast<unsigned>(keys.toCombined()) & ~modifierBits);
+    return KeyboardShortcut(key, keys.keyboardModifiers());
 }
 
 QKeySequence KeyboardShortcut::toQKeySequence() const {

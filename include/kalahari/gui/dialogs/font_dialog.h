@@ -81,8 +81,8 @@ public:
     /// @param sample The text the preview shows (the start of the selection); empty: a
     ///        sentence
     /// @param parent Parent widget
-    FontDialog(const editor::CharacterFormat& shown, const QString& sample = QString(),
-               QWidget* parent = nullptr);
+    explicit FontDialog(const editor::CharacterFormat& shown, const QString& sample = QString(),
+                        QWidget* parent = nullptr);
 
     /// @brief The parts the writer changed, for BookEditor::applyCharacterFormat(): the others
     ///        have no value

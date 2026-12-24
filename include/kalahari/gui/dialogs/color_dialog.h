@@ -58,8 +58,8 @@ public:
     /// @param initial The color the setting has now, shown as the previous color
     /// @param description What the color is for (e.g. the setting's name); empty: none
     /// @param parent Parent widget
-    ColorDialog(const QColor& initial, const QString& description = QString(),
-                QWidget* parent = nullptr);
+    explicit ColorDialog(const QColor& initial, const QString& description = QString(),
+                         QWidget* parent = nullptr);
 
     /// @brief The color chosen so far
     [[nodiscard]] QColor color() const { return m_color; }

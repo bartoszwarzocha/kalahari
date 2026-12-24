@@ -107,11 +107,11 @@ struct KeyboardShortcut {
     KeyboardShortcut() = default;
 
     /// @brief Construct from key code and modifiers
-    KeyboardShortcut(Qt::Key key, Qt::KeyboardModifiers mods = Qt::NoModifier)
+    explicit KeyboardShortcut(Qt::Key key, Qt::KeyboardModifiers mods = Qt::NoModifier)
         : keyCode(key), modifiers(mods) {}
 
     /// @brief Construct from int key code and modifiers
-    KeyboardShortcut(int key, Qt::KeyboardModifiers mods = Qt::NoModifier)
+    explicit KeyboardShortcut(int key, Qt::KeyboardModifiers mods = Qt::NoModifier)
         : keyCode(key), modifiers(mods) {}
 
     /// @brief Convert shortcut to human-readable string

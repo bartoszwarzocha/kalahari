@@ -36,7 +36,7 @@ namespace kalahari::core {
 
 class EventCounter {
 public:
-    EventCounter(std::string expectedType = "")
+    explicit EventCounter(std::string expectedType = "")
         : m_expected_type(std::move(expectedType)), m_count(0) {}
 
     void onEvent(const Event& evt) {

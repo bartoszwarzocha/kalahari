@@ -32,7 +32,7 @@ namespace kalahari::core {
 
 class TestPlugin : public IPlugin {
 public:
-    TestPlugin(std::string id = "test-plugin", std::string version = "1.0.0")
+    explicit TestPlugin(std::string id = "test-plugin", std::string version = "1.0.0")
         : m_id(std::move(id)), m_version(std::move(version)) {}
 
     [[nodiscard]] std::string getPluginId() const override { return m_id; }
@@ -52,7 +52,7 @@ private:
 
 class TestExporter : public IExporter {
 public:
-    TestExporter(std::string id = "test-exporter")
+    explicit TestExporter(std::string id = "test-exporter")
         : m_id(std::move(id)) {}
 
     [[nodiscard]] std::string getPluginId() const override { return m_id; }
@@ -72,7 +72,7 @@ private:
 
 class TestAssistant : public IAssistant {
 public:
-    TestAssistant(std::string id = "test-assistant")
+    explicit TestAssistant(std::string id = "test-assistant")
         : m_id(std::move(id)) {}
 
     [[nodiscard]] std::string getPluginId() const override { return m_id; }

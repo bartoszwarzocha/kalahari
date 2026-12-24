@@ -81,7 +81,7 @@ class DownloadHelper : public QObject {
     Q_OBJECT
 
 public:
-    DownloadHelper(QObject* parent = nullptr)
+    explicit DownloadHelper(QObject* parent = nullptr)
         : QObject(parent) {}
 
     bool downloadSuccess = false;

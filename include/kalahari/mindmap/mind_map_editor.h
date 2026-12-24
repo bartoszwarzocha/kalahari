@@ -55,7 +55,7 @@ class MindMapEditor : public QWidget {
 
 public:
     /// @brief The tab of element @p context.elementId
-    MindMapEditor(const core::WindowEditorContext& context, QWidget* parent = nullptr);
+    explicit MindMapEditor(const core::WindowEditorContext& context, QWidget* parent = nullptr);
     ~MindMapEditor() override;
 
     MindMapEditor(const MindMapEditor&) = delete;

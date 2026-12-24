@@ -64,7 +64,7 @@ class TimelineEditor : public QWidget {
 
 public:
     /// @brief The tab of element @p context.elementId
-    TimelineEditor(const core::WindowEditorContext& context, QWidget* parent = nullptr);
+    explicit TimelineEditor(const core::WindowEditorContext& context, QWidget* parent = nullptr);
     ~TimelineEditor() override;
 
     TimelineEditor(const TimelineEditor&) = delete;
