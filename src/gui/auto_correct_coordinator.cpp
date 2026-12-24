@@ -48,7 +48,7 @@ AutoCorrectCoordinator::AutoCorrectCoordinator(CommandRegistry& commands, QStatu
     // listener runs on the thread that changes them, the tooltip is given on this one
     m_settingsListener =
         core::SettingsManager::getInstance().subscribe([this](const std::string& key) {
-            if (key.rfind(KEY_PREFIX, 0) == 0) {
+            if (key.starts_with(KEY_PREFIX)) {
                 QMetaObject::invokeMethod(this, "updateToolTip", Qt::QueuedConnection);
             }
         });

@@ -310,7 +310,7 @@ EditorPanel::EditorPanel(core::ProjectManager& book, CommandRegistry& commands, 
     // dialog, the View menu or the context menu of another editor
     m_settingsListener = core::SettingsManager::getInstance().subscribe(
         [this](const std::string& key) {
-            if (key.rfind("editor.", 0) == 0) {
+            if (key.starts_with("editor.")) {
                 scheduleSettings();
             }
         });

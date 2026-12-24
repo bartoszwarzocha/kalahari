@@ -338,7 +338,7 @@ TEST_CASE("Annotations: the colors of the cards are readable on any surface",
     for (const QString& name : {QStringLiteral("Light"), QStringLiteral("Dark")}) {
         const core::Theme theme = themeNamed(name);
         for (const auto& [key, kindColor] : theme.editor) {
-            if (key.rfind("annotation", 0) != 0) {
+            if (!key.starts_with("annotation")) {
                 continue;
             }
             for (const auto& [surface, text] :

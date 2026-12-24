@@ -441,7 +441,7 @@ TEST_CASE("SettingsManager save replaces the file in one step", "[settings][pers
     REQUIRE(std::filesystem::exists(filePath));
     for (const auto& entry : std::filesystem::directory_iterator(filePath.parent_path())) {
         const std::string name = entry.path().filename().string();
-        if (name.rfind("settings.json", 0) == 0) {
+        if (name.starts_with("settings.json")) {
             REQUIRE(name == "settings.json");
         }
     }

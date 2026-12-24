@@ -172,7 +172,7 @@ CaptionCoordinator::CaptionCoordinator(core::ProjectManager& book, CommandRegist
 
     // The numbering of new books numbers a book without its own, and the files outside books
     const int listener = core::SettingsManager::getInstance().subscribe([this](const std::string& key) {
-        if (key.rfind("editor.captions.", 0) == 0) {
+        if (key.starts_with("editor.captions.")) {
             refreshSoon();
         }
     });

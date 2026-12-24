@@ -151,8 +151,8 @@ OpenMode TimelineLook::openMode() {
 }
 
 TimeLanguage TimelineLook::language() {
-    return setting("ui.language", "en").rfind("pl", 0) == 0 ? TimeLanguage::Polish
-                                                            : TimeLanguage::English;
+    return setting("ui.language", "en").starts_with("pl") ? TimeLanguage::Polish
+                                                          : TimeLanguage::English;
 }
 
 }  // namespace kalahari::timeline

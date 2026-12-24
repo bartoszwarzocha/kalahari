@@ -245,7 +245,7 @@ void MindMapEditor::followChanges() {
     }
     m_settingsListener = core::SettingsManager::getInstance().subscribe(
         [guard = QPointer<MindMapEditor>(this)](const std::string& key) {
-            if (key.rfind("mindMaps.", 0) == 0 || key.rfind("editor.fontFamily", 0) == 0) {
+            if (key.starts_with("mindMaps.") || key.starts_with("editor.fontFamily")) {
                 QMetaObject::invokeMethod(
                     guard.data(),
                     [guard]() {

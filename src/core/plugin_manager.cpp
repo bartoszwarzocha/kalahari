@@ -155,12 +155,12 @@ void forgetModules(const std::filesystem::path& folder, const std::string& modul
     std::vector<std::string> gone;
     for (const auto& [name, module] : modules) {
         const std::string key = py::str(name);
-        if (key == moduleName || key.rfind(moduleName + ".", 0) == 0) {
+        if (key == moduleName || key.starts_with(moduleName + ".")) {
             gone.push_back(key);
             continue;
         }
         const py::object file = py::getattr(module, "__file__", py::none());
-        if (!file.is_none() && std::string(py::str(file)).rfind(prefix, 0) == 0) {
+        if (!file.is_none() && std::string(py::str(file)).starts_with(prefix)) {
             gone.push_back(key);
         }
     }

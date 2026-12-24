@@ -219,7 +219,7 @@ void TimelineEditor::followChanges() {
             &TimelineEditor::refreshIndex);
     m_settingsListener = core::SettingsManager::getInstance().subscribe(
         [guard = QPointer<TimelineEditor>(this)](const std::string& key) {
-            if (key.rfind("timelines.", 0) == 0 || key == "ui.language") {
+            if (key.starts_with("timelines.") || key == "ui.language") {
                 QMetaObject::invokeMethod(
                     guard.data(),
                     [guard]() {

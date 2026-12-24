@@ -65,7 +65,7 @@ constexpr auto FORMER_PAPER_COLORS = std::to_array<std::pair<const char*, const 
 ///        theme or "Optimize colors in themes"
 bool isEditorColorSetting(const std::string& key) {
     return key == ThemeManager::OPTIMIZE_COLORS_SETTING ||
-           (key.rfind(THEMES_PREFIX, 0) == 0 && key.find(EDITOR_PART) != std::string::npos);
+           (key.starts_with(THEMES_PREFIX) && key.find(EDITOR_PART) != std::string::npos);
 }
 
 /// @brief The palette colors of @p theme that follow its color and that the user stored a
@@ -544,7 +544,7 @@ void ThemeManager::reloadEditorColors() {
     // derive it from the theme's colors, or take the setting
     const std::string themePrefix = editorColorSetting(m_currentTheme.name, std::string());
     for (const std::string& setting : changedSettings) {
-        if (setting.rfind(themePrefix, 0) == 0 &&
+        if (setting.starts_with(themePrefix) &&
             !m_baseTheme.editor.contains(setting.substr(themePrefix.size()))) {
             changed = true;
         }

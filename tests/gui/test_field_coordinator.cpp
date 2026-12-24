@@ -419,7 +419,7 @@ TEST_CASE("Fields: Insert > Date && Time... as text or as a field, and the date 
     const gui::Command* date = kalahari::test::commands().getCommand("insert.date");
     REQUIRE(date != nullptr);
     CHECK_FALSE(date->showInMenu);
-    CHECK(date->menuPath.rfind("INSERT/", 0) == 0);
+    CHECK(date->menuPath.starts_with("INSERT/"));
     CHECK(window.window.actions().contains(
         kalahari::test::commands().getAction(std::string("insert.date"))));
     // Settings > Keyboard Shortcuts lists them under Insert, with their keys

@@ -454,7 +454,7 @@ TEST_CASE("Package cards: a book whose type the program does not have opens read
     const Novel novel(dir.path());
     const std::vector<std::string> files = allFilesOf(novel.projectDir);
     REQUIRE(std::ranges::any_of(files, [](const std::string& file) {
-        return file.rfind("project.db ", 0) == 0;
+        return file.starts_with("project.db ");
     }));
 
     // Another computer: the program has no novel, nor the collection of stories that uses it

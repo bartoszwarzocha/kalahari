@@ -190,7 +190,7 @@ GrammarCoordinator::GrammarCoordinator(core::ProjectManager& book, CommandRegist
     // command. A listener runs on the thread that changed the setting: the slot is queued.
     m_settingsListener = core::SettingsManager::getInstance().subscribe(
         [this](const std::string& key) {
-            if (key.rfind("editor.grammarCheck.", 0) == 0 ||
+            if (key.starts_with("editor.grammarCheck.") ||
                 key == "editor.spellCheck.language" || key == "ui.language") {
                 QMetaObject::invokeMethod(this, "updateChecking", Qt::QueuedConnection);
             }

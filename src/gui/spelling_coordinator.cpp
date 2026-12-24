@@ -147,7 +147,7 @@ SpellingCoordinator::SpellingCoordinator(core::ProjectManager& book, CommandRegi
     // runs on the thread that changed the setting: the slot is queued.
     m_settingsListener = core::SettingsManager::getInstance().subscribe(
         [this](const std::string& key) {
-            if (key.rfind("editor.spellCheck.", 0) == 0 || key == "ui.language") {
+            if (key.starts_with("editor.spellCheck.") || key == "ui.language") {
                 QMetaObject::invokeMethod(this, "updateDictionary", Qt::QueuedConnection);
             } else if (key == MARK_RULES_KEY) {
                 QMetaObject::invokeMethod(this, "updateEditors", Qt::QueuedConnection);

@@ -72,7 +72,7 @@ constexpr double PER_THOUSAND = 1000.0;
 /// @brief Whether a setting changes what is counted or how it is shown: those of the
 ///        repetitions, and the colors of the themes
 bool isWatchedSetting(const std::string& key) {
-    return key.rfind(KEY_PREFIX, 0) == 0 || key.rfind("themes.", 0) == 0 ||
+    return key.starts_with(KEY_PREFIX) || key.starts_with("themes.") ||
            key == core::ThemeManager::OPTIMIZE_COLORS_SETTING;
 }
 

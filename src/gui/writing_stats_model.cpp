@@ -61,7 +61,7 @@ WritingStatsModel::WritingStatsModel(QObject* parent)
     // The settings may change on another thread: the rules change on this one
     m_settingsListener =
         core::SettingsManager::getInstance().subscribe([this](const std::string& key) {
-            if (key.rfind("stats.", 0) == 0) {
+            if (key.starts_with("stats.")) {
                 QMetaObject::invokeMethod(this, "reloadRules", Qt::QueuedConnection);
             }
         });

@@ -58,7 +58,7 @@ std::optional<char32_t> characterOfCommand(const std::string& id)
         }
     }
     const std::string prefix = CHARACTER_COMMAND_PREFIX;
-    if (id.size() <= prefix.size() || id.compare(0, prefix.size(), prefix) != 0) {
+    if (id.size() <= prefix.size() || !id.starts_with(prefix)) {
         return std::nullopt;
     }
     const QString digits = QString::fromStdString(id.substr(prefix.size()));
@@ -76,7 +76,7 @@ std::optional<char32_t> characterOfCommand(const std::string& id)
 bool isCharacterCommand(const std::string& id)
 {
     const std::string prefix = CHARACTER_COMMAND_PREFIX;
-    return id.compare(0, prefix.size(), prefix) == 0 && characterOfCommand(id).has_value();
+    return id.starts_with(prefix) && characterOfCommand(id).has_value();
 }
 
 bool registerCharacterCommand(CommandRegistry& registry, char32_t code,

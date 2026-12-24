@@ -250,7 +250,7 @@ void DiagnosticController::onDiagSettingsDump() {
     logger.info("Language: {}", settings.getLanguage());
     // Every editor setting: stored, or the default of the settings schema
     for (const auto& [key, defaultValue] : core::settings_schema::defaults()) {
-        if (key.rfind("editor.", 0) == 0) {
+        if (key.starts_with("editor.")) {
             logger.info("{}: {}", key, settings.get<nlohmann::json>(key, defaultValue).dump());
         }
     }

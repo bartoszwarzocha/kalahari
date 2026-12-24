@@ -246,7 +246,7 @@ TEST_CASE("Version information is valid", "[version]") {
         const std::string shown(kalahari::VERSION_STRING);
         const bool finalRelease = shown == number;
         const bool withStage =
-            shown.size() > number.size() + 1 && shown.rfind(number + "-", 0) == 0;
+            shown.size() > number.size() + 1 && shown.starts_with(number + "-");
         REQUIRE((finalRelease || withStage));
     }
 
