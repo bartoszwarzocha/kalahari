@@ -49,10 +49,10 @@ struct WriterTask {
 class TaskCheck {
 public:
     /// @brief The checks of @p task in @p tour
-    TaskCheck(ProgramTour& tour, const WriterTask& task) : m_tour(tour), m_task(task) {}
+    TaskCheck(ProgramTour& tour, const WriterTask& task) : m_tour(&tour), m_task(&task) {}
 
     /// @brief The tour of the task
-    [[nodiscard]] ProgramTour& tour() const { return m_tour; }
+    [[nodiscard]] ProgramTour& tour() const { return *m_tour; }
 
     /// @brief The writer writes @p keys (keyboard.h write()), a step of the tour, each window
     ///        they show prepared with @p prepare before its button
@@ -73,8 +73,8 @@ public:
     [[nodiscard]] int made() const { return m_made; }
 
 private:
-    ProgramTour& m_tour;
-    const WriterTask& m_task;
+    ProgramTour* m_tour;       ///< Not null: the tour the task is done in
+    const WriterTask* m_task;  ///< Not null: the task checked
     int m_made = 0;
 };
 

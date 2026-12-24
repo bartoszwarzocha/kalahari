@@ -224,7 +224,7 @@ private:
     [[nodiscard]] static QStringList wrap(const QString& text, const QFont& font, double width,
                                    int most);
 
-    const MindMap& m_map;
+    const MindMap* m_map;  ///< Not null: the map outlives its drawing
     MindMapLook m_look;
     QFont m_titleFont;
     QFont m_textFont;

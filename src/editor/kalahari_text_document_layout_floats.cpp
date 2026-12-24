@@ -50,8 +50,8 @@ bool isSquare(ImageWrap wrap) {
 
 /// @brief What laying out the lines of a block beside the images needs, and what it gives
 struct KalahariTextDocumentLayout::WrapLines {
-    const QTextBlock& block;
-    const BlockMetrics& metrics;
+    QTextBlock block;                       ///< The block whose lines these are
+    const BlockMetrics* metrics = nullptr;  ///< Not null: the block's metrics
     LineFrame frame;
     qreal top = 0.0;               ///< The block's top (document coordinates)
     bool paged = false;            ///< With page flow
@@ -444,7 +444,7 @@ qreal KalahariTextDocumentLayout::layOutBeside(size_t index, const QTextBlock& b
                                                qreal top) const {
     const BlockMetrics& metrics = blockMetrics(block);
     WrapLines wrap{.block = block,
-                   .metrics = metrics,
+                   .metrics = &metrics,
                    .frame = lineFrame(block, metrics),
                    .top = top,
                    .paged = m_pageFlow.enabled,
@@ -488,7 +488,7 @@ qreal KalahariTextDocumentLayout::linesBeside(WrapLines& wrap) const {
     // them when that is too little; with page flow on the pages as paginateBlock() places the
     // lines of a paragraph
     QTextLayout* layout = wrap.block.layout();
-    const BlockMetrics& metrics = wrap.metrics;
+    const BlockMetrics& metrics = *wrap.metrics;
     wrap.pages.clear();
     wrap.linesHeight = 0.0;
     qreal bottom = wrap.top + metrics.spaceBefore;  // of the last line's box
@@ -526,8 +526,8 @@ KalahariTextDocumentLayout::LineRoom KalahariTextDocumentLayout::fitLine(
         const qreal placed = placedInFlow(wrap, candidate, box, breaks, own);
         room = roomBeside(placed, box, wrap.frame, indent);
         line.setLineWidth(room.width);
-        const qreal excess = imageExcess(wrap.block, line, wrap.metrics);
-        const qreal height = lineBoxHeight(line, wrap.metrics, wrap.frame.empty, excess);
+        const qreal excess = imageExcess(wrap.block, line, *wrap.metrics);
+        const qreal height = lineBoxHeight(line, *wrap.metrics, wrap.frame.empty, excess);
         own = lineNotes(wrap, line);
         const bool settled =
             room.top <= placed + FLOW_EPSILON && std::abs(height - box) < FLOW_EPSILON &&
@@ -544,7 +544,7 @@ KalahariTextDocumentLayout::LineRoom KalahariTextDocumentLayout::fitLine(
 qreal KalahariTextDocumentLayout::placedInFlow(const WrapLines& wrap, qreal top, qreal height,
                                                bool breakBefore,
                                                const std::vector<size_t>& notes) const {
-    if (!wrap.paged || wrap.metrics.pageBreak) {
+    if (!wrap.paged || wrap.metrics->pageBreak) {
         return top;
     }
     const qreal needed = notes.empty() ? 0.0 : notesNeeded(notes);
@@ -589,10 +589,10 @@ bool KalahariTextDocumentLayout::keepLines(WrapLines& wrap) const {
         breakBefore.front() = 1;
         return true;
     };
-    if (wrap.metrics.keepTogether && wrap.linesHeight <= m_pageFlow.textHeight + FLOW_EPSILON) {
+    if (wrap.metrics->keepTogether && wrap.linesHeight <= m_pageFlow.textHeight + FLOW_EPSILON) {
         return startOnNextPage();
     }
-    if (!wrap.metrics.widowControl || pages.size() < 2) {
+    if (!wrap.metrics->widowControl || pages.size() < 2) {
         return false;
     }
     const size_t last = pages.size() - 1;

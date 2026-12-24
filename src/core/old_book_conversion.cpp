@@ -102,9 +102,10 @@ QString chapterFile(const QString& file, const QString& projectDir, const QStrin
 /// Builds the converted book, element by element in the order of the old file
 class Converter {
 public:
-    Converter(const QString& projectDir, const BookTypeRegistry& registry,
-              const BookTypePackage& novel, OldBookConversion& result)
-        : m_projectDir(projectDir), m_registry(registry), m_novel(novel), m_result(result),
+    Converter(QString projectDir, const BookTypeRegistry& registry, const BookTypePackage& novel,
+              OldBookConversion& result)
+        : m_projectDir(std::move(projectDir)), m_registry(&registry), m_novel(&novel),
+          m_result(&result),
           m_partKind(registry.findKind(novel.id, QStringLiteral("part"))),
           m_chapterKind(registry.findKind(novel.id, QStringLiteral("chapter"))) {}
 
@@ -112,8 +113,8 @@ public:
     /// checks of this version; problems go to the result
     BookProject convert(const QJsonObject& json) {
         if (!m_partKind || !m_chapterKind) {
-            m_result.problems.append(QStringLiteral("%1: the book type is not installed")
-                                         .arg(m_novel.id));
+            m_result->problems.append(QStringLiteral("%1: the book type is not installed")
+                                          .arg(m_novel->id));
             return {};
         }
 
@@ -123,7 +124,7 @@ public:
         QJsonObject document = object(rest, "document", QString());
         QJsonObject structure = object(rest, "structure", QString());
 
-        m_project.type = ProjectType{.id = m_novel.id, .version = m_novel.version, .extra = {}};
+        m_project.type = ProjectType{.id = m_novel->id, .version = m_novel->version, .extra = {}};
         m_project.id = text(document, "id", QStringLiteral("document"));
         if (m_project.id.isEmpty()) {
             m_project.id = QUuid::createUuid().toString(QUuid::WithoutBraces);
@@ -175,7 +176,7 @@ private:
     ProjectBook& book() { return m_project.books.first(); }
 
     void problem(const QString& field, const char* key, const QString& message) {
-        m_result.problems.append(
+        m_result->problems.append(
             QStringLiteral("%1: %2").arg(json_fields::pathOf(field, key), message));
     }
 
@@ -230,7 +231,7 @@ private:
         const QString path = text(fields, "file", field);
         return path.isEmpty() ? QString()
                               : chapterFile(path, m_projectDir, field + QStringLiteral(".file"),
-                                            m_result.problems);
+                                            m_result->problems);
     }
 
     /// The kind of a type of the first format: a text kind of a novel's packages, or of the
@@ -241,10 +242,10 @@ private:
             return type == QLatin1String(known.type);
         });
         if (old != OLD_TYPES.cend()) {
-            kind = m_registry.findKind(QString::fromLatin1(old->package),
-                                       QString::fromLatin1(old->kind));
+            kind = m_registry->findKind(QString::fromLatin1(old->package),
+                                        QString::fromLatin1(old->kind));
         } else if (!type.isEmpty() && !type.contains(QLatin1Char(':'))) {
-            kind = m_registry.findKind(m_novel.id, type);
+            kind = m_registry->findKind(m_novel->id, type);
         }
         return kind && kind.kind->form == ElementForm::Text ? kind : KindRef{};
     }
@@ -282,7 +283,7 @@ private:
 
     /// A kind that the type does not offer in @p place is taken into the project
     void takeKind(const KindRef& kind, BookPlace place) {
-        const QList<KindRef> offered = m_registry.kindsIn(m_novel.id, place);
+        const QList<KindRef> offered = m_registry->kindsIn(m_novel->id, place);
         const KindReference reference = kind.kindReference();
         if (!offered.contains(kind) && !m_project.kinds.contains(reference)) {
             m_project.kinds.append(reference);
@@ -294,7 +295,7 @@ private:
     void placeElement(const QJsonValue& value, BookPlace oldPlace, const QString& defaultType,
                       const QString& field) {
         if (!value.isObject()) {
-            m_result.problems.append(QStringLiteral("%1: must be an object").arg(field));
+            m_result->problems.append(QStringLiteral("%1: must be an object").arg(field));
             return;
         }
         QJsonObject fields = value.toObject();
@@ -312,7 +313,7 @@ private:
             element.extra = fields;
             takeKind(kind, *place);
             QList<ProjectElement>& list = m_project.elementsIn(*place);
-            list.insert(BookProject::newIndexIn(m_registry, list, kind), element);
+            list.insert(BookProject::newIndexIn(*m_registry, list, kind), element);
             return;
         }
 
@@ -322,20 +323,20 @@ private:
         }
         element.extra = fields;
         if (element.file.isEmpty()) {
-            m_result.problems.append(
+            m_result->problems.append(
                 QStringLiteral("%1: an element without a file whose type has no kind in a "
                                "novel, so it can be neither in the book nor among its files")
                     .arg(field));
             return;
         }
         book().files.append(element);
-        m_result.otherFiles.append(element.title);
+        m_result->otherFiles.append(element.title);
     }
 
     /// A part of the body with its chapters, into the main part
     void placePart(const QJsonValue& value, const QString& field) {
         if (!value.isObject()) {
-            m_result.problems.append(QStringLiteral("%1: must be an object").arg(field));
+            m_result->problems.append(QStringLiteral("%1: must be an object").arg(field));
             return;
         }
         QJsonObject fields = value.toObject();
@@ -348,7 +349,8 @@ private:
         for (qsizetype i = 0; i < chapters.size(); ++i) {
             const QString chapterField = QStringLiteral("%1.chapters[%2]").arg(field).arg(i);
             if (!chapters.at(i).isObject()) {
-                m_result.problems.append(QStringLiteral("%1: must be an object").arg(chapterField));
+                m_result->problems.append(
+                    QStringLiteral("%1: must be an object").arg(chapterField));
                 continue;
             }
             QJsonObject chapterFields = chapters.at(i).toObject();
@@ -364,7 +366,7 @@ private:
         part.extra = fields;
 
         QList<ProjectElement>& main = m_project.elementsIn(BookPlace::Main);
-        main.insert(BookProject::newIndexIn(m_registry, main, m_partKind), part);
+        main.insert(BookProject::newIndexIn(*m_registry, main, m_partKind), part);
     }
 
     /// Ids for the elements without one, which the first format did not need
@@ -376,12 +378,12 @@ private:
         }
     }
 
-    const QString& m_projectDir;
-    const BookTypeRegistry& m_registry;
-    const BookTypePackage& m_novel;
-    OldBookConversion& m_result;
-    const KindRef m_partKind;
-    const KindRef m_chapterKind;
+    QString m_projectDir;
+    const BookTypeRegistry* m_registry;  ///< Not null: the types outlive the conversion
+    const BookTypePackage* m_novel;      ///< Not null: so does the type of a novel
+    OldBookConversion* m_result;         ///< Not null: so does its result
+    KindRef m_partKind;
+    KindRef m_chapterKind;
     BookProject m_project;
 };
 

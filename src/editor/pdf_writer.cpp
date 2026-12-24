@@ -272,7 +272,10 @@ private:
 /// file's bytes stay as they are.
 class PdfUpdate {
 public:
-    explicit PdfUpdate(QByteArray& file) : m_file(file) {}
+    explicit PdfUpdate(QByteArray file) : m_file(std::move(file)) {}
+
+    /// @brief The bytes of the file, with what finish() added
+    [[nodiscard]] const QByteArray& file() const { return m_file; }
 
     /// @brief Read the file; false when it is not one PdfReader understands
     bool read() {
@@ -402,7 +405,7 @@ private:
                   QByteArray::number(xref) + "\n%%EOF\n";
     }
 
-    QByteArray& m_file;
+    QByteArray m_file;
     PdfFile m_read;  ///< What the update needs of the file
     QByteArray m_catalogEntries;
     std::map<int, std::vector<int>> m_annotations;  ///< Page, the annotations added to it
@@ -726,7 +729,7 @@ bool exportPdf(const BookExport& book, const QString& path, const ExportProgress
     }
 
     // The bookmarks, the links inside the book, the comments, the pages in pairs, the language
-    PdfUpdate update(data);
+    PdfUpdate update(std::move(data));
     if (!update.read() || update.pageCount() != pages.pageCount()) {
         return otherProblem(problem,
                             QStringLiteral("%1: the PDF Qt wrote cannot be read").arg(path));
@@ -746,7 +749,7 @@ bool exportPdf(const BookExport& book, const QString& path, const ExportProgress
         return otherProblem(problem,
                             QStringLiteral("%1: the PDF Qt wrote cannot be updated").arg(path));
     }
-    if (!exporting::writeExportFile(path, data, problem)) {
+    if (!exporting::writeExportFile(path, update.file(), problem)) {
         return false;
     }
     if (progress) {

@@ -130,11 +130,11 @@ void setThreads(Timeline& timeline, const QList<TimelineThread>& threads) {
 
 TimelineEditor::TimelineEditor(const core::WindowEditorContext& context, QWidget* parent)
     : QWidget(parent),
-      m_book(context.book),
+      m_book(*context.book),
       m_elementId(context.elementId),
       m_openSettings(context.openSettings),
       m_openElement(context.openElement),
-      m_index(TimelineIndex::of(context.book)) {
+      m_index(TimelineIndex::of(*context.book)) {
     const core::ProjectElement* element = m_book.findElement(m_elementId);
     m_document = new TimelineDocument(
         element != nullptr ? m_book.filePathOf(*element) : QString(), this);

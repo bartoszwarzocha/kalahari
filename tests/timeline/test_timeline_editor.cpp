@@ -199,8 +199,8 @@ struct TimelineOfBook {
         const std::shared_ptr<kalahari::core::IWindowEditorProvider> provider =
             kalahari::core::windowEditorProvider(QStringLiteral("timeline"));
         REQUIRE(provider != nullptr);
-        const kalahari::core::WindowEditorContext context{.book = kalahari::test::book(),
-                                                          .commands = kalahari::test::commands(),
+        const kalahari::core::WindowEditorContext context{.book = &kalahari::test::book(),
+                                                          .commands = &kalahari::test::commands(),
                                                           .elementId = id,
                                                           .openSettings = {},
                                                           .openElement = {}};
@@ -825,8 +825,8 @@ TEST_CASE("Timeline module: the program finds its editor, its new files and its 
     Timeline added;
     REQUIRE(added.load(book.filePathOf(*element)));
 
-    const kalahari::core::WindowEditorContext context{.book = book,
-                                                      .commands = kalahari::test::commands(),
+    const kalahari::core::WindowEditorContext context{.book = &book,
+                                                      .commands = &kalahari::test::commands(),
                                                       .elementId = id,
                                                       .openSettings = {},
                                                       .openElement = {}};

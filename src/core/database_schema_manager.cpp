@@ -46,7 +46,7 @@ bool createSchemaIn(const QString& path)
 }  // namespace
 
 DatabaseSchemaManager::DatabaseSchemaManager(QSqlDatabase& db)
-    : m_db(db)
+    : m_db(&db)
 {
 }
 
@@ -67,7 +67,7 @@ bool DatabaseSchemaManager::createEmptyDatabase(const QString& path)
 
 bool DatabaseSchemaManager::execSql(const QString& sql)
 {
-    QSqlQuery query(m_db);
+    QSqlQuery query(*m_db);
     if (!query.exec(sql)) {
         m_lastError = query.lastError().text();
         Logger::getInstance().error("DatabaseSchemaManager: SQL error: {}",

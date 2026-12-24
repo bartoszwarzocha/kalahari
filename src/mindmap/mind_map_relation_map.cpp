@@ -276,11 +276,11 @@ void RelationMapDialog::updateAccept() {
 
 void askNewRelationMap(const core::WindowEditorContext& context, const QStringList& kinds,
                        QWidget* parent) {
-    RelationMapDialog dialog(context.book, kinds, parent);
+    RelationMapDialog dialog(*context.book, kinds, parent);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
-    const QString id = createRelationMap(context.book, dialog.title(), dialog.options());
+    const QString id = createRelationMap(*context.book, dialog.title(), dialog.options());
     if (!id.isEmpty() && context.openElement) {
         context.openElement(id);
     }
@@ -328,7 +328,7 @@ RelationMapOffer::RelationMapOffer(const QString& message, QWidget* parent) : QF
 RelationMapOffer* offerRelationMap(const core::WindowEditorContext& context, const QString& cardId,
                                    const QString& otherId, const QString& relationId,
                                    QWidget* parent) {
-    core::ProjectManager& book = context.book;
+    core::ProjectManager& book = *context.book;
     if (!core::SettingsManager::getInstance().get<bool>(MindMapSettings::ASK_RELATION_MAP, true)) {
         return nullptr;
     }

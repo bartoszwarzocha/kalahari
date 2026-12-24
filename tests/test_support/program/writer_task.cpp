@@ -25,21 +25,21 @@ namespace kalahari::test {
 
 QList<ShownWindow> TaskCheck::write(const QString& keys,
                                    const std::function<void(QWidget& window)>& prepare) {
-    return m_tour.run(keys, [&keys] { kalahari::test::write(keys); }, prepare);
+    return m_tour->run(keys, [&keys] { kalahari::test::write(keys); }, prepare);
 }
 
 void TaskCheck::expect(bool done, QLatin1StringView window, const QString& element,
                        const QString& found) {
     ++m_made;
     if (!done) {
-        m_tour.note(m_task.name, window, element, found);
+        m_tour->note(m_task->name, window, element, found);
     }
 }
 
 void TaskCheck::compare(QLatin1StringView window, const QString& element,
                         const QString& expected, const QString& actual) {
     ++m_made;
-    m_tour.compare(m_task.name, window, element, expected, actual);
+    m_tour->compare(m_task->name, window, element, expected, actual);
 }
 
 void doTasks(ProgramTour& tour, const QList<WriterTask>& tasks) {

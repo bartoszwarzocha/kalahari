@@ -435,7 +435,11 @@ QString withoutIndentation(QString text)
 /// The texts of the paragraphs of KML, one per line, as the editor reads them
 class ParagraphTexts {
 public:
-    explicit ParagraphTexts(QString& result) : m_result(result) {}
+    /// The texts of about @p expectedLength characters
+    explicit ParagraphTexts(qsizetype expectedLength) { m_result.reserve(expectedLength); }
+
+    /// The texts added so far
+    [[nodiscard]] QString text() const { return m_result; }
 
     /// Add a paragraph and its text
     void add(const QString& text)
@@ -594,7 +598,7 @@ private:
         reader.skipCurrentElement();
     }
 
-    QString& m_result;
+    QString m_result;
     bool m_first = true;
 };
 
@@ -610,13 +614,11 @@ QString ChapterDocument::kmlToPlainText(const QString& kml)
     // metadata and text runs - the horizontal line and the breaks too - are skipped with
     // everything inside them. Inline tags vanish without splitting words and entities are
     // decoded - so the statistics match the editor's.
-    QString result;
-    result.reserve(kml.size());
+    ParagraphTexts paragraphs(kml.size());
     QXmlStreamReader reader(editor::KmlFormatRegistry::withRootElement(kml));
     if (!reader.readNextStartElement()) {
-        return result;  // no root element
+        return paragraphs.text();  // no root element
     }
-    ParagraphTexts paragraphs(result);
     while (reader.readNextStartElement()) {
         // A long text read while a book opens: a spinner that waits for it turns (test of
         // 24.11)
@@ -629,7 +631,7 @@ QString ChapterDocument::kmlToPlainText(const QString& kml)
             reader.skipCurrentElement();
         }
     }
-    return result;
+    return paragraphs.text();
 }
 
 WordTally ChapterDocument::kmlWordTally(const QString& kml)

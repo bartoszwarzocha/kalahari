@@ -123,11 +123,11 @@ MindMapMode modeToOpen(MindMapMode saved) {
 
 MindMapEditor::MindMapEditor(const core::WindowEditorContext& context, QWidget* parent)
     : QWidget(parent),
-      m_book(context.book),
+      m_book(*context.book),
       m_elementId(context.elementId),
       m_openSettings(context.openSettings),
       m_openElement(context.openElement),
-      m_content(std::make_unique<MindMapContent>(&context.book)) {
+      m_content(std::make_unique<MindMapContent>(context.book)) {
     const core::ProjectElement* element = m_book.findElement(m_elementId);
     m_document = new MindMapDocument(element != nullptr ? m_book.filePathOf(*element) : QString(),
                                      this);

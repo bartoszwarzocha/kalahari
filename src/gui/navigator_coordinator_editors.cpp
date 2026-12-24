@@ -361,9 +361,11 @@ void NavigatorCoordinator::openSpreadCard(const core::ProjectElement& element) {
 core::WindowEditorContext NavigatorCoordinator::windowEditorContext(const QString& editorId,
                                                                     const QString& elementId) {
     return core::WindowEditorContext{
-        .book=m_book, .commands=m_commands, .elementId=elementId,
-        .openSettings=[this, editorId]() { emit windowEditorSettingsRequested(editorId); },
-        .openElement=[this](const QString& otherId) { onRequestOpenLink(otherId); }};
+        .book = &m_book,
+        .commands = &m_commands,
+        .elementId = elementId,
+        .openSettings = [this, editorId]() { emit windowEditorSettingsRequested(editorId); },
+        .openElement = [this](const QString& otherId) { onRequestOpenLink(otherId); }};
 }
 
 void NavigatorCoordinator::offerAfterRelation(RelationsBox* box, const QString& cardId,

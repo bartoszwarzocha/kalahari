@@ -31,9 +31,9 @@ class ProjectManager;
 
 /// @brief What the window gives the editor of an element of a module
 struct WindowEditorContext {
-    ProjectManager& book;            ///< The book of the window
-    gui::CommandRegistry& commands;  ///< The commands of the window
-    QString elementId;               ///< The element that the editor edits
+    ProjectManager* book = nullptr;            ///< Not null: the book of the window
+    gui::CommandRegistry* commands = nullptr;  ///< Not null: the commands of the window
+    QString elementId;                         ///< The element that the editor edits
     /// Open the module's page of Settings, as the gear of the editor does
     std::function<void()> openSettings;
     /// Open element @p elementId of the book as the Navigator does: a chapter in its editor,

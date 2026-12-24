@@ -642,7 +642,11 @@ TEST_CASE("Mind map module: the program finds its editor, its new files and its 
     MindMap added;
     REQUIRE(added.load(book.filePathOf(*element)));
 
-    const kalahari::core::WindowEditorContext context{.book=book, .commands=kalahari::test::commands(), .elementId=id, .openSettings={}, .openElement={}};
+    const kalahari::core::WindowEditorContext context{.book = &book,
+                                                      .commands = &kalahari::test::commands(),
+                                                      .elementId = id,
+                                                      .openSettings = {},
+                                                      .openElement = {}};
     const std::unique_ptr<QWidget> tab(provider->createEditor(context, nullptr));
     auto* editor = qobject_cast<MindMapEditor*>(tab.get());
     REQUIRE(editor != nullptr);

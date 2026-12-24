@@ -144,7 +144,7 @@ const RowBox* NodeBox::row(const QString& rowId) const {
 
 MindMapScene::MindMapScene(const MindMap& map, const MindMapLook& look, const QFont& font,
                            Content content, QList<RelationLink> relations)
-    : m_map(map),
+    : m_map(&map),
       m_look(look),
       m_titleFont(font),
       m_textFont(font),
@@ -207,7 +207,7 @@ QStringList MindMapScene::wrap(const QString& text, const QFont& font, double wi
 NodeBox MindMapScene::measure(const MindMapNode& node) const {
     NodeBox box;
     box.id = node.id;
-    box.root = node.id == m_map.root();
+    box.root = node.id == m_map->root();
     box.folded = node.folded;
     box.content = m_content(node);
     const QPointF place = node.place.value_or(QPointF());
@@ -230,7 +230,7 @@ NodeBox MindMapScene::measure(const MindMapNode& node) const {
         y = measureBody(box, place, y);
     }
     box.rect = QRectF(place, QPointF(place.x() + width, y));
-    box.branch = branchColorOf(m_map, m_look, node.id);
+    box.branch = branchColorOf(*m_map, m_look, node.id);
 
     // The sockets: the branch at the header, the relations at their rows
     const double headerY = place.y() + (NodeMetrics::HEADER / 2);
@@ -276,10 +276,10 @@ double MindMapScene::measureBody(NodeBox& box, const QPointF& place, double top)
 }
 
 void MindMapScene::placeNodes() {
-    const bool root = m_map.showsRoot();
-    for (const QString& id : m_map.nodeIds()) {
-        const MindMapNode* node = m_map.node(id);
-        if (node == nullptr || (!root && id == m_map.root())) {
+    const bool root = m_map->showsRoot();
+    for (const QString& id : m_map->nodeIds()) {
+        const MindMapNode* node = m_map->node(id);
+        if (node == nullptr || (!root && id == m_map->root())) {
             continue;
         }
         m_index.insert(id, m_nodes.size());
@@ -386,7 +386,7 @@ void MindMapScene::addLinks() {
 
 void MindMapScene::addBranchLinks() {
     for (const NodeBox& child : std::as_const(m_nodes)) {
-        const QString parent = m_map.parentOf(child.id);
+        const QString parent = m_map->parentOf(child.id);
         const NodeBox* from = parent.isEmpty() ? nullptr : box(parent);
         if (from == nullptr) {
             continue;
@@ -407,7 +407,7 @@ void MindMapScene::addBranchLinks() {
 }
 
 void MindMapScene::addConnectionLinks() {
-    const QList<MindMapConnection>& connections = m_map.connections();
+    const QList<MindMapConnection>& connections = m_map->connections();
     for (qsizetype i = 0; i < connections.size(); ++i) {
         const NodeBox* from = box(connections.at(i).from);
         const NodeBox* to = box(connections.at(i).to);
@@ -515,7 +515,7 @@ qsizetype MindMapScene::linkOfConnection(qsizetype index) const {
 
 void MindMapScene::addFrames() {
     m_frames.clear();
-    for (const MindMapFrame& frame : m_map.frames()) {
+    for (const MindMapFrame& frame : m_map->frames()) {
         QRectF around;
         for (const QString& id : frame.nodes) {
             if (const NodeBox* node = box(id)) {

@@ -183,8 +183,8 @@ TEST_CASE("Mind map of relations: the window of a new map, its choices and the m
     const Caravan caravan;
     QStringList opened;
     const core::WindowEditorContext context{
-        .book = caravan.book,
-        .commands = test::commands(),
+        .book = &caravan.book,
+        .commands = &test::commands(),
         .elementId = {},
         .openSettings = {},
         .openElement = [&opened](const QString& id) { opened << id; }};
@@ -397,8 +397,8 @@ TEST_CASE("Mind map editor: the commands of its bar, the layouts, Undo and the w
     const QString id =
         caravan.book.addElement(kind, QStringLiteral("Wątki"), core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
-    const core::WindowEditorContext context{.book = caravan.book,
-                                            .commands = test::commands(),
+    const core::WindowEditorContext context{.book = &caravan.book,
+                                            .commands = &test::commands(),
                                             .elementId = id,
                                             .openSettings = {},
                                             .openElement = {}};
@@ -504,8 +504,8 @@ TEST_CASE("Mind map editor: the look of the settings, in the maps and in the box
     const QString id =
         caravan.book.addElement(kind, QStringLiteral("Szlaki"), core::BookPlace::Workshop);
     REQUIRE_FALSE(id.isEmpty());
-    const core::WindowEditorContext context{.book = caravan.book,
-                                            .commands = test::commands(),
+    const core::WindowEditorContext context{.book = &caravan.book,
+                                            .commands = &test::commands(),
                                             .elementId = id,
                                             .openSettings = {},
                                             .openElement = {}};

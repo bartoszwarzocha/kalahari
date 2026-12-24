@@ -44,7 +44,7 @@ private:
     /// @brief Execute SQL with error handling
     bool execSql(const QString& sql);
 
-    QSqlDatabase& m_db;
+    QSqlDatabase* m_db;  ///< Not null: the open connection the schema is created in
     QString m_lastError;
 };
 

@@ -59,8 +59,8 @@ int hashOf(const QString& id) {
 class Layouter {
 public:
     Layouter(const MindMap& map, const MindMapSizes& sizes, const MindMapLayoutOptions& options)
-        : m_map(map),
-          m_sizes(sizes),
+        : m_map(&map),
+          m_sizes(&sizes),
           m_options(options),
           m_across(ACROSS * options.gaps),
           m_along(ALONG * options.gaps),
@@ -69,14 +69,14 @@ public:
           m_downAcross(DOWN_ACROSS * options.gaps) {}
 
     QHash<QString, MindMapPlace> layOut(MindMapLayout layout) {
-        const QStringList mainBranches = shown(m_map.root());
+        const QStringList mainBranches = shown(m_map->root());
         if (layout == MindMapLayout::Down) {
-            down(m_map.root(), 0.0, 0.0, 0);
+            down(m_map->root(), 0.0, 0.0, 0);
         } else {
-            m_places.insert(m_map.root(), MindMapPlace{.centre = QPointF(),
-                                                       .size = size(m_map.root()),
-                                                       .side = 0,
-                                                       .depth = 0});
+            m_places.insert(m_map->root(), MindMapPlace{.centre = QPointF(),
+                                                        .size = size(m_map->root()),
+                                                        .side = 0,
+                                                        .depth = 0});
             if (layout == MindMapLayout::Right) {
                 group(mainBranches, 1);
             } else {
@@ -92,15 +92,16 @@ public:
 private:
     /// The nodes inside node @p id that show
     [[nodiscard]] QStringList shown(const QString& id) const {
-        const MindMapNode* node = m_map.node(id);
+        const MindMapNode* node = m_map->node(id);
         return node != nullptr && (!node->collapsed || m_options.everyNode) ? node->children
                                                                             : QStringList();
     }
 
     QSizeF size(const QString& id) {
         if (!m_sizeCache.contains(id)) {
-            const MindMapNode* node = m_map.node(id);
-            m_sizeCache.insert(id, node != nullptr ? m_sizes(*node, m_map.depthOf(id)) : QSizeF());
+            const MindMapNode* node = m_map->node(id);
+            m_sizeCache.insert(id, node != nullptr ? (*m_sizes)(*node, m_map->depthOf(id))
+                                                   : QSizeF());
         }
         return m_sizeCache.value(id);
     }
@@ -181,7 +182,7 @@ private:
         for (const QString& branch : branches) {
             total += branchHeight(branch);
         }
-        const double rootHalf = size(m_map.root()).width() / 2;
+        const double rootHalf = size(m_map->root()).width() / 2;
         double y = -total / 2;
         for (const QString& branch : branches) {
             const double height = branchHeight(branch);
@@ -261,7 +262,7 @@ private:
 
     /// Loose node @p loose at its place; without one, above the tree (@p edges) on the right
     void placeAtOwn(const QString& loose, const Edges& edges, bool downwards) {
-        const std::optional<QPointF> own = m_map.node(loose)->loosePlace;
+        const std::optional<QPointF> own = m_map->node(loose)->loosePlace;
         const QPointF at = own ? QPointF(own->x() * m_options.placeScale.x(),
                                          own->y() * m_options.placeScale.y())
                                : QPointF(edges.right - (size(loose).width() / 2),
@@ -277,8 +278,8 @@ private:
     /// under the tree when the options say so
     void placeLoose(bool downwards) {
         Edges edges = this->edges();
-        for (const QString& loose : m_map.looseNodes()) {
-            const QStringList branch = QStringList{loose} + m_map.descendantsOf(loose);
+        for (const QString& loose : m_map->looseNodes()) {
+            const QStringList branch = QStringList{loose} + m_map->descendantsOf(loose);
             if (m_options.stackLoose) {
                 stack(loose, edges.left, edges.bottom + (LOOSE_BELOW * m_options.gaps), downwards);
                 edges.bottom = bottomOf(branch, edges.bottom);
@@ -293,8 +294,8 @@ private:
         }
     }
 
-    const MindMap& m_map;
-    const MindMapSizes& m_sizes;
+    const MindMap* m_map;         ///< Not null: the map outlives its layout
+    const MindMapSizes* m_sizes;  ///< Not null: so do the sizes of its nodes
     MindMapLayoutOptions m_options;
     double m_across;
     double m_along;
