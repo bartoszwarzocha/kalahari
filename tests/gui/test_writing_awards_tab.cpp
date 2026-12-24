@@ -57,6 +57,7 @@
 #include <QTimer>
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <functional>
 #include <optional>
@@ -132,7 +133,7 @@ core::WritingActivity entry(const QDate& date, int hour, int written)
     activity.bookId = QStringLiteral("book");
     activity.elementId = QStringLiteral("ch-1");
     activity.written = written;
-    activity.activeMs = 5 * 60 * 1000;
+    activity.activeMs = 5 * core::MS_PER_MINUTE;
     return activity;
 }
 
@@ -821,8 +822,9 @@ TEST_CASE("Writing awards: the summary of the session", "[gui][statistics][award
 {
     const Journal journal;
     using gui::dialogs::SessionSummary;
-    const SessionSummary summary =
-        SessionSummary::of(journal.model, testNow().addSecs(-3 * 3600), QStringLiteral("Caravan"));
+    const SessionSummary summary = SessionSummary::of(journal.model,
+                                                      testNow().addDuration(-std::chrono::hours(3)),
+                                                      QStringLiteral("Caravan"));
     CHECK(summary.writtenSince);
     CHECK(summary.words == 1200);
     CHECK(summary.sessions == 1);

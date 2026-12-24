@@ -23,7 +23,7 @@ namespace kalahari::gui {
 namespace {
 
 /// Bytes in a megabyte, from which the size has one decimal place
-constexpr qint64 MEGABYTE = 1024 * 1024;
+constexpr qint64 MEGABYTE = qint64{1024} * 1024;
 
 } // namespace
 

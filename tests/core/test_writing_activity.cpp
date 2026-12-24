@@ -18,8 +18,6 @@ QDateTime at(int hour, int minute, int second = 0)
     return {QDate(2026, 11, 12), QTime(hour, minute, second)};
 }
 
-constexpr qint64 MINUTE = 60 * 1000;
-
 }  // namespace
 
 TEST_CASE("Writing activity: the slots of a day", "[core][statistics]")
@@ -130,12 +128,12 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
     {
         recorder.noteActivity(at(10, 3));
         recorder.noteActivity(at(10, 7));
-        REQUIRE(recorder.activeMs() == 4 * MINUTE);
+        REQUIRE(recorder.activeMs() == 4 * MS_PER_MINUTE);
         REQUIRE(recorder.pending().size() == 2);
         REQUIRE(recorder.pending()[0].slot == 10 * 12);
-        REQUIRE(recorder.pending()[0].activeMs == 2 * MINUTE);
+        REQUIRE(recorder.pending()[0].activeMs == 2 * MS_PER_MINUTE);
         REQUIRE(recorder.pending()[1].slot == (10 * 12) + 1);
-        REQUIRE(recorder.pending()[1].activeMs == 2 * MINUTE);
+        REQUIRE(recorder.pending()[1].activeMs == 2 * MS_PER_MINUTE);
     }
 
     SECTION("A pause longer than the idle time is not counted")
@@ -144,7 +142,7 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
         recorder.noteActivity(at(10, 5));      // 5 minutes: counted
         recorder.noteActivity(at(10, 10, 1));  // 5 minutes and a second: a pause
         recorder.noteActivity(at(10, 11));     // 59 seconds: counted
-        REQUIRE(recorder.activeMs() == (5 * MINUTE) + (59 * 1000));
+        REQUIRE(recorder.activeMs() == (5 * MS_PER_MINUTE) + (59 * MS_PER_SECOND));
     }
 
     SECTION("A pause starts a new stretch of writing")
@@ -153,7 +151,7 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
         recorder.pause();
         recorder.noteActivity(at(10, 1));
         recorder.noteActivity(at(10, 2));
-        REQUIRE(recorder.activeMs() == 1 * MINUTE);
+        REQUIRE(recorder.activeMs() == 1 * MS_PER_MINUTE);
     }
 
     SECTION("A clock set back counts no time")
@@ -162,7 +160,7 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
         recorder.noteActivity(at(10, 1));
         REQUIRE(recorder.activeMs() == 0);
         recorder.noteActivity(at(10, 2));
-        REQUIRE(recorder.activeMs() == 1 * MINUTE);
+        REQUIRE(recorder.activeMs() == 1 * MS_PER_MINUTE);
     }
 
     SECTION("The time of writing passes midnight")
@@ -172,10 +170,10 @@ TEST_CASE("Writing recorder: the time of writing", "[core][statistics]")
         REQUIRE(recorder.pending().size() == 2);
         REQUIRE(recorder.pending()[0].date == QDate(2026, 11, 12));
         REQUIRE(recorder.pending()[0].slot == 287);
-        REQUIRE(recorder.pending()[0].activeMs == 2 * MINUTE);
+        REQUIRE(recorder.pending()[0].activeMs == 2 * MS_PER_MINUTE);
         REQUIRE(recorder.pending()[1].date == QDate(2026, 11, 13));
         REQUIRE(recorder.pending()[1].slot == 0);
-        REQUIRE(recorder.pending()[1].activeMs == 1 * MINUTE);
+        REQUIRE(recorder.pending()[1].activeMs == 1 * MS_PER_MINUTE);
     }
 }
 
@@ -190,7 +188,7 @@ TEST_CASE("Writing recorder: taking what is collected", "[core][statistics]")
     const QList<WritingActivity> taken = recorder.takePending();
     REQUIRE(taken.size() == 1);
     REQUIRE(taken.first().written == 30);
-    REQUIRE(taken.first().activeMs == 2 * MINUTE);
+    REQUIRE(taken.first().activeMs == 2 * MS_PER_MINUTE);
     REQUIRE(recorder.pending().isEmpty());
     // The totals stay until they are reset
     REQUIRE(recorder.written() == 30);

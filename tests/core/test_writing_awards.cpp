@@ -36,7 +36,7 @@ WritingActivity entry(int dayOfMonth, int hour, int written)
     activity.bookId = QStringLiteral("book");
     activity.elementId = QStringLiteral("ch-1");
     activity.written = written;
-    activity.activeMs = 10 * 60 * 1000;
+    activity.activeMs = 10 * MS_PER_MINUTE;
     return activity;
 }
 

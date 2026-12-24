@@ -663,9 +663,9 @@ void MarkdownWriter::writeContents() {
         if (heading.contents) {
             continue;
         }
-        lines << QString((std::clamp(heading.level, 1, HEADING_LEVELS) - 1) * 2, QLatin1Char(' ')) +
-                     QStringLiteral("- [") + escaped(heading.text) + QStringLiteral("](#") + heading.slug +
-                     QLatin1Char(')');
+        lines << QStringLiteral("  ").repeated(std::clamp(heading.level, 1, HEADING_LEVELS) - 1) +
+                     QStringLiteral("- [") + escaped(heading.text) + QStringLiteral("](#") +
+                     heading.slug + QLatin1Char(')');
     }
     if (!lines.isEmpty()) {
         addBlock(BlockKind::Other, lines.join(QLatin1Char('\n')));

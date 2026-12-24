@@ -46,7 +46,7 @@ constexpr const char* LANGUAGE_TOOL_SHA256 =
 constexpr int JAVA_VERSION_TIMEOUT_MS = 15000;
 
 /// @brief How much of a release file or a manifest is read (bytes)
-constexpr qint64 MAX_DESCRIPTION_BYTES = 64 * 1024;
+constexpr qint64 MAX_DESCRIPTION_BYTES = qint64{64} * 1024;
 
 /// @brief "About 300 MB": a size to tens of megabytes
 constexpr qint64 SIZE_ROUNDING = 10'000'000;

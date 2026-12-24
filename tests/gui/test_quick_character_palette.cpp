@@ -140,8 +140,7 @@ TEST_CASE("Quick character palette: the search", "[gui][special-characters][pale
 
     SECTION("Many found: the first three rows") {
         palette->setSearchText(QStringLiteral("letter"));
-        CHECK(palette->shownCharacters().size() ==
-              QuickCharacterPalette::COLUMNS * QuickCharacterPalette::FOUND_ROWS);
+        CHECK(palette->shownCharacters().size() == QuickCharacterPalette::FOUND_SHOWN);
         bool said = false;
         for (const QLabel* label : palette->findChildren<QLabel*>()) {
             said = said || (label->isVisibleTo(palette.get()) &&

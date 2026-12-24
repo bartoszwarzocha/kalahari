@@ -44,10 +44,10 @@ namespace {
 constexpr int STALL_TIMEOUT_MS = 60000;
 
 /// @brief Below this much free room (bytes) a failed write is taken for a full disk
-constexpr qint64 LOW_ROOM_BYTES = 16 * 1024 * 1024;
+constexpr qint64 LOW_ROOM_BYTES = qint64{16} * 1024 * 1024;
 
 /// @brief How much of a file is unpacked at a time (bytes)
-constexpr qsizetype UNPACK_CHUNK = 256 * 1024;
+constexpr qsizetype UNPACK_CHUNK = qsizetype{256} * 1024;
 
 /// @brief How often the unpacking looks whether it is broken off (ms)
 constexpr int CANCEL_POLL_MS = 200;

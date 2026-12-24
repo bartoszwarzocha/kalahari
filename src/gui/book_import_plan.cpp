@@ -34,7 +34,7 @@ namespace kalahari::gui {
 namespace {
 
 /// The most bytes of a file its preview reads
-constexpr qint64 PREVIEW_BYTES = 64 * 1024;
+constexpr qint64 PREVIEW_BYTES = qint64{64} * 1024;
 /// The most characters of a line of the preview
 constexpr int PREVIEW_LINE = 160;
 

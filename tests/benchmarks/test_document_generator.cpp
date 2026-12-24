@@ -24,6 +24,12 @@ namespace kalahari::benchmarks {
 
 namespace {
 
+/// The characters of a generated word with its space, about
+constexpr qsizetype CHARACTERS_PER_WORD = 7;
+
+/// The characters of a generated word with the KML tags of its formatting, about
+constexpr qsizetype KML_CHARACTERS_PER_WORD = 10;
+
 /// The words of the generated text
 const QStringList& wordList()
 {
@@ -145,7 +151,7 @@ QString TestDocumentGenerator::generatePlainText()
     m_lastWordCount = 0;
 
     QString result;
-    result.reserve(m_config.targetWordCount * 7);  // ~7 chars per word average
+    result.reserve(m_config.targetWordCount * CHARACTERS_PER_WORD);
 
     int currentWordCount = 0;
     int paragraphIndex = 0;
@@ -193,7 +199,7 @@ QString TestDocumentGenerator::generateKml()
     m_lastWordCount = 0;
 
     QString result;
-    result.reserve(m_config.targetWordCount * 10);  // Extra space for KML tags
+    result.reserve(m_config.targetWordCount * KML_CHARACTERS_PER_WORD);
 
     int currentWordCount = 0;
     int paragraphIndex = 0;
@@ -257,7 +263,7 @@ QString TestDocumentGenerator::generateKml()
 QString TestDocumentGenerator::generateParagraph(int wordCount, bool isHeading)
 {
     QString result;
-    result.reserve(wordCount * 7);
+    result.reserve(wordCount * CHARACTERS_PER_WORD);
 
     for (int i = 0; i < wordCount; ++i) {
         if (i > 0) {
@@ -314,7 +320,7 @@ QString TestDocumentGenerator::generateParagraph(int wordCount, bool isHeading)
 QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 {
     QString result;
-    result.reserve(wordCount * 10);
+    result.reserve(wordCount * KML_CHARACTERS_PER_WORD);
 
     int i = 0;
     while (i < wordCount) {

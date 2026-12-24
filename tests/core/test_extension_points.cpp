@@ -221,13 +221,13 @@ TEST_CASE("Thread-safety of plugin registry", "[extension-points][thread-safety]
     registry.clearAll();
 
     SECTION("Concurrent registration is safe") {
-        const int NUM_THREADS = 10;
-        const int PLUGINS_PER_THREAD = 10;
+        constexpr std::size_t NUM_THREADS = 10;
+        constexpr std::size_t PLUGINS_PER_THREAD = 10;
         std::vector<std::thread> threads;
 
-        for (int t = 0; t < NUM_THREADS; ++t) {
+        for (std::size_t t = 0; t < NUM_THREADS; ++t) {
             threads.emplace_back([t, &registry]() {
-                for (int p = 0; p < PLUGINS_PER_THREAD; ++p) {
+                for (std::size_t p = 0; p < PLUGINS_PER_THREAD; ++p) {
                     const std::string id = "plugin-" + std::to_string(t) + "-" + std::to_string(p);
                     auto plugin = std::make_shared<TestPlugin>(id);
                     registry.registerPlugin(plugin);

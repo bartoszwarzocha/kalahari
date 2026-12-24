@@ -46,6 +46,9 @@ namespace kalahari::gui::dialogs {
 
 namespace {
 
+/// @brief The colours of a palette of the colour window
+constexpr int PALETTE_COLORS = PALETTE_FAMILIES * PALETTE_SHADES;
+
 /// @brief The labels of a dialog that show a text, also while the dialog is hidden
 bool showsText(const QDialog& dialog, const QString& text) {
     for (const QLabel* label : dialog.findChildren<QLabel*>()) {
@@ -387,7 +390,7 @@ TEST_CASE("Own messages: the palettes of the color window", "[gui][dialogs]") {
         ids.append(palette.id);
         CHECK_FALSE(palette.name.isEmpty());
         CHECK_FALSE(palette.description.isEmpty());
-        REQUIRE(palette.colors.size() == PALETTE_FAMILIES * PALETTE_SHADES);
+        REQUIRE(palette.colors.size() == PALETTE_COLORS);
 
         // Sixty different colors, each with a name of its own
         QSet<QRgb> colors;
@@ -396,8 +399,8 @@ TEST_CASE("Own messages: the palettes of the color window", "[gui][dialogs]") {
             colors.insert(named.color.rgb());
             names.insert(named.name);
         }
-        CHECK(colors.size() == PALETTE_FAMILIES * PALETTE_SHADES);
-        CHECK(names.size() == PALETTE_FAMILIES * PALETTE_SHADES);
+        CHECK(colors.size() == PALETTE_COLORS);
+        CHECK(names.size() == PALETTE_COLORS);
         CHECK_FALSE(names.contains(QString()));
 
         // Each family, a column, goes from light to dark
@@ -461,7 +464,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
         }
         CHECK(dialog.paletteBox()->currentIndex() == 0);
         CHECK(showsText(dialog, dialog.palettes().at(0).description));
-        REQUIRE(dialog.paletteList()->count() == PALETTE_FAMILIES * PALETTE_SHADES);
+        REQUIRE(dialog.paletteList()->count() == PALETTE_COLORS);
         // Each swatch says its name
         CHECK(swatchName(dialog.paletteList(), 0) == QStringLiteral("White"));
         CHECK(swatchName(dialog.paletteList(), 50) == QStringLiteral("Black"));
@@ -471,7 +474,7 @@ TEST_CASE("Own messages: choosing a color", "[gui][dialogs]") {
 
     SECTION("The palette chosen is shown, and is shown again next time") {
         dialog.paletteBox()->setCurrentIndex(1);
-        REQUIRE(dialog.paletteList()->count() == PALETTE_FAMILIES * PALETTE_SHADES);
+        REQUIRE(dialog.paletteList()->count() == PALETTE_COLORS);
         CHECK(dialog.paletteList()->item(0)->data(Qt::UserRole).value<QColor>() ==
               paletteColor(dialog, 1, 0));
         CHECK(swatchName(dialog.paletteList(), 0) == QStringLiteral("Stone, very light"));

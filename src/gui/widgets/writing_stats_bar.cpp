@@ -779,9 +779,9 @@ QString WritingStatsBar::pieceToolTip(int piece) const
     const auto clock = [this](int minute) {
         return WritingStatsModel::clockAt(minute, m_dayStart).toString(QStringLiteral("H:mm"));
     };
-    QString time = tr("%1–%2").arg(clock(piece * m_pieceMinutes),
-                                   clock((piece + 1) * m_pieceMinutes));
-    if (piece * m_pieceMinutes > m_nowMinute) {
+    const int start = piece * m_pieceMinutes;
+    QString time = tr("%1–%2").arg(clock(start), clock(start + m_pieceMinutes));
+    if (start > m_nowMinute) {
         return time;
     }
     const DayPiece& entry = m_pieces[piece];

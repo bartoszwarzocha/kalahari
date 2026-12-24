@@ -44,7 +44,7 @@ core::WritingActivity entry(const QDate& date, int hour, int minute, int written
     activity.elementId = QStringLiteral("ch-1");
     activity.written = written;
     activity.deleted = deleted;
-    activity.activeMs = 5 * 60 * 1000;
+    activity.activeMs = 5 * core::MS_PER_MINUTE;
     return activity;
 }
 

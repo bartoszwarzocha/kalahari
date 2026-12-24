@@ -1335,7 +1335,7 @@ TEST_CASE("Export Book: the book as the program has it, in reading order",
                 CHECK_FALSE(row.leaf);
                 continue;
             }
-            titles << QString((row.level - base) * 2, QLatin1Char(' ')) + row.title +
+            titles << QStringLiteral("  ").repeated(row.level - base) + row.title +
                           (row.leaf ? QString() : QStringLiteral("/"));
         }
         CHECK(titles == QStringList({QStringLiteral("Title page"), QStringLiteral("Dedication"),

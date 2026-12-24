@@ -41,7 +41,7 @@ namespace stats_painter = gui::stats_painter;
 namespace {
 
 core::WritingActivity entry(const QDate& date, int hour, int minute, int written, int deleted = 0,
-                            qint64 activeMs = 5 * 60 * 1000)
+                            qint64 activeMs = 5 * core::MS_PER_MINUTE)
 {
     core::WritingActivity activity;
     activity.date = date;
@@ -89,7 +89,7 @@ TEST_CASE("Statistics bar: the round tops of the scales", "[gui][statistics]")
     CHECK(stats_painter::niceMax(1200) == 1200);
     CHECK(stats_painter::niceMax(1201) == 1500);
     CHECK(stats_painter::niceMax(7100) == 8000);
-    CHECK(stats_painter::hoursMinutes(155 * 60 * 1000) == QStringLiteral("2:35"));
+    CHECK(stats_painter::hoursMinutes(155 * core::MS_PER_MINUTE) == QStringLiteral("2:35"));
     CHECK(stats_painter::hoursMinutes(-5) == QStringLiteral("0:00"));
     CHECK(stats_painter::percent(0.856) == QStringLiteral("86%"));
     CHECK(stats_painter::percent(1.2) == QStringLiteral("120%"));

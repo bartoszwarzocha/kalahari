@@ -232,7 +232,7 @@ void QuickCharacterPalette::fill()
         m_noRecent->setVisible(recent.isEmpty());
     } else {
         const QList<char32_t> found = m_characters.find(search);
-        m_shown = found.mid(0, COLUMNS * FOUND_ROWS);
+        m_shown = found.mid(0, FOUND_SHOWN);
         m_favoriteCount = 0;
         m_found->setCharacters(m_shown, m_characters, m_fonts, toolTipOf);
         //: %1 characters of the %2 found are shown

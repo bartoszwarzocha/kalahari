@@ -21,8 +21,6 @@ using Catch::Approx;
 
 namespace {
 
-constexpr qint64 MINUTE = 60 * 1000;
-
 // November 2026: the 2nd, 9th and 16th are Mondays
 QDate nov(int day)
 {
@@ -120,14 +118,14 @@ TEST_CASE("Writing statistics: the writing day ends in the morning", "[core][sta
     REQUIRE(stats.writingDayOf(QDateTime(nov(13), QTime(4, 0))) == nov(13));
     REQUIRE(stats.writingDayOf(nov(13), 0) == nov(12));
 
-    stats.setActivity({entry(nov(12), QTime(22, 0), 300, 20, 30 * MINUTE),
-                       entry(nov(13), QTime(1, 30), 200, 0, 20 * MINUTE),
+    stats.setActivity({entry(nov(12), QTime(22, 0), 300, 20, 30 * MS_PER_MINUTE),
+                       entry(nov(13), QTime(1, 30), 200, 0, 20 * MS_PER_MINUTE),
                        entry(nov(13), QTime(9, 0), 100)});
     REQUIRE(stats.firstDay() == nov(12));
     REQUIRE(stats.day(nov(12)).written == 500);
     REQUIRE(stats.day(nov(12)).deleted == 20);
     REQUIRE(stats.day(nov(12)).net() == 480);
-    REQUIRE(stats.day(nov(12)).activeMs == 50 * MINUTE);
+    REQUIRE(stats.day(nov(12)).activeMs == 50 * MS_PER_MINUTE);
     REQUIRE(stats.day(nov(13)).written == 100);
     REQUIRE(stats.period(nov(1), nov(30)).written == 600);
     REQUIRE(stats.period(nov(13), nov(13)).written == 100);
@@ -207,9 +205,9 @@ TEST_CASE("Writing statistics: the words pasted count only when the writer says 
           "[core][statistics]")
 {
     // 100 words written and 300 pasted at 10:00; at 11:00 a paste of 50 words undone
-    WritingActivity morning = entry(nov(12), QTime(10, 0), 100, 10, 5 * MINUTE);
+    WritingActivity morning = entry(nov(12), QTime(10, 0), 100, 10, 5 * MS_PER_MINUTE);
     morning.pasted = 300;
-    WritingActivity undone = entry(nov(12), QTime(11, 0), 20, 0, MINUTE);
+    WritingActivity undone = entry(nov(12), QTime(11, 0), 20, 0, MS_PER_MINUTE);
     undone.pasted = -50;
     WritingStatistics stats;
     stats.setActivity({morning, undone});
@@ -252,13 +250,13 @@ TEST_CASE("Writing statistics: a paste and its undo in one slot count as the rec
     // nothing: the words written changed with the moment they were saved
     WritingRules rules;
     rules.countPasted = true;
-    WritingActivity pasted = entry(nov(12), QTime(10, 0), 10, 0, MINUTE);
+    WritingActivity pasted = entry(nov(12), QTime(10, 0), 10, 0, MS_PER_MINUTE);
     pasted.pasted = 100;
-    WritingActivity undone = entry(nov(12), QTime(10, 2), 0, 0, MINUTE);
+    WritingActivity undone = entry(nov(12), QTime(10, 2), 0, 0, MS_PER_MINUTE);
     undone.pasted = -100;
     WritingActivity together = pasted;
     together.pasted = 0;
-    together.activeMs = 2 * MINUTE;
+    together.activeMs = 2 * MS_PER_MINUTE;
 
     WritingStatistics apart;
     apart.setRules(rules);
@@ -272,7 +270,7 @@ TEST_CASE("Writing statistics: a paste and its undo in one slot count as the rec
         CHECK(today.written == 10);
         CHECK(today.deleted == 0);
         CHECK(today.pasted == 0);
-        CHECK(today.activeMs == 2 * MINUTE);
+        CHECK(today.activeMs == 2 * MS_PER_MINUTE);
     }
     // Other slots and other texts stay apart
     apart.addActivity({entry(nov(12), QTime(10, 5), 7), entry(nov(12), QTime(10, 0), 3, 0, 0,
@@ -416,7 +414,7 @@ TEST_CASE("Writing statistics: the temperature of work", "[core][statistics]")
     for (int day = 0; day < 28; ++day) {
         const QDate date = nov(12).addDays(-28 + day);
         for (int slot = 0; slot < 12; ++slot) {
-            record.append(entry(date, QTime(9, 0).addSecs(slot * 300), 50, 0, 5 * MINUTE));
+            record.append(entry(date, QTime(9, 0).addSecs(slot * 300), 50, 0, 5 * MS_PER_MINUTE));
         }
         record.last().deleted = 100;
     }
@@ -429,9 +427,10 @@ TEST_CASE("Writing statistics: the temperature of work", "[core][statistics]")
         WritingStatistics current = stats;
         // Spread over the slots of the last half hour
         current.addActivity(
-            {entry(nov(12), QTime(21, 15), written / 2, deleted / 2, activeMinutes * MINUTE / 2),
+            {entry(nov(12), QTime(21, 15), written / 2, deleted / 2,
+                   activeMinutes * MS_PER_MINUTE / 2),
              entry(nov(12), QTime(21, 40), written - (written / 2), deleted - (deleted / 2),
-                   (activeMinutes * MINUTE) - (activeMinutes * MINUTE / 2))});
+                   (activeMinutes * MS_PER_MINUTE) - (activeMinutes * MS_PER_MINUTE / 2))});
         return current.temperature(now);
     };
 
@@ -444,15 +443,15 @@ TEST_CASE("Writing statistics: the temperature of work", "[core][statistics]")
     SECTION("Words before the window do not count")
     {
         WritingStatistics current = stats;
-        current.addActivity({entry(nov(12), QTime(21, 5), 1000, 0, 30 * MINUTE)});
+        current.addActivity({entry(nov(12), QTime(21, 5), 1000, 0, 30 * MS_PER_MINUTE)});
         REQUIRE(current.temperature(now) == WritingTemperature::Idle);
     }
 
     SECTION("Too little usual work to compare with")
     {
         WritingStatistics fresh;
-        fresh.setActivity({entry(nov(11), QTime(9, 0), 500, 0, 59 * MINUTE),
-                           entry(nov(12), QTime(21, 40), 300, 0, 10 * MINUTE)});
+        fresh.setActivity({entry(nov(11), QTime(9, 0), 500, 0, 59 * MS_PER_MINUTE),
+                           entry(nov(12), QTime(21, 40), 300, 0, 10 * MS_PER_MINUTE)});
         REQUIRE(fresh.temperature(now) == WritingTemperature::Unknown);
     }
 }
@@ -462,7 +461,7 @@ TEST_CASE("Writing totals", "[core][statistics]")
     WritingTotals totals;
     REQUIRE(totals.isEmpty());
     REQUIRE(totals.wordsPerHour(GoalCounting::Net) == Approx(0.0));
-    totals.add(entry(nov(12), QTime(10, 0), 700, 100, 30 * MINUTE));
+    totals.add(entry(nov(12), QTime(10, 0), 700, 100, 30 * MS_PER_MINUTE));
     REQUIRE(totals.net() == 600);
     REQUIRE(totals.counted(GoalCounting::Written) == 700);
     REQUIRE(totals.wordsPerHour(GoalCounting::Net) == Approx(1200.0));

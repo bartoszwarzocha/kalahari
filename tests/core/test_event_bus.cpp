@@ -271,12 +271,12 @@ TEST_CASE("Thread-safety of event bus", "[event-bus][thread-safety]") {
     bus.clearAll();
 
     SECTION("Concurrent subscriptions are safe") {
-        const int NUM_THREADS = 10;
-        const int SUBSCRIPTIONS_PER_THREAD = 5;
+        constexpr std::size_t NUM_THREADS = 10;
+        constexpr std::size_t SUBSCRIPTIONS_PER_THREAD = 5;
 
-        for (int t = 0; t < NUM_THREADS; ++t) {
+        for (std::size_t t = 0; t < NUM_THREADS; ++t) {
             std::thread([&bus]() {
-                for (int s = 0; s < SUBSCRIPTIONS_PER_THREAD; ++s) {
+                for (std::size_t s = 0; s < SUBSCRIPTIONS_PER_THREAD; ++s) {
                     bus.subscribe("concurrent:test", [](const Event&) {});
                 }
             }).detach();

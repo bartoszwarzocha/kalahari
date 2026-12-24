@@ -69,8 +69,8 @@ void makeCancelDefault(QPushButton* accept, QPushButton* cancel) {
 QString listText(const QTreeWidget* list) {
     QStringList lines;
     const std::function<void(const QTreeWidgetItem*, int)> add = [&](const QTreeWidgetItem* item,
-                                                                    int depth) {
-        QString line = QString(depth * 2, QLatin1Char(' ')) + item->text(0);
+                                                                     int depth) {
+        QString line = QStringLiteral("  ").repeated(depth) + item->text(0);
         if (!item->text(1).isEmpty()) {
             line += QStringLiteral(" – ") + item->text(1);
         }

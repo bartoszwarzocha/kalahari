@@ -57,10 +57,10 @@ public:
     [[nodiscard]] static QNetworkRequest requestOf(const QUrl& url);
 
     /// @brief Most of a page read for its title
-    static constexpr qint64 MAXIMUM_PAGE = 1024 * 1024;
+    static constexpr qint64 MAXIMUM_PAGE = qint64{1024} * 1024;
 
     /// @brief Most of a picture downloaded
-    static constexpr qint64 MAXIMUM_PICTURE = 50 * 1024 * 1024;
+    static constexpr qint64 MAXIMUM_PICTURE = qint64{50} * 1024 * 1024;
 
     /// @brief Milliseconds a download waits for the next part of its data
     static constexpr int TIMEOUT = 20000;

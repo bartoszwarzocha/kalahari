@@ -41,7 +41,7 @@ namespace kalahari::gui {
 namespace {
 
 constexpr int STEP_MS = 200;                ///< One try to reach the program that runs
-constexpr qint64 MAX_REQUEST = 64 * 1024;   ///< The longest request read
+constexpr qint64 MAX_REQUEST = qint64{64} * 1024;  ///< The longest request read
 constexpr qsizetype KEY_HASH_DIGITS = 16;   ///< The hexadecimal digits of the hash in the key
 
 constexpr QLatin1String REQUEST_KEY("request");  ///< What is to be done

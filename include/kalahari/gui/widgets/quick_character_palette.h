@@ -56,6 +56,9 @@ public:
     /// @brief How many rows of the characters found it shows
     static constexpr int FOUND_ROWS = 3;
 
+    /// @brief How many of the characters found it shows
+    static constexpr int FOUND_SHOWN = COLUMNS * FOUND_ROWS;
+
     /// @param fontFamily The font of the text at the cursor: the characters are shown in it
     /// @param keysOf The keys of a character
     /// @param autoCorrectOf What auto-correct replaces with a character
