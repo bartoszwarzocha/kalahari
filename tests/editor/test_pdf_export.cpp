@@ -14,6 +14,7 @@
 #include <kalahari/core/page_start.h>
 #include <kalahari/editor/book_export.h>
 #include <kalahari/editor/book_pages.h>
+#include <kalahari/editor/render_context.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -407,7 +408,8 @@ TEST_CASE("PDF: the texts on the pages of the book", "[export][pdf]") {
                 }
                 return false;
             };
-            const int margin = static_cast<int>(25.4 / 25.4 * 72.0) - 4;  // 25.4 mm
+            // The margins are 25.4 mm, an inch; the 4 points of them next to the text are left out
+            const int margin = static_cast<int>(POINTS_PER_INCH) - 4;
             return std::make_pair(inked(0, margin), inked(image.height() - margin, image.height()));
         };
         CHECK(margins(0) == std::make_pair(false, false));  // the title page
