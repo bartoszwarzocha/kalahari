@@ -100,18 +100,20 @@ public:
     PaintRecorder(PaintRecorder&&) = delete;
     PaintRecorder& operator=(PaintRecorder&&) = delete;
 
-    std::vector<QRect> rects;
+    /// The areas of the paint events so far
+    [[nodiscard]] const std::vector<QRect>& rects() const { return m_rects; }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override {
         if (watched == &m_widget && event->type() == QEvent::Paint) {
-            rects.push_back(static_cast<QPaintEvent*>(event)->rect());
+            m_rects.push_back(static_cast<QPaintEvent*>(event)->rect());
         }
         return false;
     }
 
 private:
     QWidget& m_widget;
+    std::vector<QRect> m_rects;
 };
 
 /// The find/replace bar of @p editor, open in replace mode with both texts filled in
@@ -717,8 +719,8 @@ TEST_CASE("Stage1 cursor: blinks only while the editor has focus, repainting jus
         const PaintRecorder paints(editor);
         runEventLoop(550, countToggles);
         CHECK(toggles >= 3);
-        CHECK_FALSE(paints.rects.empty());
-        for (const QRect& rect : paints.rects) {
+        CHECK_FALSE(paints.rects().empty());
+        for (const QRect& rect : paints.rects()) {
             INFO("repainted " << rect.width() << "x" << rect.height());
             CHECK(rect.width() < 20);
         }

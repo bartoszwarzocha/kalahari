@@ -326,8 +326,11 @@ public:
         update();
     }
 
-    /// @brief Called with the line clicked
-    std::function<void(editor::TableBorderLine)> lineClicked;
+    /// @brief Call @p handler with each line clicked
+    void setLineClickHandler(std::function<void(editor::TableBorderLine)> handler)
+    {
+        m_lineClickHandler = std::move(handler);
+    }
 
 protected:
     void paintEvent(QPaintEvent* /*event*/) override
@@ -355,11 +358,11 @@ protected:
 
     void mousePressEvent(QMouseEvent* event) override
     {
-        if (event->button() != Qt::LeftButton || !lineClicked) {
+        if (event->button() != Qt::LeftButton || !m_lineClickHandler) {
             return;
         }
         if (const std::optional<editor::TableBorderLine> clicked = lineAt(event->position())) {
-            lineClicked(*clicked);
+            m_lineClickHandler(*clicked);
         }
     }
 
@@ -422,6 +425,8 @@ private:
 
     editor::TableBorders m_borders;
     QColor m_color;
+    /// Called with the line clicked
+    std::function<void(editor::TableBorderLine)> m_lineClickHandler;
 };
 
 // =============================================================================
@@ -1103,11 +1108,11 @@ QGridLayout* TablePropertiesDialog::createLineGrid(QWidget* tab)
     m_bordersPreview = new BordersPreview(tab);
     m_bordersPreview->setAccessibleName(tr("Preview of the borders"));
     m_bordersPreview->setToolTip(tr("A click on a line takes it away or draws it"));
-    m_bordersPreview->lineClicked = [this](editor::TableBorderLine line) {
+    m_bordersPreview->setLineClickHandler([this](editor::TableBorderLine line) {
         editor::TableBorders& drawn = m_data.table.borders;
         drawn.set(line, !drawn.has(line));
         updateBorders();
-    };
+    });
     lineGrid->addWidget(m_bordersPreview, 0, 2, 3, 1, Qt::AlignRight | Qt::AlignTop);
     lineGrid->setColumnStretch(1, 1);
     return lineGrid;

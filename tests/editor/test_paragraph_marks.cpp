@@ -162,7 +162,8 @@ public:
     SubmenuChooser(SubmenuChooser&&) = delete;
     SubmenuChooser& operator=(SubmenuChooser&&) = delete;
 
-    QStringList texts;  ///< The entries of the submenu
+    /// The entries of the submenu
+    [[nodiscard]] const QStringList& texts() const { return m_texts; }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override {
@@ -174,7 +175,7 @@ protected:
             for (QAction* action : menu->actions()) {
                 if (action->menu() != nullptr && action->text() == m_submenu) {
                     for (QAction* item : action->menu()->actions()) {
-                        texts << item->text();
+                        m_texts << item->text();
                         if (item->text() == m_choice) {
                             chosen = item;
                         }
@@ -192,6 +193,7 @@ protected:
 private:
     QString m_submenu;
     QString m_choice;
+    QStringList m_texts;
 };
 
 }  // namespace
@@ -344,7 +346,7 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
         editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
-        CHECK(chooser.texts ==
+        CHECK(chooser.texts() ==
               (QStringList{QStringLiteral("Map"), QStringLiteral("Salt && Water")}));
     }
     CHECK(chosen == QStringList{QStringLiteral("m1")});
@@ -355,7 +357,7 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
         editor->setCursorPosition({.paragraph = 0, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
-        CHECK(chooser.texts.isEmpty());
+        CHECK(chooser.texts().isEmpty());
     }
 }
 
@@ -474,7 +476,7 @@ TEST_CASE("Paragraph marks: the scissors show the clipping or restore it there, 
         editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
-        CHECK(chooser.texts == items);
+        CHECK(chooser.texts() == items);
     }
     CHECK(restored == (QStringList{QStringLiteral("c1"), QStringLiteral("c1")}));
 
@@ -486,7 +488,7 @@ TEST_CASE("Paragraph marks: the scissors show the clipping or restore it there, 
         editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
-        CHECK(chooser.texts == items);
+        CHECK(chooser.texts() == items);
     }
     CHECK(restored.size() == 2);
     editor->setReadOnly(false);
@@ -500,7 +502,7 @@ TEST_CASE("Paragraph marks: the scissors show the clipping or restore it there, 
     editor->setCursorPosition({.paragraph = 1, .offset = 3});
     QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
     QCoreApplication::sendEvent(editor.get(), &menuKey);
-    CHECK(chooser.texts ==
+    CHECK(chooser.texts() ==
           (QStringList{QStringLiteral("Rained"), QStringLiteral("Salt && Water")}));
 }
 
@@ -562,7 +564,7 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
         editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
-        CHECK(chooser.texts == (QStringList{QStringLiteral("Anna"), QStringLiteral("Jan"),
+        CHECK(chooser.texts() == (QStringList{QStringLiteral("Anna"), QStringLiteral("Jan"),
                                             QStringLiteral("Book of Ashes")}));
     }
     CHECK(chosen == QStringList{QStringLiteral("c3")});
@@ -571,7 +573,7 @@ TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paper
         editor->setCursorPosition({.paragraph = 1, .offset = 3});
         QContextMenuEvent menuKey(QContextMenuEvent::Keyboard, QPoint(), QPoint());
         QCoreApplication::sendEvent(editor.get(), &menuKey);
-        CHECK(chooser.texts == QStringList{QStringLiteral("Map")});
+        CHECK(chooser.texts() == QStringList{QStringLiteral("Map")});
     }
 }
 

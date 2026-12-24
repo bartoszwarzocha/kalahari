@@ -20,6 +20,7 @@
 #include <QObject>
 #include <QStringList>
 
+#include <cstddef>
 #include <map>
 #include <memory>
 
@@ -37,31 +38,46 @@ public:
     explicit Answers(GrammarCheckService& service) {
         QObject::connect(&service, &GrammarCheckService::textChecked, &m_context,
                          [this](quint64 request, const QList<GrammarError>& found) {
-                             checked[request] = found;
+                             m_checked[request] = found;
                          });
         QObject::connect(&service, &GrammarCheckService::textNotChecked, &m_context,
-                         [this](quint64 request) { notChecked.append(request); });
+                         [this](quint64 request) { m_notChecked.append(request); });
         QObject::connect(&service, &GrammarCheckService::serverError, &m_context,
-                         [this](const QString& message) { errors.append(message); });
+                         [this](const QString& message) { m_errors.append(message); });
         QObject::connect(&service, &GrammarCheckService::available, &m_context,
-                         [this]() { ++available; });
+                         [this]() { ++m_available; });
         QObject::connect(&service, &GrammarCheckService::checkingChanged, &m_context,
-                         [this]() { ++changes; });
+                         [this]() { ++m_changes; });
         QObject::connect(&service, &GrammarCheckService::ruleIgnored, &m_context,
-                         [this](const QString& ruleId) { ignoredRules.append(ruleId); });
+                         [this](const QString& ruleId) { m_ignoredRules.append(ruleId); });
     }
 
     /// Whether a request was answered with its issues
-    [[nodiscard]] bool answered(quint64 request) const { return checked.count(request) == 1; }
-
-    std::map<quint64, QList<GrammarError>> checked;  ///< Issues, by request
-    QList<quint64> notChecked;
-    QStringList errors;  ///< serverError()
-    QStringList ignoredRules;
-    int available = 0;
-    int changes = 0;  ///< checkingChanged()
+    [[nodiscard]] bool answered(quint64 request) const { return m_checked.contains(request); }
+    /// The issues of answered request @p request
+    [[nodiscard]] const QList<GrammarError>& issuesOf(quint64 request) const {
+        return m_checked.at(request);
+    }
+    /// How many requests were answered with their issues
+    [[nodiscard]] std::size_t answeredCount() const { return m_checked.size(); }
+    /// The requests answered without being checked (textNotChecked())
+    [[nodiscard]] const QList<quint64>& notChecked() const { return m_notChecked; }
+    /// The errors of the server (serverError())
+    [[nodiscard]] const QStringList& errors() const { return m_errors; }
+    /// The rules ignored (ruleIgnored())
+    [[nodiscard]] const QStringList& ignoredRules() const { return m_ignoredRules; }
+    /// How many times the service became available (available())
+    [[nodiscard]] int available() const { return m_available; }
+    /// How many times its checking changed (checkingChanged())
+    [[nodiscard]] int changes() const { return m_changes; }
 
 private:
+    std::map<quint64, QList<GrammarError>> m_checked;  ///< Issues, by request
+    QList<quint64> m_notChecked;
+    QStringList m_errors;
+    QStringList m_ignoredRules;
+    int m_available = 0;
+    int m_changes = 0;
     QObject m_context;  ///< The connections go with the answers
 };
 
@@ -160,7 +176,7 @@ TEST_CASE("Grammar service: a text is checked on the server", "[editor][grammar]
     CHECK(server.texts() == QStringList{text});
     CHECK(server.lastLanguage() == QStringLiteral("en-US"));
 
-    const QList<GrammarError>& errors = answers.checked[request];
+    const QList<GrammarError>& errors = answers.issuesOf(request);
     REQUIRE(errors.size() == 1);
     CHECK(errors[0].startPos == 4);
     CHECK(errors[0].length == 3);
@@ -169,7 +185,7 @@ TEST_CASE("Grammar service: a text is checked on the server", "[editor][grammar]
     CHECK(errors[0].message == QStringLiteral("Did you mean a cat?"));
     CHECK(errors[0].suggestions == QStringList({"cat", "hat"}));
     CHECK(errors[0].type == GrammarIssueType::Grammar);
-    CHECK(answers.errors.isEmpty());
+    CHECK(answers.errors().isEmpty());
 }
 
 TEST_CASE("Grammar service: a line break in a paragraph goes as a new line",
@@ -188,7 +204,7 @@ TEST_CASE("Grammar service: a line break in a paragraph goes as a new line",
     CHECK(server.texts() == QStringList{QStringLiteral("First line\nthe kat")});
 
     // The places of the issues are those of the text in the editor
-    const QList<GrammarError>& errors = answers.checked[request];
+    const QList<GrammarError>& errors = answers.issuesOf(request);
     REQUIRE(errors.size() == 1);
     CHECK(errors[0].startPos == 15);
     CHECK(errors[0].text == QStringLiteral("kat"));
@@ -208,13 +224,13 @@ TEST_CASE("Grammar service: spelling and the rules ignored are not reported",
     service->ignoreRule(QStringLiteral("RULE_B"));
     service->ignoreRule(QStringLiteral("RULE_B"));
     service->ignoreRule(QString());
-    CHECK(answers.ignoredRules == QStringList{"RULE_B"});
+    CHECK(answers.ignoredRules() == QStringList{"RULE_B"});
     CHECK(service->isRuleIgnored(QStringLiteral("RULE_B")));
     CHECK_FALSE(service->isRuleIgnored(QStringLiteral("RULE_A")));
 
     const quint64 request = service->check(QStringLiteral("The kat and teh dog."));
     REQUIRE(waitUntil([&answers, request]() { return answers.answered(request); }, 5000));
-    const QList<GrammarError>& errors = answers.checked[request];
+    const QList<GrammarError>& errors = answers.issuesOf(request);
     REQUIRE(errors.size() == 1);
     CHECK(errors[0].ruleId == QStringLiteral("RULE_A"));
 }
@@ -254,7 +270,7 @@ TEST_CASE("Grammar service: the rules ignored, with what they look for, from the
     Answers answers(*service);
     const quint64 request = service->check(QStringLiteral("The kat and the dog."));
     REQUIRE(waitUntil([&answers, request]() { return answers.answered(request); }, 5000));
-    const QList<GrammarError>& errors = answers.checked[request];
+    const QList<GrammarError>& errors = answers.issuesOf(request);
     REQUIRE(errors.size() == 1);
     CHECK(errors[0].ruleId == QStringLiteral("RULE_A"));
 }
@@ -295,24 +311,24 @@ TEST_CASE("Grammar service: why the server did not check the last text", "[edito
     SECTION("over the limit of a free server: told, and asked again later") {
         server.setFailure(429, "Too many requests.");
         const quint64 request = service->check(QStringLiteral("One."));
-        REQUIRE(waitUntil([&answers]() { return !answers.errors.isEmpty(); }, 5000));
+        REQUIRE(waitUntil([&answers]() { return !answers.errors().isEmpty(); }, 5000));
         CHECK(service->lastFailure() == GrammarCheckService::Failure::Limit);
-        CHECK(answers.errors == QStringList{"Too many requests."});
-        CHECK(answers.notChecked == QList<quint64>{request});
+        CHECK(answers.errors() == QStringList{"Too many requests."});
+        CHECK(answers.notChecked() == QList<quint64>{request});
         CHECK_FALSE(service->isActive());
     }
 
     SECTION("an error of the server") {
         server.setFailure(500, "Internal error.");
         service->check(QStringLiteral("One."));
-        REQUIRE(waitUntil([&answers]() { return !answers.errors.isEmpty(); }, 5000));
+        REQUIRE(waitUntil([&answers]() { return !answers.errors().isEmpty(); }, 5000));
         CHECK(service->lastFailure() == GrammarCheckService::Failure::Refused);
     }
 
     SECTION("no server there") {
         server.close();
         service->check(QStringLiteral("One."));
-        REQUIRE(waitUntil([&answers]() { return !answers.errors.isEmpty(); }, 5000));
+        REQUIRE(waitUntil([&answers]() { return !answers.errors().isEmpty(); }, 5000));
         CHECK(service->lastFailure() == GrammarCheckService::Failure::Connection);
     }
 
@@ -342,7 +358,7 @@ TEST_CASE("Grammar service: an issue is taken as far as it fits the text",
             R"("rule":{"id":"MANY","category":{"id":"STYLE","name":"Style"}}}]})");
         const quint64 request = service->check(text);
         REQUIRE(waitUntil([&answers, request]() { return answers.answered(request); }, 5000));
-        const QList<GrammarError>& errors = answers.checked[request];
+        const QList<GrammarError>& errors = answers.issuesOf(request);
         REQUIRE(errors.size() == 1);
         CHECK(errors[0].ruleId == QStringLiteral("MANY"));
         CHECK(errors[0].text == QStringLiteral("The"));
@@ -356,8 +372,8 @@ TEST_CASE("Grammar service: an issue is taken as far as it fits the text",
         server.setAnswer("<html>Not here</html>");
         const quint64 request = service->check(text);
         REQUIRE(waitUntil([&answers, request]() { return answers.answered(request); }, 5000));
-        CHECK(answers.checked[request].isEmpty());
-        CHECK(answers.errors.isEmpty());
+        CHECK(answers.issuesOf(request).isEmpty());
+        CHECK(answers.errors().isEmpty());
     }
 }
 
@@ -381,7 +397,7 @@ TEST_CASE("Grammar service: two texts are checked at a time, the others wait",
 
     // The third is sent when an answer came
     server.release();
-    REQUIRE(waitUntil([&answers]() { return answers.checked.size() == 3; }, 5000));
+    REQUIRE(waitUntil([&answers]() { return answers.answeredCount() == 3; }, 5000));
     CHECK(server.requests() == 3);
     CHECK(server.texts().last() == QStringLiteral("Three."));
     CHECK(service->pendingChecks() == 0);
@@ -409,9 +425,9 @@ TEST_CASE("Grammar service: a request dropped is not answered", "[editor][gramma
     server.release();
     REQUIRE(waitUntil([&answers, kept]() { return answers.answered(kept); }, 5000));
     runEventLoop(100);
-    CHECK(answers.checked.size() == 1);
-    CHECK(answers.notChecked.isEmpty());
-    CHECK(answers.errors.isEmpty());
+    CHECK(answers.answeredCount() == 1);
+    CHECK(answers.notChecked().isEmpty());
+    CHECK(answers.errors().isEmpty());
     CHECK(server.requests() == 2);
 }
 
@@ -424,32 +440,32 @@ TEST_CASE("Grammar service: a server that does not check is told once and asked 
     Answers answers(*service);
 
     const quint64 first = service->check(QStringLiteral("One."));
-    REQUIRE(waitUntil([&answers]() { return !answers.notChecked.isEmpty(); }, 5000));
-    CHECK(answers.notChecked == QList<quint64>{first});
-    CHECK(answers.errors == QStringList{"Internal error."});
+    REQUIRE(waitUntil([&answers]() { return !answers.notChecked().isEmpty(); }, 5000));
+    CHECK(answers.notChecked() == QList<quint64>{first});
+    CHECK(answers.errors() == QStringList{"Internal error."});
     CHECK(service->isConfigured());
     CHECK_FALSE(service->isActive());
     CHECK(service->check(QStringLiteral("Not sent.")) == 0);
 
     // Asked again after a while: it still does not check, which is not told again
-    REQUIRE(waitUntil([&answers]() { return answers.available == 1; }, 5000));
+    REQUIRE(waitUntil([&answers]() { return answers.available() == 1; }, 5000));
     CHECK(service->isActive());
     const quint64 second = service->check(QStringLiteral("Two."));
-    REQUIRE(waitUntil([&answers, second]() { return answers.notChecked.contains(second); },
+    REQUIRE(waitUntil([&answers, second]() { return answers.notChecked().contains(second); },
                       5000));
-    CHECK(answers.errors.size() == 1);
+    CHECK(answers.errors().size() == 1);
 
     // It checks again; a failure after that is told again
-    REQUIRE(waitUntil([&answers]() { return answers.available == 2; }, 5000));
+    REQUIRE(waitUntil([&answers]() { return answers.available() == 2; }, 5000));
     server.setFailure(0);
     const quint64 third = service->check(QStringLiteral("Three."));
     REQUIRE(waitUntil([&answers, third]() { return answers.answered(third); }, 5000));
     server.setFailure(503);
     const quint64 fourth = service->check(QStringLiteral("Four."));
-    REQUIRE(waitUntil([&answers, fourth]() { return answers.notChecked.contains(fourth); },
+    REQUIRE(waitUntil([&answers, fourth]() { return answers.notChecked().contains(fourth); },
                       5000));
-    REQUIRE(answers.errors.size() == 2);
-    CHECK_FALSE(answers.errors[1].isEmpty());  // Qt's words: the server said nothing
+    REQUIRE(answers.errors().size() == 2);
+    CHECK_FALSE(answers.errors()[1].isEmpty());  // Qt's words: the server said nothing
     CHECK(server.requests() == 4);
 }
 
@@ -462,10 +478,10 @@ TEST_CASE("Grammar service: a server that is not there is told", "[editor][gramm
     Answers answers(service);
 
     const quint64 request = service.check(QStringLiteral("One."));
-    REQUIRE(waitUntil([&answers, request]() { return answers.notChecked.contains(request); },
+    REQUIRE(waitUntil([&answers, request]() { return answers.notChecked().contains(request); },
                       10000));
-    REQUIRE(answers.errors.size() == 1);
-    CHECK_FALSE(answers.errors[0].isEmpty());
+    REQUIRE(answers.errors().size() == 1);
+    CHECK_FALSE(answers.errors()[0].isEmpty());
 }
 
 TEST_CASE("Grammar service: a text too long for the server has no issues",
@@ -477,8 +493,8 @@ TEST_CASE("Grammar service: a text too long for the server has no issues",
 
     const quint64 request = service->check(QStringLiteral("A very long chapter."));
     REQUIRE(waitUntil([&answers, request]() { return answers.answered(request); }, 5000));
-    CHECK(answers.checked[request].isEmpty());
-    CHECK(answers.errors.isEmpty());
+    CHECK(answers.issuesOf(request).isEmpty());
+    CHECK(answers.errors().isEmpty());
     CHECK(service->isActive());
 }
 
@@ -493,31 +509,31 @@ TEST_CASE("Grammar service: another server, language or switch drops the request
 
     SECTION("another language") {
         service->setLanguage(QStringLiteral("de_DE"));
-        CHECK(answers.changes == 1);
+        CHECK(answers.changes() == 1);
         service->setLanguage(QStringLiteral("de-DE"));  // the same
-        CHECK(answers.changes == 1);
+        CHECK(answers.changes() == 1);
     }
 
     SECTION("turned off") {
         service->setEnabled(false);
-        CHECK(answers.changes == 1);
+        CHECK(answers.changes() == 1);
         service->setEnabled(false);
-        CHECK(answers.changes == 1);
+        CHECK(answers.changes() == 1);
         CHECK(service->check(QStringLiteral("Two.")) == 0);
     }
 
     SECTION("another server") {
         service->setServer(QStringLiteral("localhost:1"));
-        CHECK(answers.changes == 1);
+        CHECK(answers.changes() == 1);
         service->setServer(QStringLiteral("http://localhost:1/v2/check"));  // the same
-        CHECK(answers.changes == 1);
+        CHECK(answers.changes() == 1);
     }
 
     CHECK(service->pendingChecks() == 0);
     server.release();
     runEventLoop(100);
     CHECK_FALSE(answers.answered(request));
-    CHECK(answers.notChecked.isEmpty());
+    CHECK(answers.notChecked().isEmpty());
 }
 
 TEST_CASE("Grammar service: closed while texts are checked", "[editor][grammar]") {

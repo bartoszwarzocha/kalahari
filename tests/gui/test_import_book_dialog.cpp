@@ -1386,7 +1386,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
     CHECK(dialog.formatBox()->currentText() ==
           QStringLiteral("Fountain (.fountain, .spmd) – plugin"));
     CHECK(dialog.pluginFormat() == QStringLiteral("screenplay"));
-    CHECK(registered.importer->reads == 1);
+    CHECK(registered.importer->reads() == 1);
 
     // The tabs: no styles, cleanups, annotations and images; the plugin's options
     QTabWidget* tabs = dialog.tabs();
@@ -1418,7 +1418,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
     REQUIRE(scenes != nullptr);
     scenes->setChecked(false);
     tabs->setCurrentIndex(2);
-    CHECK(registered.importer->reads == 2);
+    CHECK(registered.importer->reads() == 2);
     REQUIRE(dialog.rows().size() == 2);
     CHECK(dialog.rows()[1].title == QStringLiteral("Cały scenariusz"));
     tabs->setCurrentIndex(6);

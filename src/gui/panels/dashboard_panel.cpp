@@ -55,6 +55,7 @@
 #include <algorithm>
 #include <functional>
 #include <optional>
+#include <utility>
 
 namespace kalahari::gui {
 
@@ -111,7 +112,10 @@ public:
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
     }
 
-    std::function<void()> onClick;
+    /// @brief Call @p handler when the card is clicked
+    void setClickHandler(std::function<void()> handler) {
+        m_clickHandler = std::move(handler);
+    }
 
     /// @brief Set the hover background color
     void setHoverColor(const QColor& color) {
@@ -138,8 +142,8 @@ protected:
     }
 
     void mousePressEvent(QMouseEvent* event) override {
-        if (event->button() == Qt::LeftButton && onClick) {
-            onClick();
+        if (event->button() == Qt::LeftButton && m_clickHandler) {
+            m_clickHandler();
         }
         QFrame::mousePressEvent(event);
     }
@@ -181,6 +185,7 @@ private:
     QColor m_hoverColor;
     QColor m_borderColor;
     QWidget* m_cornerButton = nullptr;  ///< A child of the card, in its top right corner
+    std::function<void()> m_clickHandler;  ///< Called when the card is clicked
 };
 
 } // namespace
@@ -873,10 +878,10 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     card->setCornerButton(removeButton);
 
     // Set click handler
-    card->onClick = [this, filePath]() {
+    card->setClickHandler([this, filePath]() {
         core::Logger::getInstance().info("DashboardPanel: Recent book clicked: {}", filePath.toStdString());
         openRecentBook(filePath);
-    };
+    });
 
     // Store card reference for later
     m_fileCards.push_back({card, filePath});
@@ -1209,7 +1214,7 @@ void DashboardPanel::onSettingsChanged()
 void DashboardPanel::onRecentFileClicked()
 {
     // This slot is kept for compatibility but actual clicks are handled
-    // by ClickableCard's onClick callback
+    // by the click handler of each ClickableCard
 }
 
 void DashboardPanel::resizeEvent(QResizeEvent* event)

@@ -33,18 +33,24 @@ class ServiceSignals {
 public:
     explicit ServiceSignals(const SpellCheckService& service) {
         QObject::connect(&service, &SpellCheckService::wordsChanged, &m_context,
-                         [this]() { ++changed; });
+                         [this]() { ++m_changed; });
         QObject::connect(&service, &SpellCheckService::dictionaryLoaded, &m_context,
-                         [this](const QString& dictionary) { loaded.append(dictionary); });
+                         [this](const QString& dictionary) { m_loaded.append(dictionary); });
         QObject::connect(&service, &SpellCheckService::dictionaryError, &m_context,
-                         [this](const QString& error) { errors.append(error); });
+                         [this](const QString& error) { m_errors.append(error); });
     }
 
-    int changed = 0;
-    QStringList loaded;
-    QStringList errors;
+    /// How many times the words changed (wordsChanged())
+    [[nodiscard]] int changed() const { return m_changed; }
+    /// The dictionaries loaded (dictionaryLoaded())
+    [[nodiscard]] const QStringList& loaded() const { return m_loaded; }
+    /// The errors of the dictionaries (dictionaryError())
+    [[nodiscard]] const QStringList& errors() const { return m_errors; }
 
 private:
+    int m_changed = 0;
+    QStringList m_loaded;
+    QStringList m_errors;
     QObject m_context;  ///< Gone first: no signal reaches the counts after them
 };
 
@@ -121,14 +127,14 @@ TEST_CASE("SpellCheckService: a dictionary loaded now", "[editor][spell_check]")
     CHECK(service.isDictionaryLoaded());
     CHECK(service.isActive());
     CHECK(service.currentDictionary() == QStringLiteral("en_US"));
-    CHECK(told.loaded == QStringList{"en_US"});
-    CHECK(told.changed == 1);
+    CHECK(told.loaded() == QStringList{"en_US"});
+    CHECK(told.changed() == 1);
 
     // A dictionary that is not there: the one loaded before stays
     CHECK_FALSE(service.loadDictionary(QStringLiteral("xx_YY")));
-    CHECK(told.errors.size() == 1);
+    CHECK(told.errors().size() == 1);
     CHECK(service.currentDictionary() == QStringLiteral("en_US"));
-    CHECK(told.changed == 1);
+    CHECK(told.changed() == 1);
 }
 
 TEST_CASE("SpellCheckService: a dictionary loaded in the background", "[editor][spell_check]") {
@@ -138,11 +144,11 @@ TEST_CASE("SpellCheckService: a dictionary loaded in the background", "[editor][
     service.loadDictionaryInBackground(QStringLiteral("pl_PL"));
     CHECK(service.isLoading());
     CHECK_FALSE(service.isDictionaryLoaded());
-    REQUIRE(waitUntil([&told]() { return !told.loaded.isEmpty(); }, DICTIONARY_WAIT_MS));
+    REQUIRE(waitUntil([&told]() { return !told.loaded().isEmpty(); }, DICTIONARY_WAIT_MS));
     CHECK_FALSE(service.isLoading());
     CHECK(service.currentDictionary() == QStringLiteral("pl_PL"));
-    CHECK(told.loaded == QStringList{"pl_PL"});
-    CHECK(told.changed == 1);
+    CHECK(told.loaded() == QStringList{"pl_PL"});
+    CHECK(told.changed() == 1);
     CHECK(misspelled(service, QStringLiteral("Ta ksi\u0105\u017cka ma b\u0142\u0105d: "
                                              "ksi\u0105rzka.")) ==
           QStringList{QStringLiteral("ksi\u0105rzka")});
@@ -155,36 +161,36 @@ TEST_CASE("SpellCheckService: a dictionary loaded in the background", "[editor][
         service.loadDictionaryInBackground(QStringLiteral("pl_PL"));
         REQUIRE(waitUntil([&service]() { return !service.isLoading(); }, DICTIONARY_WAIT_MS));
         CHECK(service.currentDictionary() == QStringLiteral("pl_PL"));
-        CHECK(told.loaded == QStringList{"pl_PL"});
-        CHECK(told.changed == 1);
+        CHECK(told.loaded() == QStringList{"pl_PL"});
+        CHECK(told.changed() == 1);
 
         service.loadDictionaryInBackground(QStringLiteral("en_US"));
-        REQUIRE(waitUntil([&told]() { return told.loaded.size() == 2; }, DICTIONARY_WAIT_MS));
+        REQUIRE(waitUntil([&told]() { return told.loaded().size() == 2; }, DICTIONARY_WAIT_MS));
         CHECK(service.currentDictionary() == QStringLiteral("en_US"));
-        CHECK(told.changed == 2);
+        CHECK(told.changed() == 2);
     }
 
     SECTION("a dictionary that is not there is an error, and the one in use stays") {
         service.loadDictionaryInBackground(QStringLiteral("xx_YY"));
         CHECK_FALSE(service.isLoading());
-        REQUIRE(told.errors.size() == 1);
-        CHECK(told.errors.front().contains(QStringLiteral("xx_YY")));
+        REQUIRE(told.errors().size() == 1);
+        CHECK(told.errors().front().contains(QStringLiteral("xx_YY")));
         CHECK(service.currentDictionary() == QStringLiteral("pl_PL"));
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
     }
 
     SECTION("a language without a dictionary checks nothing") {
         service.unloadDictionary();
         CHECK_FALSE(service.isDictionaryLoaded());
         CHECK(service.currentDictionary().isEmpty());
-        CHECK(told.changed == 2);
+        CHECK(told.changed() == 2);
         CHECK(service.checkParagraph(QStringLiteral("ksi\u0105rzka")).isEmpty());
 
         // The dictionary kept is checked with again at once
         service.loadDictionaryInBackground(QStringLiteral("pl_PL"));
         CHECK_FALSE(service.isLoading());
         CHECK(service.currentDictionary() == QStringLiteral("pl_PL"));
-        CHECK(told.changed == 3);
+        CHECK(told.changed() == 3);
     }
 }
 
@@ -195,13 +201,13 @@ TEST_CASE("SpellCheckService: a dictionary released", "[editor][spell_check]") {
     service->releaseDictionary();
     CHECK_FALSE(service->isDictionaryLoaded());
     CHECK(service->currentDictionary().isEmpty());
-    CHECK(told.changed == 1);
+    CHECK(told.changed() == 1);
     CHECK(service->checkParagraph(QStringLiteral("errrors")).isEmpty());
 
     // Its memory is gone: the dictionary is loaded again, not checked with at once
     service->loadDictionaryInBackground(QStringLiteral("en_US"));
     CHECK(service->isLoading());
-    REQUIRE(waitUntil([&told]() { return told.loaded == QStringList{"en_US"}; },
+    REQUIRE(waitUntil([&told]() { return told.loaded() == QStringList{"en_US"}; },
                       DICTIONARY_WAIT_MS));
     CHECK(misspelled(*service, QStringLiteral("errrors")) == QStringList{"errrors"});
 
@@ -211,7 +217,7 @@ TEST_CASE("SpellCheckService: a dictionary released", "[editor][spell_check]") {
     service->releaseDictionary();
     REQUIRE(waitUntil([&service]() { return !service->isLoading(); }, DICTIONARY_WAIT_MS));
     CHECK_FALSE(service->isDictionaryLoaded());
-    CHECK(told.loaded == QStringList{"en_US"});
+    CHECK(told.loaded() == QStringList{"en_US"});
 }
 
 TEST_CASE("SpellCheckService: dictionaries of two services loaded at the same time",
@@ -268,14 +274,14 @@ TEST_CASE("SpellCheckService: turning the checking off", "[editor][spell_check]"
     service->setEnabled(false);
     CHECK_FALSE(service->isActive());
     CHECK(service->checkParagraph(QStringLiteral("errrors")).isEmpty());
-    CHECK(told.changed == 1);
+    CHECK(told.changed() == 1);
     service->setEnabled(false);
-    CHECK(told.changed == 1);
+    CHECK(told.changed() == 1);
 
     service->setEnabled(true);
     CHECK(service->isActive());
     CHECK(misspelled(*service, QStringLiteral("errrors")) == QStringList{"errrors"});
-    CHECK(told.changed == 2);
+    CHECK(told.changed() == 2);
 }
 
 // ============================================================================
@@ -473,17 +479,17 @@ TEST_CASE("SpellCheckService: the writer's own words", "[editor][spell_check]") 
         REQUIRE(misspelled(*service, QStringLiteral("glorptik")) == QStringList{"glorptik"});
         service->addToUserDictionary(QStringLiteral(" glorptik "));
         CHECK(service->isInUserDictionary(QStringLiteral("glorptik")));
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
         CHECK(misspelled(*service, QStringLiteral("glorptik Glorptik Glorptik's "
                                                   "Glorptik\u2019s")).isEmpty());
 
         // Added twice: nothing changes
         service->addToUserDictionary(QStringLiteral("glorptik"));
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
         CHECK(service->userDictionaryWords() == QStringList{"glorptik"});
 
         service->removeFromUserDictionary(QStringLiteral("glorptik"));
-        CHECK(told.changed == 2);
+        CHECK(told.changed() == 2);
         CHECK(misspelled(*service, QStringLiteral("Glorptik")) == QStringList{"Glorptik"});
     }
 
@@ -498,22 +504,22 @@ TEST_CASE("SpellCheckService: the writer's own words", "[editor][spell_check]") 
         service->ignoreWord(QStringLiteral("Zorblax"));
         CHECK(service->isIgnored(QStringLiteral("Zorblax")));
         CHECK_FALSE(service->isInUserDictionary(QStringLiteral("Zorblax")));
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
         CHECK(misspelled(*service, QStringLiteral("Zorblax zorblax")) == QStringList{"zorblax"});
         service->ignoreWord(QStringLiteral("Zorblax"));
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
     }
 
     SECTION("all the words at once") {
         service->setUserDictionaryWords({QStringLiteral("zorblax"), QStringLiteral(" "),
                                          QStringLiteral("Quuxly")});
         CHECK(service->userDictionaryWords() == QStringList({"Quuxly", "zorblax"}));
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
         service->setUserDictionaryWords({QStringLiteral("Quuxly"), QStringLiteral("zorblax")});
-        CHECK(told.changed == 1);
+        CHECK(told.changed() == 1);
         service->setUserDictionaryWords({});
         CHECK(service->userDictionaryWords().isEmpty());
-        CHECK(told.changed == 2);
+        CHECK(told.changed() == 2);
     }
 }
 
@@ -528,7 +534,7 @@ TEST_CASE("SpellCheckService: the user dictionary is kept in a file", "[editor][
         const ServiceSignals told(service);
         service.setUserDictionaryFile(path);
         CHECK(service.userDictionaryFile() == path);
-        CHECK(told.changed == 0);
+        CHECK(told.changed() == 0);
 
         service.addToUserDictionary(QStringLiteral("\u017b\u00f3\u0142wik"));
         service.addToUserDictionary(QStringLiteral("kalahari"));
@@ -547,7 +553,7 @@ TEST_CASE("SpellCheckService: the user dictionary is kept in a file", "[editor][
     SpellCheckService service;
     const ServiceSignals told(service);
     service.setUserDictionaryFile(path);
-    CHECK(told.changed == 1);
+    CHECK(told.changed() == 1);
     CHECK(service.userDictionaryWords() ==
           QStringList({"Quuxly", "kalahari", QStringLiteral("\u017b\u00f3\u0142wik")}));
 
@@ -575,31 +581,31 @@ TEST_CASE("SpellCheckService: services of two languages share the writer's own w
 
     // The words it had before are dropped
     polish.shareOwnWordsWith(*english);
-    CHECK(toldPolish.changed == 1);
-    CHECK(toldEnglish.changed == 0);
+    CHECK(toldPolish.changed() == 1);
+    CHECK(toldEnglish.changed() == 0);
     CHECK(polish.userDictionaryFile() == path);
     CHECK(polish.userDictionaryWords() == QStringList{"glorptik"});
     CHECK(misspelled(polish, QStringLiteral("glorptik zorblax")) == QStringList{"zorblax"});
     polish.shareOwnWordsWith(*english);
-    CHECK(toldPolish.changed == 1);
+    CHECK(toldPolish.changed() == 1);
 
     // A word added in one is right in both, and kept in the file once
     polish.addToUserDictionary(QStringLiteral("Quuxly"));
-    CHECK(toldPolish.changed == 2);
-    CHECK(toldEnglish.changed == 1);
+    CHECK(toldPolish.changed() == 2);
+    CHECK(toldEnglish.changed() == 1);
     CHECK(misspelled(*english, QStringLiteral("Quuxly glorptik")).isEmpty());
     CHECK(linesOf(path).mid(1) == QStringList({"Quuxly", "glorptik"}));
 
     // A word ignored in one is ignored in both; the words of the settings go to both
     english->ignoreWord(QStringLiteral("Zorblax"));
     CHECK(polish.isIgnored(QStringLiteral("Zorblax")));
-    CHECK(toldPolish.changed == 3);
+    CHECK(toldPolish.changed() == 3);
     polish.setUserDictionaryWords({QStringLiteral("glorptik")});
     CHECK(english->userDictionaryWords() == QStringList{"glorptik"});
-    CHECK(toldEnglish.changed == 3);
+    CHECK(toldEnglish.changed() == 3);
     english->removeFromUserDictionary(QStringLiteral("glorptik"));
     CHECK(polish.userDictionaryWords().isEmpty());
-    CHECK(toldPolish.changed == 5);
+    CHECK(toldPolish.changed() == 5);
 
     // The service gone, the other keeps the words
     english->addToUserDictionary(QStringLiteral("kalahari"));

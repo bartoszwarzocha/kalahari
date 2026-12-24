@@ -42,10 +42,12 @@ public:
     std::vector<core::ImportTextInfo> importDocument(const std::string& format,
                                                      const std::string& filepath) override;
 
-    int reads = 0;  ///< The files read
+    /// @brief The files read
+    [[nodiscard]] int reads() const { return m_reads; }
 
 private:
     QCheckBox* m_scenes = nullptr;
+    int m_reads = 0;
 };
 
 /// @brief The importer of a plugin registered while it lives

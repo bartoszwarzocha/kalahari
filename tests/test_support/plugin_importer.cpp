@@ -54,7 +54,7 @@ QWidget* ScreenplayImporter::createOptionsPage(const std::string& format, QWidge
 
 std::vector<core::ImportTextInfo> ScreenplayImporter::importDocument(
     const std::string& /*format*/, const std::string& filepath) {
-    ++reads;
+    ++m_reads;
     if (QString::fromStdString(filepath).endsWith(QLatin1StringView("broken.fountain"))) {
         throw std::runtime_error("line 3: no scene heading");
     }

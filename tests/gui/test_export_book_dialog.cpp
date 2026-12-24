@@ -247,22 +247,28 @@ public:
             return nullptr;
         }
         auto* page = new QWidget(parent);
-        m_tagged = new QCheckBox(QStringLiteral("Flat XML"), page);
+        m_flatXmlBox = new QCheckBox(QStringLiteral("Flat XML"), page);
         // The window deletes the page; the exporter forgets its check box with it
-        QObject::connect(page, &QObject::destroyed, [this] { m_tagged = nullptr; });
+        QObject::connect(page, &QObject::destroyed, [this] { m_flatXmlBox = nullptr; });
         return page;
     }
     bool exportDocument(const std::string& format, const std::string& filepath) override {
-        written.emplace_back(format, filepath);
-        tagged = m_tagged != nullptr && m_tagged->isChecked();
+        m_written.emplace_back(format, filepath);
+        m_tagged = m_flatXmlBox != nullptr && m_flatXmlBox->isChecked();
         return format == "odt";
     }
 
-    std::vector<std::pair<std::string, std::string>> written;
-    bool tagged = false;
+    /// The formats and files written, in order
+    [[nodiscard]] const std::vector<std::pair<std::string, std::string>>& written() const {
+        return m_written;
+    }
+    /// Whether the last file was written with "Flat XML" checked
+    [[nodiscard]] bool tagged() const { return m_tagged; }
 
 private:
-    QCheckBox* m_tagged = nullptr;
+    QCheckBox* m_flatXmlBox = nullptr;
+    std::vector<std::pair<std::string, std::string>> m_written;
+    bool m_tagged = false;
 };
 
 /// The exporter registered while it lives
@@ -541,9 +547,9 @@ TEST_CASE("Export Book: the formats of the plugins in the list, with their own t
     CHECK(BookExportCoordinator::exportWithPlugin(
         *registered.exporter, QStringLiteral("odt"), path,
         [&progress](int percent) { progress = percent; }, &result, &problem));
-    CHECK(registered.exporter->written ==
+    CHECK(registered.exporter->written() ==
           std::vector<std::pair<std::string, std::string>>{{"odt", path.toStdString()}});
-    CHECK(registered.exporter->tagged);
+    CHECK(registered.exporter->tagged());
     CHECK(progress == 100);
     CHECK(result.file == path);
 
