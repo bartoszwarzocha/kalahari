@@ -6,3 +6,10 @@
 # <rule> is the rule of the gate's report (function-ccn, module-boundary, ...), <detail> a part
 # of the function's signature or of the included header. Example (not active):
 #     function-ccn src/core/example.cpp parseTable(  # a table of 12 cases, 2026-12-22, <link>
+
+# The detector of tags: its comments name the keywords (TODO, FIX, ...) that it finds in a book's
+# text, they are no tasks. The gate cannot mark one line, so the entries take the files for the
+# rule todo: a real TODO written in them later shows only in SonarQube (cxx:TodoTagPresence).
+# Consent: the user's message of 2026-12-24 in the project, cmsg_01DwhKYSCXto9UcW9aFD3UW473Ta3RTUdk38Ft8EyHvyNo
+todo include/kalahari/editor/tag_detector.h  # keywords of the detector, 2026-12-24, consent above
+todo src/editor/tag_detector.cpp  # keywords of the detector, 2026-12-24, consent above
