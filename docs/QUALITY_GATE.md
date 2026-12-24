@@ -135,6 +135,11 @@ reason. Every other finding of the check counts (`ClangTidyExceptionTests` in
   list of member initializers the objects would be created in the order of the class's
   fields instead.
 
+A finding kept in one place has `// NOLINTNEXTLINE(<check>)` on the line above it, and the
+reason in the comment above that: for example a part that a function of the window makes
+(`m_note = noteLabel(this);`), which its form does not tell from a value, or a value that
+comes from the constructor's earlier work.
+
 ## Architecture
 
 - **Modules**: a file includes only the modules its row of

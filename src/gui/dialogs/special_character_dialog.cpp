@@ -179,7 +179,11 @@ SpecialCharacterDialog::SpecialCharacterDialog(TargetOf targetOf, KeysOf keysOf,
     // The search over both views; one view shown: the hidden one asks for no room (a stack
     // would ask for the room of both)
     contentLayout()->addLayout(createSearchRow());
+    // The two views, parts of the window made in the order of its layout
+    // (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_gridView = createGridView();
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_listView = createListView();
     contentLayout()->addWidget(m_gridView, 1);
     contentLayout()->addWidget(m_listView, 1);

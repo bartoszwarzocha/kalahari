@@ -40,11 +40,14 @@ SplitEditorPanel::SplitEditorPanel(QWidget* parent)
 {
     setupLayout();
 
-    // Create the primary editor
+    // The primary editor, made after the layout like every part of a window
+    // (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_primaryEditor = createEditor();
     m_layout->addWidget(m_primaryEditor);
 
-    // Primary editor is initially active
+    // Primary editor is initially active: the one made above
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_activeEditor = m_primaryEditor;
     updateActiveIndicators();
 }

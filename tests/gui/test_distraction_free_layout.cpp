@@ -133,6 +133,8 @@ struct TestWindow {
         tabs->addTab(new QLabel(QStringLiteral("Chapter 2"), tabs), QStringLiteral("Chapter 2"));
         window.setCentralWidget(tabs);
 
+        // QMainWindow makes its status bar at the first call: here, after its other parts
+        // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
         status = window.statusBar();
         status->setObjectName(QStringLiteral("statusBar"));
         status->showMessage(QStringLiteral("Ready"));

@@ -106,6 +106,8 @@ TimelineEventDialog::TimelineEventDialog(const Timeline& timeline, const Timelin
                                        : tr("e.g. 14 April 1931, in the morning"));
     //: In Polish: Podpis czasu / Kiedy
     addField(ordered ? tr("Label of the time") : tr("When"), m_when);
+    // A part of the window, made in the order of its layout (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_note = noteLabel(this);
     contentLayout()->addWidget(m_note);
     connect(m_when, &QLineEdit::textChanged, this, &TimelineEventDialog::updateNote);
@@ -245,6 +247,8 @@ TimelinePropertiesDialog::TimelinePropertiesDialog(const Timeline& timeline,
     m_day = new QLineEdit(StoryTime::day(timeline.dayOne()).dateText(style), this);
     //: In Polish: Dzień 1 opowieści
     addField(tr("Day one of the story"), m_day);
+    // A part of the window, made in the order of its layout (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_note = noteLabel(this);
     contentLayout()->addWidget(m_note);
     connect(m_day, &QLineEdit::textChanged, this, &TimelinePropertiesDialog::updateNote);

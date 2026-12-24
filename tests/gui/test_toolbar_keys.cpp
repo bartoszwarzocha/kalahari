@@ -120,7 +120,7 @@ struct Desk {
     QAction* bold = toolbar->addAction(QStringLiteral("Bold"));
     QComboBox* font = fontBoxIn(toolbar);
     QSpinBox* size = new QSpinBox(toolbar);
-    QToolButton* button = nullptr;
+    QToolButton* button = qobject_cast<QToolButton*>(toolbar->widgetForAction(bold));
     ToolbarKeys keys{&window};
     int bolds = 0;
     bool toolbarHadKeys = false;  ///< The floating toolbar's window had the keys at some time
@@ -138,7 +138,6 @@ struct Desk {
         size->setKeyboardTracking(false);  // as the toolbar's
         toolbar->addWidget(font);
         toolbar->addWidget(size);
-        button = qobject_cast<QToolButton*>(toolbar->widgetForAction(bold));
 
         if (floating) {
             // As QToolBar makes it: a window of its own, beside the main one

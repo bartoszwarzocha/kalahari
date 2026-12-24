@@ -236,6 +236,8 @@ ExportBookDialog::ExportBookDialog(const Book& book, editor::ExportFormat format
     //: In Polish: &Uwagi jako komentarze PDF
     m_pdfCommentsBox = new QCheckBox(tr("Annotations as PDF comm&ents"), m_notesGroup);
     m_pdfCommentsRemark = newRemark(m_notesGroup, QString());
+    // A part of the window, made in the order of its layout (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_pdfCommentsOption = withRemark(m_pdfCommentsBox, m_pdfCommentsRemark);
     notes->addWidget(m_pdfCommentsOption, 1, 0);
     // Markdown and EPUB: what they do with the annotations (showFormat())

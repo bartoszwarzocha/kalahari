@@ -172,6 +172,8 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
     m_dailyGroup = new QGroupBox(m_left);
     auto* daily = new QVBoxLayout(m_dailyGroup);
     m_dailyLabel = new QLabel(m_dailyGroup);
+    // A part of the window, made in the order of its layout (docs/QUALITY_GATE.md)
+    // NOLINTNEXTLINE(cppcoreguidelines-prefer-member-initializer)
     m_dailyGoal = wordsBox(MAX_GOAL_WORDS, DAILY_GOAL_STEP, m_dailyGroup);
     m_dailyGoal->setObjectName(QStringLiteral("dailyGoal"));
     m_dailyLabel->setBuddy(m_dailyGoal);
