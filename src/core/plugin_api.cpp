@@ -90,8 +90,8 @@ void defineEvents(py::module_& m) {
                 return py::none();
             },
             [](Event& self, const py::object& obj) {
-                // Store reference in std::any (as void* for simplicity)
-                self.data = std::any(reinterpret_cast<uintptr_t>(obj.ptr()));
+                // Only the object's address, as an opaque void* (Python reads None above)
+                self.data = std::any(static_cast<const void*>(obj.ptr()));
             },
             "Event data payload (stored as reference)");
 

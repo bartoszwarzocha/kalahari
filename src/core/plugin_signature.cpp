@@ -188,11 +188,7 @@ PluginSignature::VerifyResult PluginSignature::verify(
     }
 
     // Prepare message for verification (the hash bytes)
-    std::vector<uint8_t> messageBytes;
-    messageBytes.reserve(actualHash.size());
-    for (char c : actualHash) {
-        messageBytes.push_back(static_cast<uint8_t>(c));
-    }
+    const std::vector<uint8_t> messageBytes(actualHash.begin(), actualHash.end());
 
     // Verify Ed25519 signature
     if (!verifyEd25519(publicKey, messageBytes, signature)) {
@@ -465,7 +461,7 @@ std::string PluginSignature::base64Encode(const std::vector<uint8_t>& data) {
     EVP_ENCODE_CTX_free(ctx);
 
     // Remove any trailing newlines added by OpenSSL
-    std::string result(reinterpret_cast<char*>(encoded.data()), outLen + finalLen);
+    std::string result(encoded.begin(), encoded.begin() + outLen + finalLen);
     while (!result.empty() && (result.back() == '\n' || result.back() == '\r')) {
         result.pop_back();
     }

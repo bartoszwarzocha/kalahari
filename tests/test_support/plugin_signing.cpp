@@ -64,11 +64,11 @@ std::vector<uint8_t> publicKeyOf(EVP_PKEY* key) {
 }
 
 std::string base64Of(const std::vector<uint8_t>& bytes) {
-    std::string text((((bytes.size() + 2) / 3) * 4) + 1, '\0');
-    const int written = EVP_EncodeBlock(reinterpret_cast<unsigned char*>(text.data()),
-                                        bytes.data(), static_cast<int>(bytes.size()));
-    text.resize(static_cast<size_t>(written));
-    return text;
+    // The letters and OpenSSL's closing zero
+    std::vector<unsigned char> text((((bytes.size() + 2) / 3) * 4) + 1);
+    const int written =
+        EVP_EncodeBlock(text.data(), bytes.data(), static_cast<int>(bytes.size()));
+    return {text.begin(), text.begin() + written};
 }
 
 void signWith(EVP_PKEY* key, const std::string& publisher, const std::filesystem::path& kplugin) {
@@ -78,11 +78,12 @@ void signWith(EVP_PKEY* key, const std::string& publisher, const std::filesystem
     }
     const std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context(EVP_MD_CTX_new(),
                                                                           &EVP_MD_CTX_free);
+    const std::vector<uint8_t> message(hash.begin(), hash.end());
     std::vector<uint8_t> signature(64);
     size_t size = signature.size();
     if (!context || EVP_DigestSignInit(context.get(), nullptr, nullptr, nullptr, key) <= 0 ||
         EVP_DigestSign(context.get(), signature.data(), &size,
-                       reinterpret_cast<const unsigned char*>(hash.data()), hash.size()) <= 0) {
+                       message.data(), message.size()) <= 0) {
         throw std::runtime_error("The plugin was not signed: " + kplugin.string());
     }
     signature.resize(size);
