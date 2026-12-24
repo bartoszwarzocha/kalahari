@@ -33,12 +33,12 @@
 
 namespace kalahari::gui {
 
+namespace {
+
 /// @brief The context of the translations of quick insert
 struct QuickInsert {
     Q_DECLARE_TR_FUNCTIONS(QuickInsert)
 };
-
-namespace {
 
 /// @brief The kind of an item in the settings: "fragment" or "character"
 std::string kindName(editor::QuickInsertSource source) {

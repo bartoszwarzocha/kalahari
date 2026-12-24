@@ -34,6 +34,8 @@ namespace kalahari::core {
 // Test Fixtures and Helpers
 // =============================================================================
 
+namespace {
+
 class EventCounter {
 public:
     explicit EventCounter(std::string expectedType = "")
@@ -52,6 +54,8 @@ private:
     std::string m_expected_type;
     std::atomic<int> m_count;
 };
+
+}  // namespace
 
 // =============================================================================
 // Test Cases

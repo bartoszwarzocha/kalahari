@@ -30,6 +30,8 @@ namespace kalahari::core {
 // Mock Plugin Classes for Testing
 // =============================================================================
 
+namespace {
+
 class TestPlugin : public IPlugin {
 public:
     explicit TestPlugin(std::string id = "test-plugin", std::string version = "1.0.0")
@@ -90,6 +92,8 @@ private:
     std::string m_id;
     int m_message_count = 0;
 };
+
+}  // namespace
 
 // =============================================================================
 // Test Cases

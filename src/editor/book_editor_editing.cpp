@@ -36,19 +36,19 @@
 
 namespace kalahari::editor {
 
+namespace {
+
 /// @brief Get paragraph text
 /// @param doc QTextDocument pointer
 /// @param index Block/paragraph index
 /// @return Text content of the paragraph
-inline QString paragraphText(QTextDocument* doc, int index) {
+QString paragraphText(QTextDocument* doc, int index) {
     if (doc == nullptr) {
         return {};
     }
     const QTextBlock block = doc->findBlockByNumber(index);
     return block.isValid() ? block.text() : QString();
 }
-
-namespace {
 
 /// @brief The text the last Control+K presses in a row deleted (macOS), for Control+Y: one
 ///        for all the editors, as on macOS

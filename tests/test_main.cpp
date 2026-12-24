@@ -46,6 +46,8 @@
 // Test Environment Setup
 // =============================================================================
 
+namespace {
+
 /// @brief Sets up test environment before any tests run: main() makes it first
 ///
 /// Each test process gets its own temporary directory: TMPDIR (POSIX) and
@@ -105,8 +107,6 @@ public:
 };
 
 CATCH_REGISTER_LISTENER(GlobalResetListener);
-
-namespace {
 
 /// The platform of Qt on the system itself, where Qt has no offscreen platform
 #ifdef _WIN32

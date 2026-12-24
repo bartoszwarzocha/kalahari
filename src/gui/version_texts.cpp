@@ -22,12 +22,12 @@
 
 namespace kalahari::gui {
 
+namespace {
+
 /// @brief The context of the translations of the texts of the versions
 struct VersionTexts {
     Q_DECLARE_TR_FUNCTIONS(VersionTexts)
 };
-
-namespace {
 
 /// @brief The found text and its replacement are cut after this many characters
 constexpr qsizetype MAX_REPLACED_LENGTH = 30;

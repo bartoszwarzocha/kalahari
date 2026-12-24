@@ -33,8 +33,6 @@ std::filesystem::path helloPluginFile() {
     return {};
 }
 
-}  // namespace
-
 // The hello plugin, signed with the tests' key, in a folder of its own: the program loads
 // only signed plugins
 class PluginLoadingTestFixture {
@@ -72,6 +70,8 @@ public:
 private:
     QTemporaryDir m_folder;
 };
+
+}  // namespace
 
 TEST_CASE("Plugin Manager - Discovery", "[plugin]") {
     const PluginLoadingTestFixture fixture;

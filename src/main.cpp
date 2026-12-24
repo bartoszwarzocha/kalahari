@@ -72,8 +72,6 @@ void printLine(std::FILE* stream, const QString& text) {
     QTextStream(stream) << text << Qt::endl;
 }
 
-} // anonymous namespace
-
 // ============================================================================
 // DownloadHelper - Qt Signal/Slot helper for CLI icon downloads
 // ============================================================================
@@ -103,8 +101,6 @@ public slots:
         downloadSuccess = false;
     }
 };
-
-namespace {
 
 using kalahari::core::CmdLineParser;
 using kalahari::core::Logger;

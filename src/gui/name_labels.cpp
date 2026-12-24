@@ -18,12 +18,12 @@
 
 namespace kalahari::gui {
 
+namespace {
+
 /// @brief The context of the translations of the words for names
 struct NameLabels {
     Q_DECLARE_TR_FUNCTIONS(NameLabels)
 };
-
-namespace {
 
 /// @brief Where a case or a kind is in the tables below
 template <typename Enum>

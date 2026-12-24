@@ -2833,6 +2833,8 @@ TEST_CASE("ProjectManager adds a chapter file with its notes and status", "[proj
     REQUIRE(pm.closeProject(false));
 }
 
+namespace {
+
 /// Files and titles of @p files, "file: title" each
 std::string fileTitles(const QList<UnassignedFile>& files) {
     QStringList list;
@@ -2841,6 +2843,8 @@ std::string fileTitles(const QList<UnassignedFile>& files) {
     }
     return list.join(QStringLiteral(", ")).toStdString();
 }
+
+}  // namespace
 
 TEST_CASE("ProjectManager gives the files of an element and of the elements inside it",
           "[project_manager]") {

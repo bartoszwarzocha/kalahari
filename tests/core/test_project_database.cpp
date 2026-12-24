@@ -40,6 +40,8 @@ namespace fs = std::filesystem;
 // Test Helper: Temporary project directory
 // =============================================================================
 
+namespace {
+
 class TempProjectDir {
 public:
     TempProjectDir() {
@@ -69,6 +71,8 @@ public:
 private:
     fs::path m_path;
 };
+
+}  // namespace
 
 // =============================================================================
 // DatabaseSchemaManager Tests

@@ -148,6 +148,8 @@ namespace awards_tab {
 // The badges
 // =============================================================================
 
+namespace {
+
 /// @brief A badge: its ring, its name, its threshold and a bar of how far it is
 class BadgeDelegate : public QStyledItemDelegate {
 public:
@@ -232,6 +234,8 @@ private:
     /// The room the wrap of a name may leave at the end of its first line, in pixels
     static constexpr int NAME_WRAP_ROOM = 8;
 };
+
+}  // namespace
 
 /// @brief The badges of a part, in rows as the width allows; as high as its rows, it does
 /// not scroll itself
@@ -357,6 +361,8 @@ private:
 // The challenges
 // =============================================================================
 
+namespace {
+
 /// @brief A challenge: its title and last day, a bar, how far it is and what is left
 class ChallengeDelegate : public QStyledItemDelegate {
 public:
@@ -450,6 +456,8 @@ private:
     static constexpr int PAD_X = 8;
     static constexpr int PAD_Y = 6;
 };
+
+}  // namespace
 
 /// @brief The writer's challenges, as high as they are; Delete removes the chosen one
 class ChallengeList : public QListWidget {

@@ -45,7 +45,6 @@ void runEventLoop(int milliseconds) {
     QTimer::singleShot(milliseconds, &loop, &QEventLoop::quit);
     loop.exec();
 }
-}  // namespace
 
 // =============================================================================
 // Test Helper: Create temporary settings file
@@ -78,6 +77,8 @@ public:
 private:
     std::filesystem::path m_path;
 };
+
+}  // namespace
 
 // =============================================================================
 // Test Cases

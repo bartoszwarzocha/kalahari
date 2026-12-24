@@ -101,8 +101,6 @@ constexpr int BOOK_DETAIL_POINTS = 8;       ///< Its path and date
 /// The space between the letters of the title of the shortcuts, in pixels
 constexpr qreal SHORTCUTS_TITLE_LETTER_SPACING = 2.5;
 
-} // namespace
-
 /// @brief Clickable card widget with hover effect
 class ClickableCard : public QFrame {
 public:
@@ -184,6 +182,8 @@ private:
     QColor m_borderColor;
     QWidget* m_cornerButton = nullptr;  ///< A child of the card, in its top right corner
 };
+
+} // namespace
 
 DashboardPanel::DashboardPanel(CommandRegistry& commands, QWidget* parent)
     : QWidget(parent)
