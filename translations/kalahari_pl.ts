@@ -8225,6 +8225,21 @@ Użyj polecenia Plik → Nowa książka... albo Plik → Otwórz książkę...</
         <extracomment>The band at the spine on the card of a spread: the part of the pages hidden in the binding, shown only by the program. In Polish: Pas grzbietu rozkładówki</extracomment>
         <translation>Pas grzbietu rozkładówki</translation>
     </message>
+    <message>
+        <source>Shadow</source>
+        <extracomment>The group of Settings &gt; Editor &gt; Colors with the shadow of the sheets. In Polish: Cień</extracomment>
+        <translation>Cień</translation>
+    </message>
+    <message>
+        <source>Drawn translucent: around the sheets in the page view, and at the sides of the view in Distraction-Free.</source>
+        <extracomment>In Polish: Półprzezroczysty, wokół kartek w widoku stron i na bokach widoku w trybie „Bez rozpraszania”.</extracomment>
+        <translation>Półprzezroczysty, wokół kartek w widoku stron i na bokach widoku w trybie „Bez rozpraszania”.</translation>
+    </message>
+    <message>
+        <source>Shadow of the sheets</source>
+        <extracomment>In Polish: Cień kartek</extracomment>
+        <translation>Cień kartek</translation>
+    </message>
 </context>
 <context>
     <name>kalahari::gui::EditorCursorPage</name>
@@ -25633,6 +25648,11 @@ Paski utworzone przez użytkownika zostaną usunięte, a wbudowane wrócą do us
         <source>&quot;Save Version&quot; and &quot;Version History&quot;. The toolbar of their own can be moved, or hidden in the menu View &gt; Toolbars.</source>
         <extracomment>In Polish: „Zapisz wersję” i „Historia wersji”. Osobny pasek można przesunąć albo ukryć w menu Widok &gt; Paski narzędzi.</extracomment>
         <translation>„Zapisz wersję” i „Historia wersji”. Osobny pasek można przesunąć albo ukryć w menu Widok &gt; Paski narzędzi.</translation>
+    </message>
+    <message>
+        <source>Current change</source>
+        <extracomment>The background of the change the window shows, which Previous Change and Next Change go through. In Polish: Bieżąca zmiana</extracomment>
+        <translation>Bieżąca zmiana</translation>
     </message>
 </context>
 <context>
