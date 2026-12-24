@@ -58,9 +58,19 @@ number and of a text. Nothing is saved in the book's files or the settings.
   Both write the same numerals from the largest down; they differ only in the letter case.
 - Footnotes (`text_footnotes.cpp:56-59`) and fields (`text_fields.cpp:68`) already write their
   Roman numbers through `listNumberText()`, so they need no change.
-- Left as they are, because they do not write or read numbers: the pattern of a Roman number in
-  the titles of the plot board (`plot_board_titles.cpp:37`, `[IVXLCDM]+`), the names of the
-  formats in DOCX, EPUB, RTF, Markdown and the clipboard.
+- A third reading, with a rule of its own: `romanValue()` of the RTF reader
+  (`src/editor/rtf_reader_paragraphs.cpp:38`, used by `numberFrom()` at line 84) gives the start
+  of a list of another program from the mark of its first item ("iv."). It adds and subtracts
+  the values of the letters in any order, so it also takes marks the program never writes
+  ("iiii" is 4, "ic" is 99), and a start above `MAX_LIST_NUMBER` is cut to it (line 91). It
+  stays as it is: section 10.
+- Left as they are, because they only recognise a Roman number in a text and do not write it or
+  read its value: the pattern in the titles of the plot board (`plot_board_titles.cpp:37`,
+  `[IVXLCDM]+`), the pattern of the titles of chapters in an imported plain text
+  (`text_reader.cpp:148`, I to MMMCMXCIX), the pattern of the first page of a range in the
+  preview of a PDF (`pdf_preview_panel.cpp:278`, `[ivxlcdm]+`), the months written as Roman
+  numbers i to xii among the names of the months of the timeline (`story_time_parse.cpp:57-69`),
+  and the names of the formats in DOCX, EPUB, RTF, Markdown and the clipboard.
 - The form of the existing helpers of `core/`, e.g. `core/access_keys.h`: free functions in
   `kalahari::core`, a header and a source, a test of their own (`tests/core/test_access_keys.cpp`);
   a named constant beside them, as in `core/typographic_characters.h`.
@@ -82,7 +92,7 @@ written back. No new singleton; no dependencies.
 | File | What changes | Lines of code now -> after |
 |---|---|---|
 | `src/core/book_type_package.cpp` | `toRoman()` removed; `defaultTitle()` calls `romanNumeral()` and names its bound `LARGEST_ROMAN_NUMBER` | 390 -> about 379 |
-| `src/editor/text_lists.cpp` | `RomanNumeral`, `ROMAN_NUMERALS`, the loop of `listNumberText()` and `romanNumberOf()` removed; `listNumberText()` takes `romanNumeral()` (small letters by `toLower()`), `listNumberFromText()` takes `core::romanNumberOf(written, MAX_LIST_NUMBER)` | 632 -> about 590 |
+| `src/editor/text_lists.cpp` | `RomanNumeral`, `ROMAN_NUMERALS`, the loop of `listNumberText()` and `romanNumberOf()` removed; `listNumberText()` takes `romanNumeral()` (small letters by `toLower()`) and keeps its branch for numbers below 1, which it writes in digits (`text_lists.cpp:327-329`; `romanNumeral()` gives an empty text there); `listNumberFromText()` takes `core::romanNumberOf(written, MAX_LIST_NUMBER)` | 632 -> about 590 |
 | `src/CMakeLists.txt`, `tests/CMakeLists.txt` | the new source (in `kalahari_core`, next to `book_type_package.cpp`) and its test | +1, +1 |
 | `docs/ARCHITECTURE.md` | a row "Roman numerals" in the table of ready parts | +1 |
 
@@ -122,6 +132,13 @@ suite runs once, in step 3 of the plan.
 - One function with a parameter for the letter case: the capitals are the form of the numerals;
   the lists' small letters are one `toLower()` where the lists choose their format.
 - Keeping the copies: the same table and loop written twice, which the user asked to remove.
+- `core::romanNumberOf()` also in the RTF reader (`romanValue()`): the program's reading takes
+  only a number as the program writes it, so a mark of another file such as "iiii." would become
+  a list of letters from "a." instead of a list from "iv.", and a start above 32767 would no
+  longer be cut to 32767. The step 2 of the plan does not change what the program does; the RTF
+  reader's rule is a different one (any letters, in any order, of a file the program did not
+  write), not a copy of the table, so it stays and its tests (`tests/editor/test_rtf_reader.cpp`,
+  a list from "IV") stay as they are.
 
 ## Files
 
