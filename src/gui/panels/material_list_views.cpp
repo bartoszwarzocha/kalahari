@@ -11,6 +11,7 @@
 #include "kalahari/gui/material_list.h"
 #include "kalahari/gui/panels/detail/material_list_internal.h"
 #include "kalahari/gui/panels/material_list_panel.h"
+#include "kalahari/gui/utils/color_group.h"
 #include "kalahari/gui/utils/text_flags.h"
 
 #include <QApplication>
@@ -160,7 +161,8 @@ void material_list::TileDelegate::paint(QPainter* painter, const QStyleOptionVie
     item.state.setFlag(QStyle::State_Selected, false);
     styleOf(option)->drawPrimitive(QStyle::PE_PanelItemViewItem, &item, painter, option.widget);
     if ((option.state & QStyle::State_Selected) != 0) {
-        painter->fillRect(option.rect, option.palette.brush(groupOf(option), QPalette::Highlight));
+        painter->fillRect(option.rect, option.palette.brush(utils::colorGroupOf(option.state),
+                                                            QPalette::Highlight));
     }
     if (index.data(MaterialListPanel::CARD_ROLE).toBool()) {
         paintCard(painter, option, index);
@@ -180,7 +182,7 @@ void material_list::TileDelegate::paint(QPainter* painter, const QStyleOptionVie
     }
 
     const bool selected = (option.state & QStyle::State_Selected) != 0;
-    const QPalette::ColorGroup group = groupOf(option);
+    const QPalette::ColorGroup group = utils::colorGroupOf(option.state);
     const QColor text = option.palette.color(
         group, selected ? QPalette::HighlightedText : QPalette::Text);
     QFont titleFont = option.font;
@@ -214,13 +216,6 @@ QSize material_list::TileDelegate::sizeHint(const QStyleOptionViewItem& option,
     return {TILE_WIDTH, TILE_HEIGHT};
 }
 
-QPalette::ColorGroup material_list::TileDelegate::groupOf(const QStyleOptionViewItem& option) {
-    if ((option.state & QStyle::State_Enabled) == 0) {
-        return QPalette::Disabled;
-    }
-    return (option.state & QStyle::State_Active) != 0 ? QPalette::Active : QPalette::Inactive;
-}
-
 void material_list::TileDelegate::paintCard(QPainter* painter,
                                             const QStyleOptionViewItem& option,
                                             const QModelIndex& index) {
@@ -245,7 +240,7 @@ void material_list::TileDelegate::paintCard(QPainter* painter,
     }
 
     const bool selected = (option.state & QStyle::State_Selected) != 0;
-    const QPalette::ColorGroup group = groupOf(option);
+    const QPalette::ColorGroup group = utils::colorGroupOf(option.state);
     const QColor text = option.palette.color(
         group, selected ? QPalette::HighlightedText : QPalette::Text);
     const QColor grey =

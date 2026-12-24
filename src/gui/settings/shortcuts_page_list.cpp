@@ -17,6 +17,7 @@
 #include "kalahari/gui/settings/detail/shortcuts_page_internal.h"
 #include "kalahari/gui/settings/shortcuts_page.h"
 #include "kalahari/gui/shortcut_rules.h"
+#include "kalahari/gui/utils/color_group.h"
 #include "kalahari/gui/utils/text_flags.h"
 #include "kalahari/gui/widgets/shortcut_recorder.h"
 
@@ -115,14 +116,6 @@ protected:
     }
 };
 
-/// The colors of an item in its state
-QPalette::ColorGroup colorGroupOf(QStyle::State state) {
-    if (!state.testFlag(QStyle::State_Enabled)) {
-        return QPalette::Disabled;
-    }
-    return state.testFlag(QStyle::State_Active) ? QPalette::Normal : QPalette::Inactive;
-}
-
 /// A line of text left in its room, in the middle of its height
 int lineFlags() {
     return utils::textFlags(Qt::AlignLeft | Qt::AlignVCenter, {Qt::TextSingleLine});
@@ -156,7 +149,7 @@ public:
                          .adjusted(margin, 0, -margin, 0);
         const bool selected = item.state.testFlag(QStyle::State_Selected);
         const QColor text = item.palette.color(
-            colorGroupOf(item.state), selected ? QPalette::HighlightedText : QPalette::Text);
+            utils::colorGroupOf(item.state), selected ? QPalette::HighlightedText : QPalette::Text);
         const QFontMetrics metrics(item.font);
         const int lockSize = metrics.ascent();
         const int lockRoom = lock.isNull() ? 0 : LOCK_GAP + lockSize;

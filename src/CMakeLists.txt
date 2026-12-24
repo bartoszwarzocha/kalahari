@@ -769,6 +769,7 @@ set(KALAHARI_SOURCES
     gui/utils/tab_focus.cpp  # The keys go to the page in front of the tabs
     gui/utils/key_modifiers.cpp  # The modifiers of a key, the keypad aside
     gui/utils/text_flags.cpp  # The flags of a text drawn in a rectangle
+    gui/utils/color_group.cpp  # The colours of an item drawn by a delegate, in its state
     gui/utils/chapter_cursor.cpp  # A chapter opens where its cursor was
     gui/utils/qt_standard_texts.cpp  # Qt's own texts (standard buttons) for the translations
     gui/utils/core_texts.cpp  # The core library's texts for the translations

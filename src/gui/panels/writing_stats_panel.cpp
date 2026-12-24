@@ -14,6 +14,7 @@
 #include "kalahari/gui/panels/detail/writing_stats_internal.h"
 #include "kalahari/gui/panels/detail/writing_stats_widgets.h"
 #include "kalahari/gui/settings/settings_page.h"
+#include "kalahari/gui/utils/color_group.h"
 #include "kalahari/gui/writing_awards_tracker.h"
 #include "kalahari/gui/writing_stats_model.h"
 
@@ -140,9 +141,7 @@ private:
                            const QModelIndex& index, const QRect& texts)
     {
         const bool chosen = (option.state & QStyle::State_Selected) != 0;
-        const QPalette::ColorGroup group = (option.state & QStyle::State_Active) != 0
-                                               ? QPalette::Active
-                                               : QPalette::Inactive;
+        const QPalette::ColorGroup group = utils::colorGroupOf(option.state);
         const QColor text = option.palette.color(group, chosen ? QPalette::HighlightedText
                                                                : QPalette::Text);
         const QColor note = chosen ? text

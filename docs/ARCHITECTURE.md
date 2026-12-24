@@ -80,7 +80,7 @@ files of `core/` include editor headers (`chapter_document.cpp`, `chapter_scenes
 | A row that wraps, joined buttons, a collapsible section | `FlowLayout`, `SegmentedLayout`, `CollapsibleSection` | `gui/widgets/` |
 | A folder, a path, a length, keys | `FolderField`, `PathLabel`, `LengthSpinBox`, `ShortcutRecorder` | `gui/widgets/` |
 | The bar of commands over a tab | `CardBar` | `gui/widgets/card_bar.h` |
-| Access keys, Tab focus, fonts, text flags, layouts | `gui/utils/` (`access_keys.h`, `tab_focus.h`, `scaled_font.h`, `text_flags.h`, `layout_utils.h`) | `gui/utils/` |
+| Access keys, Tab focus, fonts, text flags, layouts, the colours of an item in its state | `gui/utils/` (`access_keys.h`, `tab_focus.h`, `scaled_font.h`, `text_flags.h`, `layout_utils.h`, `color_group.h`) | `gui/utils/` |
 | Names of kinds of elements in sentences | `kind_names.h` | `gui/kind_names.h` |
 | JSON fields, texts in several languages, paths with any characters, ZIP | `json_fields.h`, `localized_text.h`, `unicode_paths.h`, `zip_handles.h` | `core/` |
 | The elements of a book in tree order | `core::allElementsIn()` | `core/element_tree.h` |

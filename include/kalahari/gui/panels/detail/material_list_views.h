@@ -72,9 +72,6 @@ public:
                                  const QModelIndex& index) const override;
 
 private:
-    /// The colors of a tile: of a list that has the keys, of one that has not, or disabled
-    static QPalette::ColorGroup groupOf(const QStyleOptionViewItem& option);
-
     /// The tile of a card: its portrait on a stripe of its color, its name, its kind and In
     /// Short
     static void paintCard(QPainter* painter, const QStyleOptionViewItem& option,

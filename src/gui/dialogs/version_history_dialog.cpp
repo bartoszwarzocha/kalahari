@@ -24,6 +24,7 @@
 #include "kalahari/gui/read_only_book.h"
 #include "kalahari/gui/settings/settings_page.h"
 #include "kalahari/gui/shortcut_rules.h"
+#include "kalahari/gui/utils/color_group.h"
 #include "kalahari/gui/version_texts.h"
 
 #include <QAction>
@@ -93,9 +94,7 @@ public:
         style->drawControl(QStyle::CE_ItemViewItem, &item, painter, widget);
 
         const bool selected = option.state.testFlag(QStyle::State_Selected);
-        const QPalette::ColorGroup group = option.state.testFlag(QStyle::State_Active)
-                                               ? QPalette::Active
-                                               : QPalette::Inactive;
+        const QPalette::ColorGroup group = utils::colorGroupOf(option.state);
         const QColor text =
             option.palette.color(group, selected ? QPalette::HighlightedText : QPalette::Text);
         const QColor details =

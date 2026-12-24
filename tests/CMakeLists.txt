@@ -254,6 +254,7 @@ set(TEST_SOURCES
     gui/test_tab_focus.cpp                       # The keys go to the page in front of the tabs
     gui/test_key_modifiers.cpp                   # The modifiers of a key, the keypad aside
     gui/test_text_flags.cpp                      # The flags of a text drawn in a rectangle
+    gui/test_color_group.cpp                     # The colours of an item drawn by a delegate
     gui/test_chapter_cursor.cpp                  # A chapter opens where its cursor was
     gui/test_editor_panel.cpp                    # Editor panel between the settings and its editor
     gui/test_status_bar_statistics.cpp           # Counts of the document in front in the status bar
@@ -672,6 +673,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/gui/utils/tab_focus.cpp         # The keys go to the page in front of the tabs
     ${CMAKE_SOURCE_DIR}/src/gui/utils/key_modifiers.cpp     # The modifiers of a key, the keypad aside
     ${CMAKE_SOURCE_DIR}/src/gui/utils/text_flags.cpp        # The flags of a text drawn in a rectangle
+    ${CMAKE_SOURCE_DIR}/src/gui/utils/color_group.cpp       # The colours of an item drawn by a delegate
     ${CMAKE_SOURCE_DIR}/src/gui/utils/chapter_cursor.cpp    # A chapter opens where its cursor was
     ${CMAKE_SOURCE_DIR}/src/gui/panels/editor_panel.cpp     # Editor panel: settings to and from its editor
     ${CMAKE_SOURCE_DIR}/src/gui/panels/editor_panel_auto_correct.cpp  # Its autocorrect from the settings

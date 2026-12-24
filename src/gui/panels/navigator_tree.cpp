@@ -13,6 +13,7 @@
 #include "kalahari/gui/material_source.h"
 #include "kalahari/gui/panels/detail/navigator_panel_internal.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/utils/color_group.h"
 
 #include <QAbstractItemView>
 #include <QApplication>
@@ -58,14 +59,6 @@ constexpr qreal RIM_WIDTH = 1.0;
 constexpr int FRAME_WIDTH = 2;
 /// The smallest dot of a card, in pixels
 constexpr int MIN_DOT_SIZE = 4;
-
-/// The colors of a row in state @p state: of a disabled, an active or an inactive one
-QPalette::ColorGroup colorGroupOf(QStyle::State state) {
-    if (!state.testFlag(QStyle::State_Enabled)) {
-        return QPalette::Disabled;
-    }
-    return state.testFlag(QStyle::State_Active) ? QPalette::Active : QPalette::Inactive;
-}
 
 /// The room between the name and the number or the dot
 int gapOf(const QFontMetrics& metrics) {
@@ -139,7 +132,7 @@ void CountDelegate::paint(QPainter* painter, const QStyleOptionViewItem& option,
         const bool selected = option.state.testFlag(QStyle::State_Selected);
         painter->setFont(item.font);
         painter->setPen(option.palette.color(
-            colorGroupOf(option.state),
+            utils::colorGroupOf(option.state),
             selected ? QPalette::HighlightedText : QPalette::PlaceholderText));
         painter->drawText(right, Qt::AlignRight | Qt::AlignVCenter, mark.number);
     }
