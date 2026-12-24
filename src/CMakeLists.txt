@@ -139,6 +139,7 @@ set(KALAHARI_CORE_SOURCES
     core/standalone_file.cpp    # Chapters and text files opened outside a book project
     core/file_trash.cpp         # Files to the Trash of the system
     core/book_type_package.cpp  # Book type packages: kinds, structure and styles as data
+    core/roman_numerals.cpp     # Numbers written in Roman numerals, and read back
     core/package_json.cpp       # The parts of booktype.json that its readers share
     core/card_package.cpp       # The fields of the kinds of cards and the relations of a package
     core/kind_package.cpp       # A kind of elements of a package: its form, names, places, title

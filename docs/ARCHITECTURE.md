@@ -84,6 +84,7 @@ files of `core/` include editor headers (`chapter_document.cpp`, `chapter_scenes
 | Names of kinds of elements in sentences | `kind_names.h` | `gui/kind_names.h` |
 | JSON fields, texts in several languages, paths with any characters, ZIP | `json_fields.h`, `localized_text.h`, `unicode_paths.h`, `zip_handles.h` | `core/` |
 | The elements of a book in tree order | `core::allElementsIn()` | `core/element_tree.h` |
+| Numbers in Roman numerals, written and read back | `core::romanNumeral()`, `core::romanNumberOf()` | `core/roman_numerals.h` |
 | Logging | `core::Logger` | `core/logger.h` |
 
 A new reusable part is a new row of this table, in the pull request that adds it.

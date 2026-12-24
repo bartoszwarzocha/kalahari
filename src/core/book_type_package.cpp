@@ -12,6 +12,7 @@
 #include <kalahari/core/kind_words.h>
 #include <kalahari/core/package_json.h>
 #include <kalahari/core/publishing_texts.h>
+#include <kalahari/core/roman_numerals.h>
 #include <kalahari/core/style_package.h>
 
 #include <QDir>
@@ -58,20 +59,6 @@ bool isKindName(const QString& text) {
 
 bool isVersion(const QString& text) {
     return matches(text, "^[0-9]+\\.[0-9]+(\\.[0-9]+)?$");
-}
-
-QString toRoman(int number) {
-    static constexpr auto NUMERALS = std::to_array<std::pair<int, const char*>>(
-        {{1000, "M"}, {900, "CM"}, {500, "D"}, {400, "CD"}, {100, "C"}, {90, "XC"}, {50, "L"},
-         {40, "XL"},  {10, "X"},   {9, "IX"},  {5, "V"},    {4, "IV"},  {1, "I"}});
-    QString roman;
-    for (const auto& [value, letters] : NUMERALS) {
-        while (number >= value) {
-            roman += QLatin1String(letters);
-            number -= value;
-        }
-    }
-    return roman;
 }
 
 
@@ -329,8 +316,9 @@ bool ElementKind::allowsInside(const QString& groupKindId) const {
 QString ElementKind::defaultTitle(const QString& language, int number) const {
     QString text = title.isEmpty() ? name.text(language) : title.text(language);
     if (text.contains(QStringLiteral("%n"))) {
-        const bool roman = numbering == TitleNumbering::Roman && number >= 1 && number <= 3999;
-        text.replace(QStringLiteral("%n"), roman ? toRoman(number) : QString::number(number));
+        const bool roman = numbering == TitleNumbering::Roman && number >= 1 &&
+                           number <= LARGEST_ROMAN_NUMBER;
+        text.replace(QStringLiteral("%n"), roman ? romanNumeral(number) : QString::number(number));
     }
     return text;
 }

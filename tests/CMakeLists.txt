@@ -56,6 +56,7 @@ set(TEST_SOURCES
     core/test_chapter_versions.cpp    # Versions of the texts of the chapter files
     core/test_text_diff.cpp           # Differences between two texts, word by word
     core/test_access_keys.cpp         # The access keys of menu texts, a key of its own for each item
+    core/test_roman_numerals.cpp      # Numbers written in Roman numerals, and read back
     core/test_text_statistics.cpp
     core/test_writing_activity.cpp    # The record of writing in 5-minute slots, and its recorder
     core/test_writing_statistics.cpp  # Writing days, the graph of a day, days in a row, hours, temperature
@@ -384,6 +385,7 @@ set(TEST_SOURCES ${TEST_SOURCES}
     ${CMAKE_SOURCE_DIR}/src/core/standalone_file.cpp
     ${CMAKE_SOURCE_DIR}/src/core/file_trash.cpp
     ${CMAKE_SOURCE_DIR}/src/core/book_type_package.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/roman_numerals.cpp
     ${CMAKE_SOURCE_DIR}/src/core/package_json.cpp
     ${CMAKE_SOURCE_DIR}/src/core/card_package.cpp
     ${CMAKE_SOURCE_DIR}/src/core/kind_package.cpp

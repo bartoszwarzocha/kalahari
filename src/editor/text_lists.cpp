@@ -7,6 +7,7 @@
 
 #include <kalahari/editor/text_lists.h>
 
+#include <kalahari/core/roman_numerals.h>
 #include <kalahari/editor/kml_format_registry.h>
 #include <kalahari/editor/paragraph_format.h>
 
@@ -32,27 +33,6 @@ namespace {
 
 /// Letters of the alphabetic numbers
 constexpr int ALPHABET_LETTERS = 26;
-
-/// Roman numerals from the largest, with their values
-struct RomanNumeral {
-    int value;
-    const char* lower;
-};
-constexpr std::array<RomanNumeral, 13> ROMAN_NUMERALS = {{
-    {.value = 1000, .lower = "m"},
-    {.value = 900, .lower = "cm"},
-    {.value = 500, .lower = "d"},
-    {.value = 400, .lower = "cd"},
-    {.value = 100, .lower = "c"},
-    {.value = 90, .lower = "xc"},
-    {.value = 50, .lower = "l"},
-    {.value = 40, .lower = "xl"},
-    {.value = 10, .lower = "x"},
-    {.value = 9, .lower = "ix"},
-    {.value = 5, .lower = "v"},
-    {.value = 4, .lower = "iv"},
-    {.value = 1, .lower = "i"},
-}};
 
 /// Separators of the definition's text: of the levels and of the parts of a level
 constexpr QChar LEVEL_SEPARATOR = QLatin1Char(';');
@@ -327,15 +307,8 @@ QString listNumberText(int number, ListNumberFormat format) {
             if (number < 1) {
                 return QString::number(number);
             }
-            QString text;
-            int rest = number;
-            for (const RomanNumeral& numeral : ROMAN_NUMERALS) {
-                while (rest >= numeral.value) {
-                    text += QLatin1String(numeral.lower);
-                    rest -= numeral.value;
-                }
-            }
-            return format == ListNumberFormat::UpperRoman ? text.toUpper() : text;
+            const QString text = core::romanNumeral(number);
+            return format == ListNumberFormat::UpperRoman ? text : text.toLower();
         }
     }
     return QString::number(number);
@@ -362,26 +335,6 @@ std::optional<qint64> alphaNumberOf(const QString& written) {
     return (static_cast<qint64>(written.size() - 1) * ALPHABET_LETTERS) + (letter.unicode() - u'a') + 1;
 }
 
-/// @brief The number written in Roman numerals, in small letters, read from the largest
-///        numerals down; only a number written as it is written back is one
-std::optional<qint64> romanNumberOf(const QString& written) {
-    qint64 value = 0;
-    qsizetype at = 0;
-    for (const RomanNumeral& numeral : ROMAN_NUMERALS) {
-        const QLatin1String part(numeral.lower);
-        while (written.mid(at).startsWith(part) && value <= MAX_LIST_NUMBER) {
-            value += numeral.value;
-            at += part.size();
-        }
-    }
-    if (at != written.size() || value < 1 ||
-        listNumberText(static_cast<int>(std::min<qint64>(value, MAX_LIST_NUMBER)),
-                       ListNumberFormat::LowerRoman) != written) {
-        return std::nullopt;
-    }
-    return value;
-}
-
 }  // namespace
 
 std::optional<int> listNumberFromText(const QString& text, ListNumberFormat format) {
@@ -402,7 +355,7 @@ std::optional<int> listNumberFromText(const QString& text, ListNumberFormat form
             break;
         case ListNumberFormat::LowerRoman:
         case ListNumberFormat::UpperRoman:
-            value = romanNumberOf(written);
+            value = core::romanNumberOf(written, MAX_LIST_NUMBER);
             break;
         case ListNumberFormat::Decimal:
         case ListNumberFormat::Bullet:
