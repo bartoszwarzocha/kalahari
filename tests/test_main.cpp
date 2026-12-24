@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <string>
+#include <system_error>
 
 #ifdef _WIN32
 #include <windows.h>  // SystemParametersInfoForDpi, GetSystemWindowsDirectoryW
@@ -72,12 +73,9 @@ struct TestEnvironmentSetup {
     }
 
     ~TestEnvironmentSetup() {
-        // Cleanup: delete this process' temporary directory
-        try {
-            std::filesystem::remove_all(m_testTempDir);
-        } catch (...) {
-            // Ignore cleanup errors
-        }
+        // Cleanup: delete this process' temporary directory; what cannot be deleted stays
+        std::error_code notDeleted;
+        std::filesystem::remove_all(m_testTempDir, notDeleted);
     }
 
     TestEnvironmentSetup(const TestEnvironmentSetup&) = delete;
