@@ -80,7 +80,6 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QTreeWidget>
-#include <QTreeWidgetItemIterator>
 
 #include <nlohmann/json_fwd.hpp>
 
@@ -307,16 +306,6 @@ QStringList textsOf(const QMenu* menu) {
         texts << (action->isSeparator() ? QStringLiteral("-") : action->text());
     }
     return texts;
-}
-
-/// The item of the Navigator with the element @p id
-QTreeWidgetItem* navigatorItem(QTreeWidget* tree, const QString& id) {
-    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
-        if ((*it)->data(0, Qt::UserRole).toString() == id) {
-            return *it;
-        }
-    }
-    return nullptr;
 }
 
 using test::ChangedSetting;
@@ -1232,7 +1221,7 @@ TEST_CASE("Card: it opens on a tab beside the chapters, with its text as the des
     press(panel->page()->nameEdit(), Qt::Key_Return);
     CHECK(pm.findElement(anna)->title == QStringLiteral("Anna Nowak"));
     CHECK(window.tabs->tabText(0).contains(QStringLiteral("Anna Nowak")));
-    QTreeWidgetItem* item = navigatorItem(window.navigatorPanel->tree(), anna);
+    QTreeWidgetItem* item = test::navigatorItem(window.navigatorPanel->tree(), anna);
     REQUIRE(item != nullptr);
     CHECK(item->text(0).contains(QStringLiteral("Anna Nowak")));
 
@@ -1299,19 +1288,20 @@ TEST_CASE("Card: the Navigator shows the color of a card beside its name, as the
     gui::NavigatorPanel& navigator = *window.navigatorPanel;
 
     // A card has the dot of its color; a chapter has none
-    QTreeWidgetItem* annaItem = navigatorItem(navigator.tree(), anna);
+    QTreeWidgetItem* annaItem = test::navigatorItem(navigator.tree(), anna);
     REQUIRE(annaItem != nullptr);
     CHECK(gui::NavigatorPanel::cardColorOf(annaItem) == QColor(pm.findElement(anna)->card.color));
-    CHECK(gui::NavigatorPanel::cardColorOf(navigatorItem(navigator.tree(), lamp)) ==
+    CHECK(gui::NavigatorPanel::cardColorOf(test::navigatorItem(navigator.tree(), lamp)) ==
           QColor(pm.findElement(lamp)->card.color));
-    CHECK_FALSE(gui::NavigatorPanel::cardColorOf(navigatorItem(navigator.tree(), novel.chapterId))
-                    .isValid());
+    CHECK_FALSE(
+        gui::NavigatorPanel::cardColorOf(test::navigatorItem(navigator.tree(), novel.chapterId))
+            .isValid());
 
     // Another color: the dot follows
     core::CardData card = pm.findElement(anna)->card;
     card.color = QStringLiteral("#123456");
     REQUIRE(pm.setCard(anna, card));
-    annaItem = navigatorItem(navigator.tree(), anna);
+    annaItem = test::navigatorItem(navigator.tree(), anna);
     REQUIRE(annaItem != nullptr);
     CHECK(gui::NavigatorPanel::cardColorOf(annaItem) == QColor(QStringLiteral("#123456")));
 
@@ -1319,13 +1309,16 @@ TEST_CASE("Card: the Navigator shows the color of a card beside its name, as the
     core::SettingsManager::getInstance().set<bool>(core::CardColors::NAVIGATOR_DOT_SETTING,
                                                    false);
     navigator.onSettingsChanged();
-    CHECK_FALSE(gui::NavigatorPanel::cardColorOf(navigatorItem(navigator.tree(), anna)).isValid());
-    CHECK_FALSE(gui::NavigatorPanel::cardColorOf(navigatorItem(navigator.tree(), lamp)).isValid());
+    CHECK_FALSE(
+        gui::NavigatorPanel::cardColorOf(test::navigatorItem(navigator.tree(), anna)).isValid());
+    CHECK_FALSE(
+        gui::NavigatorPanel::cardColorOf(test::navigatorItem(navigator.tree(), lamp)).isValid());
     window.navigator.refreshNavigator();
-    CHECK_FALSE(gui::NavigatorPanel::cardColorOf(navigatorItem(navigator.tree(), anna)).isValid());
+    CHECK_FALSE(
+        gui::NavigatorPanel::cardColorOf(test::navigatorItem(navigator.tree(), anna)).isValid());
     core::SettingsManager::getInstance().set<bool>(core::CardColors::NAVIGATOR_DOT_SETTING, true);
     navigator.onSettingsChanged();
-    CHECK(gui::NavigatorPanel::cardColorOf(navigatorItem(navigator.tree(), anna)) ==
+    CHECK(gui::NavigatorPanel::cardColorOf(test::navigatorItem(navigator.tree(), anna)) ==
           QColor(QStringLiteral("#123456")));
 }
 
@@ -1348,7 +1341,7 @@ TEST_CASE("Card: the Navigator puts a location under the one it is part of, or a
     test::Window window;
     QTreeWidget* tree = window.navigatorPanel->tree();
     const auto itemOf = [tree](const QString& id) {
-        QTreeWidgetItem* item = navigatorItem(tree, id);
+        QTreeWidgetItem* item = test::navigatorItem(tree, id);
         REQUIRE(item != nullptr);
         return item;
     };
