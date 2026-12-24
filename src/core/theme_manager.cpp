@@ -190,8 +190,8 @@ Theme fallbackTheme() {
     Theme theme;
     theme.name = "Fallback";
     theme.version = "1.0";
-    theme.colors.primary = QColor("#8f8f8f");
-    theme.colors.secondary = QColor("#ebebeb");
+    theme.colors.primary = FALLBACK_ICON_PRIMARY;
+    theme.colors.secondary = FALLBACK_ICON_SECONDARY;
     theme.colors.accent = QColor("#0078D4");
     theme.colors.background = QColor("#FFFFFF");
     theme.colors.text = QColor("#000000");

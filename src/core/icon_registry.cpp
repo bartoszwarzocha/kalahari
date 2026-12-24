@@ -478,8 +478,8 @@ void IconRegistry::setThemeColors(const QColor& primary, const QColor& secondary
 void IconRegistry::resetTheme() {
     // Reset to default fallback colors (Light theme)
     // Note: Actual theme colors will be provided by ThemeManager via onThemeChanged signal
-    m_theme.primaryColor = QColor("#8f8f8f");   // Match ThemeManager Light default
-    m_theme.secondaryColor = QColor("#ebebeb"); // Match ThemeManager Light default
+    m_theme.primaryColor = FALLBACK_ICON_PRIMARY;
+    m_theme.secondaryColor = FALLBACK_ICON_SECONDARY;
     m_theme.name = "Light";
 
     Logger::getInstance().info("IconRegistry: Theme reset to default Light (will be updated by ThemeManager)");

@@ -39,6 +39,12 @@ bool isDarkColor(const QColor& color);
 /// toward white on a dark one.
 QColor readableColor(const QColor& color, const QColor& background, double ratio);
 
+/// @brief The colours of the icons until a theme gives its own, and in the theme the program
+///        falls back to when it cannot read one: those of the Light theme
+///        (resources/themes/Light.json, "primary" and "secondary")
+inline constexpr QColor FALLBACK_ICON_PRIMARY(0x8f, 0x8f, 0x8f);
+inline constexpr QColor FALLBACK_ICON_SECONDARY(0xeb, 0xeb, 0xeb);
+
 /// @brief Theme configuration data structure
 ///
 /// Contains all color definitions for Kalahari's appearance system.
