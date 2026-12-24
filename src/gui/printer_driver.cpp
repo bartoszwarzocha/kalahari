@@ -419,6 +419,8 @@ std::optional<Dialog::DriverChoice> showDriverWindow(const Dialog::Choice& /*cho
 
 void PrintSettings::Release::operator()(void* /*memory*/) const {}
 
+// The Windows version uses the object (its memory of the driver's settings)
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 bool PrintSettings::apply(QPrinter& /*printer*/, const Dialog::Choice& /*choice*/) {
     return false;
 }

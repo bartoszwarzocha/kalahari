@@ -262,14 +262,20 @@ QString ArtProvider::getIconTheme() const {
     return m_iconTheme;
 }
 
+// The getters are called on the instance, as CLAUDE.md asks
+// (ArtProvider::getInstance().getPrimaryColor()), like the setters of the same values below
+// (docs/QUALITY_GATE.md)
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 QColor ArtProvider::getPrimaryColor() const {
     return IconRegistry::getInstance().getThemeConfig().primaryColor;
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 QColor ArtProvider::getSecondaryColor() const {
     return IconRegistry::getInstance().getThemeConfig().secondaryColor;
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 QString ArtProvider::getThemeName() const {
     return IconRegistry::getInstance().getThemeConfig().name;
 }
@@ -278,6 +284,8 @@ QString ArtProvider::getThemeName() const {
 // Size Configuration
 // ============================================================================
 
+// Called on the instance like the other getters (above)
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 int ArtProvider::getIconSize(IconContext context) const {
     const auto& sizes = IconRegistry::getInstance().getSizes();
 

@@ -260,6 +260,8 @@ double TextToSpeechService::volume() const
 // Private Slots
 // =============================================================================
 
+// With QtTextToSpeech the slot uses the object; only a build without it can make it static
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static)
 void TextToSpeechService::onEngineStateChanged(int state)
 {
 #ifdef QT_TEXTTOSPEECH_LIB
