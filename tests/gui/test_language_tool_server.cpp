@@ -24,7 +24,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 
-#include <cstdio>
+#include <iostream>
 #include <limits>
 #include <string>
 
@@ -358,8 +358,8 @@ TEST_CASE("LanguageTool server: started by the program the test below kills",
     const bool running = reaches(server, LanguageToolServer::State::Running);
     INFO(account(server));
     REQUIRE(running);
-    std::printf("%s%d\n", PORT_SAID, server.port());
-    REQUIRE(std::fflush(stdout) == 0);
+    std::cout << PORT_SAID << server.port() << '\n' << std::flush;
+    REQUIRE(std::cout.good());
     runEventLoop(KILLED_WAIT_MS);
 }
 
