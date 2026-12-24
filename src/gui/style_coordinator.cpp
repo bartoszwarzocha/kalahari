@@ -445,7 +445,7 @@ QString StyleCoordinator::saveDraft(const StyleDraft& draft) {
         return {};
     }
     const QList<core::BookParagraphStyle> now = entries();
-    const QString id = draft.kind() == StyleDraft::Kind::New ? newStyleId(draft, now) : draft.id();
+    QString id = draft.kind() == StyleDraft::Kind::New ? newStyleId(draft, now) : draft.id();
 
     QList<core::BookParagraphStyle> next;
     if (std::optional<core::BookParagraphStyle> entry = draft.entry(id)) {

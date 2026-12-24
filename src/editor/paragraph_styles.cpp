@@ -769,7 +769,7 @@ QString asciiIdOf(const QString& name) {
 
 QString paragraphStyleIdFor(const QString& name, const QStringList& taken, const QString& prefix) {
     const QString ascii = asciiIdOf(name);
-    const QString id = prefix + (ascii.isEmpty() ? QStringLiteral("style") : ascii);
+    QString id = prefix + (ascii.isEmpty() ? QStringLiteral("style") : ascii);
     if (!taken.contains(id)) {
         return id;
     }
