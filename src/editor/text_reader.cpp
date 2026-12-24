@@ -89,7 +89,7 @@ char16_t characterOf(unsigned char byte, TextEncoding encoding) {
         return byte;
     }
     if (encoding == TextEncoding::Iso8859_2) {
-        return byte < ISO_LETTERS ? char16_t(byte) : ISO_8859_2[byte - ISO_LETTERS];
+        return byte < ISO_LETTERS ? static_cast<char16_t>(byte) : ISO_8859_2[byte - ISO_LETTERS];
     }
     return WINDOWS_1250[byte - HIGH_BYTES];
 }

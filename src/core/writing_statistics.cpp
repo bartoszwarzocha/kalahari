@@ -30,7 +30,7 @@ double minutesOf(qint64 ms)
 int minutesInWritingDay(const QDate& writingDay, const WritingActivity& activity,
                         int dayStartMinutes)
 {
-    return (int(writingDay.daysTo(activity.date)) * MINUTES_PER_DAY) +
+    return (static_cast<int>(writingDay.daysTo(activity.date)) * MINUTES_PER_DAY) +
            (activity.slot * ACTIVITY_SLOT_MINUTES) - dayStartMinutes;
 }
 
@@ -132,7 +132,7 @@ double WritingTotals::wordsPerHour(GoalCounting counting) const
     if (activeMs <= 0) {
         return 0.0;
     }
-    return counted(counting) * double(MS_PER_HOUR) / double(activeMs);
+    return counted(counting) * static_cast<double>(MS_PER_HOUR) / static_cast<double>(activeMs);
 }
 
 void WritingTotals::add(const WritingActivity& activity)
@@ -434,7 +434,7 @@ double WritingStatistics::averagePerWritingDay(const QDate& from, const QDate& t
     if (days == 0) {
         return 0.0;
     }
-    return double(period(start, to).counted(m_rules.counting)) / days;
+    return static_cast<double>(period(start, to).counted(m_rules.counting)) / days;
 }
 
 WritingHourMap WritingStatistics::hourMap(const QDate& from, const QDate& to) const
@@ -481,8 +481,8 @@ WritingTemperature WritingStatistics::temperature(const QDateTime& now, int wind
     // The slots of the window: the slot of now and the ones before it
     const int windowSlots = std::max(1, (windowMinutes + ACTIVITY_SLOT_MINUTES - 1) / ACTIVITY_SLOT_MINUTES);
     const QDateTime last = activitySlotStart(now.date(), activitySlotOf(now.time()));
-    const QDateTime first =
-        last.addSecs(-qint64(windowSlots - 1) * ACTIVITY_SLOT_MINUTES * SECONDS_PER_MINUTE);
+    const QDateTime first = last.addSecs(-static_cast<qint64>(windowSlots - 1) *
+                                         ACTIVITY_SLOT_MINUTES * SECONDS_PER_MINUTE);
     WritingTotals recent;
     for (auto it = m_byDay.lowerBound(writingDayOf(first)); it != m_byDay.end() && it.key() <= today;
          ++it) {

@@ -222,9 +222,9 @@ QImage ImageStore::shownImage(const ImageProperties& image, const QSize& pixels)
     // part is shown, however much of it is cut off
     const QSize turned = image.rotation % 2 == 1 ? pixels.transposed() : pixels;
     const QRect part = croppedRect(*file, image.crop);
-    QSize whole(std::max(1, static_cast<int>(std::lround(double(turned.width()) *
+    QSize whole(std::max(1, static_cast<int>(std::lround(static_cast<double>(turned.width()) *
                                                          file->width() / part.width()))),
-                std::max(1, static_cast<int>(std::lround(double(turned.height()) *
+                std::max(1, static_cast<int>(std::lround(static_cast<double>(turned.height()) *
                                                          file->height() / part.height()))));
     // A photo has no more pixels than its file's; a drawing (SVG) is drawn sharp, up to a
     // limit, so a small part of it shown large does not take the memory of a huge picture

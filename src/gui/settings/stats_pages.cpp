@@ -125,12 +125,12 @@ constexpr int MAX_DEADLINE_NOTICE_DAYS = 14;  ///< The notice that a deadline is
 
 /// @brief The minutes from midnight to @p time
 int minutesAfterMidnight(QTime time) {
-    return int(time.msecsSinceStartOfDay() / core::MS_PER_MINUTE);
+    return static_cast<int>(time.msecsSinceStartOfDay() / core::MS_PER_MINUTE);
 }
 
 /// @brief The time @p minutes after midnight
 QTime timeAfterMidnight(int minutes) {
-    return QTime::fromMSecsSinceStartOfDay(int(minutes * core::MS_PER_MINUTE));
+    return QTime::fromMSecsSinceStartOfDay(static_cast<int>(minutes * core::MS_PER_MINUTE));
 }
 
 /// @brief @p list without the width of its longest choice: the page fits a narrow window
@@ -223,7 +223,8 @@ protected:
         double total = 0;
         for (int i = 0; i < pieces.size(); ++i) {
             total += pieces[i];
-            sum.lineTo(graph.left() + (graph.width() * (i + 1) / double(pieces.size())),
+            sum.lineTo(graph.left() +
+                           (graph.width() * (i + 1) / static_cast<double>(pieces.size())),
                        graph.bottom() - (total / PREVIEW_DAY_WORDS * graph.height()));
         }
         painter.setPen(QPen(colors.done, PREVIEW_SUM_LINE_WIDTH));
@@ -242,8 +243,8 @@ protected:
         for (int i = 0; i < PREVIEW_HOUR_SHADES; ++i) {
             QColor color = colors.hoursHigh;
             color.setAlphaF(PREVIEW_LIGHTEST_HOUR_OPACITY +
-                            ((1.0F - PREVIEW_LIGHTEST_HOUR_OPACITY) * float(i) /
-                             float(PREVIEW_HOUR_SHADES - 1)));
+                            ((1.0F - PREVIEW_LIGHTEST_HOUR_OPACITY) * static_cast<float>(i) /
+                             static_cast<float>(PREVIEW_HOUR_SHADES - 1)));
             painter.setBrush(i == 0 ? colors.hoursLow : color);
             painter.drawRect(QRectF((area.width() * PREVIEW_LEGEND_SHARE) + (i * PREVIEW_HOUR_STEP),
                                     area.top() + PREVIEW_HOURS_TOP, PREVIEW_HOUR_SIDE,
@@ -407,7 +408,7 @@ StatsBarPage::StatsBarPage(QWidget* parent)
     for (std::size_t i = 0; i < panelViews.size(); ++i) {
         auto* box = new QCheckBox(panelViews[i].first);
         bind(box, panelViews[i].second);
-        viewsLayout->addWidget(box, int(i / 2), int(i % 2));
+        viewsLayout->addWidget(box, static_cast<int>(i / 2), static_cast<int>(i % 2));
         if (firstView == nullptr) {
             firstView = box;
         }

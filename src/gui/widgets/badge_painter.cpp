@@ -347,14 +347,14 @@ QString thresholdText(const core::BadgeProgress& progress, int level)
             return BadgePainter::tr("all weeks");
         }
     }
-    return withUnit(progress.kind, progress.thresholds[std::size_t(level)]);
+    return withUnit(progress.kind, progress.thresholds[static_cast<std::size_t>(level)]);
 }
 
 QString title(const core::BadgeProgress& progress, int level)
 {
     level = std::clamp(level, 0, core::BADGE_LEVELS - 1);
     if (progress.kind == core::BadgeKind::Streak) {
-        const int days = progress.thresholds[std::size_t(level)];
+        const int days = progress.thresholds[static_cast<std::size_t>(level)];
         //: In Polish: Seria: %1 dni z rzędu
         return BadgePainter::tr("Streak: %1 days in a row", nullptr, days).arg(number(days));
     }
@@ -408,7 +408,7 @@ QString toolTip(const core::BadgeProgress& progress, int level,
                     .arg(name(progress.kind), thresholdText(progress, level),
                          QLocale().toString(won->date, QStringLiteral("d MMMM yyyy")));
     } else if (progress.available) {
-        const int percent = int(std::floor(progress.share(level) * 100.0));
+        const int percent = static_cast<int>(std::floor(progress.share(level) * 100.0));
         //: In Polish: %1 – %2: jeszcze nie, %3% (teraz %4).
         state = BadgePainter::tr("%1 – %2: not yet, %3% (now %4).")
                     .arg(name(progress.kind), thresholdText(progress, level))

@@ -91,7 +91,7 @@ core::AwardsInput WritingAwardsTracker::input() const
     input.goals = m_model->goalStatistics();
     input.dailyGoals = m_model->journal().dailyGoals();
     input.weeklyGoals = m_model->journal().weeklyGoals();
-    input.finishedBooks = int(m_finishedBooks.size());
+    input.finishedBooks = static_cast<int>(m_finishedBooks.size());
     if (m_model->hasBook()) {
         input.hasBook = true;
         input.book = m_model->bookStatistics();
@@ -101,7 +101,7 @@ core::AwardsInput WritingAwardsTracker::input() const
         if (m_source.chapters) {
             std::tie(input.chaptersDone, input.chapters) = m_source.chapters();
         }
-        input.deadlinesKept = int(m_bookBadges.keptDeadlines.size());
+        input.deadlinesKept = static_cast<int>(m_bookBadges.keptDeadlines.size());
     }
     return input;
 }
@@ -456,7 +456,7 @@ std::optional<core::EarnedBadge> WritingAwardsTracker::lastBadge() const
 
 int WritingAwardsTracker::monthsWon(core::BadgeKind kind, int level) const
 {
-    return int(std::count_if(m_journalBadges.cbegin(), m_journalBadges.cend(),
+    return static_cast<int>(std::count_if(m_journalBadges.cbegin(), m_journalBadges.cend(),
                              [kind, level](const core::EarnedBadge& badge) {
                                  return badge.kind == kind && badge.level == level &&
                                         !badge.scope.isEmpty();

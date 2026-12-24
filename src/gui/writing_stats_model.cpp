@@ -54,7 +54,7 @@ WritingStatsModel::WritingStatsModel(QObject* parent)
     m_changeTimer->setInterval(CHANGE_INTERVAL_MS);
     connect(m_changeTimer, &QTimer::timeout, this, &WritingStatsModel::changed);
 
-    m_minuteTimer->setInterval(int(core::MS_PER_MINUTE));
+    m_minuteTimer->setInterval(static_cast<int>(core::MS_PER_MINUTE));
     connect(m_minuteTimer, &QTimer::timeout, this, &WritingStatsModel::changed);
     m_minuteTimer->start();
 
@@ -333,13 +333,14 @@ QList<DayPiece> WritingStatsModel::dayPieces(const core::WritingStatistics& stat
     const int dayStart = statistics.rules().dayStartMinutes;
     for (const core::WritingActivity& kept : found.value()) {
         const qint64 offset = (day.daysTo(kept.date) * core::MINUTES_PER_DAY) +
-                              (qint64(kept.slot) * core::ACTIVITY_SLOT_MINUTES) - dayStart;
+                              (static_cast<qint64>(kept.slot) * core::ACTIVITY_SLOT_MINUTES) -
+                              dayStart;
         if (offset < 0 || offset >= core::MINUTES_PER_DAY) {
             continue;
         }
         // The words pasted as the rules count them
         const core::WritingActivity entry = statistics.counted(kept);
-        DayPiece& target = pieces[int(offset / piece)];
+        DayPiece& target = pieces[static_cast<int>(offset / piece)];
         target.written += entry.written;
         target.deleted += entry.deleted;
         target.activeMs += entry.activeMs;

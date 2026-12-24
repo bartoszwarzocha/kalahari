@@ -143,7 +143,8 @@ QColor StatsColors::color(const std::string& key) const
 QColor StatsColors::fill() const
 {
     QColor color = line;
-    color.setAlphaF(float(std::clamp(fillOpacity, 0, OPAQUE_PERCENT)) / float(OPAQUE_PERCENT));
+    color.setAlphaF(static_cast<float>(std::clamp(fillOpacity, 0, OPAQUE_PERCENT)) /
+                    static_cast<float>(OPAQUE_PERCENT));
     return color;
 }
 
@@ -330,7 +331,7 @@ QString words(qint64 count)
         return QCoreApplication::translate("StatsPainter", "1 word");
     }
     // The form of the language follows the number; the count of words fits easily
-    const int forms = int(std::clamp<qint64>(count, -1'000'000'000, 1'000'000'000));
+    const int forms = static_cast<int>(std::clamp<qint64>(count, -1'000'000'000, 1'000'000'000));
     //: In Polish: %1 słowo / %1 słowa / %1 słów
     return QCoreApplication::translate("StatsPainter", "%1 words", nullptr, forms)
         .arg(number(count));
@@ -397,8 +398,9 @@ void drawArea(QPainter& painter, const QRectF& rect, const QList<double>& values
         return;
     }
     const auto x = [&](int i) {
-        return values.size() == 1 ? rect.center().x()
-                                  : rect.left() + (rect.width() * i / double(values.size() - 1));
+        return values.size() == 1
+                   ? rect.center().x()
+                   : rect.left() + (rect.width() * i / static_cast<double>(values.size() - 1));
     };
     const auto y = [&](double v) {
         return rect.bottom() - (std::clamp(v / max, 0.0, 1.0) * rect.height());
@@ -408,7 +410,7 @@ void drawArea(QPainter& painter, const QRectF& rect, const QList<double>& values
         path.lineTo(x(i), y(values[i]));
     }
     QPainterPath area = path;
-    area.lineTo(x(int(values.size()) - 1), rect.bottom());
+    area.lineTo(x(static_cast<int>(values.size()) - 1), rect.bottom());
     area.lineTo(x(0), rect.bottom());
     area.closeSubpath();
     painter.save();

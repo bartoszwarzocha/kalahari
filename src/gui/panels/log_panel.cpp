@@ -125,7 +125,7 @@ void LogPanel::setDiagnosticMode(bool enabled) {
 }
 
 void LogPanel::setMaxBufferSize(size_t size) {
-    m_maxBufferSize = std::clamp(size, size_t(1), MAX_BUFFER_SIZE);
+    m_maxBufferSize = std::clamp(size, size_t{1}, MAX_BUFFER_SIZE);
 
     // Trim buffer if needed
     while (m_logBuffer.size() > m_maxBufferSize) {

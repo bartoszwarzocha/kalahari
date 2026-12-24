@@ -205,7 +205,7 @@ public:
         if (metrics.boundingRect(text.toRect(), Qt::AlignHCenter | Qt::TextWordWrap, name)
                 .height() > text.height()) {
             shown = metrics.elidedText(name, Qt::ElideRight,
-                                       int((text.width() * 2) - NAME_WRAP_ROOM));
+                                       static_cast<int>((text.width() * 2) - NAME_WRAP_ROOM));
         }
         painter->drawText(text, Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, shown);
         const QFont small = smallFont(option.font);
@@ -215,8 +215,8 @@ public:
         const QRectF threshold(cell.left() + 2, text.bottom(), cell.width() - 4,
                                smallMetrics.height());
         painter->drawText(threshold, Qt::AlignHCenter | Qt::AlignTop,
-                          smallMetrics.elidedText(index.data(SmallRole).toString(),
-                                                  Qt::ElideRight, int(threshold.width())));
+                          smallMetrics.elidedText(index.data(SmallRole).toString(), Qt::ElideRight,
+                                                  static_cast<int>(threshold.width())));
         painter->restore();
 
         const QRectF bar(cell.left() + 8, threshold.bottom() + 4, cell.width() - 16, BAR_HEIGHT);
@@ -402,18 +402,18 @@ public:
         painter->setPen(muted);
         const QString period = index.data(SmallRole).toString();
         // A pixel or two over the advance: the eliding rounds the widths its own way
-        const int periodWidth =
-            std::min(smallMetrics.horizontalAdvance(period) + 2, int(inner.width() / 2));
+        const int periodWidth = std::min(smallMetrics.horizontalAdvance(period) + 2,
+                                         static_cast<int>(inner.width() / 2));
         const QRectF top(inner.left(), inner.top(), inner.width(), metrics.height());
         painter->drawText(top, Qt::AlignRight | Qt::AlignVCenter,
                           smallMetrics.elidedText(period, Qt::ElideRight, periodWidth));
         painter->setFont(bold);
         painter->setPen(option.palette.color(QPalette::Text));
         const QFontMetrics boldMetrics(bold);
-        painter->drawText(top.adjusted(0, 0, -periodWidth - TEXTS_GAP, 0),
-                          Qt::AlignLeft | Qt::AlignVCenter,
-                          boldMetrics.elidedText(index.data(NameRole).toString(), Qt::ElideRight,
-                                                 int(top.width()) - periodWidth - TEXTS_GAP));
+        painter->drawText(
+            top.adjusted(0, 0, -periodWidth - TEXTS_GAP, 0), Qt::AlignLeft | Qt::AlignVCenter,
+            boldMetrics.elidedText(index.data(NameRole).toString(), Qt::ElideRight,
+                                   static_cast<int>(top.width()) - periodWidth - TEXTS_GAP));
         painter->restore();
 
         const bool done = index.data(WonRole).toBool();
@@ -427,14 +427,14 @@ public:
         painter->setPen(muted);
         const QRectF bottom(inner.left(), bar.bottom() + 4, inner.width(), smallMetrics.height());
         const QString state = index.data(StateRole).toString();
-        const int stateWidth =
-            std::min(smallMetrics.horizontalAdvance(state) + 2, int(inner.width() / 2));
+        const int stateWidth = std::min(smallMetrics.horizontalAdvance(state) + 2,
+                                        static_cast<int>(inner.width() / 2));
         painter->drawText(bottom, Qt::AlignRight | Qt::AlignVCenter,
                           smallMetrics.elidedText(state, Qt::ElideRight, stateWidth));
-        painter->drawText(bottom.adjusted(0, 0, -stateWidth - TEXTS_GAP, 0),
-                          Qt::AlignLeft | Qt::AlignVCenter,
-                          smallMetrics.elidedText(index.data(ValueRole).toString(), Qt::ElideRight,
-                                                  int(bottom.width()) - stateWidth - TEXTS_GAP));
+        painter->drawText(
+            bottom.adjusted(0, 0, -stateWidth - TEXTS_GAP, 0), Qt::AlignLeft | Qt::AlignVCenter,
+            smallMetrics.elidedText(index.data(ValueRole).toString(), Qt::ElideRight,
+                                    static_cast<int>(bottom.width()) - stateWidth - TEXTS_GAP));
         painter->restore();
     }
 
@@ -484,7 +484,7 @@ public:
             item->setData(WonRole, progress.done);
             item->setData(OverRole, progress.over);
             item->setData(ShareRole, progress.done ? 1.0
-                                                   : double(progress.value) /
+                                                   : static_cast<double>(progress.value) /
                                                          std::max(1, challenge.target));
             item->setData(NameRole, title);
             item->setData(SmallRole, period);
@@ -846,7 +846,7 @@ void WritingAwardsTab::refresh()
 
     // The badges won, of all of them
     const auto won = m_tracker->shownBadges().size();
-    const int all = int(core::BADGE_KINDS.size()) * core::BADGE_LEVELS;
+    const int all = static_cast<int>(core::BADGE_KINDS.size()) * core::BADGE_LEVELS;
     //: In Polish: Zdobyte odznaki: %1 z %2
     m_count->setText(tr("Badges won: %1 of %2").arg(won).arg(all));
 

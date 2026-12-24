@@ -57,11 +57,13 @@ ChallengeDialog::ChallengeDialog(const QDate& today, QWidget* parent)
     m_kindBox = new QComboBox(this);
     m_kindBox->setObjectName(QStringLiteral("challengeKind"));
     //: In Polish: Napisać określoną liczbę słów
-    m_kindBox->addItem(tr("Write a number of words"), int(core::ChallengeKind::Words));
+    m_kindBox->addItem(tr("Write a number of words"), static_cast<int>(core::ChallengeKind::Words));
     //: In Polish: Pisać określoną liczbę dni z rzędu
-    m_kindBox->addItem(tr("Write a number of days in a row"), int(core::ChallengeKind::DaysInRow));
+    m_kindBox->addItem(tr("Write a number of days in a row"),
+                       static_cast<int>(core::ChallengeKind::DaysInRow));
     //: In Polish: Pisać w określonej liczbie dni
-    m_kindBox->addItem(tr("Write on a number of days"), int(core::ChallengeKind::WritingDays));
+    m_kindBox->addItem(tr("Write on a number of days"),
+                       static_cast<int>(core::ChallengeKind::WritingDays));
     //: In Polish: &Wyzwanie
     addField(tr("&Challenge"), m_kindBox);
 
@@ -166,7 +168,7 @@ void ChallengeDialog::updateEnd()
 void ChallengeDialog::updateAcceptButton()
 {
     const core::WritingChallenge challenge = this->challenge();
-    const int days = int(challenge.start.daysTo(challenge.end)) + 1;
+    const int days = static_cast<int>(challenge.start.daysTo(challenge.end)) + 1;
     const bool ofDays = challenge.kind != core::ChallengeKind::Words;
     const bool fits = challenge.target > 0 && days > 0 && (!ofDays || challenge.target <= days);
     acceptButton()->setEnabled(fits);

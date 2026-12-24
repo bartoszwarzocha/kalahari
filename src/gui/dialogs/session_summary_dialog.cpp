@@ -81,7 +81,7 @@ protected:
         painter.drawText(QRect(0, 0, width() / 2, caption), Qt::AlignLeft | Qt::AlignVCenter,
                          SessionSummary::tr("Words per %1 min").arg(m_summary.pieceMinutes));
         painter.drawText(QRect(width() / 2, 0, width() / 2, caption),
-                         Qt::AlignRight | Qt::AlignVCenter, number(qint64(max)));
+                         Qt::AlignRight | Qt::AlignVCenter, number(static_cast<qint64>(max)));
         const QRectF plot(0.5, caption + 0.5, width() - 1.0, PLOT_HEIGHT - 1.0);
         painter.fillRect(plot, colors.background);
         stats_painter::drawGrid(painter, plot, GRID_COLUMNS, GRID_ROWS, colors.grid);
@@ -92,7 +92,7 @@ protected:
         painter.drawRect(plot);
         painter.setPen(muted);
         const QLocale locale;
-        const QRect bottom(0, int(plot.bottom()) + 1, width(), caption);
+        const QRect bottom(0, static_cast<int>(plot.bottom()) + 1, width(), caption);
         painter.drawText(bottom, Qt::AlignLeft | Qt::AlignVCenter,
                          locale.toString(m_summary.graphFrom, QLocale::ShortFormat));
         painter.drawText(bottom, Qt::AlignRight | Qt::AlignVCenter,
@@ -141,11 +141,13 @@ SessionSummary SessionSummary::of(const WritingStatsModel& model, const QDateTim
     const int dayStart = statistics.rules().dayStartMinutes;
     const QList<DayPiece> activity =
         WritingStatsModel::dayPieces(statistics, summary.day, core::ACTIVITY_SLOT_MINUTES);
-    const int slotMinutes = activity.isEmpty() ? core::ACTIVITY_SLOT_MINUTES
-                                               : core::MINUTES_PER_DAY / int(activity.size());
+    const int slotMinutes = activity.isEmpty()
+                                ? core::ACTIVITY_SLOT_MINUTES
+                                : core::MINUTES_PER_DAY / static_cast<int>(activity.size());
     // A session that started on a day before: all of today is in it
     const int sinceMinute = since.isValid()
-                                ? int(std::clamp<qint64>(model.minutesIntoDay(summary.day, since),
+                                ? static_cast<int>(
+                                      std::clamp<qint64>(model.minutesIntoDay(summary.day, since),
                                                          0, core::MINUTES_PER_DAY))
                                 : -1;
     int lastEnd = -core::MINUTES_PER_DAY;
@@ -177,16 +179,17 @@ SessionSummary SessionSummary::of(const WritingStatsModel& model, const QDateTim
     const int pieceSetting = settings.get<int>("stats.bar.pieceMinutes");
     const QList<DayPiece> graph =
         WritingStatsModel::dayPieces(statistics, summary.day, pieceSetting);
-    const int piece = graph.isEmpty() ? pieceSetting : core::MINUTES_PER_DAY / int(graph.size());
+    const int piece = graph.isEmpty() ? pieceSetting
+                                      : core::MINUTES_PER_DAY / static_cast<int>(graph.size());
     summary.pieceMinutes = piece;
-    const int nowMinute = int(std::clamp<qint64>(model.minutesIntoDay(summary.day, model.now()), 0,
-                                                 core::MINUTES_PER_DAY));
+    const int nowMinute = static_cast<int>(std::clamp<qint64>(
+        model.minutesIntoDay(summary.day, model.now()), 0, core::MINUTES_PER_DAY));
     const auto [from, to] = WritingStatsModel::shownMinutes(
         graph, piece, dayStart,
         std::clamp(settings.get<int>("stats.bar.fromHour"), 0, core::HOURS_PER_DAY - 1),
         std::clamp(settings.get<int>("stats.bar.toHour"), 1, core::HOURS_PER_DAY), nowMinute);
-    for (int i = from / piece; i < std::min<int>(int(graph.size()), (to + piece - 1) / piece);
-         ++i) {
+    for (int i = from / piece;
+         i < std::min<int>(static_cast<int>(graph.size()), (to + piece - 1) / piece); ++i) {
         summary.pieces.append(std::max(0, graph[i].counted(rules.counting)));
     }
     summary.graphFrom = WritingStatsModel::clockAt(from, dayStart);
@@ -234,7 +237,8 @@ QList<std::pair<QString, QString>> SessionSummary::details() const
     details.append({tr("Written and deleted"),
                     tr("%1 and %2").arg(number(written), number(deleted))});
     if (activeMs >= core::MS_PER_MINUTE) {
-        const double perHour = words * double(core::MS_PER_HOUR) / double(activeMs);
+        const double perHour = words * static_cast<double>(core::MS_PER_HOUR) /
+                               static_cast<double>(activeMs);
         //: In Polish: Tempo / %1 sł./godz.
         details.append({tr("Pace"), tr("%1 words an hour").arg(number(std::lround(perHour)))});
     }

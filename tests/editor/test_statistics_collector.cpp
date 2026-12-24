@@ -548,7 +548,7 @@ TEST_CASE("StatisticsCollector: the record of writing goes to the book and the j
     int saved = 0;
     QObject::connect(&collector, &StatisticsCollector::activitySaved, &collector,
                      [&saved](const QList<kalahari::core::WritingActivity>& activity) {
-                         saved += int(activity.size());
+                         saved += static_cast<int>(activity.size());
                      });
     collector.flush();
     CHECK(saved == 1);
@@ -731,7 +731,8 @@ TEST_CASE("StatisticsCollector: the words pasted are kept apart from the words w
     CHECK(collector.wordsWrittenThisSession() == 1);
 
     // Typing after it is writing again
-    editor.setCursorPosition({.paragraph = 0, .offset = int(editor.plainText().length())});
+    editor.setCursorPosition(
+        {.paragraph = 0, .offset = static_cast<int>(editor.plainText().length())});
     editor.typeText(QStringLiteral(" more"));
     waitForCount();
     CHECK(collector.wordsWrittenThisSession() == 2);

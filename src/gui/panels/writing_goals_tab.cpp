@@ -185,7 +185,7 @@ WritingGoalsTab::WritingGoalsTab(WritingStatsModel* model, QWidget* parent)
         button->setCheckable(true);
         button->setFocusPolicy(Qt::StrongFocus);
         button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        m_dayButtons[std::size_t(day)] = button;
+        m_dayButtons[static_cast<std::size_t>(day)] = button;
         dayRow.append(button);
         connect(button, &QToolButton::toggled, this, [this]() {
             core::SettingsManager::getInstance().set<int>(WRITING_DAYS_SETTING,
@@ -376,7 +376,8 @@ QString WritingGoalsTab::words(qint64 count)
 {
     // The plural forms are those of the language; in English "%1 words" also for 1, rare here
     //: %1: a number of words. In Polish: %1 słowo / %1 słowa / %1 słów
-    return tr("%1 words", nullptr, int(std::clamp<qint64>(count, -MOST_COUNTED, MOST_COUNTED)))
+    return tr("%1 words", nullptr,
+              static_cast<int>(std::clamp<qint64>(count, -MOST_COUNTED, MOST_COUNTED)))
         .arg(stats_painter::number(count));
 }
 
@@ -411,8 +412,8 @@ void WritingGoalsTab::retranslate()
         tr("Su")};
     const QLocale locale;
     for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
-        QToolButton* button = m_dayButtons[std::size_t(day)];
-        button->setText(shortNames[std::size_t(day)]);
+        QToolButton* button = m_dayButtons[static_cast<std::size_t>(day)];
+        button->setText(shortNames[static_cast<std::size_t>(day)]);
         button->setToolTip(locale.dayName(day + 1));
         button->setAccessibleName(locale.dayName(day + 1));
     }
@@ -500,7 +501,7 @@ void WritingGoalsTab::refresh()
     // The writer's goals
     showValue(m_dailyGoal, rules.dailyGoal);
     for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
-        QToolButton* button = m_dayButtons[std::size_t(day)];
+        QToolButton* button = m_dayButtons[static_cast<std::size_t>(day)];
         const bool on = (rules.writingDays & (1 << day)) != 0;
         if (button->isChecked() != on) {
             const QSignalBlocker blocker(button);
@@ -686,7 +687,7 @@ void WritingGoalsTab::showCalculation()
         //: %1: the average words of a writing day, %2: a day. In Polish: W obecnym tempie
         //: (średnio %1) skończysz ok. %2.
         text += tr("At the present pace (an average of %1) you will finish about %2.")
-                    .arg(words(qint64(std::lround(average))),
+                    .arg(words(static_cast<qint64>(std::lround(average))),
                          locale.toString(forecast, QStringLiteral("d MMMM yyyy")));
     } else {
         //: In Polish: Prognoza pojawi się po kilku dniach pisania.
@@ -815,7 +816,7 @@ int WritingGoalsTab::writingDaysOfButtons() const
 {
     int days = 0;
     for (int day = 0; day < core::DAYS_PER_WEEK; ++day) {
-        if (m_dayButtons[std::size_t(day)]->isChecked()) {
+        if (m_dayButtons[static_cast<std::size_t>(day)]->isChecked()) {
             days |= 1 << day;
         }
     }

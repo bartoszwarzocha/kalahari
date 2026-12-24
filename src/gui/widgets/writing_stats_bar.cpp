@@ -442,7 +442,8 @@ QFont WritingStatsBar::smallFont(bool bold) const
             std::max(MIN_SMALL_POINTS, small.pointSizeF() * stats_painter::SMALL_TEXT_SCALE));
     } else if (small.pixelSize() > 0) {
         small.setPixelSize(
-            std::max(MIN_SMALL_PIXELS, int(small.pixelSize() * stats_painter::SMALL_TEXT_SCALE)));
+            std::max(MIN_SMALL_PIXELS,
+                     static_cast<int>(small.pixelSize() * stats_painter::SMALL_TEXT_SCALE)));
     }
     small.setBold(bold);
     return small;
@@ -458,7 +459,7 @@ int WritingStatsBar::graphHeight() const
     // The buttons, and the texts under the line of the goal; on the right, under the button
     // of the graph mode too
     const int buttons = 2 + (4 * BUTTON_SIZE) + 1;
-    const int texts = (int(m_texts.size()) * rowHeight()) + 22 + (m_textsLeft ? 0 : 6);
+    const int texts = (static_cast<int>(m_texts.size()) * rowHeight()) + 22 + (m_textsLeft ? 0 : 6);
     return std::max({m_graphHeight, MIN_GRAPH_HEIGHT, buttons, texts});
 }
 
@@ -674,7 +675,7 @@ void WritingStatsBar::paintLine(QPainter& painter)
 
     // The line fills up with the color of the pace of work as the words of the day grow
     if (m_goal > 0) {
-        const double share = std::clamp(double(m_words) / m_goal, 0.0, 1.0);
+        const double share = std::clamp(static_cast<double>(m_words) / m_goal, 0.0, 1.0);
         QColor fill = m_stateColor;
         fill.setAlphaF(LINE_FILL_OPACITY);
         painter.fillRect(QRectF(0, 0, w * share, h), fill);
@@ -733,7 +734,7 @@ int WritingStatsBar::pieceAt(double x) const
     if (minute < 0) {
         return -1;
     }
-    const int piece = int(minute / m_pieceMinutes);
+    const int piece = static_cast<int>(minute / m_pieceMinutes);
     return piece < m_pieces.size() ? piece : -1;
 }
 

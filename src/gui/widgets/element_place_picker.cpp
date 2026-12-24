@@ -345,13 +345,13 @@ QStringList ElementPlacePicker::warnings() const
     if (list == nullptr) {
         return {};
     }
-    list->insert(qBound(qsizetype(0), at.index, list->size()), placed);
+    list->insert(qBound(qsizetype{0}, at.index, list->size()), placed);
 
     // The part as it is: without the element, or with it where it is moved from
     QList<core::ProjectElement> before = section->elements;
     if (m_movedFrom && m_movedFrom->place == at.place) {
         if (QList<core::ProjectElement>* from = listIn(before, m_movedFrom->groupId)) {
-            from->insert(qBound(qsizetype(0), m_movedFrom->index, from->size()), placed);
+            from->insert(qBound(qsizetype{0}, m_movedFrom->index, from->size()), placed);
         }
     }
     return warningsIn(*section, before, after);
@@ -500,7 +500,7 @@ QTreeWidgetItem* ElementPlacePicker::sectionRow(const PickerSection& section)
         [&section](const core::ElementPlace& place) { return place.place == section.place; });
     row->setData(0, PLACE_ROLE,
                  first != m_places.cend() ? static_cast<qlonglong>(first - m_places.cbegin())
-                                          : static_cast<qlonglong>(-1));
+                                          : qlonglong{-1});
     row->setFlags(Qt::ItemIsEnabled);
     return row;
 }
@@ -600,7 +600,7 @@ void ElementPlacePicker::addElementItem(QTreeWidgetItem* parent)
     QFont font = m_list->font();
     font.setBold(true);
     item->setFont(0, font);
-    item->setData(0, PLACE_ROLE, qlonglong(-1));
+    item->setData(0, PLACE_ROLE, qlonglong{-1});
     item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
     m_elementItem = item;
 
@@ -616,7 +616,7 @@ void ElementPlacePicker::addElementItem(QTreeWidgetItem* parent)
                                        NavigatorPanel::iconIdOf(*m_registry, element),
                                        core::IconContext::TreeView));
                 inside->setBackground(0, marked);
-                inside->setData(0, PLACE_ROLE, qlonglong(-1));
+                inside->setData(0, PLACE_ROLE, qlonglong{-1});
                 inside->setFlags(Qt::ItemIsEnabled);
                 addInside(inside, element.elements);
             }

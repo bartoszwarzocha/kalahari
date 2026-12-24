@@ -176,7 +176,8 @@ int weeksWrittenMostly(const WritingStatistics& statistics, const QDate& from,
 /// A whole number of percent of @p part in @p whole, not more than 1000
 int percentOf(qint64 part, qint64 whole)
 {
-    return whole > 0 ? int(std::clamp<qint64>(PERCENT * part / whole, 0, MOST_PERCENT)) : 0;
+    return whole > 0 ? static_cast<int>(std::clamp<qint64>(PERCENT * part / whole, 0, MOST_PERCENT))
+                     : 0;
 }
 
 QJsonArray badgesToJson(const QList<EarnedBadge>& badges)
@@ -362,7 +363,7 @@ BadgeGroup badgeGroupOf(BadgeKind kind)
 
 QString badgeIdOf(BadgeKind kind)
 {
-    return QString::fromLatin1(BADGE_IDS[std::size_t(kind)]);
+    return QString::fromLatin1(BADGE_IDS[static_cast<std::size_t>(kind)]);
 }
 
 std::optional<BadgeKind> badgeKindOf(const QString& id)
@@ -391,10 +392,12 @@ int BadgeProgress::level() const
 
 double BadgeProgress::share(int level) const
 {
-    if (level < 0 || level >= BADGE_LEVELS || thresholds[std::size_t(level)] <= 0 || !available) {
+    if (level < 0 || level >= BADGE_LEVELS || thresholds[static_cast<std::size_t>(level)] <= 0 ||
+        !available) {
         return 0.0;
     }
-    return std::clamp(double(value) / thresholds[std::size_t(level)], 0.0, 1.0);
+    return std::clamp(static_cast<double>(value) / thresholds[static_cast<std::size_t>(level)], 0.0,
+                      1.0);
 }
 
 // =============================================================================
@@ -594,7 +597,9 @@ ChallengeProgress challengeProgress(const WritingChallenge& challenge,
     progress.done = challenge.done.isValid() ||
                     (challenge.target > 0 && progress.value >= challenge.target);
     progress.over = !progress.done && today > challenge.end;
-    progress.daysLeft = progress.done || progress.over ? 0 : int(today.daysTo(challenge.end)) + 1;
+    progress.daysLeft = progress.done || progress.over
+                            ? 0
+                            : static_cast<int>(today.daysTo(challenge.end)) + 1;
     return progress;
 }
 

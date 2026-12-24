@@ -447,7 +447,7 @@ TEST_CASE("Writing awards: the tab shows the challenges and the badges in three 
     CHECK(child<QPushButton>(tab, "startBookOver")->isHidden());
     CHECK_FALSE(child<QLabel>(tab, "bookBadgesNote")->isHidden());
 
-    const int won = int(tracker.shownBadges().size());
+    const int won = static_cast<int>(tracker.shownBadges().size());
     CHECK(child<QLabel>(tab, "badgesWon")->text() == QStringLiteral("Badges won: %1 of 60").arg(won));
     // The badge of a streak of seven days, won, and of thirty, not yet
     QListWidgetItem* streak7 = yours->item(8);
@@ -628,7 +628,7 @@ TEST_CASE("Writing awards: the view Achievements shows the badge won last",
     CHECK_FALSE(badge->grab().isNull());
 
     tracker.evaluate();
-    const int won = int(tracker.shownBadges().size());
+    const int won = static_cast<int>(tracker.shownBadges().size());
     CHECK(badge->accessibleName().contains(QStringLiteral("won on")));
     CHECK_FALSE(badge->grab().isNull());
     CHECK(badge->accessibleName().endsWith(QStringLiteral("%1 badges").arg(won)));

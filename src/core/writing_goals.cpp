@@ -168,14 +168,14 @@ int writingDaysBetween(const WritingRules& rules, const QDate& from, const QDate
     }
     const int mask = writingDayMask(rules);
     const qint64 days = from.daysTo(to) + 1;
-    qint64 count = (days / DAYS_PER_WEEK) * std::popcount(unsigned(mask));
+    qint64 count = (days / DAYS_PER_WEEK) * std::popcount(static_cast<unsigned>(mask));
     for (QDate day = from.addDays((days / DAYS_PER_WEEK) * DAYS_PER_WEEK); day <= to;
          day = day.addDays(1)) {
         if (isWritingDay(mask, day)) {
             ++count;
         }
     }
-    return int(std::min<qint64>(count, INT_MAX));
+    return static_cast<int>(std::min<qint64>(count, INT_MAX));
 }
 
 int wordsPerWritingDay(int wordsLeft, int writingDays)
@@ -186,7 +186,7 @@ int wordsPerWritingDay(int wordsLeft, int writingDays)
     if (writingDays <= 0) {
         return wordsLeft;
     }
-    return int((qint64(wordsLeft) + writingDays - 1) / writingDays);
+    return static_cast<int>((static_cast<qint64>(wordsLeft) + writingDays - 1) / writingDays);
 }
 
 QDate forecastDate(const WritingRules& rules, const QDate& today, int wordsLeft,
@@ -203,7 +203,7 @@ QDate forecastDate(const WritingRules& rules, const QDate& today, int wordsLeft,
     }
     const double needed = std::ceil(wordsLeft / averagePerDay);
     const int mask = writingDayMask(rules);
-    const int perWeek = std::popcount(unsigned(mask));
+    const int perWeek = std::popcount(static_cast<unsigned>(mask));
     if (needed / perWeek * DAYS_PER_WEEK > LONGEST_FORECAST_DAYS) {
         return {};
     }

@@ -39,7 +39,7 @@ constexpr QChar INDENT_SPACE = u'\u2002';
 /// @brief The spaces before a part in the list, for its depth
 QString indented(const QString& title, int depth)
 {
-    return QString(qsizetype(std::max(0, depth)) * 4, INDENT_SPACE) + title;
+    return QString(static_cast<qsizetype>(std::max(0, depth)) * 4, INDENT_SPACE) + title;
 }
 
 }  // namespace
