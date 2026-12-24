@@ -365,7 +365,7 @@ QString MarkdownWriter::noteContent(const Footnote& note) const {
                           [](const FormatRun& a, const FormatRun& b) { return a.start < b.start; });
         QString text;
         size_t at = 0;
-        const size_t length = static_cast<size_t>(paragraph.text.size());
+        const auto length = static_cast<size_t>(paragraph.text.size());
         const auto write = [&](size_t from, size_t to, const QTextCharFormat& format) {
             if (to <= from) {
                 return;

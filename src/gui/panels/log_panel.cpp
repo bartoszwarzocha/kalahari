@@ -243,7 +243,7 @@ void LogPanel::onDeferredUpdate() {
 
 void LogPanel::setupLayout() {
     // Main horizontal layout: [TextEdit (flex) | ToolBar (fixed)]
-    QHBoxLayout* mainLayout = new QHBoxLayout(this);
+    auto* mainLayout = new QHBoxLayout(this);
     mainLayout->setContentsMargins(0, 0, 0, 0);
     mainLayout->setSpacing(0);
 

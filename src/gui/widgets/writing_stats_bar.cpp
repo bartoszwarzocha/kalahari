@@ -213,7 +213,7 @@ void WritingStatsBar::readSettings()
     m_showStreak = settings.get<bool>("stats.bar.showStreak");
     m_showPieces = settings.get<bool>("stats.bar.showPieces");
     m_showCumulative = settings.get<bool>("stats.bar.showCumulative");
-    const std::string mini = settings.get<std::string>("stats.bar.miniGraph");
+    const auto mini = settings.get<std::string>("stats.bar.miniGraph");
     m_miniGraph = mini == "day" ? MiniGraph::Today
                   : mini == "30" ? MiniGraph::Month
                                  : MiniGraph::Week;

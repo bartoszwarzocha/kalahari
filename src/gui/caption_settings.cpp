@@ -50,7 +50,7 @@ QString defaultTableCaptionLabel() {
 }
 
 QStringList settingsCaptionLabels() {
-    const nlohmann::json stored = core::SettingsManager::getInstance().get<nlohmann::json>(
+    const auto stored = core::SettingsManager::getInstance().get<nlohmann::json>(
         CAPTION_LABELS_KEY, nlohmann::json::array());
     QStringList labels;
     if (stored.is_array()) {

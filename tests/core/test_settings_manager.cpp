@@ -182,12 +182,12 @@ TEST_CASE("SettingsManager type-safe get with default", "[settings][api]") {
 
     SECTION("Get existing string value") {
         settings.set("ui.language", std::string("de"));
-        std::string lang = settings.get<std::string>("ui.language", "unknown");
+        auto lang = settings.get<std::string>("ui.language", "unknown");
         REQUIRE(lang == "de");
     }
 
     SECTION("Get non-existing string value returns default") {
-        std::string value = settings.get<std::string>("nonexistent.key", "default_value");
+        auto value = settings.get<std::string>("nonexistent.key", "default_value");
         REQUIRE(value == "default_value");
     }
 

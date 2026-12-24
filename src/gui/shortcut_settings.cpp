@@ -112,8 +112,7 @@ CommandRegistry::ShortcutMap validShortcuts(const CommandRegistry::ShortcutMap& 
 
 CommandRegistry::ShortcutMap loadCustomShortcuts() {
     auto& logger = core::Logger::getInstance();
-    const nlohmann::json stored =
-        core::SettingsManager::getInstance().get<nlohmann::json>(SHORTCUTS_SETTING);
+    const auto stored = core::SettingsManager::getInstance().get<nlohmann::json>(SHORTCUTS_SETTING);
 
     QStringList unreadable;
     const CommandRegistry::ShortcutMap custom = shortcutsFromJson(stored, &unreadable);

@@ -264,7 +264,7 @@ void DockCoordinator::createCentralWidget() {
 
     // Create wrapper widget for info bar + tabs
     m_centralWrapper = new QWidget(m_mainWindow);
-    QVBoxLayout* centralLayout = new QVBoxLayout(m_centralWrapper);
+    auto* centralLayout = new QVBoxLayout(m_centralWrapper);
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
 
@@ -783,19 +783,19 @@ void DockCoordinator::setupDockTitleBar(QDockWidget* dock, const QString& iconId
 
     // Create custom title bar widget: its row, with room above it for the tabs of the panel's
     // group when the settings put them there (PanelTabs)
-    QWidget* titleBar = new QWidget(dock);
+    auto* titleBar = new QWidget(dock);
     auto* titleLayout = new QVBoxLayout(titleBar);
     titleLayout->setContentsMargins(0, 0, 0, 0);
     titleLayout->setSpacing(0);
-    QWidget* row = new QWidget(titleBar);
+    auto* row = new QWidget(titleBar);
     row->setObjectName(QString::fromLatin1(TITLE_ROW));
     titleLayout->addWidget(row);
-    QHBoxLayout* layout = new QHBoxLayout(row);
+    auto* layout = new QHBoxLayout(row);
     layout->setContentsMargins(TITLE_MARGINS);
     layout->setSpacing(4);
 
     // Icon label (16x16 for title bar)
-    QLabel* iconLabel = new QLabel(row);
+    auto* iconLabel = new QLabel(row);
     const QIcon icon = artProvider.getIcon(iconId);
     iconLabel->setPixmap(icon.pixmap(TITLE_BAR_ICON, TITLE_BAR_ICON));
     iconLabel->setFixedSize(TITLE_BAR_ICON, TITLE_BAR_ICON);

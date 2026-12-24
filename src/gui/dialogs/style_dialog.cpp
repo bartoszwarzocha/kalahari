@@ -207,7 +207,7 @@ StyleDialog::StyleDialog(const StyleDraft& draft, const QString& typeName, bool 
 // -----------------------------------------------------------------------------
 
 StyleDialog::Variant StyleDialog::savedVariant() {
-    const std::string saved = core::SettingsManager::getInstance().get<std::string>(
+    const auto saved = core::SettingsManager::getInstance().get<std::string>(
         VARIANT_SETTING, TABS_VALUE);
     return saved == SHORT_VALUE ? Variant::Short : Variant::Tabs;
 }

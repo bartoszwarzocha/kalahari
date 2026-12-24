@@ -972,7 +972,7 @@ TEST_CASE("Navigator commands: Add Element on the Workshop adds working notes an
     // A picture opens on its preview tab, which says why it shows none of this file; opened
     // again, its tab comes to the front
     auto& settings = core::SettingsManager::getInstance();
-    const std::string before =
+    const auto before =
         settings.get<std::string>(gui::NavigatorPanel::OPEN_MATERIALS_SETTING, "card");
     settings.set<std::string>(gui::NavigatorPanel::OPEN_MATERIALS_SETTING, "card");
     navigator.coordinator.onRequestOpenMaterial(map.id);
@@ -1276,7 +1276,7 @@ TEST_CASE("Navigator: the keys and the \"+\" button add, rename and delete on th
     // Without the choice at the top of the window nothing is added there: the button is grey,
     // Insert does nothing and the menu has no Add...
     auto& settings = core::SettingsManager::getInstance();
-    const std::string before =
+    const auto before =
         settings.get<std::string>(gui::NavigatorPanel::ADD_WINDOW_SETTING, "sections");
     settings.set<std::string>(gui::NavigatorPanel::ADD_WINDOW_SETTING, "place");
     navigator.panel->onSettingsChanged();
@@ -1295,7 +1295,7 @@ TEST_CASE("Navigator menus: Add... and the commands named after kinds, or Add...
     const OpenNovel novel;
     Navigator navigator;
     auto& settings = core::SettingsManager::getInstance();
-    const std::string before =
+    const auto before =
         settings.get<std::string>(gui::NavigatorPanel::ADD_COMMANDS_SETTING, "named");
     settings.set<std::string>(gui::NavigatorPanel::ADD_COMMANDS_SETTING, "named");
     const QString part = navigator.added(QStringLiteral("part"));

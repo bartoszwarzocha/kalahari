@@ -556,11 +556,11 @@ QWidget* AboutDialog::createAboutTab() {
 }
 
 QWidget* AboutDialog::createComponentsTab() {
-    QWidget* widget = new QWidget();
-    QVBoxLayout* layout = new QVBoxLayout(widget);
+    auto* widget = new QWidget();
+    auto* layout = new QVBoxLayout(widget);
 
     // Read-only text edit with component list
-    QTextEdit* textEdit = new QTextEdit(widget);
+    auto* textEdit = new QTextEdit(widget);
     textEdit->setAccessibleName(tr("Third-Party Components"));  // as its tab
     textEdit->setReadOnly(true);
     textEdit->setWordWrapMode(QTextOption::WordWrap);
@@ -624,11 +624,11 @@ QWidget* AboutDialog::createComponentsTab() {
 }
 
 QWidget* AboutDialog::createLicenseTab() {
-    QWidget* widget = new QWidget();
-    QVBoxLayout* layout = new QVBoxLayout(widget);
+    auto* widget = new QWidget();
+    auto* layout = new QVBoxLayout(widget);
 
     // Read-only: the notice of the licence, the additional terms and the text of the licence
-    QTextEdit* textEdit = new QTextEdit(widget);
+    auto* textEdit = new QTextEdit(widget);
     textEdit->setObjectName(QStringLiteral("aboutLicenseText"));
     textEdit->setAccessibleName(tr("License"));  // as its tab
     textEdit->setReadOnly(true);

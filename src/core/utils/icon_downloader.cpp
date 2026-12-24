@@ -89,7 +89,7 @@ void IconDownloader::downloadFromUrls(const QStringList& urls, const QStringList
 }
 
 void IconDownloader::onReplyFinished() {
-    QNetworkReply* reply = qobject_cast<QNetworkReply*>(sender());
+    auto* reply = qobject_cast<QNetworkReply*>(sender());
     if (reply == nullptr) {
         Logger::getInstance().error("IconDownloader: onReplyFinished() called with invalid sender");
         return;

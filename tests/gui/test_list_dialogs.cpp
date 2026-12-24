@@ -116,7 +116,7 @@ ListPreview* previewOf(const QWidget& dialog)
 /// Type a text in a field, in place of its text
 void typeIn(QAbstractSpinBox& field, const QString& text)
 {
-    QLineEdit* line = field.findChild<QLineEdit*>();
+    auto* line = field.findChild<QLineEdit*>();
     line->selectAll();
     line->insert(text);
     field.interpretText();

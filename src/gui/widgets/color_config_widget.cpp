@@ -36,7 +36,7 @@ ColorConfigWidget::ColorConfigWidget(const QString& label, QWidget* parent)
     , m_color(Qt::black)
 {
     // Create horizontal layout with 40/60 split for label/controls
-    QHBoxLayout* layout = new QHBoxLayout(this);
+    auto* layout = new QHBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(PART_SPACING);
 
@@ -49,7 +49,7 @@ ColorConfigWidget::ColorConfigWidget(const QString& label, QWidget* parent)
     layout->addWidget(m_label, 2);  // stretch factor 2 = 40%
 
     // Controls container (60% width via stretch factor 3)
-    QHBoxLayout* controlsLayout = new QHBoxLayout();
+    auto* controlsLayout = new QHBoxLayout();
     controlsLayout->setContentsMargins(0, 0, 0, 0);
     controlsLayout->setSpacing(PART_SPACING);
 

@@ -153,7 +153,7 @@ EditorPanel::EditorPanel(core::ProjectManager& book, CommandRegistry& commands, 
     logger.debug("EditorPanel constructor called");
 
     // Create layout
-    QVBoxLayout* layout = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Create BookEditor widget (Phase 11: uses QTextDocument internally)

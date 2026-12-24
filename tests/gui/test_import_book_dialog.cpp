@@ -1431,7 +1431,7 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
     // The texts go to the book as the plugin wrote them
     dialog.setTarget(ImportBookDialog::Target::Book);
     REQUIRE(dialog.acceptButton()->isEnabled());
-    const std::string target = core::SettingsManager::getInstance().get<std::string>(
+    const auto target = core::SettingsManager::getInstance().get<std::string>(
         "import.markdown.emptyParagraphs");
     dialog.accept();
     REQUIRE(dialog.isDone());

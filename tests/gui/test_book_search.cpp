@@ -744,7 +744,7 @@ TEST_CASE("Find in Book: Replace All in Book, with a version of each text and Un
     search.find(QStringLiteral("storm"));
     REQUIRE(search.foundTexts().size() == 4);
     CHECK(search.coordinator.whyNotReplace().isEmpty());
-    QLineEdit* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
+    auto* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
     REQUIRE(replacement != nullptr);
     replacement->setText(QStringLiteral("gale"));
 
@@ -899,7 +899,7 @@ TEST_CASE("Find in Book: the writer's Undo in a text undoes Replace All in Book 
     REQUIRE(storm != nullptr);
     const QString stormBefore = storm->toKml();
     search.find(QStringLiteral("storm"));
-    QLineEdit* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
+    auto* replacement = widgetNamed<QLineEdit>(search.panel, QStringLiteral("Replace With"));
     REQUIRE(replacement != nullptr);
     replacement->setText(QStringLiteral("gale"));
     REQUIRE(search.coordinator.replaceAllInBook() == 6);
@@ -1086,7 +1086,7 @@ TEST_CASE("Search panel: the keys, the options, and the tree kept as it was",
     QObject::connect(&panel, &SearchPanel::hitChosen, [&chosen]() { ++chosen; });
     QObject::connect(&panel, &SearchPanel::editorFocusRequested, [&back]() { ++back; });
     QObject::connect(&panel, &SearchPanel::replaceAllRequested, [&replace]() { ++replace; });
-    QLineEdit* field = widgetNamed<QLineEdit>(panel, QStringLiteral("Find in Book"));
+    auto* field = widgetNamed<QLineEdit>(panel, QStringLiteral("Find in Book"));
     REQUIRE(field != nullptr);
 
     // Typing asks for the search a moment later, Enter at once
@@ -1141,7 +1141,7 @@ TEST_CASE("Search panel: the keys, the options, and the tree kept as it was",
     CHECK(back == 1);
 
     // Replace All in Book: as it is allowed, Enter in the field of the replacement presses it
-    QLineEdit* replacement = widgetNamed<QLineEdit>(panel, QStringLiteral("Replace With"));
+    auto* replacement = widgetNamed<QLineEdit>(panel, QStringLiteral("Replace With"));
     REQUIRE(replacement != nullptr);
     panel.setReplaceEnabled(false, QStringLiteral("No book is open"));
     press(replacement, Qt::Key_Return);

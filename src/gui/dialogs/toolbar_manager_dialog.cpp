@@ -97,7 +97,7 @@ ToolbarManagerDialog::ToolbarManagerDialog(ToolbarManager* manager, QWidget* par
 
 void ToolbarManagerDialog::setupUI() {
     // Create 3-column splitter
-    QSplitter* splitter = new QSplitter(Qt::Horizontal, this);
+    auto* splitter = new QSplitter(Qt::Horizontal, this);
     splitter->setChildrenCollapsible(false);
 
     // Add three panels
@@ -118,13 +118,13 @@ void ToolbarManagerDialog::setupUI() {
 }
 
 QWidget* ToolbarManagerDialog::createToolbarListPanel() {
-    QWidget* panel = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(panel);
+    auto* panel = new QWidget(this);
+    auto* layout = new QVBoxLayout(panel);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Group box
-    QGroupBox* group = new QGroupBox(tr("Toolbars"), panel);
-    QVBoxLayout* groupLayout = new QVBoxLayout(group);
+    auto* group = new QGroupBox(tr("Toolbars"), panel);
+    auto* groupLayout = new QVBoxLayout(group);
 
     // Toolbar list
     m_toolbarList = new QListWidget(group);
@@ -134,7 +134,7 @@ QWidget* ToolbarManagerDialog::createToolbarListPanel() {
     groupLayout->addWidget(m_toolbarList, 1);
 
     // Toolbar management buttons
-    QHBoxLayout* toolbarBtnLayout = new QHBoxLayout();
+    auto* toolbarBtnLayout = new QHBoxLayout();
 
     m_newToolbarBtn = new QPushButton(tr("New..."), group);
     m_newToolbarBtn->setToolTip(tr("Create a new user toolbar"));
@@ -155,17 +155,17 @@ QWidget* ToolbarManagerDialog::createToolbarListPanel() {
 }
 
 QWidget* ToolbarManagerDialog::createAvailableCommandsPanel() {
-    QWidget* panel = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(panel);
+    auto* panel = new QWidget(this);
+    auto* layout = new QVBoxLayout(panel);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Group box
-    QGroupBox* group = new QGroupBox(tr("Available Commands"), panel);
-    QVBoxLayout* groupLayout = new QVBoxLayout(group);
+    auto* group = new QGroupBox(tr("Available Commands"), panel);
+    auto* groupLayout = new QVBoxLayout(group);
 
     // Category filter
-    QHBoxLayout* filterLayout = new QHBoxLayout();
-    QLabel* categoryLabel = new QLabel(tr("Category:"), group);
+    auto* filterLayout = new QHBoxLayout();
+    auto* categoryLabel = new QLabel(tr("Category:"), group);
     filterLayout->addWidget(categoryLabel);
 
     m_categoryCombo = new QComboBox(group);
@@ -174,8 +174,8 @@ QWidget* ToolbarManagerDialog::createAvailableCommandsPanel() {
     groupLayout->addLayout(filterLayout);
 
     // Search filter
-    QHBoxLayout* searchLayout = new QHBoxLayout();
-    QLabel* searchLabel = new QLabel(tr("Search:"), group);
+    auto* searchLayout = new QHBoxLayout();
+    auto* searchLabel = new QLabel(tr("Search:"), group);
     searchLayout->addWidget(searchLabel);
 
     m_searchFilter = new QLineEdit(group);
@@ -207,16 +207,16 @@ QWidget* ToolbarManagerDialog::createAvailableCommandsPanel() {
 }
 
 QWidget* ToolbarManagerDialog::createCurrentToolbarPanel() {
-    QWidget* panel = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(panel);
+    auto* panel = new QWidget(this);
+    auto* layout = new QVBoxLayout(panel);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Group box
-    QGroupBox* group = new QGroupBox(tr("Current Toolbar"), panel);
-    QVBoxLayout* groupLayout = new QVBoxLayout(group);
+    auto* group = new QGroupBox(tr("Current Toolbar"), panel);
+    auto* groupLayout = new QVBoxLayout(group);
 
     // Horizontal layout for list and buttons
-    QHBoxLayout* contentLayout = new QHBoxLayout();
+    auto* contentLayout = new QHBoxLayout();
 
     // Commands list
     m_currentToolbar = new QListWidget(group);
@@ -229,7 +229,7 @@ QWidget* ToolbarManagerDialog::createCurrentToolbarPanel() {
     contentLayout->addWidget(m_currentToolbar, 1);
 
     // Control buttons (vertical)
-    QVBoxLayout* btnLayout = new QVBoxLayout();
+    auto* btnLayout = new QVBoxLayout();
     btnLayout->setSpacing(4);
 
     auto& art = kalahari::core::ArtProvider::getInstance();
@@ -387,7 +387,7 @@ void ToolbarManagerDialog::populateToolbarList() {
     m_toolbarList->clear();
 
     // Built-in toolbars section header
-    QListWidgetItem* builtInHeader = new QListWidgetItem(tr("Built-in Toolbars"));
+    auto* builtInHeader = new QListWidgetItem(tr("Built-in Toolbars"));
     builtInHeader->setFlags(Qt::NoItemFlags);
     QFont headerFont = builtInHeader->font();
     headerFont.setBold(true);
@@ -398,14 +398,14 @@ void ToolbarManagerDialog::populateToolbarList() {
     // Add built-in toolbars
     for (const QString& id : m_builtInToolbarIds) {
         if (m_toolbarNames.contains(id)) {
-            QListWidgetItem* item = new QListWidgetItem(m_toolbarNames[id]);
+            auto* item = new QListWidgetItem(m_toolbarNames[id]);
             item->setData(Qt::UserRole, id);
             m_toolbarList->addItem(item);
         }
     }
 
     // User toolbars section header
-    QListWidgetItem* userHeader = new QListWidgetItem(tr("User Toolbars"));
+    auto* userHeader = new QListWidgetItem(tr("User Toolbars"));
     userHeader->setFlags(Qt::NoItemFlags);
     userHeader->setFont(headerFont);
     userHeader->setBackground(palette().alternateBase());
@@ -414,14 +414,14 @@ void ToolbarManagerDialog::populateToolbarList() {
     // Add user toolbars (those starting with user_ prefix)
     for (auto it = m_toolbarNames.constBegin(); it != m_toolbarNames.constEnd(); ++it) {
         if (ToolbarManager::isUserToolbar(it.key())) {
-            QListWidgetItem* item = new QListWidgetItem(QString::fromUtf8("\u2605 ") + it.value());
+            auto* item = new QListWidgetItem(QString::fromUtf8("\u2605 ") + it.value());
             item->setData(Qt::UserRole, it.key());
             m_toolbarList->addItem(item);
         }
     }
 
     // Plugin toolbars section header
-    QListWidgetItem* pluginHeader = new QListWidgetItem(tr("Plugin Toolbars"));
+    auto* pluginHeader = new QListWidgetItem(tr("Plugin Toolbars"));
     pluginHeader->setFlags(Qt::NoItemFlags);
     pluginHeader->setFont(headerFont);
     pluginHeader->setBackground(palette().alternateBase());
@@ -430,7 +430,7 @@ void ToolbarManagerDialog::populateToolbarList() {
     // Add plugin toolbars (those starting with plugin_ prefix)
     for (auto it = m_toolbarNames.constBegin(); it != m_toolbarNames.constEnd(); ++it) {
         if (isPluginToolbar(it.key())) {
-            QListWidgetItem* item = new QListWidgetItem(QString::fromUtf8("\U0001F50C ") + it.value());
+            auto* item = new QListWidgetItem(QString::fromUtf8("\U0001F50C ") + it.value());
             item->setData(Qt::UserRole, it.key());
             m_toolbarList->addItem(item);
         }
@@ -468,7 +468,7 @@ void ToolbarManagerDialog::populateAvailableCommands() {
 
         // Create category item if needed
         if (!categoryItems.contains(category)) {
-            QTreeWidgetItem* catItem = new QTreeWidgetItem(m_availableCommands);
+            auto* catItem = new QTreeWidgetItem(m_availableCommands);
             catItem->setText(0, category);
             catItem->setFlags(catItem->flags() & ~Qt::ItemIsSelectable);
             QFont catFont = catItem->font(0);
@@ -479,7 +479,7 @@ void ToolbarManagerDialog::populateAvailableCommands() {
         }
 
         // Add command item
-        QTreeWidgetItem* cmdItem = new QTreeWidgetItem(categoryItems[category]);
+        auto* cmdItem = new QTreeWidgetItem(categoryItems[category]);
         cmdItem->setText(0, label);
         cmdItem->setToolTip(0, label);
         cmdItem->setText(1, shortcut);
@@ -508,7 +508,7 @@ void ToolbarManagerDialog::populateCurrentToolbar(const QString& toolbarId) {
     auto& art = kalahari::core::ArtProvider::getInstance();
 
     for (const QString& cmdId : commands) {
-        QListWidgetItem* item = new QListWidgetItem();
+        auto* item = new QListWidgetItem();
 
         if (cmdId == QLatin1String(ToolbarManager::SEPARATOR_ID)) {
             item->setText(tr("--- Separator ---"));

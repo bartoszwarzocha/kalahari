@@ -283,7 +283,7 @@ QString Command::actionText() const {
 }
 
 QAction* Command::toQAction(QObject* parent) const {
-    QAction* action = new QAction(actionText(), parent);
+    auto* action = new QAction(actionText(), parent);
 
     // Set tooltip
     if (!tooltip.empty()) {

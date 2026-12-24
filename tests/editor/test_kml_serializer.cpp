@@ -98,7 +98,7 @@ static QString blockText(QTextDocument* doc, int index)
 /// @brief Create QTextDocument with plain text
 static QTextDocument* createDocWithText(const QString& text)
 {
-    QTextDocument* doc = new QTextDocument();
+    auto* doc = new QTextDocument();
     QTextCursor cursor(doc);
     cursor.insertText(text);
     return doc;
@@ -107,7 +107,7 @@ static QTextDocument* createDocWithText(const QString& text)
 /// @brief Create QTextDocument with bold text
 static QTextDocument* createDocWithBold(const QString& text)
 {
-    QTextDocument* doc = new QTextDocument();
+    auto* doc = new QTextDocument();
     QTextCursor cursor(doc);
     QTextCharFormat fmt;
     fmt.setFontWeight(QFont::Bold);
@@ -118,7 +118,7 @@ static QTextDocument* createDocWithBold(const QString& text)
 /// @brief Create QTextDocument with italic text
 static QTextDocument* createDocWithItalic(const QString& text)
 {
-    QTextDocument* doc = new QTextDocument();
+    auto* doc = new QTextDocument();
     QTextCursor cursor(doc);
     QTextCharFormat fmt;
     fmt.setFontItalic(true);

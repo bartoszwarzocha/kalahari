@@ -761,7 +761,7 @@ TEST_CASE("Every item of a menu gets an access key, also one coming in while it 
     CHECK(first->text().contains(QLatin1Char('&')));
 
     // The words for a misspelled one, found while the menu is open
-    QAction* late = new QAction(QStringLiteral("spilling"), &menu);
+    auto* late = new QAction(QStringLiteral("spilling"), &menu);
     menu.insertAction(first, late);
     CHECK(late->text().contains(QLatin1Char('&')));
     CHECK(withoutAccessKey(late->text()) == QStringLiteral("spilling"));

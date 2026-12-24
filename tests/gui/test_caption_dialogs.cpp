@@ -321,7 +321,7 @@ TEST_CASE("Insert Caption window: the label and number before the text, below or
           ImageCaption{true, true, QStringLiteral("Map"), QStringLiteral("The bridge"), true});
 
     // Numbering... asks the book about the label chosen
-    QPushButton* numbering = buttonOf<QPushButton>(dialog, QStringLiteral("Nu&mbering..."));
+    auto* numbering = buttonOf<QPushButton>(dialog, QStringLiteral("Nu&mbering..."));
     REQUIRE(numbering != nullptr);
     CHECK(numbering->isEnabled());
     numbering->click();
@@ -391,8 +391,7 @@ TEST_CASE("Insert Caption window: the caption of a new image, or none",
     }
 
     SECTION("Insert Without Caption") {
-        QPushButton* without =
-            buttonOf<QPushButton>(dialog, QStringLiteral("Insert With&out Caption"));
+        auto* without = buttonOf<QPushButton>(dialog, QStringLiteral("Insert With&out Caption"));
         REQUIRE(without != nullptr);
         without->click();
         CHECK(dialog.result() == QDialog::Accepted);
@@ -432,8 +431,8 @@ TEST_CASE("Insert Caption window: the labels of the book, added and removed",
     dialog.show();
     settle();
     auto* label = fieldOf<QComboBox>(dialog, QStringLiteral("&Label"));
-    QPushButton* remove = buttonOf<QPushButton>(dialog, QStringLiteral("&Remove"));
-    QPushButton* add = buttonOf<QPushButton>(dialog, QStringLiteral("&New Label..."));
+    auto* remove = buttonOf<QPushButton>(dialog, QStringLiteral("&Remove"));
+    auto* add = buttonOf<QPushButton>(dialog, QStringLiteral("&New Label..."));
     REQUIRE(label != nullptr);
     REQUIRE(remove != nullptr);
     REQUIRE(add != nullptr);
@@ -464,14 +463,14 @@ TEST_CASE("Insert Caption window: the labels of the book, added and removed",
     CHECK(label->currentText() == QStringLiteral("Figure"));
 
     // Without the book's numbering (a file outside a book): the Settings number it
-    QPushButton* numbering = buttonOf<QPushButton>(dialog, QStringLiteral("Nu&mbering..."));
+    auto* numbering = buttonOf<QPushButton>(dialog, QStringLiteral("Nu&mbering..."));
     REQUIRE(numbering != nullptr);
     CHECK_FALSE(numbering->isEnabled());
     CHECK(numbering->toolTip() ==
           QStringLiteral("A file outside a book is numbered as the Settings say (the gear)."));
 
     // Remove Caption: the image loses it
-    QPushButton* removeCaption = buttonOf<QPushButton>(dialog, QStringLiteral("Remove Capt&ion"));
+    auto* removeCaption = buttonOf<QPushButton>(dialog, QStringLiteral("Remove Capt&ion"));
     REQUIRE(removeCaption != nullptr);
     removeCaption->click();
     CHECK(dialog.result() == QDialog::Accepted);

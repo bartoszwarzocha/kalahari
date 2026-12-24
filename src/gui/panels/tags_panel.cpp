@@ -57,15 +57,15 @@ void TagsPanel::setupUI()
     logger.debug("TagsPanel::setupUI()");
 
     // Create main layout
-    QVBoxLayout* mainLayout = new QVBoxLayout(this);
+    auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(utils::SMALL_MARGINS);
     mainLayout->setSpacing(utils::SMALL_SPACING);
 
     // Create filter row
-    QHBoxLayout* filterLayout = new QHBoxLayout();
+    auto* filterLayout = new QHBoxLayout();
     filterLayout->setSpacing(utils::SMALL_SPACING);
 
-    QLabel* filterLabel = new QLabel(tr("Filter:"), this);
+    auto* filterLabel = new QLabel(tr("Filter:"), this);
     filterLayout->addWidget(filterLabel);
 
     m_filterCombo = new QComboBox(this);
@@ -266,7 +266,7 @@ QTreeWidgetItem* TagsPanel::getTypeGroupItem(editor::TagType type)
     }
 
     // Create new group item
-    QTreeWidgetItem* groupItem = new QTreeWidgetItem(m_tagsTree);
+    auto* groupItem = new QTreeWidgetItem(m_tagsTree);
     groupItem->setText(0, editor::TagDetector::nameForType(type));
     groupItem->setData(0, IsGroupRole, true);
     groupItem->setData(0, TagTypeRole, typeInt);
@@ -288,7 +288,7 @@ QTreeWidgetItem* TagsPanel::getTypeGroupItem(editor::TagType type)
 
 void TagsPanel::addTagToTree(const editor::DetectedTag& tag, QTreeWidgetItem* parentItem)
 {
-    QTreeWidgetItem* item = new QTreeWidgetItem(parentItem);
+    auto* item = new QTreeWidgetItem(parentItem);
 
     // Format: "Line X: content"
     const QString displayText = formatTagDisplay(tag);
@@ -313,7 +313,7 @@ void TagsPanel::updateGroupCounts()
     for (auto it = m_typeGroupItems.begin(); it != m_typeGroupItems.end(); ++it) {
         QTreeWidgetItem* groupItem = it.value();
         const int count = groupItem->childCount();
-        const editor::TagType type = static_cast<editor::TagType>(it.key());
+        const auto type = static_cast<editor::TagType>(it.key());
         const QString typeName = editor::TagDetector::nameForType(type);
         groupItem->setText(0, tr("%1 (%2)").arg(typeName).arg(count));
     }

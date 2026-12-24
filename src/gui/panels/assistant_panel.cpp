@@ -22,7 +22,7 @@ AssistantPanel::AssistantPanel(QWidget* parent)
     logger.debug("AssistantPanel constructor called");
 
     // Create layout
-    QVBoxLayout* layout = new QVBoxLayout(this);
+    auto* layout = new QVBoxLayout(this);
 
     // Create placeholder label; it wraps on a narrow panel
     m_placeholderLabel = new WrappingLabel(tr("Assistant Panel\n🦁\n(Placeholder - full implementation in Phase 2+)"), this);

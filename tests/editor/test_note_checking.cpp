@@ -238,7 +238,7 @@ TEST_CASE("Notes: the matches in a note's text are drawn in it",
           "[editor][footnotes][search][layout]") {
     auto editor = editorWith(QStringLiteral(
         "<kml><p>Tekst<footnote id=\"f1\">Ala ma kota i burzę.</footnote>.</p></kml>"));
-    KalahariTextDocumentLayout* layout =
+    auto* layout =
         qobject_cast<KalahariTextDocumentLayout*>(editor->textDocument()->documentLayout());
     REQUIRE(layout != nullptr);
     layout->layoutPendingBlocks();

@@ -758,7 +758,7 @@ QString nodesOf(const MindMap& map) {
 void nodesAfter(TaskCheck& check, const QString& keys, qsizetype count, const QString& text) {
     inWorkshop(check, QString(MIND_MAP_TITLE), keys,
                [&check, count, &text](const BookWindow& book, const QList<ShownWindow>&) {
-                   MindMapEditor* editor = shownTool<MindMapEditor>(book);
+                   auto* editor = shownTool<MindMapEditor>(book);
                    check.expect(editor != nullptr, MIND_MAP, QStringLiteral("the map in front"),
                                 frontTitle(book));
                    if (editor == nullptr) {
@@ -795,7 +795,7 @@ void branchAfter(TaskCheck& check, const QString& keys, const QStringList& expec
                           QStringLiteral("{Return}") + keys;
     inWorkshop(check, QString(MIND_MAP_TITLE), typed,
                [&check, &expected](const BookWindow& book, const QList<ShownWindow>&) {
-                   MindMapEditor* editor = shownTool<MindMapEditor>(book);
+                   auto* editor = shownTool<MindMapEditor>(book);
                    check.compare(MIND_MAP, QStringLiteral("the nodes of the branch"),
                                  expected.join(QStringLiteral(", ")),
                                  editor == nullptr
@@ -819,7 +819,7 @@ void toolOpens(TaskCheck& check, const QString& title, QLatin1StringView tool) {
 /// The events of the timeline in front of the window of @p book, for a check: how many, and
 /// their titles
 QString eventsOf(const BookWindow& book) {
-    TimelineEditor* editor = shownTool<TimelineEditor>(book);
+    auto* editor = shownTool<TimelineEditor>(book);
     if (editor == nullptr) {
         return QStringLiteral("no timeline");
     }
@@ -858,7 +858,7 @@ void eventWindow(TaskCheck& check) {
 /// The title of the event selected on the timeline in front of the window of @p book, for a
 /// check
 QString selectedEvent(const BookWindow& book) {
-    TimelineEditor* editor = shownTool<TimelineEditor>(book);
+    auto* editor = shownTool<TimelineEditor>(book);
     if (editor == nullptr) {
         return QStringLiteral("no timeline");
     }
@@ -886,7 +886,7 @@ void eventChosen(TaskCheck& check, const QString& keys, const QString& chosen) {
 /// Where the event titled EVENT_TITLE starts on the timeline in front of the window of
 /// @p book; none without the event or its time
 std::optional<double> startOfEvent(const BookWindow& book) {
-    TimelineEditor* editor = shownTool<TimelineEditor>(book);
+    auto* editor = shownTool<TimelineEditor>(book);
     if (editor == nullptr) {
         return std::nullopt;
     }
@@ -992,7 +992,7 @@ QString foldedOrNot(bool folded) {
 ///        graph: folded as @p folded says, the writer's choice of its look kept
 /// @return The bar
 WritingStatsBar& statsBarOf(TaskCheck& check, const BookWindow& book, bool folded) {
-    WritingStatsBar* bar = kalahari::test::shownChild<WritingStatsBar>(book.window());
+    auto* bar = kalahari::test::shownChild<WritingStatsBar>(book.window());
     REQUIRE(bar != nullptr);
     check.compare(BOOK_WINDOW, QStringLiteral("the statistics bar"), foldedOrNot(folded),
                   foldedOrNot(bar->isFolded()));

@@ -593,7 +593,7 @@ void ColorDialog::showPalette(int index)
     for (QListWidget* list : {m_recentList, m_myList}) {
         for (int i = 0; i < list->count(); ++i) {
             QListWidgetItem* item = list->item(i);
-            const QColor color = item->data(Qt::UserRole).value<QColor>();
+            const auto color = item->data(Qt::UserRole).value<QColor>();
             const QString colorName = nameOf(color);
             item->setToolTip(colorName + QLatin1Char('\n') + color.name().toUpper());
             item->setData(Qt::AccessibleTextRole, colorName);

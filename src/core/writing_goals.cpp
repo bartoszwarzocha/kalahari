@@ -208,7 +208,7 @@ QDate forecastDate(const WritingRules& rules, const QDate& today, int wordsLeft,
         return {};
     }
     // Whole weeks first, then day by day
-    qint64 days = qint64(needed);
+    auto days = static_cast<qint64>(needed);
     const qint64 weeks = (days - 1) / perWeek;
     QDate day = today.addDays(weeks * DAYS_PER_WEEK);
     days -= weeks * perWeek;

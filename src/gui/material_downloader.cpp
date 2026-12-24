@@ -81,8 +81,7 @@ QNetworkRequest MaterialDownloader::requestOf(const QUrl& url) {
 }
 
 MaterialDownloader::Policy MaterialDownloader::policy() {
-    const std::string value =
-        core::SettingsManager::getInstance().get<std::string>(SETTING, "ask");
+    const auto value = core::SettingsManager::getInstance().get<std::string>(SETTING, "ask");
     if (value == NEVER) {
         return Policy::Never;
     }

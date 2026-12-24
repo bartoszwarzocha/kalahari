@@ -142,13 +142,12 @@ void DocumentWindows::showWindow(QWidget* window) {
 }
 
 DocumentWindows::Look DocumentWindows::look() {
-    const std::string look =
-        core::SettingsManager::getInstance().get<std::string>(LOOK_KEY, "full");
+    const auto look = core::SettingsManager::getInstance().get<std::string>(LOOK_KEY, "full");
     return look == "writing" ? Look::Writing : Look::Full;
 }
 
 DocumentWindows::Closing DocumentWindows::closing() {
-    const std::string closing =
+    const auto closing =
         core::SettingsManager::getInstance().get<std::string>(CLOSING_KEY, "return");
     return closing == "close" ? Closing::Close : Closing::Return;
 }

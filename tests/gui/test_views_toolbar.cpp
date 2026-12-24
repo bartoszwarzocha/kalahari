@@ -297,7 +297,7 @@ TEST_CASE("Views toolbar: one customized before gets the formatting marks after 
           "[gui][toolbar]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString views = QStringLiteral("views");
 
@@ -334,7 +334,7 @@ TEST_CASE("Views toolbar: one customized before gets the numbering buttons after
           "[gui][toolbar]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString views = QStringLiteral("views");
 
@@ -373,7 +373,7 @@ TEST_CASE("Views toolbar: one customized before gets the repetitions after the f
           "[gui][toolbar]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString views = QStringLiteral("views");
 
@@ -410,7 +410,7 @@ TEST_CASE("Insert toolbar: Special Character comes to a toolbar customized befor
           "[gui][toolbar]") {
     registerAllCommands(kalahari::test::commands(), CommandCallbacks{});
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string savedToolbars = settings.get<std::string>("toolbars.configurations", "");
+    const auto savedToolbars = settings.get<std::string>("toolbars.configurations", "");
     const int savedVersion = settings.get<int>("toolbars.addedCommands", 0);
     const QString insert = QStringLiteral("insert");
 

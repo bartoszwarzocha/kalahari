@@ -1928,8 +1928,7 @@ TEST_CASE("Add Element: a material of the cover with its kind, source, title and
     const core::BookTypeRegistry& types = core::ProjectManager::installedBookTypes();
     const KeptMaterialSettings kept;
     auto& settings = core::SettingsManager::getInstance();
-    const std::string part =
-        settings.get<std::string>(NewFileDialog::COVER_PART_SETTING, "blurb");
+    const auto part = settings.get<std::string>(NewFileDialog::COVER_PART_SETTING, "blurb");
     settings.set<std::string>(NewFileDialog::COVER_PART_SETTING, "blurb");
 
     // Other materials have no kinds of the cover

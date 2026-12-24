@@ -218,7 +218,7 @@ DashboardPanel::~DashboardPanel()
 void DashboardPanel::setupUI()
 {
     // Main layout for the panel
-    QVBoxLayout* outerLayout = new QVBoxLayout(this);
+    auto* outerLayout = new QVBoxLayout(this);
     outerLayout->setContentsMargins(0, 0, 0, 0);
     outerLayout->setSpacing(0);
 
@@ -236,11 +236,11 @@ void DashboardPanel::setupUI()
 
     // Main layout - the content in the middle, at 75% of the width (more where it likes more,
     // and on a narrow panel all of it but a margin on each side)
-    DashboardContentLayout* centeringLayout = new DashboardContentLayout(m_contentWidget);
+    auto* centeringLayout = new DashboardContentLayout(m_contentWidget);
 
     // Content container
-    QWidget* centeredContent = new QWidget(m_contentWidget);
-    QVBoxLayout* contentLayout = new QVBoxLayout(centeredContent);
+    auto* centeredContent = new QWidget(m_contentWidget);
+    auto* contentLayout = new QVBoxLayout(centeredContent);
     contentLayout->setContentsMargins(0, CONTENT_TOP, 0, CONTENT_BOTTOM);
     contentLayout->setSpacing(SECTIONS_SPACING);
 
@@ -258,8 +258,8 @@ void DashboardPanel::setupUI()
 
     // 4. Auto-load checkbox - with extra bottom padding for visibility. Its text is a label
     //    beside it, which wraps on a narrow panel (the text of a QCheckBox cannot)
-    QWidget* checkboxContainer = new QWidget(centeredContent);
-    QHBoxLayout* checkboxLayout = new QHBoxLayout(checkboxContainer);
+    auto* checkboxContainer = new QWidget(centeredContent);
+    auto* checkboxLayout = new QHBoxLayout(checkboxContainer);
     checkboxLayout->setContentsMargins(0, AUTO_LOAD_TOP, 0, CONTENT_BOTTOM);
     checkboxLayout->setSpacing(style()->pixelMetric(QStyle::PM_CheckBoxLabelSpacing));
 
@@ -329,7 +329,7 @@ void DashboardPanel::setupUI()
 
 QWidget* DashboardPanel::createHeaderSection(QWidget* parent)
 {
-    QWidget* headerWidget = new QWidget(parent);
+    auto* headerWidget = new QWidget(parent);
 
     // Logo, as large as the header makes it (at most 256x256 logical pixels), drawn from the
     // whole image so that it is sharp at any size and scaling
@@ -379,7 +379,7 @@ QWidget* DashboardPanel::createShortcutsSection(QWidget* parent)
     m_shortcutsFrame->setFrameShape(QFrame::StyledPanel);
     m_shortcutsFrame->setObjectName("shortcutsFrame");
 
-    QVBoxLayout* layout = new QVBoxLayout(m_shortcutsFrame);
+    auto* layout = new QVBoxLayout(m_shortcutsFrame);
     layout->setContentsMargins(SHORTCUTS_PADDING, SHORTCUTS_PADDING, SHORTCUTS_PADDING,
                                SHORTCUTS_PADDING);
     layout->setSpacing(SHORTCUTS_SPACING);
@@ -396,7 +396,7 @@ QWidget* DashboardPanel::createShortcutsSection(QWidget* parent)
     layout->addWidget(m_shortcutsTitleLabel);
 
     // Shortcuts in a row, or one under another where the panel is narrow
-    QWidget* shortcutsRow = new QWidget(m_shortcutsFrame);
+    auto* shortcutsRow = new QWidget(m_shortcutsFrame);
     m_shortcutsLayout = new DashboardHintsLayout(shortcutsRow);
     layout->addWidget(shortcutsRow);
 
@@ -435,7 +435,7 @@ void DashboardPanel::updateShortcutLabels()
 
         // The keys in bold and the command beside them, or under them on a narrow panel
         QWidget* row = m_shortcutsLayout->parentWidget();
-        QLabel* keysLabel = new QLabel(row);
+        auto* keysLabel = new QLabel(row);
         keysLabel->setTextFormat(Qt::RichText);
         keysLabel->setText(
             QString("<span style='font-weight: bold;'>%1</span>").arg(keys.toHtmlEscaped()));
@@ -477,14 +477,14 @@ QWidget* DashboardPanel::createMainContentSection(QWidget* parent)
     m_newsColumn = new QFrame(m_columnsWidget);
     m_newsColumn->setObjectName("newsColumn");
     m_newsColumn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);  // Ignored allows grid to control width
-    QVBoxLayout* newsLayout = new QVBoxLayout(m_newsColumn);
+    auto* newsLayout = new QVBoxLayout(m_newsColumn);
     newsLayout->setContentsMargins(0, 0, COLUMN_PADDING, 0);
     newsLayout->setSpacing(COLUMN_SPACING);
     newsLayout->setAlignment(Qt::AlignTop);
 
     // News header
-    QWidget* newsHeader = new QWidget(m_newsColumn);
-    QHBoxLayout* newsHeaderLayout = new QHBoxLayout(newsHeader);
+    auto* newsHeader = new QWidget(m_newsColumn);
+    auto* newsHeaderLayout = new QHBoxLayout(newsHeader);
     newsHeaderLayout->setContentsMargins(0, 0, 0, COLUMN_HEADER_BOTTOM);
     newsHeaderLayout->setSpacing(COLUMN_HEADER_SPACING);
 
@@ -538,14 +538,14 @@ QWidget* DashboardPanel::createMainContentSection(QWidget* parent)
     m_recentFilesColumn = new QFrame(m_columnsWidget);
     m_recentFilesColumn->setObjectName("recentFilesColumn");
     m_recentFilesColumn->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);  // Ignored allows grid to control width
-    QVBoxLayout* filesLayout = new QVBoxLayout(m_recentFilesColumn);
+    auto* filesLayout = new QVBoxLayout(m_recentFilesColumn);
     filesLayout->setContentsMargins(COLUMN_PADDING, 0, 0, 0);
     filesLayout->setSpacing(COLUMN_SPACING);
     filesLayout->setAlignment(Qt::AlignTop);
 
     // Files header
-    QWidget* filesHeader = new QWidget(m_recentFilesColumn);
-    QHBoxLayout* filesHeaderLayout = new QHBoxLayout(filesHeader);
+    auto* filesHeader = new QWidget(m_recentFilesColumn);
+    auto* filesHeaderLayout = new QHBoxLayout(filesHeader);
     filesHeaderLayout->setContentsMargins(0, 0, 0, COLUMN_HEADER_BOTTOM);
     filesHeaderLayout->setSpacing(COLUMN_HEADER_SPACING);
 
@@ -751,7 +751,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
                                 : tr("File not found");
 
     // Create clickable card
-    ClickableCard* card = new ClickableCard(parent);
+    auto* card = new ClickableCard(parent);
     card->setObjectName("recentFileCard");
     card->setProperty("filePath", filePath);
 
@@ -768,18 +768,18 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     card->setBorderColor(borderColor);
 
     // The icon beside the texts, or above them in a narrow card
-    DashboardCardLayout* cardLayout = new DashboardCardLayout(card);
+    auto* cardLayout = new DashboardCardLayout(card);
 
     // Book icon - use auto_stories from twotone style
     const int iconSize = getIconSize();
-    QFrame* iconFrame = new QFrame(card);
+    auto* iconFrame = new QFrame(card);
     iconFrame->setObjectName("fileIconFrame");
     iconFrame->setFixedSize(iconSize + BOOK_ICON_PADDING, iconSize + BOOK_ICON_PADDING);
-    QHBoxLayout* iconLayout = new QHBoxLayout(iconFrame);
+    auto* iconLayout = new QHBoxLayout(iconFrame);
     iconLayout->setContentsMargins(0, 0, 0, 0);
     iconLayout->setAlignment(Qt::AlignCenter);
 
-    QLabel* iconLabel = new QLabel(iconFrame);
+    auto* iconLabel = new QLabel(iconFrame);
     iconLabel->setObjectName("cardBookIcon");  // Named for theme refresh
     iconLabel->setFixedSize(iconSize, iconSize);
     iconLabel->setScaledContents(false);  // NO SCALING - pixmap size = label size
@@ -795,16 +795,16 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     cardLayout->addWidget(iconFrame);
 
     // Content - MUST be transparent for hover to work!
-    QWidget* contentWidget = new QWidget(card);
+    auto* contentWidget = new QWidget(card);
     contentWidget->setStyleSheet("background: transparent;");
     // Allow content to expand to fit wrapped text
     contentWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Minimum);
-    QVBoxLayout* contentLayout = new QVBoxLayout(contentWidget);
+    auto* contentLayout = new QVBoxLayout(contentWidget);
     contentLayout->setContentsMargins(0, 0, 0, 0);
     contentLayout->setSpacing(2);
 
     // Title
-    QLabel* titleLabel = new QLabel(title, contentWidget);
+    auto* titleLabel = new QLabel(title, contentWidget);
     titleLabel->setObjectName("cardTitle");
     titleLabel->setTextFormat(Qt::PlainText);
     titleLabel->setWordWrap(true);
@@ -815,7 +815,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
 
     // Description (author | type); applyThemeColors() shows it, a type the program does not
     // have greyed out
-    QLabel* descLabel = new QLabel(contentWidget);
+    auto* descLabel = new QLabel(contentWidget);
     descLabel->setObjectName("cardDescription");
     descLabel->setProperty("author", author);
     descLabel->setProperty("bookType", bookType);
@@ -833,7 +833,7 @@ QWidget* DashboardPanel::createRecentFileCard(const QString& filePath, QWidget* 
     pathLabel->setFont(pathFont);
 
     // Date
-    QLabel* dateLabel = new QLabel(dateStr, contentWidget);
+    auto* dateLabel = new QLabel(dateStr, contentWidget);
     dateLabel->setObjectName("cardDate");
     dateLabel->setWordWrap(true);
     QFont dateFont = dateLabel->font();
@@ -894,7 +894,7 @@ void DashboardPanel::updateRecentFilesList()
     const QStringList recentFiles = core::RecentBooksManager::getInstance().getRecentFiles();
 
     if (recentFiles.isEmpty()) {
-        QLabel* noFilesLabel = new QLabel(tr("No recent books."), m_filesListWidget);
+        auto* noFilesLabel = new QLabel(tr("No recent books."), m_filesListWidget);
         noFilesLabel->setObjectName("noItemsLabel");
         noFilesLabel->setWordWrap(true);
         QFont font = noFilesLabel->font();
@@ -924,7 +924,7 @@ void DashboardPanel::populateNewsColumn()
     gui::utils::clearLayout(m_newsListLayout);
 
     // Placeholder for news
-    QLabel* noNewsLabel = new QLabel(tr("No news yet."), m_newsListWidget);
+    auto* noNewsLabel = new QLabel(tr("No news yet."), m_newsListWidget);
     noNewsLabel->setObjectName("noItemsLabel");
     noNewsLabel->setWordWrap(true);
     QFont font = noNewsLabel->font();
@@ -1054,7 +1054,7 @@ void DashboardPanel::styleFileCards(const core::Theme& theme, const QString& tex
     //int bb = cardBorderColor.blue() * 0.7 + theme.palette.text.blue() * 0.3;
     //QColor blendedBorderColor(br, bg, bb);
     for (const auto& cardPair : m_fileCards) {
-        if (ClickableCard* card = static_cast<ClickableCard*>(cardPair.first)) {
+        if (auto* card = static_cast<ClickableCard*>(cardPair.first)) {
             card->setHoverColor(theme.palette.alternateBase);
             card->setBorderColor(cardBorderColor);
         }

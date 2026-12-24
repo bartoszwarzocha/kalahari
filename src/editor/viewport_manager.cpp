@@ -302,7 +302,7 @@ size_t ViewportManager::bufferStart() const {
 size_t ViewportManager::bufferEnd() const {
     if (m_document == nullptr) return 0;
 
-    const size_t count = static_cast<size_t>(m_document->blockCount());
+    const auto count = static_cast<size_t>(m_document->blockCount());
     const size_t end = m_lastVisible + m_bufferSize;
 
     return std::min(end, count > 0 ? count - 1 : 0);

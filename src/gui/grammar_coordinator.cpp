@@ -296,7 +296,7 @@ QString GrammarCoordinator::problem() const {
 
 QMap<QString, QString> GrammarCoordinator::ignoredRules() {
     QMap<QString, QString> rules;
-    const nlohmann::json stored = core::SettingsManager::getInstance().get<nlohmann::json>(
+    const auto stored = core::SettingsManager::getInstance().get<nlohmann::json>(
         IGNORED_RULES_KEY, nlohmann::json::object());
     if (!stored.is_object()) {
         return rules;

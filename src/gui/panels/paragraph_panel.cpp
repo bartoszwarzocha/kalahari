@@ -574,7 +574,7 @@ void ParagraphPanel::showParagraph() {
     QString place;
     editor::TextObject object = editor::TextObject::None;
     if (text != nullptr) {
-        const qsizetype count = static_cast<qsizetype>(text->paragraphCount());
+        const auto count = static_cast<qsizetype>(text->paragraphCount());
         if (selected) {
             const editor::SelectionRange range = text->selection().normalized();
             place = tr("%1 of %2")

@@ -125,7 +125,7 @@ QAction* ArtProvider::createAction(const QString& cmdId,
                                     QObject* parent,
                                     IconContext context)
 {
-    QAction* action = new QAction(text, parent);
+    auto* action = new QAction(text, parent);
 
     // Store cmdId and context in action's data for refresh
     QVariantMap data;

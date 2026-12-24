@@ -54,7 +54,7 @@ struct TextField {
 
 TextField textFieldOf(QWidget* widget) {
     // A spin box and a combo box one types into give their keys to the line in them
-    QLineEdit* line = qobject_cast<QLineEdit*>(widget);
+    auto* line = qobject_cast<QLineEdit*>(widget);
     if (line == nullptr) {
         if (auto* spinBox = qobject_cast<QAbstractSpinBox*>(widget)) {
             line = spinBox->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);

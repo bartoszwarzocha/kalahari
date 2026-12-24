@@ -487,8 +487,7 @@ TEST_CASE("Settings > Auto-correct: the exceptions of the capitals",
     press(capitalsField, Qt::Key_Enter);
 
     dialog.applyButton()->click();
-    const nlohmann::json abbreviations =
-        settings.get<nlohmann::json>("editor.autoCorrect.abbreviations.pl");
+    const auto abbreviations = settings.get<nlohmann::json>("editor.autoCorrect.abbreviations.pl");
     CHECK(textsContain(abbreviations, "ps."));
     CHECK_FALSE(textsContain(abbreviations, "np."));
     CHECK(textsContain(settings.get<nlohmann::json>("editor.autoCorrect.twoCapitalsExceptions"),
@@ -875,7 +874,7 @@ TEST_CASE("Autocorrect: the settings of the words reach the editors",
     CHECK(options.twoCapitalsExceptions == QStringList{QStringLiteral("IDs"), QStringLiteral("PCs")});
 
     // A pair turned off, a pair of the writer's, the dashes, the switches
-    nlohmann::json pairs = settings.get<nlohmann::json>("editor.autoCorrect.replacements");
+    auto pairs = settings.get<nlohmann::json>("editor.autoCorrect.replacements");
     REQUIRE(pairs.is_array());
     pairs[0]["enabled"] = false;  // (c)
     pairs.push_back({{"from", "kal"}, {"to", "Kalahari"}});

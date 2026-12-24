@@ -1731,7 +1731,7 @@ TEST_CASE("Annotations: the keys going elsewhere in the program close the frame,
     editor->setSelection(
         {.start = {.paragraph = 0, .offset = 4}, .end = {.paragraph = 0, .offset = 7}});
     REQUIRE(coordinator.addAnnotation(AnnotationKind::Comment));
-    QTextEdit* text = coordinator.frame()->findChild<QTextEdit*>();
+    auto* text = coordinator.frame()->findChild<QTextEdit*>();
     REQUIRE(text->hasFocus());
     text->setPlainText(QStringLiteral("Check"));
     auto* search = panel->findChild<QLineEdit*>();

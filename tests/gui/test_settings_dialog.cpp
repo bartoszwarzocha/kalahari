@@ -667,8 +667,7 @@ TEST_CASE("Settings dialog: the Plot Board page shows the sections and renumbers
 TEST_CASE("Settings dialog: the Navigator page chooses the commands that add in the menus",
           "[gui][settings]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string before =
-        settings.get<std::string>(NavigatorPanel::ADD_COMMANDS_SETTING, "named");
+    const auto before = settings.get<std::string>(NavigatorPanel::ADD_COMMANDS_SETTING, "named");
     settings.set<std::string>(NavigatorPanel::ADD_COMMANDS_SETTING, "named");
 
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
@@ -695,8 +694,7 @@ TEST_CASE("Settings dialog: the Navigator page chooses the commands that add in 
 TEST_CASE("Settings dialog: the Navigator page chooses the top of the Add Element window",
           "[gui][settings]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string before =
-        settings.get<std::string>(NavigatorPanel::ADD_WINDOW_SETTING, "sections");
+    const auto before = settings.get<std::string>(NavigatorPanel::ADD_WINDOW_SETTING, "sections");
     settings.set<std::string>(NavigatorPanel::ADD_WINDOW_SETTING, "sections");
 
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
@@ -731,8 +729,7 @@ TEST_CASE("Settings dialog: the Navigator page chooses the top of the Add Elemen
 TEST_CASE("Settings dialog: the Materials page chooses how a material opens",
           "[gui][settings][materials]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string before =
-        settings.get<std::string>(NavigatorPanel::OPEN_MATERIALS_SETTING, "card");
+    const auto before = settings.get<std::string>(NavigatorPanel::OPEN_MATERIALS_SETTING, "card");
     settings.set<std::string>(NavigatorPanel::OPEN_MATERIALS_SETTING, "card");
 
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
@@ -869,7 +866,7 @@ TEST_CASE("Settings dialog: a choice is a list with the note of the chosen item 
     CHECK(tree->accessibleDescription() == note->text());
 
     // Every page: lists, no radio buttons
-    QTreeWidget* pages = dialog.findChild<QTreeWidget*>();
+    auto* pages = dialog.findChild<QTreeWidget*>();
     REQUIRE(pages != nullptr);
     for (QTreeWidgetItemIterator item(pages); *item != nullptr; ++item) {
         pages->setCurrentItem(*item);
@@ -885,7 +882,7 @@ TEST_CASE("Settings dialog: a choice is a list with the note of the chosen item 
 TEST_CASE("Settings dialog: the Materials page chooses how pages and PDF files open",
           "[gui][settings][materials]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string pagesBefore =
+    const auto pagesBefore =
         settings.get<std::string>(NavigatorPanel::OPEN_PAGES_SETTING, "browser");
     const auto pdfBefore = settings.get<std::string>(PdfFiles::OPEN_SETTING, "preview");
     settings.set<std::string>(NavigatorPanel::OPEN_PAGES_SETTING, "browser");
@@ -1019,7 +1016,7 @@ TEST_CASE("Settings dialog: the Materials page sets the preview of PDF files",
 
 TEST_CASE("Settings dialog: the Navigator page chooses what a drop gives", "[gui][settings]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string quickBefore =
+    const auto quickBefore =
         settings.get<std::string>(NavigatorPanel::QUICK_MATERIALS_SETTING, "link");
     settings.set<std::string>(NavigatorPanel::QUICK_MATERIALS_SETTING, "link");
 
@@ -1056,7 +1053,7 @@ TEST_CASE("Settings dialog: the Navigator page chooses what a drop gives", "[gui
 TEST_CASE("Settings dialog: Network > Materials chooses the downloads of the materials",
           "[gui][settings]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string before = settings.get<std::string>(MaterialDownloader::SETTING, "ask");
+    const auto before = settings.get<std::string>(MaterialDownloader::SETTING, "ask");
     settings.set<std::string>(MaterialDownloader::SETTING, "ask");
 
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
@@ -1347,7 +1344,7 @@ TEST_CASE("Settings dialog: a missing editor font keeps its name", "[gui][settin
     // Regression: a font missing on this system was shown as its substitute, and the
     // substitute's name was saved on the next Apply as if the user had chosen it
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string family = settings.get<std::string>("editor.fontFamily");
+    const auto family = settings.get<std::string>("editor.fontFamily");
     const int size = settings.get<int>("editor.fontSize");
     settings.set<std::string>("editor.fontFamily", "Kalahari Missing Font");
 

@@ -441,7 +441,7 @@ static QAccessibleInterface* bookEditorAccessibleFactory(const QString& classnam
 {
     if (classname == QLatin1String("kalahari::editor::BookEditor") && object != nullptr &&
         object->isWidgetType()) {
-        BookEditor* editor = qobject_cast<BookEditor*>(object);
+        auto* editor = qobject_cast<BookEditor*>(object);
         if (editor != nullptr) {
             return new BookEditorAccessible(editor);
         }

@@ -76,11 +76,11 @@ void IconDownloaderDialog::setupUi() {
     QVBoxLayout* mainLayout = contentLayout();
 
     // === URL Input Group ===
-    QGroupBox* urlGroup = new QGroupBox(tr("Icon URL"), this);
-    QVBoxLayout* urlLayout = new QVBoxLayout(urlGroup);
+    auto* urlGroup = new QGroupBox(tr("Icon URL"), this);
+    auto* urlLayout = new QVBoxLayout(urlGroup);
 
     const auto& theme = core::ThemeManager::getInstance().getCurrentTheme();
-    QLabel* urlHint = new QLabel(
+    auto* urlHint = new QLabel(
         tr("Enter full URL to SVG icon. Example:") + QStringLiteral("\n"
         "https://raw.githubusercontent.com/google/material-design-icons/master/src/content/save/materialiconstwotone/24px.svg"),
         urlGroup);
@@ -98,10 +98,10 @@ void IconDownloaderDialog::setupUi() {
     mainLayout->addWidget(urlGroup);
 
     // === Output Settings Group ===
-    QGroupBox* outputGroup = new QGroupBox(tr("Output Settings"), this);
-    QVBoxLayout* outputLayout = new QVBoxLayout(outputGroup);
+    auto* outputGroup = new QGroupBox(tr("Output Settings"), this);
+    auto* outputLayout = new QVBoxLayout(outputGroup);
 
-    QHBoxLayout* nameLayout = new QHBoxLayout();
+    auto* nameLayout = new QHBoxLayout();
     nameLayout->addWidget(new QLabel(tr("Icon name:"), outputGroup));
     m_iconNameEdit = new QLineEdit(outputGroup);
     m_iconNameEdit->setPlaceholderText(tr("e.g., save, folder_open"));
@@ -109,7 +109,7 @@ void IconDownloaderDialog::setupUi() {
     nameLayout->addWidget(m_iconNameEdit);
     outputLayout->addLayout(nameLayout);
 
-    QHBoxLayout* themeLayout = new QHBoxLayout();
+    auto* themeLayout = new QHBoxLayout();
     themeLayout->addWidget(new QLabel(tr("Save to theme:"), outputGroup));
     m_themeCombo = new QComboBox(outputGroup);
     m_themeCombo->addItems({"twotone", "rounded", "outlined"});
@@ -121,8 +121,8 @@ void IconDownloaderDialog::setupUi() {
     mainLayout->addWidget(outputGroup);
 
     // === Progress Group ===
-    QGroupBox* progressGroup = new QGroupBox(tr("Download Progress"), this);
-    QVBoxLayout* progressLayout = new QVBoxLayout(progressGroup);
+    auto* progressGroup = new QGroupBox(tr("Download Progress"), this);
+    auto* progressLayout = new QVBoxLayout(progressGroup);
 
     m_statusLabel = new QLabel(tr("Ready to download"), progressGroup);
     progressLayout->addWidget(m_statusLabel);
@@ -135,8 +135,8 @@ void IconDownloaderDialog::setupUi() {
     mainLayout->addWidget(progressGroup);
 
     // === Preview Group ===
-    QGroupBox* previewGroup = new QGroupBox(tr("Preview"), this);
-    QVBoxLayout* previewLayout = new QVBoxLayout(previewGroup);
+    auto* previewGroup = new QGroupBox(tr("Preview"), this);
+    auto* previewLayout = new QVBoxLayout(previewGroup);
 
     m_previewWidget = new QSvgWidget(previewGroup);
     m_previewWidget->setFixedSize(PREVIEW_SIZE, PREVIEW_SIZE);
@@ -148,7 +148,7 @@ void IconDownloaderDialog::setupUi() {
     mainLayout->addWidget(previewGroup);
 
     // === Error Display ===
-    QLabel* errorLabel = new QLabel(tr("Errors:"), this);
+    auto* errorLabel = new QLabel(tr("Errors:"), this);
     mainLayout->addWidget(errorLabel);
 
     m_errorDisplay = new QTextEdit(this);

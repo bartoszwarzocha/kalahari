@@ -92,7 +92,7 @@ void FindReplaceBar::setupUi()
     setAutoFillBackground(true);
 
     // Main vertical layout
-    QVBoxLayout* mainLayout = new QVBoxLayout(this);
+    auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(BAR_MARGINS);
     mainLayout->setSpacing(4);
 
@@ -101,7 +101,7 @@ void FindReplaceBar::setupUi()
     // =========================================================================
     // The field and the groups of buttons side by side; in a narrow text area (a small
     // screen) the groups go on in the next row, and Close stays at the end of the first
-    QHBoxLayout* findRow = new QHBoxLayout();
+    auto* findRow = new QHBoxLayout();
     findRow->setSpacing(4);
     auto* findItems = new gui::FlowLayout(nullptr, GROUP_SPACING, GROUP_SPACING);
     findRow->addLayout(findItems, 1);

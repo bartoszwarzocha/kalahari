@@ -302,7 +302,7 @@ TEST_CASE("Central tabs: back in one row, Qt's close buttons and arrows again, a
 
     // The setting, as the Settings dialog sets it
     auto& settings = core::SettingsManager::getInstance();
-    const std::string saved = settings.get<std::string>(CentralTabs::ROWS_KEY, std::string());
+    const auto saved = settings.get<std::string>(CentralTabs::ROWS_KEY, std::string());
     CHECK(CentralTabs::rowsSetting() == PanelTabBar::Rows::Single);  // the default
     settings.set<std::string>(CentralTabs::ROWS_KEY, CentralTabs::ROWS_WRAP);
     space.tabs.applySettings();
@@ -317,7 +317,7 @@ TEST_CASE("Central tabs: the button switches the rows at once and keeps the sett
           "[gui][centraltabs]") {
     Workspace space;
     auto& settings = core::SettingsManager::getInstance();
-    const std::string saved = settings.get<std::string>(CentralTabs::ROWS_KEY, std::string());
+    const auto saved = settings.get<std::string>(CentralTabs::ROWS_KEY, std::string());
     settings.set<std::string>(CentralTabs::ROWS_KEY, CentralTabs::ROWS_SINGLE);
     QToolButton* button = space.tabs.rowsButton();
     REQUIRE(button != nullptr);

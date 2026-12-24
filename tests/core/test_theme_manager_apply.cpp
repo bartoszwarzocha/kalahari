@@ -218,7 +218,7 @@ TEST_CASE("The writer's editor colors are kept for each theme and reach the them
     // A setting that changes no color of the theme changes nothing
     before = colorsChangedCount;
     const std::string frame = "editor.textFrameBorder.color";
-    const std::string frameColor = settings.get<std::string>(frame);
+    const auto frameColor = settings.get<std::string>(frame);
     settings.set<std::string>(frame, "#fafafa");
     QCoreApplication::processEvents();
     CHECK(colorsChangedCount == before);

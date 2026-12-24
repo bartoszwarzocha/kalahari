@@ -1260,7 +1260,7 @@ TEST_CASE("Editor panel: Image Properties... gives the image its look as one ste
     // Crop in the Text: the changes made, the marks on the image in the text
     answerNext<ImagePropertiesDialog>([](ImagePropertiesDialog& dialog) {
         const QWidget& page = *dialog.pages()->widget(ImagePropertiesDialog::CropPage);
-        QPushButton* crop = buttonOf<QPushButton>(page, QStringLiteral("Crop in the Te&xt"));
+        auto* crop = buttonOf<QPushButton>(page, QStringLiteral("Crop in the Te&xt"));
         REQUIRE(crop != nullptr);
         CHECK_FALSE(crop->isHidden());
         const QWidget& border = *dialog.pages()->widget(ImagePropertiesDialog::BorderPage);

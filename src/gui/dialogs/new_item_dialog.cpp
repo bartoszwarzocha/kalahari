@@ -155,7 +155,7 @@ void NewItemDialog::setupUI() {
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Create splitter for left/right panels
-    QSplitter* splitter = new QSplitter(Qt::Horizontal, content);
+    auto* splitter = new QSplitter(Qt::Horizontal, content);
     splitter->setChildrenCollapsible(false);
 
     // Add description panel (LEFT) and template grid (RIGHT)
@@ -176,8 +176,8 @@ void NewItemDialog::setupUI() {
 }
 
 QWidget* NewItemDialog::createDescriptionPanel() {
-    QWidget* panel = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(panel);
+    auto* panel = new QWidget(this);
+    auto* layout = new QVBoxLayout(panel);
     layout->setSpacing(utils::LARGE_SPACING);
     layout->setContentsMargins(utils::LARGE_MARGINS);
 
@@ -200,7 +200,7 @@ QWidget* NewItemDialog::createDescriptionPanel() {
     layout->addWidget(m_titleLabel);
 
     // Separator line
-    QFrame* separator = new QFrame(panel);
+    auto* separator = new QFrame(panel);
     separator->setFrameShape(QFrame::HLine);
     separator->setFrameShadow(QFrame::Sunken);
     layout->addWidget(separator);
@@ -210,7 +210,7 @@ QWidget* NewItemDialog::createDescriptionPanel() {
     m_descriptionLabel->setWordWrap(true);
     m_descriptionLabel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     m_descriptionLabel->setTextFormat(Qt::RichText);
-    QScrollArea* descriptionScroll = new QScrollArea(panel);
+    auto* descriptionScroll = new QScrollArea(panel);
     descriptionScroll->setFrameShape(QFrame::NoFrame);
     descriptionScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     descriptionScroll->setWidgetResizable(true);
@@ -221,14 +221,14 @@ QWidget* NewItemDialog::createDescriptionPanel() {
 }
 
 QWidget* NewItemDialog::createTemplateGrid() {
-    QWidget* panel = new QWidget(this);
-    QVBoxLayout* layout = new QVBoxLayout(panel);
+    auto* panel = new QWidget(this);
+    auto* layout = new QVBoxLayout(panel);
     layout->setSpacing(utils::SMALL_SPACING);
     layout->setContentsMargins(0, 0, 0, 0);
 
     // Group box
-    QGroupBox* group = new QGroupBox(tr("Templates"), panel);
-    QVBoxLayout* groupLayout = new QVBoxLayout(group);
+    auto* group = new QGroupBox(tr("Templates"), panel);
+    auto* groupLayout = new QVBoxLayout(group);
 
     // Search filter (for future use)
     m_searchEdit = new QLineEdit(group);
@@ -257,8 +257,8 @@ QWidget* NewItemDialog::createTemplateGrid() {
 }
 
 QWidget* NewItemDialog::createDetailsGroup() {
-    QGroupBox* group = new QGroupBox(tr("Details"), this);
-    QGridLayout* layout = new QGridLayout(group);
+    auto* group = new QGroupBox(tr("Details"), this);
+    auto* layout = new QGridLayout(group);
     layout->setSpacing(utils::SMALL_SPACING);
     layout->setContentsMargins(utils::LARGE_MARGINS);
 
@@ -267,7 +267,7 @@ QWidget* NewItemDialog::createDetailsGroup() {
     // Name/Title
     const QString nameLabel = (m_mode == NewItemMode::Project) ? tr("Book Title:")
                                                                : tr("File Name:");
-    QLabel* nameLbl = new QLabel(nameLabel, group);
+    auto* nameLbl = new QLabel(nameLabel, group);
     layout->addWidget(nameLbl, row, 0);
 
     m_nameEdit = new QLineEdit(group);
@@ -305,7 +305,7 @@ QWidget* NewItemDialog::createDetailsGroup() {
         row++;
 
         // Sections: the names of the three sections of the book, in its language, or none
-        QLabel* sectionsLabel = new QLabel(tr("Sections:"), group);
+        auto* sectionsLabel = new QLabel(tr("Sections:"), group);
         layout->addWidget(sectionsLabel, row, 0);
 
         m_sectionsCombo = new SectionsComboBox(group);
@@ -348,8 +348,8 @@ QWidget* NewItemDialog::createDetailsGroup() {
         row++;
 
         // The folder of the new book, or why the book cannot be made there
-        QWidget* folderLine = new QWidget(group);
-        QHBoxLayout* folderLayout = new QHBoxLayout(folderLine);
+        auto* folderLine = new QWidget(group);
+        auto* folderLayout = new QHBoxLayout(folderLine);
         folderLayout->setContentsMargins(0, 0, 0, 0);
         m_folderIcon = new QLabel(folderLine);
         m_folderIcon->setFixedSize(FOLDER_ICON_SIZE, FOLDER_ICON_SIZE);
@@ -422,7 +422,7 @@ void NewItemDialog::populateTemplates() {
         if (!tmpl.typeId.isEmpty() && installed.package(tmpl.typeId) == nullptr) {
             continue;
         }
-        QListWidgetItem* item = new QListWidgetItem(m_templateList);
+        auto* item = new QListWidgetItem(m_templateList);
         item->setText(tmpl.name);
         item->setData(Qt::UserRole, tmpl.id);
         item->setToolTip(tmpl.description);
@@ -547,7 +547,7 @@ void NewItemDialog::loadDefaults() {
 
     if (m_mode == NewItemMode::Project) {
         // Load default author
-        const std::string defaultAuthor = settings.get<std::string>("project.defaultAuthor");
+        const auto defaultAuthor = settings.get<std::string>("project.defaultAuthor");
         if (!defaultAuthor.empty()) {
             m_authorEdit->setText(QString::fromStdString(defaultAuthor));
         }

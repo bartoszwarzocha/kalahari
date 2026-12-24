@@ -222,7 +222,7 @@ void AnnotationsCoordinator::connectCommands() {
 }
 
 QString AnnotationsCoordinator::author() {
-    const std::string setting = core::SettingsManager::getInstance().get<std::string>(
+    const auto setting = core::SettingsManager::getInstance().get<std::string>(
         "annotations.author", std::string());
     return QString::fromStdString(setting).trimmed();
 }

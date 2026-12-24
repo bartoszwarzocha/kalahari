@@ -649,7 +649,7 @@ void BookEditor::updateScrollBarRange()
 
     // Scroll range in document units: the view shows height / zoom of the document
     double maxOffset = 0.0;
-    double pageStep = static_cast<double>(height());
+    auto pageStep = static_cast<double>(height());
     if (m_viewportManager) {
         maxOffset = m_viewportManager->maxScrollPosition();
         // The view below the find/replace bar over its top

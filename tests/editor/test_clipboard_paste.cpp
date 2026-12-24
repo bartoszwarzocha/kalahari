@@ -526,7 +526,7 @@ TEST_CASE("Paste: the mode of the setting", "[editor][paste]") {
 TEST_CASE("Paste: Settings > Editor > Writing gives the editors the mode",
           "[gui][settings][paste]") {
     auto& settings = kalahari::core::SettingsManager::getInstance();
-    const std::string before = settings.get<std::string>(PASTE_MODE_KEY);
+    const auto before = settings.get<std::string>(PASTE_MODE_KEY);
     settings.set<std::string>(PASTE_MODE_KEY, PASTE_MODE_MERGE);
     kalahari::gui::EditorPanel panel(kalahari::test::book(), kalahari::test::commands());
     BookEditor* bookEditor = panel.getBookEditor();

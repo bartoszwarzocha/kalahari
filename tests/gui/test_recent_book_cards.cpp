@@ -342,7 +342,7 @@ TEST_CASE("Dashboard: the X of a recent book's card takes the book off the list,
 
     // "Rain" is the book opened last, so the one opened at startup
     auto& settings = core::SettingsManager::getInstance();
-    const std::string lastBook = settings.get<std::string>("startup.lastBook");
+    const auto lastBook = settings.get<std::string>("startup.lastBook");
     settings.set<std::string>("startup.lastBook", rain.toStdString());
     const RecentBooks recent({rain, snow});
     auto& books = core::RecentBooksManager::getInstance();
