@@ -65,7 +65,9 @@ constexpr std::array<std::string_view, 16> PALETTE_COLORS{
 /// The key of color @p color of group @p group ("log", "ui", "palette") of theme @p theme
 std::string themeColorKey(const std::string& theme, std::string_view group,
                           std::string_view color) {
-    return "themes." + theme + '.' + std::string(group) + '.' + std::string(color);
+    std::string key = "themes.";
+    key.append(theme).append(1, '.').append(group).append(1, '.').append(color);
+    return key;
 }
 
 /// Whether the settings change any of @p colors of group @p group of theme @p theme

@@ -50,7 +50,12 @@ void flatten(const std::string& key, const nlohmann::json& value,
             continue;
         }
         for (const auto& [part, setting] : inner->items()) {
-            waiting.emplace_back(name.empty() ? part : name + '.' + part, &setting);
+            std::string settingKey = name;
+            if (!settingKey.empty()) {
+                settingKey += '.';
+            }
+            settingKey += part;
+            waiting.emplace_back(std::move(settingKey), &setting);
         }
     }
 }
