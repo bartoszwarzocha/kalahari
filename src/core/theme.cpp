@@ -399,7 +399,7 @@ void Theme::followThemeColor(const std::set<std::string>& kept) {
         return;
     }
     const auto follows = [this, &kept](const char* key) {
-        return themeColorPalette.count(key) != 0 && kept.count(key) == 0;
+        return themeColorPalette.contains(key) && !kept.contains(key);
     };
     if (follows("highlight")) {
         palette.highlight = themeColor;

@@ -268,7 +268,7 @@ void ThemePage::startFollowing(bool reset) {
     }
     const auto& settings = core::SettingsManager::getInstance();
     for (auto& [key, color] : m_paletteColors) {
-        color.follows = theme.themeColorPalette.count(key) != 0 &&
+        color.follows = theme.themeColorPalette.contains(key) &&
                         (reset || !settings.hasKey(color.binding->key()));
     }
 }

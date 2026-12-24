@@ -173,7 +173,7 @@ void PluginCoordinator::sync() {
         removePlugin(pluginId);
     }
     for (const auto& [pluginId, plugin] : present) {
-        if (m_plugins.count(pluginId) == 0) {
+        if (!m_plugins.contains(pluginId)) {
             addPlugin(pluginId, plugin);
         }
     }

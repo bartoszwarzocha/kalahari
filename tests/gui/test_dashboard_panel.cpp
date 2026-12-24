@@ -804,7 +804,7 @@ TEST_CASE("Dashboard: its icons keep no color of another theme after the colors 
     dialog.applyChanges();
     REQUIRE(core::ArtProvider::getInstance().getSecondaryColor() == green);
     // The Dashboard draws its icons in the icon colors, as the toolbars
-    CHECK(colorsOf(bookIcon->pixmap()).count(green.rgb()) == 1);
+    CHECK(colorsOf(bookIcon->pixmap()).contains(green.rgb()));
 
     QPushButton* reset = nullptr;
     for (QPushButton* button : dialog.findChildren<QPushButton*>()) {
@@ -826,9 +826,9 @@ TEST_CASE("Dashboard: its icons keep no color of another theme after the colors 
     const std::set<QRgb> drawn = colorsOf(bookIcon->pixmap());
     INFO("Icons " << dark.colors.primary.name().toStdString() << " / "
                   << dark.colors.secondary.name().toStdString());
-    CHECK(drawn.count(dark.colors.primary.rgb()) == 1);
-    CHECK(drawn.count(dark.colors.secondary.rgb()) == 1);
-    CHECK(drawn.count(green.rgb()) == 0);
+    CHECK(drawn.contains(dark.colors.primary.rgb()));
+    CHECK(drawn.contains(dark.colors.secondary.rgb()));
+    CHECK_FALSE(drawn.contains(green.rgb()));
 }
 
 TEST_CASE("Dashboard: the theme page has no colors of its own for the Dashboard icons",

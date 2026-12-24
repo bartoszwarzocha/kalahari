@@ -76,7 +76,7 @@ ToolbarManager::ToolbarManager(CommandRegistry& commands, QMainWindow* mainWindo
         core::SettingsManager::getInstance().subscribe([this](const std::string& key) {
             if (key == LOG_BUTTON_KEY) {
                 QTimer::singleShot(0, &m_connectionContext, [this]() {
-                    if (m_toolbars.count("view") != 0) {
+                    if (m_toolbars.contains("view")) {
                         rebuildToolbar(QStringLiteral("view"));
                     }
                 });
@@ -327,7 +327,7 @@ void ToolbarManager::applyVersionButtons(bool changed) {
     if (auto action = m_viewActions.find(VERSIONS_TOOLBAR_ID); action != m_viewActions.end()) {
         action->second->setVisible(own);
     }
-    if (changed && m_toolbars.count("quickActions") != 0) {
+    if (changed && m_toolbars.contains("quickActions")) {
         rebuildToolbar(QStringLiteral("quickActions"));
     }
 }

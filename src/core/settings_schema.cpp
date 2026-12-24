@@ -978,7 +978,7 @@ bool requiresRestart(const std::string& key) {
 
     std::string normalized = key;
     std::ranges::replace(normalized, '/', '.');
-    return restartKeys.count(normalized) > 0;
+    return restartKeys.contains(normalized);
 }
 
 } // namespace kalahari::core::settings_schema

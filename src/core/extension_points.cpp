@@ -103,7 +103,7 @@ std::vector<std::shared_ptr<IPlugin>> ExtensionPointRegistry::getAllPlugins() co
 
 bool ExtensionPointRegistry::hasPlugin(const std::string& pluginId) const {
     const std::lock_guard<std::mutex> lock(m_mutex);
-    return m_plugins.find(pluginId) != m_plugins.end();
+    return m_plugins.contains(pluginId);
 }
 
 void ExtensionPointRegistry::clearAll() {

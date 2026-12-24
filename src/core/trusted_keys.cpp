@@ -101,7 +101,7 @@ std::optional<std::vector<uint8_t>> TrustedKeys::getPublicKey(
 
 bool TrustedKeys::isTrusted(const std::string& publisherId) const {
     const std::lock_guard<std::mutex> lock(m_mutex);
-    return m_publishers.count(publisherId) > 0;
+    return m_publishers.contains(publisherId);
 }
 
 std::optional<TrustedPublisher> TrustedKeys::getPublisher(const std::string& publisherId) const {

@@ -110,7 +110,7 @@ TEST_CASE("Custom shortcuts: the user's keys take the place of the program's",
         const ShortcutMap keys =
             CommandRegistry::resolveShortcuts(defaults, {{"plugin.x", ctrl(Qt::Key_2)}});
         CHECK(keys.at("b") == ctrl(Qt::Key_2));
-        CHECK(keys.count("plugin.x") == 0);
+        CHECK_FALSE(keys.contains("plugin.x"));
     }
 }
 

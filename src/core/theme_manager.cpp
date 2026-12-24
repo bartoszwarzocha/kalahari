@@ -508,7 +508,7 @@ Theme ThemeManager::storedTheme(const QString& themeName) {
 void ThemeManager::followThemeColor() {
     std::set<std::string> own = storedThemeColorPalette(m_currentTheme);
     for (const std::string& key : m_currentTheme.themeColorPalette) {
-        if (m_overrides.count("palette." + key) != 0) {
+        if (m_overrides.contains("palette." + key)) {
             own.insert(key);
         }
     }
@@ -545,7 +545,7 @@ void ThemeManager::reloadEditorColors() {
     const std::string themePrefix = editorColorSetting(m_currentTheme.name, std::string());
     for (const std::string& setting : changedSettings) {
         if (setting.rfind(themePrefix, 0) == 0 &&
-            m_baseTheme.editor.count(setting.substr(themePrefix.size())) == 0) {
+            !m_baseTheme.editor.contains(setting.substr(themePrefix.size()))) {
             changed = true;
         }
     }

@@ -131,7 +131,7 @@ void IconRegistry::registerIcon(const QString& actionId,
 }
 
 bool IconRegistry::hasIcon(const QString& actionId) const {
-    return m_icons.count(actionId) > 0;
+    return m_icons.contains(actionId);
 }
 
 QStringList IconRegistry::getAllIconIds() const {

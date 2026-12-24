@@ -164,7 +164,7 @@ size_t EventBus::getSubscriberCount(const std::string& eventType) const {
 
 bool EventBus::hasSubscribers(const std::string& eventType) const {
     const std::lock_guard<std::mutex> lock(m_listeners_mutex);
-    return m_listeners.find(eventType) != m_listeners.end();
+    return m_listeners.contains(eventType);
 }
 
 void EventBus::clearAll() {

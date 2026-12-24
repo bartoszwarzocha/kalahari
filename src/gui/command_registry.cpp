@@ -131,7 +131,7 @@ void CommandRegistry::unregisterCommand(const std::string& commandId) {
 
 bool CommandRegistry::isCommandRegistered(const std::string& commandId) const {
     const std::lock_guard<std::mutex> lock(m_mutex);
-    return m_commands.find(commandId) != m_commands.end();
+    return m_commands.contains(commandId);
 }
 
 // ============================================================================
@@ -520,7 +520,7 @@ CommandRegistry::ShortcutMap CommandRegistry::resolveShortcuts(const ShortcutMap
             const bool keeps = own->second.isEmpty() || userKeys.at(own->second) == id;
             resolved[id] = keeps ? own->second : KeyboardShortcut();
         } else {
-            const bool taken = !programKeys.isEmpty() && userKeys.count(programKeys) > 0;
+            const bool taken = !programKeys.isEmpty() && userKeys.contains(programKeys);
             resolved[id] = taken ? KeyboardShortcut() : programKeys;
         }
     }

@@ -347,7 +347,7 @@ size_t PluginManager::discoverIn(const std::filesystem::path& folder) {
             continue;  // examine() logged why
         }
         const std::lock_guard<std::mutex> lock(m_mutex);
-        if (m_plugins.count(metadata->id) != 0) {
+        if (m_plugins.contains(metadata->id)) {
             Logger::getInstance().info("PluginManager: '{}' in {} is hidden by the one found first",
                                        metadata->id, pathText(entry.path()));
             continue;
@@ -781,7 +781,7 @@ bool PluginManager::loadPlugin(const std::string& pluginId) {
         }
 
         // Check if already loaded
-        if (m_loaded_plugins.find(pluginId) != m_loaded_plugins.end()) {
+        if (m_loaded_plugins.contains(pluginId)) {
             Logger::getInstance().warn("PluginManager: Plugin '{}' is already loaded", pluginId);
             return true; // Already loaded is success
         }
@@ -952,7 +952,7 @@ bool PluginManager::loadPlugin(const std::string& pluginId) {
         const std::lock_guard<std::mutex> lock(m_mutex);
 
         // Double-check: another thread might have loaded this plugin while we were working
-        if (m_loaded_plugins.find(pluginId) != m_loaded_plugins.end()) {
+        if (m_loaded_plugins.contains(pluginId)) {
             Logger::getInstance().warn("PluginManager: Plugin '{}' was loaded by another thread, discarding our instance", pluginId);
             // Our instance will be destroyed, but the other thread's instance remains
             return true;

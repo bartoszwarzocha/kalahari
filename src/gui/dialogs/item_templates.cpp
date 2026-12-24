@@ -39,7 +39,7 @@ void TemplateRegistry::registerProjectTemplate(const TemplateInfo& info) {
     }
 
     // Check if already exists - if so, just update
-    const bool exists = m_projectTemplates.find(info.id) != m_projectTemplates.end();
+    const bool exists = m_projectTemplates.contains(info.id);
     m_projectTemplates[info.id] = info;
 
     // Add to order list if new
@@ -54,7 +54,7 @@ void TemplateRegistry::registerFileTemplate(const TemplateInfo& info) {
     }
 
     // Check if already exists - if so, just update
-    const bool exists = m_fileTemplates.find(info.id) != m_fileTemplates.end();
+    const bool exists = m_fileTemplates.contains(info.id);
     m_fileTemplates[info.id] = info;
 
     // Add to order list if new
@@ -141,8 +141,7 @@ TemplateInfo TemplateRegistry::getTemplate(const QString& id) const {
 }
 
 bool TemplateRegistry::hasTemplate(const QString& id) const {
-    return m_projectTemplates.find(id) != m_projectTemplates.end() ||
-           m_fileTemplates.find(id) != m_fileTemplates.end();
+    return m_projectTemplates.contains(id) || m_fileTemplates.contains(id);
 }
 
 // ============================================================================
