@@ -156,36 +156,6 @@ QLineEdit* fieldOf(QWidget& dialog, const char* name) {
     return field;
 }
 
-/// Run @p command and give the question it asks @p answer
-/// @return Whether a question was asked
-bool answering(const std::function<void()>& command, gui::dialogs::MessageDialog::Answer answer,
-               QString* asked = nullptr) {
-    using gui::dialogs::MessageDialog;
-    bool shown = false;
-    QTimer timer;
-    timer.setInterval(10);
-    QObject::connect(&timer, &QTimer::timeout, [&shown, answer, asked]() {
-        MessageDialog* message = nullptr;
-        for (QWidget* widget : QApplication::topLevelWidgets()) {
-            if (auto* found = qobject_cast<MessageDialog*>(widget);
-                found != nullptr && found->isVisible()) {
-                message = found;
-            }
-        }
-        if (message == nullptr) {
-            return;
-        }
-        shown = true;
-        if (asked != nullptr) {
-            *asked = message->clipboardText();
-        }
-        test::answerButton(*message, answer)->click();
-    });
-    timer.start();
-    command();
-    return shown;
-}
-
 /// The text of "The Storm": three scenes, the second titled "Night", the third on day 7
 constexpr const char* STORM_SCENES = "<kml><p>One two</p><scene-break title=\"Night\"/>"
                                      "<p>Three four five</p><scene-break time=\"Day 7\"/>"
@@ -427,10 +397,11 @@ TEST_CASE("Book plan: the times of the timelines of the Workshop offered to the 
     REQUIRE(expedition.save(book.pm.filePathOf(*element)));
 
     using gui::dialogs::MessageDialog;
+    QStringList said;
     SECTION("Copy the Times gives them to the cards without a time, in one step of Undo") {
-        QString asked;
-        CHECK(answering([&book]() { book.open(); }, MessageDialog::Answer::Accept, &asked));
-        CHECK(asked.contains(QStringLiteral("Expedition")));
+        CHECK(test::answering([&book]() { book.open(); }, MessageDialog::Answer::Accept, said) == 1);
+        REQUIRE(said.size() == 1);
+        CHECK(said.first().contains(QStringLiteral("Expedition")));
         const core::ProjectElement* storm = book.pm.findElement(book.storm);
         CHECK(storm->plot.time == QStringLiteral("Day 1"));
         CHECK(storm->plot.pov == QStringLiteral("Amara"));
@@ -451,12 +422,15 @@ TEST_CASE("Book plan: the times of the timelines of the Workshop offered to the 
     }
 
     SECTION("Don't Copy leaves the cards, and the question is not asked again") {
-        CHECK(answering([&book]() { book.open(); }, MessageDialog::Answer::Alternative));
+        CHECK(test::answering([&book]() { book.open(); }, MessageDialog::Answer::Alternative,
+                              said) == 1);
         CHECK(book.pm.findElement(book.storm)->plot.time.isEmpty());
         CHECK_FALSE(planFile(book.boards).isEmpty());
         book.panel->showView(QString::fromLatin1(PlotBoard::VIEW_BOARD));
-        CHECK_FALSE(answering(
-            [&book]() { book.panel->showView(QString::fromLatin1(PlotBoard::VIEW_CHRONOLOGY)); },
-            MessageDialog::Answer::Accept));
+        CHECK(test::answering(
+                  [&book]() {
+                      book.panel->showView(QString::fromLatin1(PlotBoard::VIEW_CHRONOLOGY));
+                  },
+                  MessageDialog::Answer::Accept, said) == 0);
     }
 }

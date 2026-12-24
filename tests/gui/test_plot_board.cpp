@@ -36,7 +36,6 @@
 
 #include <QAbstractItemModel>
 #include <QAction>
-#include <QApplication>
 #include <QBrush>
 #include <QColor>
 #include <QComboBox>
@@ -56,7 +55,6 @@
 #include <QPushButton>
 #include <QRect>
 #include <QTableView>
-#include <QTimer>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
@@ -64,7 +62,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <functional>
 #include <initializer_list>
 #include <optional>
 #include <string>
@@ -251,51 +248,6 @@ std::string shownWords(const gui::PlotBoardView& board, const QString& textId) {
         }
     }
     return shown.join(QLatin1Char(' ')).toStdString();
-}
-
-/// The message window shown now; nullptr: none
-gui::dialogs::MessageDialog* shownMessage() {
-    using gui::dialogs::MessageDialog;
-    if (auto* message = qobject_cast<MessageDialog*>(QApplication::activeModalWidget())) {
-        return message;
-    }
-    for (QWidget* widget : QApplication::topLevelWidgets()) {
-        auto* message = qobject_cast<MessageDialog*>(widget);
-        if (message != nullptr && message->isVisible()) {
-            return message;
-        }
-    }
-    return nullptr;
-}
-
-/// Run @p command and give the message window it shows @p answer: the button of its action,
-/// the other one, or Cancel; @p asked gets what it asks, with its title
-/// @return Whether a message window was shown
-bool answering(const std::function<void()>& command, gui::dialogs::MessageDialog::Answer answer,
-               QString* asked = nullptr) {
-    using gui::dialogs::MessageDialog;
-    bool shown = false;
-    QTimer timer;
-    timer.setInterval(10);
-    QObject::connect(&timer, &QTimer::timeout, [&shown, answer, asked]() {
-        MessageDialog* message = shownMessage();
-        if (message == nullptr) {
-            return;
-        }
-        shown = true;
-        if (asked != nullptr) {
-            *asked = message->clipboardText();
-        }
-        QPushButton* button = test::answerButton(*message, answer);
-        if (button != nullptr) {
-            button->click();
-        } else {
-            message->reject();
-        }
-    });
-    timer.start();
-    command();
-    return shown;
 }
 
 /// "The Storm" of a novel with three scenes (STORM_SCENES), on the plot board in columns with
@@ -1055,8 +1007,11 @@ TEST_CASE("Plot board: the scenes of a text moved, added and deleted on the boar
     const QString& calm = s.book.calm;
     gui::PlotBoardPanel* panel = s.panel;
     gui::PlotBoardView* board = s.board;
-    const auto deleting = [board](MessageDialog::Answer answer, QString* asked = nullptr) {
-        return answering([board]() { press(board, Qt::Key_Delete); }, answer, asked);
+    // Delete the chosen card with its key and answer the question; the question goes to said
+    QStringList said;
+    const auto deleting = [board, &said](MessageDialog::Answer answer) {
+        said.clear();
+        return test::answering([board]() { press(board, Qt::Key_Delete); }, answer, said);
     };
 
     SECTION("Ctrl+Up and Ctrl+Down move a scene among the scenes of its text, Ctrl+Z undoes it") {
@@ -1151,12 +1106,12 @@ TEST_CASE("Plot board: the scenes of a text moved, added and deleted on the boar
 
     SECTION("Delete asks whether to delete the scene with its text or its break only") {
         REQUIRE(board->setCurrentCard(s.night));
-        QString asked;
-        CHECK(deleting(MessageDialog::Answer::Cancel, &asked));
-        CHECK(asked.contains(QStringLiteral("Delete the scene \"Night\" with its text?")));
+        CHECK(deleting(MessageDialog::Answer::Cancel) == 1);
+        REQUIRE(said.size() == 1);
+        CHECK(said.first().contains(QStringLiteral("Delete the scene \"Night\" with its text?")));
         CHECK(s.words() == "2 3 1");
 
-        CHECK(deleting(MessageDialog::Answer::Accept));
+        CHECK(deleting(MessageDialog::Answer::Accept) == 1);
         CHECK(s.words() == "2 1");
         // The scene after it takes its place
         CHECK(board->currentCard() == s.night);
@@ -1167,14 +1122,14 @@ TEST_CASE("Plot board: the scenes of a text moved, added and deleted on the boar
 
         // Keep the Text: its text joins the scene before it
         REQUIRE(board->setCurrentCard(s.night));
-        CHECK(deleting(MessageDialog::Answer::Alternative));
+        CHECK(deleting(MessageDialog::Answer::Alternative) == 1);
         CHECK(s.words() == "5 1");
         CHECK(board->currentCard() == s.first);
         CHECK(panel->message() ==
               QStringLiteral("\"Night\" is joined with the scene beside it."));
         // The last break gone, the text has no scene cards
         REQUIRE(board->setCurrentCard(s.night));
-        CHECK(deleting(MessageDialog::Answer::Alternative));
+        CHECK(deleting(MessageDialog::Answer::Alternative) == 1);
         CHECK(s.words() == "6");
         CHECK(board->currentCard() == storm);
         CHECK(cardOf(storm).scenes.isEmpty());
@@ -1184,7 +1139,7 @@ TEST_CASE("Plot board: the scenes of a text moved, added and deleted on the boar
 
         // The first scene deleted: the next one is the first and says what it said
         REQUIRE(board->setCurrentCard(s.first));
-        CHECK(deleting(MessageDialog::Answer::Accept));
+        CHECK(deleting(MessageDialog::Answer::Accept) == 1);
         CHECK(s.words() == "3 1");
         CHECK(pm.findElement(storm)->plot.opening.title == QStringLiteral("Night"));
     }
@@ -1238,7 +1193,7 @@ TEST_CASE("Plot board: the scenes of a text moved, added and deleted on the boar
 
         // Deleted on the board, Ctrl+Z of the editor brings it back
         REQUIRE(board->setCurrentCard(s.night));
-        CHECK(deleting(MessageDialog::Answer::Accept));
+        CHECK(deleting(MessageDialog::Answer::Accept) == 1);
         CHECK(edited() == "2 1");
         editor->undo();
         CHECK(edited() == "2 3 1");
@@ -1261,8 +1216,8 @@ TEST_CASE("Plot board: the scenes of a text moved, added and deleted on the boar
         QCoreApplication::processEvents();
         outline->setCurrentIndex(
             model->index(model->rowOf(s.night), gui::PlotOutlineModel::TITLE_COLUMN));
-        CHECK(answering([outline]() { press(outline, Qt::Key_Delete); },
-                        MessageDialog::Answer::Accept));
+        CHECK(test::answering([outline]() { press(outline, Qt::Key_Delete); },
+                              MessageDialog::Answer::Accept, said) == 1);
         CHECK(s.words() == "2 1 0");
     }
 }
@@ -1851,10 +1806,11 @@ TEST_CASE("Plot board: the Edit menu works on the board and in the outline",
         // A scene asks first
         using gui::dialogs::MessageDialog;
         REQUIRE(board->setCurrentCard(s.night));
-        QString asked;
-        CHECK(answering([&edits, board]() { edits.execute(Edit::Delete, board); },
-                        MessageDialog::Answer::Accept, &asked));
-        CHECK(asked.contains(QStringLiteral("Delete the scene \"Night\" with its text?")));
+        QStringList said;
+        CHECK(test::answering([&edits, board]() { edits.execute(Edit::Delete, board); },
+                              MessageDialog::Answer::Accept, said) == 1);
+        REQUIRE(said.size() == 1);
+        CHECK(said.first().contains(QStringLiteral("Delete the scene \"Night\" with its text?")));
         CHECK(s.words() == "2 1");
     }
 
