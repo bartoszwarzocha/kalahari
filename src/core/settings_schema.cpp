@@ -7,6 +7,7 @@
 
 #include <kalahari/core/icon_registry.h>
 #include <kalahari/core/settings_schema.h>
+#include <kalahari/core/writing_statistics.h>
 #include <kalahari/editor/editor_appearance.h>
 #include <kalahari/editor/text_images.h>
 #include <kalahari/editor/text_tables.h>
@@ -169,6 +170,7 @@ std::map<std::string, json> windowDefaults() {
 
 /// The statistics and goals of writing, and the notifications
 std::map<std::string, json> statisticsDefaults() {
+    const WritingRules rules;
     return {
         // Statistics and goals of writing (Settings > Statistics and Goals, core::WritingRules).
         // A writing day ends at dayStart (minutes after midnight) of the next morning; the time
@@ -180,22 +182,23 @@ std::map<std::string, json> statisticsDefaults() {
         // Monday, ... bit 6 Sunday. weeklyGoal 0: the daily goals of the writing days. A day
         // keeps the days in a row going with streakMinimumWords ("minimumWords") or with the
         // daily goal reached ("dailyGoal").
-        {"stats.dayStart", 240},
-        {"stats.idleMinutes", 5},
+        {"stats.dayStart", rules.dayStartMinutes},
+        {"stats.idleMinutes", rules.idleMinutes},
         {"stats.skipLargeChanges", true},
-        {"stats.largeChangeWords", 500},
-        {"stats.countPasted", false},
+        {"stats.largeChangeWords", rules.largeChangeWords},
+        {"stats.countPasted", rules.countPasted},
         // A cut to the clippings leaves the words of the day as they were (false: it lowers
         // them as a deletion does); on by default: the graph of writing shows the writing
         // only (test of 22.11)
         {"stats.clippingsKeepWords", true},
         {"stats.goalCounting", "net"},
-        {"stats.dailyGoalAllBooks", true},
-        {"stats.writingDays", 31},
-        {"stats.dailyGoal", 1000},
-        {"stats.weeklyGoal", 0},
+        {"stats.dailyGoalAllBooks", rules.allBooks},
+        // The days as an int, as WritingRules::fromSettings() reads them
+        {"stats.writingDays", static_cast<int>(rules.writingDays)},
+        {"stats.dailyGoal", rules.dailyGoal},
+        {"stats.weeklyGoal", rules.weeklyGoal},
         {"stats.streakRule", "minimumWords"},
-        {"stats.streakMinimumWords", 100},
+        {"stats.streakMinimumWords", rules.streakMinimumWords},
         // The statistics bar above the tabs of the texts (Settings > Statistics and Goals > Bar
         // and Panel): a graph of the day ("graph", bar.height pixels high, at least 83) or one
         // line ("line"); its texts on the right or the left of the graph; the mini graph of the
@@ -783,7 +786,7 @@ std::map<std::string, json> editorViewDefaults() {
 
         // Editor: the size of the annotations' marks in the text, in percent of the size
         // the text's font gives them
-        {"editor.annotationMarkSize", 100},
+        {"editor.annotationMarkSize", editor::EditorAppearance::USUAL_ANNOTATION_MARK_PERCENT},
 
         // Editor: the cards of the annotations under their paragraphs, in the continuous view
         // (View > Annotation Cards Under Paragraphs, Settings > Annotations): shown or not, and
@@ -806,7 +809,7 @@ std::map<std::string, json> editorViewDefaults() {
         {"editor.annotationCards.fontSize", editor::AnnotationCardSettings::DEFAULT_FONT_PERCENT},
         {"editor.annotationCards.sideMargin",
          editor::AnnotationCardSettings::DEFAULT_SIDE_MARGIN_MM},
-        {"editor.annotationCards.tint", 100},
+        {"editor.annotationCards.tint", editor::AnnotationCardSettings::USUAL_TINT_PERCENT},
         {"editor.annotationCards.highlightFragment", true},
         {"editor.annotationCards.distractionFree", "show"},
 

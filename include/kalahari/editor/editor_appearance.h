@@ -701,7 +701,10 @@ struct MarginNumbers {
 /// @endcode
 class EditorAppearance {
 public:
-    /// @brief The least and the most size of the annotations' marks, in percent
+    /// @brief The size of the annotations' marks the text's font gives them, in percent: by
+    ///        default (annotationMarkScale 1)
+    static constexpr int USUAL_ANNOTATION_MARK_PERCENT = 100;
+    /// @brief The least size of the annotations' marks, in percent
     static constexpr int MIN_ANNOTATION_MARK_PERCENT = 50;
     /// @brief The most size of the annotations' marks, in percent
     static constexpr int MAX_ANNOTATION_MARK_PERCENT = 300;
