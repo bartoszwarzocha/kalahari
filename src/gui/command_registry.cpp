@@ -11,8 +11,8 @@
 #include "kalahari/gui/command.h"
 
 #include <QAction>
-#include <QWidget>
 #include <QString>
+#include <QWidget>
 
 #include <cstddef>
 #include <exception>

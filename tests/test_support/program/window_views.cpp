@@ -19,8 +19,8 @@
 #include <QEvent>
 #include <QGuiApplication>
 #include <QList>
-#include <QModelIndex>
 #include <QListWidget>
+#include <QModelIndex>
 #include <QPersistentModelIndex>
 #include <QPointer>
 #include <QStackedWidget>

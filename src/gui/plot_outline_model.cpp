@@ -35,9 +35,9 @@
 #include <QString>
 #include <QStringList>
 #include <QStyle>
-#include <QStyledItemDelegate>
 #include <QStyleOptionButton>
 #include <QStyleOptionViewItem>
+#include <QStyledItemDelegate>
 #include <QTableView>
 #include <QVariant>
 #include <QWidget>

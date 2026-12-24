@@ -7,6 +7,11 @@
 ///        and parts with their titles and kinds, the kinds the book has no room for, and the
 ///        new styles of the book made of the files' styles
 
+#include <catch2/catch_test_macros.hpp>
+
+#include "kalahari_tests/test_support/scrivener_project.h"
+#include "kalahari_tests/test_support/window_parts.h"
+
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_registry.h>
 #include <kalahari/core/extension_points.h>
@@ -16,9 +21,6 @@
 #include <kalahari/gui/book_import_plan.h>
 #include <kalahari/gui/book_import_texts.h>
 #include <kalahari/gui/book_styles.h>
-#include <catch2/catch_test_macros.hpp>
-#include "kalahari_tests/test_support/window_parts.h"
-#include "kalahari_tests/test_support/scrivener_project.h"
 
 #include <QDir>
 #include <QFile>

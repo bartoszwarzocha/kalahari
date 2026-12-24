@@ -20,13 +20,13 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QPushButton>
-#include <QComboBox>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QTemporaryDir>

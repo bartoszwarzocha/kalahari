@@ -7,8 +7,8 @@
 /// on a tab beside the chapters, their portraits and colors, and Settings > Cards
 
 #include "kalahari_tests/editor/editor_test_utils.h"
-#include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/changed_setting.h"
+#include "kalahari_tests/gui/document_window.h"
 #include "kalahari_tests/polish.h"
 #include "kalahari_tests/test_support/window_parts.h"
 
@@ -33,12 +33,12 @@
 #include "kalahari/gui/navigator_coordinator.h"
 #include "kalahari/gui/panels/card_page.h"
 #include "kalahari/gui/panels/card_panel.h"
-#include "kalahari/gui/panels/properties_panel.h"
 #include "kalahari/gui/panels/cursor_card_box.h"
-#include "kalahari/gui/paragraph_marks_coordinator.h"
-#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/panels/linked_materials_box.h"
 #include "kalahari/gui/panels/navigator_panel.h"
+#include "kalahari/gui/panels/properties_panel.h"
+#include "kalahari/gui/paragraph_marks_coordinator.h"
+#include "kalahari/gui/settings/settings_pages.h"
 #include "kalahari/gui/widgets/card_chapters_box.h"
 #include "kalahari/gui/widgets/card_name_box.h"
 #include "kalahari/gui/widgets/name_forms_table.h"

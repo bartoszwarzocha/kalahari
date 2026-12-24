@@ -13,9 +13,9 @@
 
 #include <QFont>
 #include <QHash>
-#include <QRawFont>
 #include <QList>
 #include <QListWidget>
+#include <QRawFont>
 #include <QSize>
 #include <QString>
 

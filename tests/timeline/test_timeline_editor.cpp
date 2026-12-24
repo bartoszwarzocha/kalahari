@@ -35,8 +35,8 @@
 
 #include "kalahari_tests/test_support/window_parts.h"
 
-#include <QApplication>
 #include <QAction>
+#include <QApplication>
 #include <QComboBox>
 #include <QDialog>
 #include <QFileInfo>

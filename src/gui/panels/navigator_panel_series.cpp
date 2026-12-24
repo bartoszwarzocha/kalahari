@@ -9,8 +9,8 @@
 #include "kalahari/core/book_project.h"
 #include "kalahari/core/book_type_package.h"
 #include "kalahari/core/project_manager.h"
-#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/panels/detail/navigator_panel_internal.h"
+#include "kalahari/gui/panels/navigator_panel.h"
 #include "kalahari/gui/shortcut_rules.h"
 
 #include <QAbstractItemView>

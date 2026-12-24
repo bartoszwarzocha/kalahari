@@ -26,8 +26,8 @@
 #include <QContextMenuEvent>
 #include <QElapsedTimer>
 #include <QKeyEvent>
-#include <QTextBlock>
 #include <QMenu>
+#include <QTextBlock>
 #include <QTimer>
 
 #include <algorithm>

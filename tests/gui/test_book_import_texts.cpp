@@ -8,6 +8,9 @@
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+#include "kalahari_tests/test_support/window_parts.h"
+
 #include <kalahari/core/book_project.h>
 #include <kalahari/core/book_type_package.h>
 #include <kalahari/core/book_type_registry.h>
@@ -15,7 +18,6 @@
 #include <kalahari/core/project_manager.h>
 #include <kalahari/editor/book_import.h>
 #include <kalahari/gui/book_import_texts.h>
-#include "kalahari_tests/test_support/window_parts.h"
 
 #include <QDir>
 #include <QFile>

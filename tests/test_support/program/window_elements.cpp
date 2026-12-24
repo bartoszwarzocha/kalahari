@@ -8,10 +8,10 @@
 #include "kalahari_tests/program/window_elements.h"
 
 #include <QAbstractButton>
-#include <QAction>
+#include <QAbstractScrollArea>
 #include <QAccessible>
 #include <QAccessibleInterface>
-#include <QAbstractScrollArea>
+#include <QAction>
 #include <QComboBox>
 #include <QDir>
 #include <QGroupBox>

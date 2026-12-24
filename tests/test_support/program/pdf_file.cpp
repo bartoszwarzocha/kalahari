@@ -24,8 +24,8 @@
 #include <QFile>
 #include <QFont>
 #include <QHash>
-#include <QImage>
 #include <QIODevice>
+#include <QImage>
 #include <QList>
 #include <QPointF>
 #include <QRawFont>

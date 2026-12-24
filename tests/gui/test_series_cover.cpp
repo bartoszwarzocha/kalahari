@@ -37,15 +37,15 @@
 
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QKeyEvent>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPalette>
 #include <QSet>
 #include <QSortFilterProxyModel>
-#include <QKeyEvent>
-#include <QMouseEvent>
-#include <QTableView>
 #include <QString>
 #include <QStringList>
+#include <QTableView>
 
 #include <algorithm>
 #include <array>
