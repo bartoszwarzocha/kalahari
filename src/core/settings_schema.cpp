@@ -563,13 +563,13 @@ std::map<std::string, json> filesDefaults() {
 std::map<std::string, json> editorTextDefaults() {
     return {
         // Editor: text
-        {"editor.fontFamily", "Georgia"},
-        {"editor.fontSize", 14},
+        {"editor.fontFamily", editor::DEFAULT_TEXT_FONT_FAMILY},
+        {"editor.fontSize", editor::DEFAULT_TEXT_FONT_SIZE},
         // How far apart the tab stops are: "indent", every first-line indent of the paragraph's
         // style (a style without one: editor.indentSize), or "spaces", every editor.tabSize
         // spaces of its font
-        {"editor.tabStops", "indent"},
-        {"editor.tabSize", 4},
+        {"editor.tabStops", editor::TAB_STOPS_INDENT},
+        {"editor.tabSize", editor::EditorTypography::DEFAULT_TAB_SPACES},
         // Where a chapter opens: "lastEdit", where its cursor was when it was closed last, or
         // "start"
         {"editor.chapterOpensAt", "lastEdit"},
@@ -635,10 +635,10 @@ std::map<std::string, json> editorTextDefaults() {
         {"editor.clippings.insert", "window"},
         {"editor.clippings.afterInsert", "keep"},
         {"editor.clippings.marks", true},
-        {"editor.lineHeight", 1.6},
-        {"editor.paragraphSpacing", 12.0},
+        {"editor.lineHeight", editor::EditorTypography::DEFAULT_LINE_HEIGHT},
+        {"editor.paragraphSpacing", editor::EditorTypography::DEFAULT_PARAGRAPH_SPACING},
         {"editor.firstLineIndent", true},
-        {"editor.indentSize", 24.0},
+        {"editor.indentSize", editor::EditorTypography::DEFAULT_INDENT_SIZE},
 
         // Editor: spelling as you type. The language is a dictionary (pl_PL) or a language
         // (pl); empty: the book's language

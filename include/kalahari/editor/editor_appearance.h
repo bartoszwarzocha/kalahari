@@ -346,9 +346,9 @@ struct EditorColors {
 // Typography Configuration
 // =============================================================================
 
-/// @brief Canonical default editor text font. Single source of truth: the editor,
-/// the settings dialog (SettingsCoordinator) and the toolbar font combo all read
-/// their fallback from here. When these drifted apart (dialog defaulted to Consolas
+/// @brief Canonical default editor text font. Single source of truth: the editor, the
+/// settings (settings_schema.cpp), the settings dialog (SettingsCoordinator) and the toolbar
+/// font combo all read their fallback from here. When these drifted apart (dialog defaulted to Consolas
 /// 12 while the editor used Georgia 14), saving settings silently changed the
 /// editor font, because the dialog persisted its own default on every save.
 inline constexpr const char* DEFAULT_TEXT_FONT_FAMILY = "Georgia";
@@ -359,20 +359,26 @@ inline constexpr int DEFAULT_TEXT_FONT_SIZE = 14;
 inline constexpr const char* TAB_STOPS_INDENT = "indent";  ///< TabStops::Indent
 inline constexpr const char* TAB_STOPS_SPACES = "spaces";  ///< TabStops::Spaces
 
-/// @brief Typography settings for the editor
+/// @brief Typography settings for the editor (by default those of the settings, which take
+///        them from here)
 struct EditorTypography {
+    static constexpr qreal DEFAULT_LINE_HEIGHT = 1.6;         ///< lineHeight by default
+    static constexpr qreal DEFAULT_PARAGRAPH_SPACING = 12.0;  ///< paragraphSpacing by default
+    static constexpr qreal DEFAULT_INDENT_SIZE = 24.0;        ///< indentSize by default
+    static constexpr int DEFAULT_TAB_SPACES = 4;              ///< tabSpaces by default
+
     // Main text
     QFont textFont{DEFAULT_TEXT_FONT_FAMILY, DEFAULT_TEXT_FONT_SIZE};  ///< Main text font
-    qreal lineHeight{1.6};                     ///< Line height multiplier
-    qreal paragraphSpacing{12.0};              ///< Space between paragraphs
+    qreal lineHeight{DEFAULT_LINE_HEIGHT};              ///< Line height multiplier
+    qreal paragraphSpacing{DEFAULT_PARAGRAPH_SPACING};  ///< Space between paragraphs
 
     // First line indent
     bool firstLineIndent{true};                ///< Indent first line of paragraphs
-    qreal indentSize{24.0};                    ///< First line indent in pixels
+    qreal indentSize{DEFAULT_INDENT_SIZE};     ///< First line indent in pixels
 
     // Tab stops: every first-line indent of the paragraph's style, or every few spaces
     TabStops tabStops{TabStops::Indent};       ///< How far apart the tab stops are
-    int tabSpaces{4};                          ///< Spaces between two tab stops
+    int tabSpaces{DEFAULT_TAB_SPACES};         ///< Spaces between two tab stops
 
     QFont uiFont{"Segoe UI", 10};              ///< Font of the Distraction-Free texts (word count)
 };
