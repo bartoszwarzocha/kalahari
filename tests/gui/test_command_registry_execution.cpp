@@ -40,8 +40,9 @@ void throwStdException() {
 
 /// @brief Command that throws unknown exception
 void throwUnknownException() {
+    // What the registry does with a command that throws something other than std::exception
     // NOLINTNEXTLINE(hicpp-exception-baseclass)
-    throw 42; // Non-std::exception
+    throw 42;
 }
 
 /// @brief The errors the registry reports to its error handler while this lives: it is the
