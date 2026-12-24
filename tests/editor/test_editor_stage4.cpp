@@ -108,7 +108,9 @@ struct PagedDocument {
         QTextCursor cursor(doc.get());
         cursor.beginEditBlock();
         for (int i = 0; i < paragraphs.size(); ++i) {
-            if (i > 0) cursor.insertBlock();
+            if (i > 0) {
+                cursor.insertBlock();
+            }
             cursor.insertText(paragraphs[i]);
         }
         cursor.endEditBlock();

@@ -104,7 +104,9 @@ bool DatabaseSchemaManager::createSchema()
         )
     )")) return false;
 
-    if (!execSql("CREATE INDEX idx_chapters_order ON chapters(order_index)")) return false;
+    if (!execSql("CREATE INDEX idx_chapters_order ON chapters(order_index)")) {
+        return false;
+    }
 
     // Chapter history
     if (!execSql(R"(
@@ -131,7 +133,9 @@ bool DatabaseSchemaManager::createSchema()
         )
     )")) return false;
 
-    if (!execSql("CREATE INDEX idx_stats_timestamp ON session_stats(timestamp)")) return false;
+    if (!execSql("CREATE INDEX idx_stats_timestamp ON session_stats(timestamp)")) {
+        return false;
+    }
 
     // Paragraph styles
     if (!execSql(R"(

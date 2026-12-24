@@ -88,7 +88,9 @@ struct LaidOutDocument {
         cursor.select(QTextCursor::Document);
         cursor.removeSelectedText();
         for (int i = 0; i < paragraphs.size(); ++i) {
-            if (i > 0) cursor.insertBlock();
+            if (i > 0) {
+                cursor.insertBlock();
+            }
             cursor.insertText(paragraphs[i]);
         }
         cursor.endEditBlock();
@@ -98,7 +100,9 @@ struct LaidOutDocument {
 
     [[nodiscard]] QStringList paragraphs() const {
         QStringList out;
-        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) out << b.text();
+        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+            out << b.text();
+        }
         return out;
     }
 };
@@ -131,7 +135,9 @@ Geometry referenceGeometry(const QStringList& paragraphs, qreal width) {
 
 /// Number of blocks whose height/position differs from the reference.
 int mismatchCount(const Geometry& actual, const Geometry& expected) {
-    if (actual.height.size() != expected.height.size()) return -1;
+    if (actual.height.size() != expected.height.size()) {
+        return -1;
+    }
     int mismatches = 0;
     for (size_t i = 0; i < actual.height.size(); ++i) {
         if (std::abs(actual.height[i] - expected.height[i]) > 0.5 ||
@@ -145,14 +151,18 @@ int mismatchCount(const Geometry& actual, const Geometry& expected) {
 int unlaidBlockCount(const Geometry& g) {
     int n = 0;
     for (const int lines : g.lineCount) {
-        if (lines == 0) ++n;
+        if (lines == 0) {
+            ++n;
+        }
     }
     return n;
 }
 
 QStringList longParagraphs(int count, int firstIndex = 0) {
     QStringList list;
-    for (int i = 0; i < count; ++i) list << longParagraph(firstIndex + i);
+    for (int i = 0; i < count; ++i) {
+        list << longParagraph(firstIndex + i);
+    }
     return list;
 }
 
@@ -169,7 +179,9 @@ TEST_CASE("Stage0 layout: initial load lays out every block", "[editor][stage0][
     const Geometry g = geometryOf(d.doc.get());
     CHECK(unlaidBlockCount(g) == 0);
     // Long paragraphs at a narrow width must wrap
-    for (const int lines : g.lineCount) CHECK(lines > 1);
+    for (const int lines : g.lineCount) {
+        CHECK(lines > 1);
+    }
     // Positions are cumulative heights with no gaps
     for (size_t i = 1; i < g.y.size(); ++i) {
         CHECK(g.y[i] == Approx(g.y[i - 1] + g.height[i - 1]));
@@ -362,7 +374,9 @@ Geometry editorReference(BookEditor& editor) {
     ref.doc->setDefaultFont(editor.textDocument()->defaultFont());
     ref.layout->setTypography(layout->typography());
     QStringList paras;
-    for (QTextBlock b = editor.textDocument()->begin(); b.isValid(); b = b.next()) paras << b.text();
+    for (QTextBlock b = editor.textDocument()->begin(); b.isValid(); b = b.next()) {
+        paras << b.text();
+    }
     ref.load(paras);
     return geometryOf(ref.doc.get());
 }

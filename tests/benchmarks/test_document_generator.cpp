@@ -147,7 +147,9 @@ QString TestDocumentGenerator::generatePlainText()
         // Don't overshoot target word count too much
         if (currentWordCount + paragraphLength > m_config.targetWordCount + 100) {
             paragraphLength = m_config.targetWordCount - currentWordCount;
-            if (paragraphLength <= 0) break;
+            if (paragraphLength <= 0) {
+                break;
+            }
         }
 
         const QString paragraph = generateParagraph(paragraphLength, isHeading);
@@ -194,7 +196,9 @@ QString TestDocumentGenerator::generateKml()
         // Don't overshoot target word count too much
         if (currentWordCount + paragraphLength > m_config.targetWordCount + 100) {
             paragraphLength = m_config.targetWordCount - currentWordCount;
-            if (paragraphLength <= 0) break;
+            if (paragraphLength <= 0) {
+                break;
+            }
         }
 
         // A heading of the second level; dialog in the style Dialogue
@@ -311,9 +315,13 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 
             result.append("<b>");
             for (int j = 0; j < formatLen; ++j) {
-                if (j > 0) result.append(' ');
+                if (j > 0) {
+                    result.append(' ');
+                }
                 QString word = getRandomWord();
-                if (i == 0 && j == 0) word[0] = word[0].toUpper();
+                if (i == 0 && j == 0) {
+                    word[0] = word[0].toUpper();
+                }
                 result.append(word);
             }
             result.append("</b>");
@@ -325,9 +333,13 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 
             result.append("<i>");
             for (int j = 0; j < formatLen; ++j) {
-                if (j > 0) result.append(' ');
+                if (j > 0) {
+                    result.append(' ');
+                }
                 QString word = getRandomWord();
-                if (i == 0 && j == 0) word[0] = word[0].toUpper();
+                if (i == 0 && j == 0) {
+                    word[0] = word[0].toUpper();
+                }
                 result.append(word);
             }
             result.append("</i>");
@@ -335,7 +347,9 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
         } else {
             // Plain word
             QString word = getRandomWord();
-            if (i == 0) word[0] = word[0].toUpper();
+            if (i == 0) {
+                word[0] = word[0].toUpper();
+            }
             result.append(word);
             i++;
         }

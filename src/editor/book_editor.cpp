@@ -604,7 +604,9 @@ void BookEditor::syncPipelineCursor()
 
 void BookEditor::updatePipelineScroll()
 {
-    if (!m_renderPipeline) return;
+    if (!m_renderPipeline) {
+        return;
+    }
     m_renderPipeline->updateScroll(scrollOffset());
 }
 
@@ -623,7 +625,9 @@ std::pair<double, double> BookEditor::getScrollPadding() const
 void BookEditor::setupPipelineTextSource()
 {
     // Phase 14: Set text source ONCE when document changes
-    if (!m_renderPipeline) return;
+    if (!m_renderPipeline) {
+        return;
+    }
 
     if (m_textBuffer) {
         auto* existingSource = dynamic_cast<QTextDocumentSource*>(m_renderPipeline->textSource());

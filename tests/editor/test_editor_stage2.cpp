@@ -80,7 +80,9 @@ struct TypesetDocument {
         QTextCursor cursor(doc.get());
         cursor.beginEditBlock();
         for (int i = 0; i < paragraphs.size(); ++i) {
-            if (i > 0) cursor.insertBlock();
+            if (i > 0) {
+                cursor.insertBlock();
+            }
             cursor.insertText(paragraphs[i]);
         }
         cursor.endEditBlock();
@@ -140,7 +142,9 @@ bool differs(const QImage& image, int x, int y, QColor background) {
 int leftmostInk(const QImage& image, int left, int top, int bottom, QColor background) {
     for (int x = std::max(0, left); x < image.width(); ++x) {
         for (int y = std::max(0, top); y < std::min(bottom, image.height()); ++y) {
-            if (differs(image, x, y, background)) return x;
+            if (differs(image, x, y, background)) {
+                return x;
+            }
         }
     }
     return -1;
@@ -388,7 +392,9 @@ TEST_CASE("Stage2 typography: going to the first line scrolls to the document to
     resizeWidget(editor, QSize(600, 400));
     editor.setAppearance(appearanceWith(2.0, 10.0, false, 0.0));
     QStringList paragraphs;
-    for (int i = 0; i < 20; ++i) paragraphs << longParagraph(i);
+    for (int i = 0; i < 20; ++i) {
+        paragraphs << longParagraph(i);
+    }
     editor.fromKml(kmlOf(paragraphs));
 
     editor.setCursorPosition({.paragraph = 19, .offset = 0});
@@ -689,7 +695,9 @@ TEST_CASE("Stage2 paste: Enter and Delete over a selection are one undo step",
 TEST_CASE("Stage2 paste: the image after paste and undo is the image before",
           "[editor][stage2][paste][render]") {
     QStringList paragraphs;
-    for (int i = 0; i < 6; ++i) paragraphs << longParagraph(i);
+    for (int i = 0; i < 6; ++i) {
+        paragraphs << longParagraph(i);
+    }
     auto editor = editorWith(kmlOf(paragraphs));
     editor->setSelection(
         {.start = {.paragraph = 3, .offset = 10}, .end = {.paragraph = 5, .offset = 30}});
@@ -864,7 +872,9 @@ TEST_CASE("Stage2 on demand: small edits are laid out at once, a large paste wai
     d.layout->layoutPendingBlocks();
     CHECK_FALSE(d.block(50).layout()->cacheEnabled());
     QStringList text;
-    for (QTextBlock b = d.doc->begin(); b.isValid(); b = b.next()) text << b.text();
+    for (QTextBlock b = d.doc->begin(); b.isValid(); b = b.next()) {
+        text << b.text();
+    }
     TypesetDocument reference;
     reference.load(text);
     reference.layout->layoutPendingBlocks();

@@ -907,7 +907,9 @@ void DashboardPanel::updateRecentFilesList()
         int count = 0;
         const int maxItems = getMaxItems();
         for (const QString& filePath : recentFiles) {
-            if (count >= maxItems) break;
+            if (count >= maxItems) {
+                break;
+            }
             QWidget* card = createRecentFileCard(filePath, m_filesListWidget);
             m_filesListLayout->addWidget(card);
             ++count;

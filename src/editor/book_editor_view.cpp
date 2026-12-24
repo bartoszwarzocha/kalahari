@@ -118,7 +118,9 @@ qreal BookEditor::scrollOffset() const
 
 void BookEditor::setScrollOffset(qreal offset)
 {
-    if (!m_viewportManager) return;
+    if (!m_viewportManager) {
+        return;
+    }
 
     const qreal oldOffset = m_viewportManager->scrollPosition();
     m_viewportManager->setScrollPosition(offset);
@@ -819,7 +821,9 @@ qreal BookEditor::getCursorDocumentY() const
     qreal paraY = blockRect.y();
 
     int offsetInBlock = qMin(m_cursorPosition.offset, block.length() - 1);
-    if (offsetInBlock < 0) offsetInBlock = 0;
+    if (offsetInBlock < 0) {
+        offsetInBlock = 0;
+    }
 
     const QTextLine line = layout->lineForTextPosition(offsetInBlock);
     if (line.isValid()) {

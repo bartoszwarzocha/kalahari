@@ -305,7 +305,9 @@ void LogPanel::createToolbar() {
 }
 
 void LogPanel::rebuildDisplay() {
-    if (m_logEdit == nullptr) return;
+    if (m_logEdit == nullptr) {
+        return;
+    }
 
     // Block signals during rebuild
     m_logEdit->blockSignals(true);

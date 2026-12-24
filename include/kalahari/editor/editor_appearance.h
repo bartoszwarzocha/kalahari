@@ -542,8 +542,12 @@ inline constexpr const char* MARGIN_NUMBERING_PARAGRAPHS = "paragraphs";  ///< M
 
 /// @brief The numbering of a name of the settings (MarginNumbering::None for another name)
 inline MarginNumbering marginNumberingFromName(const QString& name) {
-    if (name == QLatin1String(MARGIN_NUMBERING_LINES)) return MarginNumbering::Lines;
-    if (name == QLatin1String(MARGIN_NUMBERING_PARAGRAPHS)) return MarginNumbering::Paragraphs;
+    if (name == QLatin1String(MARGIN_NUMBERING_LINES)) {
+        return MarginNumbering::Lines;
+    }
+    if (name == QLatin1String(MARGIN_NUMBERING_PARAGRAPHS)) {
+        return MarginNumbering::Paragraphs;
+    }
     return MarginNumbering::None;
 }
 

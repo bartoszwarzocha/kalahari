@@ -135,10 +135,14 @@ void BookEditor::moveCursorUp()
     }
 
     const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
-    if (!block.isValid()) return;
+    if (!block.isValid()) {
+        return;
+    }
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-    if (layout == nullptr || layout->lineCount() == 0) return;
+    if (layout == nullptr || layout->lineCount() == 0) {
+        return;
+    }
 
     // Find current line within this paragraph
     const int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
@@ -188,10 +192,14 @@ void BookEditor::moveCursorDown()
     }
 
     const QTextBlock block = m_textBuffer->findBlockByNumber(m_cursorPosition.paragraph);
-    if (!block.isValid()) return;
+    if (!block.isValid()) {
+        return;
+    }
 
     QTextLayout* layout = KalahariTextDocumentLayout::blockLayout(block);
-    if (layout == nullptr || layout->lineCount() == 0) return;
+    if (layout == nullptr || layout->lineCount() == 0) {
+        return;
+    }
 
     // Find current line within this paragraph
     const int currentLine = layout->lineForTextPosition(m_cursorPosition.offset).lineNumber();
@@ -299,7 +307,9 @@ void BookEditor::moveCursorToDocEnd()
     const int lastPara = m_textBuffer->blockCount() - 1;
     const QTextBlock lastBlock = m_textBuffer->lastBlock();
     int lastOffset = lastBlock.isValid() ? lastBlock.length() - 1 : 0;
-    if (lastOffset < 0) lastOffset = 0;
+    if (lastOffset < 0) {
+        lastOffset = 0;
+    }
 
     setCursorPosition({.paragraph = lastPara, .offset = lastOffset});
 
@@ -533,7 +543,9 @@ void BookEditor::selectParagraphAtCursor()
     SelectionRange range;
     range.start = {.paragraph = m_cursorPosition.paragraph, .offset = 0};
     int charCount = block.length() - 1;
-    if (charCount < 0) charCount = 0;
+    if (charCount < 0) {
+        charCount = 0;
+    }
     range.end = {.paragraph = m_cursorPosition.paragraph, .offset = charCount};
 
     m_selectionAnchor = range.start;

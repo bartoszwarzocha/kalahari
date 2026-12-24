@@ -194,9 +194,15 @@ void BookEditorAccessible::setCursorPosition(int position)
 QString BookEditorAccessible::text(int startOffset, int endOffset) const
 {
     const QString fullText = documentText();
-    if (startOffset < 0) startOffset = 0;
-    if (endOffset > fullText.length()) endOffset = fullText.length();
-    if (startOffset >= endOffset) return {};
+    if (startOffset < 0) {
+        startOffset = 0;
+    }
+    if (endOffset > fullText.length()) {
+        endOffset = fullText.length();
+    }
+    if (startOffset >= endOffset) {
+        return {};
+    }
 
     return fullText.mid(startOffset, endOffset - startOffset);
 }
@@ -287,8 +293,12 @@ void BookEditorAccessible::scrollToSubstring(int startOffset, int /*endOffset*/)
 void BookEditorAccessible::selection(int selectionIndex, int* startOffset, int* endOffset) const
 {
     if (selectionIndex != 0 || startOffset == nullptr || endOffset == nullptr) {
-        if (startOffset != nullptr) *startOffset = 0;
-        if (endOffset != nullptr) *endOffset = 0;
+        if (startOffset != nullptr) {
+            *startOffset = 0;
+        }
+        if (endOffset != nullptr) {
+            *endOffset = 0;
+        }
         return;
     }
 
@@ -309,8 +319,12 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     BookEditor* editor = bookEditor();
     auto* doc = editor != nullptr ? editor->textDocument() : nullptr;
     if (doc == nullptr) {
-        if (startOffset != nullptr) *startOffset = offset;
-        if (endOffset != nullptr) *endOffset = offset;
+        if (startOffset != nullptr) {
+            *startOffset = offset;
+        }
+        if (endOffset != nullptr) {
+            *endOffset = offset;
+        }
         return {};
     }
 
@@ -320,8 +334,12 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     // Get block for style info (Phase 11: QTextDocument)
     const QTextBlock block = doc->findBlockByNumber(paraIndex);
     if (!block.isValid()) {
-        if (startOffset != nullptr) *startOffset = offset;
-        if (endOffset != nullptr) *endOffset = offset;
+        if (startOffset != nullptr) {
+            *startOffset = offset;
+        }
+        if (endOffset != nullptr) {
+            *endOffset = offset;
+        }
         return {};
     }
 
@@ -329,8 +347,12 @@ QString BookEditorAccessible::attributes(int offset, int* startOffset, int* endO
     const int paraStart = toAbsoluteOffset(paraIndex, 0);
     const int paraEnd = toAbsoluteOffset(paraIndex, block.text().length());
 
-    if (startOffset != nullptr) *startOffset = paraStart;
-    if (endOffset != nullptr) *endOffset = paraEnd;
+    if (startOffset != nullptr) {
+        *startOffset = paraStart;
+    }
+    if (endOffset != nullptr) {
+        *endOffset = paraEnd;
+    }
 
     // Return basic style attributes from QTextBlockFormat
     // Format: "key1:value1;key2:value2"
@@ -384,7 +406,9 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
     // Phase 11: iterate QTextBlocks
     for (int i = 0; i < doc->blockCount(); ++i) {
         const QTextBlock block = doc->findBlockByNumber(i);
-        if (!block.isValid()) continue;
+        if (!block.isValid()) {
+            continue;
+        }
 
         const int blockLen = block.text().length();
         if (remaining <= blockLen) {
@@ -406,7 +430,9 @@ void BookEditorAccessible::fromAbsoluteOffset(int absoluteOffset, int& paragraph
 
     // Past end of document
     paragraphIndex = doc->blockCount() - 1;
-    if (paragraphIndex < 0) paragraphIndex = 0;
+    if (paragraphIndex < 0) {
+        paragraphIndex = 0;
+    }
 
     if (doc->blockCount() > 0) {
         const QTextBlock lastBlock = doc->findBlockByNumber(paragraphIndex);

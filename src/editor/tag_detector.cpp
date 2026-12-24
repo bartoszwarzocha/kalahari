@@ -185,11 +185,12 @@ QString TagDetector::nameForType(TagType type)
 TagType TagDetector::typeFromKeyword(const QString& keyword)
 {
     const QString upper = keyword.toUpper();
-    if (upper == QStringLiteral("TODO"))    return TagType::Todo;
-    if (upper == QStringLiteral("FIX"))     return TagType::Fix;
-    if (upper == QStringLiteral("CHECK"))   return TagType::Check;
-    if (upper == QStringLiteral("NOTE"))    return TagType::Note;
-    if (upper == QStringLiteral("WARNING")) return TagType::Warning;
+    for (const TagType type :
+         {TagType::Todo, TagType::Fix, TagType::Check, TagType::Note, TagType::Warning}) {
+        if (nameForType(type) == upper) {
+            return type;
+        }
+    }
     return TagType::Note;  // Default fallback
 }
 

@@ -219,10 +219,14 @@ double ViewportManager::maxScrollPosition() const {
 }
 
 double ViewportManager::clampScrollPosition(double y) const {
-    if (y < 0.0) return 0.0;
+    if (y < 0.0) {
+        return 0.0;
+    }
 
     const double maxY = maxScrollPosition();
-    if (y > maxY) return maxY;
+    if (y > maxY) {
+        return maxY;
+    }
 
     return y;
 }
@@ -300,7 +304,9 @@ size_t ViewportManager::bufferStart() const {
 }
 
 size_t ViewportManager::bufferEnd() const {
-    if (m_document == nullptr) return 0;
+    if (m_document == nullptr) {
+        return 0;
+    }
 
     const auto count = static_cast<size_t>(m_document->blockCount());
     const size_t end = m_lastVisible + m_bufferSize;
@@ -355,13 +361,17 @@ void ViewportManager::notifyRangeChanged() {
 
 double ViewportManager::scrollbarPosition() const {
     const double maxY = maxScrollPosition();
-    if (maxY <= 0.0) return 0.0;
+    if (maxY <= 0.0) {
+        return 0.0;
+    }
     return m_scrollY / maxY;
 }
 
 double ViewportManager::scrollbarThumbSize() const {
     const double totalHeight = totalDocumentHeight();
-    if (totalHeight <= 0.0) return 1.0;
+    if (totalHeight <= 0.0) {
+        return 1.0;
+    }
 
     const double viewHeight = visibleDocumentHeight();
     const double thumbSize = viewHeight / totalHeight;
@@ -389,12 +399,16 @@ QRectF ViewportManager::viewportRect() const {
 }
 
 double ViewportManager::totalDocumentHeight() const {
-    if (m_document == nullptr) return 0.0;
+    if (m_document == nullptr) {
+        return 0.0;
+    }
     return m_document->documentLayout()->documentSize().height();
 }
 
 size_t ViewportManager::paragraphAtY(double y) const {
-    if (m_document == nullptr) return 0;
+    if (m_document == nullptr) {
+        return 0;
+    }
 
     // The editor's layout keeps cumulative block positions: binary search there
     if (const auto* layout = kalahariLayout(m_document)) {
@@ -417,7 +431,9 @@ size_t ViewportManager::paragraphAtY(double y) const {
 }
 
 double ViewportManager::paragraphY(size_t index) const {
-    if (m_document == nullptr) return 0.0;
+    if (m_document == nullptr) {
+        return 0.0;
+    }
 
     const QTextBlock block = m_document->findBlockByNumber(static_cast<int>(index));
     if (!block.isValid()) {
@@ -427,10 +443,14 @@ double ViewportManager::paragraphY(size_t index) const {
 }
 
 double ViewportManager::paragraphHeight(size_t index) const {
-    if (m_document == nullptr) return 0.0;
+    if (m_document == nullptr) {
+        return 0.0;
+    }
 
     const QTextBlock block = m_document->findBlockByNumber(static_cast<int>(index));
-    if (!block.isValid()) return 0.0;
+    if (!block.isValid()) {
+        return 0.0;
+    }
     return m_document->documentLayout()->blockBoundingRect(block).height();
 }
 

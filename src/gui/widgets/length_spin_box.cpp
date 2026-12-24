@@ -81,10 +81,12 @@ QString suffixOf(LengthUnit unit) {
 } // namespace
 
 LengthUnit lengthUnitFromName(const QString& name) {
-    if (name == QStringLiteral("px")) return LengthUnit::Pixels;
-    if (name == QStringLiteral("cm")) return LengthUnit::Centimeters;
-    if (name == QStringLiteral("in")) return LengthUnit::Inches;
-    if (name == QStringLiteral("pt")) return LengthUnit::Points;
+    for (const LengthUnit unit : {LengthUnit::Pixels, LengthUnit::Millimeters,
+                                  LengthUnit::Centimeters, LengthUnit::Inches, LengthUnit::Points}) {
+        if (lengthUnitName(unit) == name) {
+            return unit;
+        }
+    }
     return LengthUnit::Millimeters;
 }
 

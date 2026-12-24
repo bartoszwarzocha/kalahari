@@ -220,7 +220,9 @@ void report(const std::vector<BenchRow>& rows, const QStringList& header,
             const QString& defaultPath = QStringLiteral("stage0_benchmark_results.md")) {
     QString out;
     QTextStream s(&out);
-    for (const auto& line : header) s << line << "\n";
+    for (const auto& line : header) {
+        s << line << "\n";
+    }
     s << "\n| Operacja | Czas [ms] | Uwagi |\n|---|---:|---|\n";
     for (const auto& r : rows) {
         s << "| " << r.operation << " | " << QString::number(r.ms, 'f', 1) << " | " << r.note
@@ -231,7 +233,9 @@ void report(const std::vector<BenchRow>& rows, const QStringList& header,
     WARN(out.toStdString());  // Catch2 always prints WARN messages
 
     QString path = qEnvironmentVariable("KALAHARI_BENCH_OUT");
-    if (path.isEmpty()) path = defaultPath;
+    if (path.isEmpty()) {
+        path = defaultPath;
+    }
     QFile file(path);
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         file.write(out.toUtf8());
@@ -621,7 +625,9 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
         return timeMs([&] {
             for (const QChar c : typed) {
                 typeChar(editor, c);
-                if (withPaint) paint(editor);
+                if (withPaint) {
+                    paint(editor);
+                }
             }
         });
     };
@@ -697,9 +703,17 @@ TEST_CASE("Stage0 benchmark: editor operations on a 150k-word document",
         vm.setDocument(editor.textDocument());
         const size_t last = editor.paragraphCount() - 1;
         double sink = 0.0;
-        const double yMs = timeMs([&] { for (int i = 0; i < 100; ++i) sink += vm.paragraphY(last); });
+        const double yMs = timeMs([&] {
+            for (int i = 0; i < 100; ++i) {
+                sink += vm.paragraphY(last);
+            }
+        });
         const double total = vm.totalDocumentHeight();
-        const double atMs = timeMs([&] { for (int i = 0; i < 100; ++i) sink += static_cast<double>(vm.paragraphAtY(total - 1.0)); });
+        const double atMs = timeMs([&] {
+            for (int i = 0; i < 100; ++i) {
+                sink += static_cast<double>(vm.paragraphAtY(total - 1.0));
+            }
+        });
         const double scrollMs = timeMs([&] { vm.setScrollPosition(total); });
         rows.push_back({.operation = QStringLiteral("ViewportManager::paragraphY(ostatni) ×100"),
                         .ms = yMs,

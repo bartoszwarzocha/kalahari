@@ -48,29 +48,39 @@ QTextDocumentSource::QTextDocumentSource(QTextDocument* document)
 }
 
 size_t QTextDocumentSource::paragraphCount() const {
-    if (m_document == nullptr) return 0;
+    if (m_document == nullptr) {
+        return 0;
+    }
     return static_cast<size_t>(m_document->blockCount());
 }
 
 QString QTextDocumentSource::paragraphText(size_t index) const {
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return {};
+    if (!block.isValid()) {
+        return {};
+    }
     return block.text();
 }
 
 size_t QTextDocumentSource::paragraphLength(size_t index) const {
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return 0;
+    if (!block.isValid()) {
+        return 0;
+    }
     return static_cast<size_t>(block.length());
 }
 
 QString QTextDocumentSource::plainText() const {
-    if (m_document == nullptr) return {};
+    if (m_document == nullptr) {
+        return {};
+    }
     return m_document->toPlainText();
 }
 
 size_t QTextDocumentSource::characterCount() const {
-    if (m_document == nullptr) return 0;
+    if (m_document == nullptr) {
+        return 0;
+    }
     return static_cast<size_t>(m_document->characterCount());
 }
 
@@ -114,7 +124,9 @@ void addFieldHighlights(std::vector<TextHighlight>& highlights, const QTextBlock
 std::vector<TextHighlight> QTextDocumentSource::paragraphHighlights(size_t index) const {
     std::vector<TextHighlight> highlights;
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return highlights;
+    if (!block.isValid()) {
+        return highlights;
+    }
     addCheckHighlights(highlights, block);
     if (hasFields(block)) {
         addFieldHighlights(
@@ -138,7 +150,9 @@ std::vector<FormattingMark> QTextDocumentSource::paragraphFormattingMarks(size_t
 std::vector<ColoredText> QTextDocumentSource::paragraphColors(size_t index) const {
     std::vector<ColoredText> colored;
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return colored;
+    if (!block.isValid()) {
+        return colored;
+    }
     for (QTextBlock::iterator it = block.begin(); !it.atEnd(); ++it) {
         const QTextFragment fragment = it.fragment();
         const QColor color = textColorOf(fragment.charFormat());
@@ -182,10 +196,14 @@ void QTextDocumentSource::ensureLayouted(size_t first, size_t last) {
 }
 
 double QTextDocumentSource::paragraphY(size_t index) const {
-    if (m_document == nullptr) return 0.0;
+    if (m_document == nullptr) {
+        return 0.0;
+    }
 
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return 0.0;
+    if (!block.isValid()) {
+        return 0.0;
+    }
 
     // Use document layout for accurate positioning
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
@@ -210,10 +228,14 @@ double QTextDocumentSource::paragraphY(size_t index) const {
 }
 
 double QTextDocumentSource::paragraphHeight(size_t index) const {
-    if (m_document == nullptr) return GUESSED_PARAGRAPH_HEIGHT;
+    if (m_document == nullptr) {
+        return GUESSED_PARAGRAPH_HEIGHT;
+    }
 
     const QTextBlock block = blockAt(index);
-    if (!block.isValid()) return GUESSED_PARAGRAPH_HEIGHT;
+    if (!block.isValid()) {
+        return GUESSED_PARAGRAPH_HEIGHT;
+    }
 
     // Use document layout for accurate height
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
@@ -232,7 +254,9 @@ double QTextDocumentSource::paragraphHeight(size_t index) const {
 }
 
 double QTextDocumentSource::totalHeight() const {
-    if (m_document == nullptr) return 0.0;
+    if (m_document == nullptr) {
+        return 0.0;
+    }
 
     // Use document layout for accurate total height
     QAbstractTextDocumentLayout* docLayout = m_document->documentLayout();
@@ -428,7 +452,9 @@ std::optional<TableCellSelection> QTextDocumentSource::cellSelection(
 
 
 size_t QTextDocumentSource::paragraphAtY(double y) const {
-    if (m_document == nullptr || y < 0) return 0;
+    if (m_document == nullptr || y < 0) {
+        return 0;
+    }
 
     // The editor's layout finds the block from its cached positions
     if (const auto* layout = kalahariLayout()) {
@@ -541,7 +567,9 @@ KalahariTextDocumentLayout* QTextDocumentSource::kalahariLayout() const {
 }
 
 QTextBlock QTextDocumentSource::blockAt(size_t index) const {
-    if (m_document == nullptr) return {};
+    if (m_document == nullptr) {
+        return {};
+    }
     return m_document->findBlockByNumber(static_cast<int>(index));
 }
 

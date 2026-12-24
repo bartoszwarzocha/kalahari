@@ -538,7 +538,9 @@ std::string SettingsManager::keyToJsonPointer(const std::string& key) const {
     // Convert "window.width" to "/window/width"
     std::string pointer = "/" + key;
     for (char& c : pointer) {
-        if (c == '.') c = '/';
+        if (c == '.') {
+            c = '/';
+        }
     }
     return pointer;
 }

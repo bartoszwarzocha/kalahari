@@ -78,23 +78,47 @@ struct Marks {
 
     [[nodiscard]] QString open() const {
         QString result;
-        if (bold) result += QStringLiteral("**");
-        if (italic) result += QStringLiteral("*");
-        if (strike) result += QStringLiteral("~~");
-        if (underline) result += QStringLiteral("<u>");
-        if (superscript) result += QStringLiteral("<sup>");
-        if (subscript) result += QStringLiteral("<sub>");
+        if (bold) {
+            result += QStringLiteral("**");
+        }
+        if (italic) {
+            result += QStringLiteral("*");
+        }
+        if (strike) {
+            result += QStringLiteral("~~");
+        }
+        if (underline) {
+            result += QStringLiteral("<u>");
+        }
+        if (superscript) {
+            result += QStringLiteral("<sup>");
+        }
+        if (subscript) {
+            result += QStringLiteral("<sub>");
+        }
         return result;
     }
 
     [[nodiscard]] QString close() const {
         QString result;
-        if (subscript) result += QStringLiteral("</sub>");
-        if (superscript) result += QStringLiteral("</sup>");
-        if (underline) result += QStringLiteral("</u>");
-        if (strike) result += QStringLiteral("~~");
-        if (italic) result += QStringLiteral("*");
-        if (bold) result += QStringLiteral("**");
+        if (subscript) {
+            result += QStringLiteral("</sub>");
+        }
+        if (superscript) {
+            result += QStringLiteral("</sup>");
+        }
+        if (underline) {
+            result += QStringLiteral("</u>");
+        }
+        if (strike) {
+            result += QStringLiteral("~~");
+        }
+        if (italic) {
+            result += QStringLiteral("*");
+        }
+        if (bold) {
+            result += QStringLiteral("**");
+        }
         return result;
     }
 };

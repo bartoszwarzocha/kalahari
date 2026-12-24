@@ -1530,7 +1530,9 @@ TEST_CASE("Import: Markdown", "[import][markdown]") {
     const std::vector<ImportRun>& runs = blocks[1].runs;
     QStringList italic;
     for (const ImportRun& run : runs) {
-        if (run.format.italic) italic << run.text;
+        if (run.format.italic) {
+            italic << run.text;
+        }
     }
     CHECK(italic == QStringList{QStringLiteral("kursywa"), QStringLiteral("też kursywa")});
     CHECK(std::ranges::any_of(runs, [](const ImportRun& run) {

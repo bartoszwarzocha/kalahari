@@ -523,7 +523,9 @@ TEST_CASE("Stage3 find: Find opens the bar with the selected text and finds it",
         fields[1]->setText(QStringLiteral("term"));
         QPushButton* replaceAll = nullptr;
         for (QPushButton* button : bar->findChildren<QPushButton*>()) {
-            if (button->text() == QStringLiteral("Replace All")) replaceAll = button;
+            if (button->text() == QStringLiteral("Replace All")) {
+                replaceAll = button;
+            }
         }
         REQUIRE(replaceAll != nullptr);
 

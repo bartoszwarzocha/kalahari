@@ -39,7 +39,9 @@ namespace kalahari::test {
 /// KML document with one plain paragraph per string
 inline QString kmlOf(const QStringList& paragraphs) {
     QString kml = QStringLiteral("<kml>");
-    for (const auto& p : paragraphs) kml += QStringLiteral("<p>") + p + QStringLiteral("</p>");
+    for (const auto& p : paragraphs) {
+        kml += QStringLiteral("<p>") + p + QStringLiteral("</p>");
+    }
     return kml + QStringLiteral("</kml>");
 }
 
@@ -69,11 +71,15 @@ constexpr int DICTIONARY_WAIT_MS = 120000;
 
 /// Run the event loop until @p done returns true or @p timeoutMs passes
 inline bool waitUntil(const std::function<bool()>& done, int timeoutMs = 2000) {
-    if (done()) return true;
+    if (done()) {
+        return true;
+    }
     QEventLoop loop;
     QTimer poll;
     QObject::connect(&poll, &QTimer::timeout, &loop, [&loop, &done] {
-        if (done()) loop.quit();
+        if (done()) {
+            loop.quit();
+        }
     });
     poll.start(5);
     QTimer::singleShot(timeoutMs, &loop, &QEventLoop::quit);

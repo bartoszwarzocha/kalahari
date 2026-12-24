@@ -160,7 +160,9 @@ struct KeyboardShortcut {
     /// @brief Less-than comparison (for std::map ordering)
     /// @note Needed for using KeyboardShortcut as map key
     bool operator<(const KeyboardShortcut& other) const noexcept {
-        if (keyCode != other.keyCode) return keyCode < other.keyCode;
+        if (keyCode != other.keyCode) {
+            return keyCode < other.keyCode;
+        }
         return modifiers < other.modifiers;
     }
 };

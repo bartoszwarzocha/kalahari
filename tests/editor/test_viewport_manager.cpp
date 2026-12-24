@@ -41,10 +41,14 @@ static std::unique_ptr<QTextDocument> createTestDocument(size_t paragraphCount) 
 /// @brief Get actual block height from document (for test expectations)
 /// @note Returns estimated height (20.0) when layout not available
 static double getBlockHeight(QTextDocument* doc, int blockIndex) {
-    if (doc == nullptr) return 20.0;
+    if (doc == nullptr) {
+        return 20.0;
+    }
 
     const QTextBlock block = doc->findBlockByNumber(blockIndex);
-    if (!block.isValid()) return 20.0;
+    if (!block.isValid()) {
+        return 20.0;
+    }
 
     // Try document layout
     if (auto* layout = doc->documentLayout()) {
@@ -60,7 +64,9 @@ static double getBlockHeight(QTextDocument* doc, int blockIndex) {
 
 /// @brief Get total document height (for test expectations)
 static double getTotalHeight(QTextDocument* doc) {
-    if (doc == nullptr) return 0.0;
+    if (doc == nullptr) {
+        return 0.0;
+    }
 
     if (auto* layout = doc->documentLayout()) {
         return layout->documentSize().height();

@@ -953,7 +953,9 @@ TEST_CASE("KmlSerializer - Performance sanity", "[editor][kml_serializer][perfor
         QTextCursor cursor(&doc);
 
         for (int i = 0; i < 100; ++i) {
-            if (i > 0) cursor.insertBlock();
+            if (i > 0) {
+                cursor.insertBlock();
+            }
             cursor.insertText(QString("Paragraph %1 with some text").arg(i));
         }
 

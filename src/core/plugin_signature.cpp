@@ -391,8 +391,12 @@ std::vector<uint8_t> PluginSignature::base64Decode(const std::string& base64) {
 
     // Count padding
     size_t padding = 0;
-    if (inputLen >= 1 && base64[inputLen - 1] == '=') padding++;
-    if (inputLen >= 2 && base64[inputLen - 2] == '=') padding++;
+    if (inputLen >= 1 && base64[inputLen - 1] == '=') {
+        padding++;
+    }
+    if (inputLen >= 2 && base64[inputLen - 2] == '=') {
+        padding++;
+    }
 
     // Calculate output length
     const size_t outputLen = ((inputLen / 4) * 3) - padding;

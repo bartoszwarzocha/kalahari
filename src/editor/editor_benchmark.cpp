@@ -352,10 +352,14 @@ BenchmarkResult EditorBenchmark::benchScrolling()
             static bool scrollDown = true;
             if (scrollDown) {
                 scrollPos += SCROLL_STEP;
-                if (scrollPos > SCROLL_DEPTH) scrollDown = false;
+                if (scrollPos > SCROLL_DEPTH) {
+                    scrollDown = false;
+                }
             } else {
                 scrollPos -= SCROLL_STEP;
-                if (scrollPos < 0) scrollDown = true;
+                if (scrollPos < 0) {
+                    scrollDown = true;
+                }
             }
             m_editor->setScrollOffset(scrollPos);
         },

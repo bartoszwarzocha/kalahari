@@ -41,7 +41,9 @@ namespace kalahari::editor {
 /// @param index Block/paragraph index
 /// @return Text content of the paragraph
 inline QString paragraphText(QTextDocument* doc, int index) {
-    if (doc == nullptr) return {};
+    if (doc == nullptr) {
+        return {};
+    }
     const QTextBlock block = doc->findBlockByNumber(index);
     return block.isValid() ? block.text() : QString();
 }
