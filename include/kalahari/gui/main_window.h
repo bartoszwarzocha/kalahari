@@ -34,7 +34,6 @@
 #include <optional>
 
 class QColor;
-class QDockWidget;
 class QCloseEvent;
 class QShowEvent;
 class QTimer;
@@ -61,14 +60,9 @@ enum class TabGuideCommand;  // The commands of the tab guides (command_registra
 struct CommandCallbacks;     // What the commands do (command_registrar.h)
 
 // Forward declarations for panels
-class DashboardPanel;
 class EditorPanel;
 class PreviewPanel;
-class NavigatorPanel;
-class PropertiesPanel;
-class LogPanel;
 class MenuBuilder;      // Task #00025
-class BusyIndicator;    // Reusable spinner overlay
 class StatusBarPage;        // The page and the zoom of the document in front in the status bar
 class StatusBarStatistics;  // Counts of the document in front in the status bar
 class DiagnosticController;  // OpenSpec #00038 - Diagnostic/dev mode controller

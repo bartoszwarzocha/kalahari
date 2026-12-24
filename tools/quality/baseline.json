@@ -1419,11 +1419,6 @@
     "function-ccn": 13
    }
   },
-  "src/core/plugin_signature.cpp": {
-   "kalahari::core::PluginSignature::verify( const std :: filesystem :: path & kpluginPath , std :: string & signedBy , std :: string & errorMessage)": {
-    "function-ccn": 11
-   }
-  },
   "src/core/project_manager.cpp": {
    "kalahari::core::ProjectManager::closeProject( bool promptSave)": {
     "function-ccn": 11
@@ -1509,17 +1504,8 @@
    }
   },
   "src/core/python_interpreter.cpp": {
-   "kalahari::core::PythonInterpreter::detectPythonHome() const": {
-    "function-ccn": 19,
-    "function-cognitive": 24
-   },
    "kalahari::core::PythonInterpreter::initialize()": {
     "function-ccn": 11
-   }
-  },
-  "src/core/settings_schema.cpp": {
-   "kalahari::core::settings_schema::buildDefaults()": {
-    "function-nloc": 472
    }
   },
   "src/core/style_package.cpp": {
@@ -1538,16 +1524,6 @@
   "src/core/theme.cpp": {
    "kalahari::core::paletteOf( const Theme :: Colors & colors)": {
     "function-ccn": 11
-   }
-  },
-  "src/core/theme_manager.cpp": {
-   "ThemeManager::reloadEditorColors()": {
-    "function-ccn": 11
-   }
-  },
-  "src/core/utils/icon_downloader.cpp": {
-   "IconDownloader::onReplyFinished()": {
-    "function-ccn": 20
    }
   },
   "src/core/writing_plan.cpp": {
@@ -1769,11 +1745,6 @@
     "function-ccn": 12
    }
   },
-  "src/editor/book_import_kml.cpp": {
-   "kalahari::editor::KmlWriter::contentKml( const ImportRun & run)": {
-    "function-ccn": 12
-   }
-  },
   "src/editor/clipboard_kml_html.cpp": {
    "kalahari::editor::KmlHtml::endElement()": {
     "function-ccn": 14
@@ -1967,27 +1938,13 @@
    }
   },
   "src/editor/kml_serializer.cpp": {
-   "kalahari::editor::KmlSerializer::buildInlineStyleAttributes( const QTextCharFormat & format) const": {
-    "function-ccn": 12
-   },
    "kalahari::editor::annotationElement( const Annotation & annotation)": {
     "function-ccn": 11
-   },
-   "kalahari::editor::xmlText( const QString & text)": {
-    "function-ccn": 13
    }
   },
   "src/editor/markdown_marks.cpp": {
    "kalahari::editor::markdown::takeYamlHeader( QStringList & lines , MarkedMarkdown & result)": {
     "function-ccn": 12
-   }
-  },
-  "src/editor/markdown_reader.cpp": {
-   "kalahari::editor::MarkdownWalker::addListItem( QTextList & list , const QTextBlock & block , const QTextBlockFormat & format , ImportBlock & paragraph)": {
-    "function-ccn": 17
-   },
-   "kalahari::editor::MarkdownWalker::readMark( const QString & text , qsizetype i , ImportBlock & paragraph , const ImportCharFormat & look , bool inNote)": {
-    "function-ccn": 11
    }
   },
   "src/editor/markdown_writer.cpp": {
@@ -2079,14 +2036,6 @@
     "function-ccn": 11
    }
   },
-  "src/editor/style_resolver.cpp": {
-   "kalahari::editor::StyleResolver::extractCharProperties( const QVariantMap & properties , ResolvedCharacterStyle & style) const": {
-    "function-ccn": 11
-   },
-   "kalahari::editor::StyleResolver::extractParagraphProperties( const QVariantMap & properties , ResolvedParagraphStyle & style) const": {
-    "function-ccn": 12
-   }
-  },
   "src/editor/table_cell_split.cpp": {
    "kalahari::editor::CellSplit::run( bool distribute , const QTextBlockFormat & paragraphFormat)": {
     "function-ccn": 11
@@ -2123,7 +2072,7 @@
   },
   "src/editor/text_lists.cpp": {
    "kalahari::editor::listNumberText( int number , ListNumberFormat format)": {
-    "function-ccn": 13
+    "function-ccn": 11
    }
   },
   "src/editor/text_reader.cpp": {
@@ -2141,36 +2090,17 @@
     "function-ccn": 13
    }
   },
-  "src/gui/annotations_coordinator.cpp": {
-   "kalahari::gui::AnnotationsCoordinator::AnnotationsCoordinator( core :: ProjectManager & book , CommandRegistry & commands , AnnotationsPanel * panel , QDockWidget * dock , QTabWidget * centralTabs , ChapterOpener openChapter , QStatusBar * statusBar , QObject * parent)": {
-    "function-parameters": 8
-   }
-  },
   "src/gui/auto_correct_replacements.cpp": {
    "kalahari::gui::autoCorrectSources( const QString & text)": {
     "function-ccn": 11
    }
   },
   "src/gui/book_export_coordinator.cpp": {
-   "kalahari::gui::BookExportCoordinator::BookExportCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , CurrentEditor currentEditor , const CaptionCoordinator * captions , const FootnoteCoordinator * footnotes , QWidget * window , QObject * parent)": {
-    "function-parameters": 8
-   },
    "kalahari::gui::BookExportCoordinator::printedPages( const dialogs :: BookOutputDialog :: Layout & layout) const": {
     "function-ccn": 12
    },
    "kalahari::gui::addRowsOf( const QList<core::ProjectElement> & elements , int level , QList<ExportRow> & rows)": {
     "function-ccn": 11
-   }
-  },
-  "src/gui/book_import_coordinator.cpp": {
-   "kalahari::gui::BookImportCoordinator::importInto( core :: ProjectManager & book , const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
-    "function-parameters": 9
-   },
-   "kalahari::gui::BookImportCoordinator::importIntoNewBook( const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
-    "function-parameters": 8
-   },
-   "kalahari::gui::addTexts( core :: ProjectManager & book , const dialogs :: ImportBookDialog :: Choice & choice , const std :: vector<ImportFile> & files , const std :: vector<ImportRow> & rows , const ImportKinds & kinds , ImportPlace place , bool newBook , const dialogs :: ArchiveDialog :: Progress & progress , dialogs :: ImportBookDialog :: Outcome * outcome , QString * problem , QStringList * details)": {
-    "function-parameters": 11
    }
   },
   "src/gui/book_import_texts.cpp": {
@@ -2187,9 +2117,6 @@
    }
   },
   "src/gui/book_search_coordinator.cpp": {
-   "kalahari::gui::BookSearchCoordinator::BookSearchCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , SearchPanel * panel , PanelShower showPanel , TextWithKeys textWithKeys , ChapterOpener openChapter , NoteContexts noteContexts , NoticeShower showNotice , QStatusBar * statusBar , QWidget * window , QObject * parent)": {
-    "function-parameters": 12
-   },
    "kalahari::gui::BookSearchCoordinator::goToMatch( int text , int match , bool keys)": {
     "function-ccn": 12
    },
@@ -2211,9 +2138,6 @@
    }
   },
   "src/gui/chapter_break_coordinator.cpp": {
-   "kalahari::gui::ChapterBreakCoordinator::ChapterBreakCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , NavigatorCoordinator * navigator , TextWithKeys textWithKeys , NoticeShower showNotice , QStatusBar * statusBar , QWidget * window , QObject * parent)": {
-    "function-parameters": 9
-   },
    "kalahari::gui::ChapterBreakCoordinator::breakText( editor :: BookEditor * text)": {
     "function-ccn": 11
    },
@@ -2276,9 +2200,6 @@
    }
   },
   "src/gui/dialogs/export_book_dialog.cpp": {
-   "kalahari::gui::dialogs::ExportBookDialog::showCover()": {
-    "function-ccn": 12
-   },
    "kalahari::gui::dialogs::ExportBookDialog::showFormat()": {
     "function-ccn": 14
    }
@@ -2296,7 +2217,7 @@
     "function-ccn": 12
    },
    "kalahari::gui::dialogs::GrammarSetupDialog::showPage( Page page)": {
-    "function-ccn": 13
+    "function-ccn": 11
    },
    "kalahari::gui::dialogs::GrammarSetupDialog::updatePlan()": {
     "function-ccn": 14
@@ -2463,11 +2384,6 @@
    },
    "kalahari::gui::unpackInto( const QString & archive , const QString & target , const std :: atomic_bool & cancel)": {
     "function-ccn": 11
-   }
-  },
-  "src/gui/icon_registrar.cpp": {
-   "kalahari::gui::registerAllIcons()": {
-    "function-nloc": 520
    }
   },
   "src/gui/language_tool_server.cpp": {
@@ -2737,7 +2653,7 @@
   },
   "src/gui/panels/writing_goals_tab.cpp": {
    "kalahari::gui::WritingGoalsTab::WritingGoalsTab( WritingStatsModel * model , QWidget * parent)": {
-    "function-nloc": 219
+    "function-nloc": 218
    },
    "kalahari::gui::WritingGoalsTab::changeDeadline()": {
     "function-ccn": 11
@@ -2774,9 +2690,6 @@
    }
   },
   "src/gui/repetitions_coordinator.cpp": {
-   "kalahari::gui::RepetitionsCoordinator::RepetitionsCoordinator( core :: ProjectManager & book , CommandRegistry & commands , RepetitionsPanel * panel , QDockWidget * dock , QTabWidget * centralTabs , SpellingCoordinator * spelling , ChapterOpener openChapter , QStatusBar * statusBar , QObject * parent)": {
-    "function-parameters": 9
-   },
    "kalahari::gui::RepetitionsCoordinator::goToNextRepetition()": {
     "function-ccn": 11
    }
@@ -2804,7 +2717,7 @@
   },
   "src/gui/settings/images_page.cpp": {
    "kalahari::gui::EditorImagesPage::EditorImagesPage( QWidget * parent)": {
-    "function-nloc": 253
+    "function-nloc": 250
    }
   },
   "src/gui/settings/shortcuts_page.cpp": {
@@ -2866,9 +2779,6 @@
    }
   },
   "src/gui/spelling_panel_coordinator.cpp": {
-   "kalahari::gui::SpellingPanelCoordinator::SpellingPanelCoordinator( core :: ProjectManager & book , CommandRegistry & commands , SpellingPanel * panel , QDockWidget * dock , QTabWidget * centralTabs , SpellingCoordinator * spelling , GrammarCoordinator * grammar , QObject * parent)": {
-    "function-parameters": 8
-   },
    "kalahari::gui::SpellingPanelCoordinator::showKindsChecked( const editor :: BookEditor & editor , Checking & checking) const": {
     "function-ccn": 13
    },
@@ -2921,9 +2831,6 @@
    }
   },
   "src/gui/versions_coordinator.cpp": {
-   "kalahari::gui::VersionsCoordinator::VersionsCoordinator( core :: ProjectManager & book , CommandRegistry & commands , QTabWidget * centralTabs , ChapterOpener openChapter , NoticeShower showNotice , QStatusBar * statusBar , QWidget * window , QObject * parent)": {
-    "function-parameters": 8
-   },
    "kalahari::gui::VersionsCoordinator::whyNot( const EditorPanel * panel , bool saving) const": {
     "function-ccn": 11
    }
@@ -2955,7 +2862,7 @@
   },
   "src/gui/widgets/character_grid.cpp": {
    "kalahari::gui::CharacterCellDelegate::paint( QPainter * painter , const QStyleOptionViewItem & option , const QModelIndex & index) const": {
-    "function-ccn": 13
+    "function-ccn": 11
    }
   },
   "src/gui/widgets/collapsible_section.cpp": {
@@ -3069,9 +2976,6 @@
   "src/mindmap/mind_map_file.cpp": {
    "kalahari::mindmap::MindMap::fromJson( const QJsonObject & json , QString * error)": {
     "function-ccn": 12
-   },
-   "kalahari::mindmap::nodeToJson( const MindMapNode & node)": {
-    "function-ccn": 11
    }
   },
   "src/mindmap/mind_map_list.cpp": {
@@ -3204,9 +3108,6 @@
    }
   },
   "src/timeline/timeline_axis_view_paint.cpp": {
-   "kalahari::timeline::TimelineAxisView::paintHeader( QPainter & painter) const": {
-    "function-ccn": 11
-   },
    "kalahari::timeline::TimelineAxisView::paintLanes( QPainter & painter) const": {
     "function-ccn": 11
    }
@@ -3244,7 +3145,7 @@
    }
   }
  },
- "main_window_nloc": 3667,
+ "main_window_nloc": 3665,
  "module_includes": {
   "src/core/chapter_document.cpp": [
    "kalahari/editor/kml_format_registry.h",

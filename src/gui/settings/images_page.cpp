@@ -69,6 +69,13 @@ QStringList labelsOf(const json& value) {
     return labels;
 }
 
+/// A field of the room a new image keeps from the text on one side, named @p name
+LengthSpinBox* spaceField(const char* name) {
+    auto* field = new LengthSpinBox(LengthUnit::Points, 0.0, editor::MAX_IMAGE_SPACE);
+    field->setObjectName(QLatin1String(name));
+    return field;
+}
+
 }  // namespace
 
 EditorImagesPage::EditorImagesPage(QWidget* parent)
@@ -116,19 +123,14 @@ EditorImagesPage::EditorImagesPage(QWidget* parent)
     addField(image, tr("&Width:"), width, IMAGE_WIDTH_KEY);
 
     // The room it keeps from the text around it (Image Properties, Space Around)
-    const auto space = [](const char* name) {
-        auto* field = new LengthSpinBox(LengthUnit::Points, 0.0, editor::MAX_IMAGE_SPACE);
-        field->setObjectName(QLatin1String(name));
-        return field;
-    };
     //: The room between a new image (or its caption above it) and the text above it. In
     //: Polish: Odstęp &górny:
-    addField(image, tr("Space abov&e:"), space("imageSpaceAbove"), IMAGE_SPACE_ABOVE_KEY);
+    addField(image, tr("Space abov&e:"), spaceField("imageSpaceAbove"), IMAGE_SPACE_ABOVE_KEY);
     //: In Polish: Odstęp do&lny:
-    addField(image, tr("S&pace below:"), space("imageSpaceBelow"), IMAGE_SPACE_BELOW_KEY);
+    addField(image, tr("S&pace below:"), spaceField("imageSpaceBelow"), IMAGE_SPACE_BELOW_KEY);
     //: The room between an image the text runs beside and that text. In Polish: Odstęp
     //: &boczny:
-    addField(image, tr("Space beside the &text:"), space("imageSpaceBeside"),
+    addField(image, tr("Space beside the &text:"), spaceField("imageSpaceBeside"),
              IMAGE_SPACE_BESIDE_KEY);
 
     //: In Polish: Dodawaj &podpis z etykietą
