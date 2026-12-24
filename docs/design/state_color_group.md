@@ -3,7 +3,22 @@
 **Status:** Draft
 **Author:** thread "Poprawić 12 160 uwag SonarQube" (step 2 of the plan of 2026-12-23), 2026-12-24
 **Mockup:** none
-**Review:** <filled in by the review: verdict, who reviewed, date, link>
+**Review:** changes requested - review thread "Sprawdzić projekt wspólnej funkcji kolorów", 2026-12-24, [project thread](https://claude.ai/code/project/chan_01DwhKYSCXto9UcW9aFD3UW4?thread=cmsg_01DwhKYSCXto9UcW9aFD3UW4Ec7gUori3TRvCs1oMCNSyC). Checked on 0a342be4:
+- Confirmed: the four copies give the same group for every state (`navigator_tree.cpp:63`,
+  `shortcuts_page_list.cpp:119`, `character_grid.cpp:41`, `material_list_views.cpp:217`;
+  `QPalette::Normal` equals `Active`); `docs/ARCHITECTURE.md` and `include/kalahari/gui/utils/`
+  have no such part yet; the place, the name and the form (like `text_flags.h`, with its
+  test and the two entries of `tests/CMakeLists.txt`) fit; the planned test covers both
+  branches of the new source.
+- To change: two more delegates choose the group from the same state with the same rule
+  without its first branch: `src/gui/panels/writing_stats_panel.cpp:143` and
+  `src/gui/dialogs/version_history_dialog.cpp:96` (`State_Active` ? `Active` : `Inactive`).
+  Section 3 says "four copies" and does not name them. Add them to sections 3 and 5 and use
+  `utils::colorGroupOf()` there too (it differs only for a disabled item, which then gets the
+  colours of the disabled group, as in the other four), or say in section 10 why they keep
+  their own rule. Checked and left as they are, rightly: `kalahari_style.cpp:91/257/333`,
+  `card_fields_dialog.cpp:100` and `panel_tab_bar.cpp:390` choose only between enabled and
+  disabled, with no inactive group.
 
 ## 1. Goal
 
