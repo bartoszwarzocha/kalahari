@@ -39,7 +39,15 @@ constexpr int PITCH_WORDS = 35;
 constexpr int SYNOPSIS_CHARACTERS = 1800;
 constexpr int SYNOPSIS_WORDS = 300;
 
-/// The default target length of the note about the author on the cover
+/// The default target lengths of the texts of the cover (core::CoverMaterial): a description on
+/// the back or a flap, a short sentence on the front, the words of a critic or a writer, and
+/// the note about the author
+constexpr int BLURB_CHARACTERS = 600;
+constexpr int BLURB_WORDS = 100;
+constexpr int TAGLINE_CHARACTERS = 60;
+constexpr int TAGLINE_WORDS = 10;
+constexpr int OPINION_CHARACTERS = 200;
+constexpr int OPINION_WORDS = 35;
 constexpr int BIO_CHARACTERS = 500;
 constexpr int BIO_WORDS = 80;
 
@@ -263,12 +271,12 @@ std::map<std::string, json> materialsDefaults() {
         // of a description, a tagline, an opinion and a note about the author in each unit
         // (core::CoverMaterial)
         {"materials.cover.lengthUnit", "characters"},
-        {"materials.cover.targets.blurb.characters", 600},
-        {"materials.cover.targets.blurb.words", 100},
-        {"materials.cover.targets.tagline.characters", 60},
-        {"materials.cover.targets.tagline.words", 10},
-        {"materials.cover.targets.opinion.characters", 200},
-        {"materials.cover.targets.opinion.words", 35},
+        {"materials.cover.targets.blurb.characters", BLURB_CHARACTERS},
+        {"materials.cover.targets.blurb.words", BLURB_WORDS},
+        {"materials.cover.targets.tagline.characters", TAGLINE_CHARACTERS},
+        {"materials.cover.targets.tagline.words", TAGLINE_WORDS},
+        {"materials.cover.targets.opinion.characters", OPINION_CHARACTERS},
+        {"materials.cover.targets.opinion.words", OPINION_WORDS},
         {"materials.cover.targets.bio.characters", BIO_CHARACTERS},
         {"materials.cover.targets.bio.words", BIO_WORDS},
         // The texts for publishers (Settings > Navigator > Texts for Publishers): the default
