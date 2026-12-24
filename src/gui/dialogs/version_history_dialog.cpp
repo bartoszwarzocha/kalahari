@@ -745,10 +745,10 @@ editor::ComparisonColors VersionHistoryDialog::comparisonColors() const {
     const auto& themes = core::ThemeManager::getInstance();
     const bool optimize = core::ThemeManager::optimizesEditorColors();
     return {.deleted = shownColor(themes.editorColor(editor::DELETED_COLOR_KEY,
-                                                     QColor(0xc6, 0x28, 0x28)),
+                                                     QColor(editor::DEFAULT_DELETED_COLOR)),
                                   paper, optimize),
             .added = shownColor(themes.editorColor(editor::ADDED_COLOR_KEY,
-                                                   QColor(0x2e, 0x7d, 0x32)),
+                                                   QColor(editor::DEFAULT_ADDED_COLOR)),
                                 paper, optimize)};
 }
 

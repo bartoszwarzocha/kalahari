@@ -26,6 +26,12 @@ namespace kalahari::editor {
 constexpr const char* DELETED_COLOR_KEY = "versionDeleted";  ///< The text only the version has
 constexpr const char* ADDED_COLOR_KEY = "versionAdded";      ///< The text written later
 
+/// @brief The text only the version has until the theme gives its color: that of the light
+/// theme
+constexpr QRgb DEFAULT_DELETED_COLOR = qRgb(0xc6, 0x28, 0x28);
+/// @brief The text written later until the theme gives its color: that of the light theme
+constexpr QRgb DEFAULT_ADDED_COLOR = qRgb(0x2e, 0x7d, 0x32);
+
 /// @brief The colors of the marks of the comparison
 struct ComparisonColors {
     QColor deleted;  ///< The text that only the version has, struck out

@@ -8,6 +8,7 @@
 
 #include "kalahari/gui/panels/search_panel.h"
 
+#include "kalahari/editor/editor_appearance.h"
 #include "kalahari/editor/find_replace_bar.h"
 #include "kalahari/editor/search_engine.h"
 #include "kalahari/gui/utils/key_modifiers.h"
@@ -130,7 +131,9 @@ public:
     }
 
 private:
-    QColor m_mark{255, 214, 0, 96};  ///< The default of the search's hits (setMarkColor())
+    /// The search's hits until setMarkColor() gives the theme's
+    QColor m_mark = editor::underTextColor(editor::DEFAULT_SEARCH_MATCH_COLOR,
+                                           editor::SEARCH_MATCH_OPACITY);
 };
 
 // =============================================================================

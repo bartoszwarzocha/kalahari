@@ -9,6 +9,8 @@
 #ifndef KALAHARI_GUI_PANELS_REPETITIONS_PANEL_H
 #define KALAHARI_GUI_PANELS_REPETITIONS_PANEL_H
 
+#include "kalahari/editor/render_context.h"
+
 #include <QColor>
 #include <QList>
 #include <QString>
@@ -198,7 +200,7 @@ private:
     QString m_closeSummary;
     QString m_frequentSummary;
     QString m_message;
-    QColor m_markColor{230, 130, 40};
+    QColor m_markColor{editor::DEFAULT_REPETITION_COLOR};
 
     QButtonGroup* m_scopeGroup{nullptr};
     QToolButton* m_bookButton{nullptr};

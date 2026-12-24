@@ -786,10 +786,9 @@ void BookSearchCoordinator::updateMarkColor() {
     if (m_panel == nullptr) {
         return;
     }
-    const editor::EditorColors defaults;
     m_panel->setMarkColor(editor::underTextColor(
         core::ThemeManager::getInstance().editorColor(editor::SEARCH_MATCH_COLOR_KEY,
-                                                      defaults.searchMatch),
+                                                      QColor(editor::DEFAULT_SEARCH_MATCH_COLOR)),
         editor::SEARCH_MATCH_OPACITY));
 }
 

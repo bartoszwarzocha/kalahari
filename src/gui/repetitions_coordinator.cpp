@@ -330,7 +330,7 @@ void RepetitionsCoordinator::onSettingsChanged() {
     // The color of the repeated words on the cards: the theme's, as in the text
     const auto& themes = core::ThemeManager::getInstance();
     m_panel->setMarkColor(shownColor(
-        themes.editorColor(editor::REPETITION_COLOR_KEY, editor::RenderColors().repetition),
+        themes.editorColor(editor::REPETITION_COLOR_KEY, QColor(editor::DEFAULT_REPETITION_COLOR)),
         m_panel->palette().color(QPalette::Base), core::ThemeManager::optimizesEditorColors()));
 
     // What is counted may be other

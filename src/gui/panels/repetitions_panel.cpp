@@ -252,7 +252,7 @@ private:
     QListWidget* m_view;
     Clicked m_clicked;
     std::array<QString, 2> m_buttons;
-    QColor m_markColor{230, 130, 40};
+    QColor m_markColor{editor::DEFAULT_REPETITION_COLOR};
 };
 
 RepetitionsPanel::RepetitionsPanel(QWidget* parent) : QWidget(parent) {
