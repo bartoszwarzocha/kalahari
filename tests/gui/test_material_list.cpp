@@ -46,7 +46,6 @@
 #include <QTableView>
 #include <QToolButton>
 #include <QTreeWidget>
-#include <QTreeWidgetItemIterator>
 
 #include <algorithm>
 #include <string>
@@ -152,20 +151,9 @@ QStringList menuTexts(const QMenu& menu) {
     return texts;
 }
 
-/// The node of the Navigator with the id or the type @p idOrType
-QTreeWidgetItem* navigatorItem(QTreeWidget* tree, const QString& idOrType) {
-    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
-        if ((*it)->data(0, Qt::UserRole).toString() == idOrType ||
-            (*it)->data(0, Qt::UserRole + 1).toString() == idOrType) {
-            return *it;
-        }
-    }
-    return nullptr;
-}
-
 /// The node of kind @p kindId of the Materials in the Navigator
 QTreeWidgetItem* kindItem(QTreeWidget* tree, const char* kindId) {
-    return navigatorItem(tree, QStringLiteral("workshop:") + listOf(kindId));
+    return test::navigatorItem(tree, QStringLiteral("workshop:") + listOf(kindId));
 }
 
 /// The main window's tabs and panels with the lists of the materials, as MainWindow connects
@@ -629,7 +617,7 @@ TEST_CASE("Navigator: Materials and its kinds show their lists on tabs", "[gui][
     CHECK(tabs->tabText(0) == QStringLiteral("Quotes"));
     CHECK(lists.list(0)->list() == listOf(core::MaterialKinds::QUOTE));
     CHECK(lists.list(0)->rows()->rowCount() == 2);
-    QTreeWidgetItem* materials = navigatorItem(tree, QStringLiteral("workshop:materials"));
+    QTreeWidgetItem* materials = test::navigatorItem(tree, QStringLiteral("workshop:materials"));
     lists.click(materials);
     REQUIRE(tabs->count() == 2);
     CHECK(tabs->tabText(1) == QStringLiteral("All Materials"));
@@ -640,7 +628,7 @@ TEST_CASE("Navigator: Materials and its kinds show their lists on tabs", "[gui][
     CHECK(lists.lists.currentList() == lists.list(0));
 
     // The Navigator's other nodes open no list
-    lists.click(navigatorItem(tree, novel.chapterId));
+    lists.click(test::navigatorItem(tree, novel.chapterId));
     CHECK(tabs->count() == 2);
 
     // A material chosen in a list shows in the Properties panel, which comes to the front

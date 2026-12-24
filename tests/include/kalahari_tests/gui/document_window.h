@@ -45,6 +45,8 @@
 #include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTimer>
+#include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QWindow>
 
 #include <cstdio>
@@ -189,6 +191,18 @@ inline int answering(const std::function<void()>& command,
     timer.start();
     command();
     return shown;
+}
+
+/// @brief The item of the Navigator's @p tree whose element (Qt::UserRole) or type
+/// (Qt::UserRole + 1) is @p idOrType; nullptr when there is none
+inline QTreeWidgetItem* navigatorItem(QTreeWidget* tree, const QString& idOrType) {
+    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
+        if ((*it)->data(0, Qt::UserRole).toString() == idOrType ||
+            (*it)->data(0, Qt::UserRole + 1).toString() == idOrType) {
+            return *it;
+        }
+    }
+    return nullptr;
 }
 
 /// @brief Keeps the recent books of the test run as they were

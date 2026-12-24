@@ -55,7 +55,6 @@
 #include <QTableWidget>
 #include <QToolButton>
 #include <QTreeWidget>
-#include <QTreeWidgetItemIterator>
 
 #include <cstdio>
 #include <functional>
@@ -200,17 +199,6 @@ int linking(const std::function<void()>& command,
     timer.start();
     command();
     return shown;
-}
-
-/// The item of the Navigator with the element or the type @p idOrType
-QTreeWidgetItem* navigatorItem(QTreeWidget* tree, const QString& idOrType) {
-    for (QTreeWidgetItemIterator it(tree); *it != nullptr; ++it) {
-        if ((*it)->data(0, Qt::UserRole).toString() == idOrType ||
-            (*it)->data(0, Qt::UserRole + 1).toString() == idOrType) {
-            return *it;
-        }
-    }
-    return nullptr;
 }
 
 /// The data that dragging @p item of the Navigator carries
@@ -687,11 +675,12 @@ TEST_CASE("Material card: links are added, dropped from the Navigator, opened an
 
     // A node of the Navigator carries its link: a section, an element
     const gui::NavigatorPanel& navigator = *window.navigatorPanel;
-    QTreeWidgetItem* bodyItem = navigatorItem(navigator.tree(), QStringLiteral("section_body"));
+    QTreeWidgetItem* bodyItem = test::navigatorItem(navigator.tree(),
+                                                    QStringLiteral("section_body"));
     REQUIRE(bodyItem != nullptr);
     CHECK(gui::NavigatorPanel::linkOf(kalahari::test::book(), bodyItem) == body);
     CHECK(gui::NavigatorPanel::linkOf(kalahari::test::book(),
-                                      navigatorItem(navigator.tree(), map)) == map);
+                                      test::navigatorItem(navigator.tree(), map)) == map);
     const std::unique_ptr<QMimeData> section = dragged(navigator, bodyItem);
     CHECK(gui::NavigatorPanel::linksOf(section.get()) == QStringList{body});
 
@@ -724,8 +713,8 @@ TEST_CASE("Material card: links are added, dropped from the Navigator, opened an
     CHECK(manifestFile(pm).contains(body.toUtf8()));
 
     // The same node again, or the material itself, links nothing more
-    const std::unique_ptr<QMimeData> chapter =
-        dragged(navigator, navigatorItem(navigator.tree(), novel.chapterId));
+    const std::unique_ptr<QMimeData> chapter = dragged(
+        navigator, test::navigatorItem(navigator.tree(), novel.chapterId));
     QDropEvent again(QPointF(5, 5), Qt::CopyAction, chapter.get(), Qt::LeftButton,
                      Qt::NoModifier);
     QCoreApplication::sendEvent(links->viewport(), &again);
@@ -1307,10 +1296,10 @@ TEST_CASE("Navigator: a material clicked shows its card, and Alt+Enter brings th
     QObject::connect(&navigator, &gui::NavigatorPanel::requestPropertiesFocus,
                      [&]() { ++focuses; });
     QTreeWidget* tree = navigator.tree();
-    QTreeWidgetItem* mapItem = navigatorItem(tree, map);
+    QTreeWidgetItem* mapItem = test::navigatorItem(tree, map);
     REQUIRE(mapItem != nullptr);
     CHECK(gui::NavigatorPanel::isMaterialItem(kalahari::test::book(), mapItem));
-    QTreeWidgetItem* chapterItem = navigatorItem(tree, novel.chapterId);
+    QTreeWidgetItem* chapterItem = test::navigatorItem(tree, novel.chapterId);
     REQUIRE(chapterItem != nullptr);
     CHECK_FALSE(gui::NavigatorPanel::isMaterialItem(kalahari::test::book(), chapterItem));
 
@@ -1332,7 +1321,7 @@ TEST_CASE("Navigator: a material clicked shows its card, and Alt+Enter brings th
     press(tree, Qt::Key_Return, Qt::AltModifier);
     CHECK(panels == 2);
     CHECK(focuses == 1);
-    tree->setCurrentItem(navigatorItem(tree, QStringLiteral("section_body")));
+    tree->setCurrentItem(test::navigatorItem(tree, QStringLiteral("section_body")));
     press(tree, Qt::Key_Return, Qt::AltModifier);
     CHECK(shown.last() == QStringLiteral("main"));
     CHECK(panels == 3);
@@ -1360,7 +1349,7 @@ TEST_CASE("Links opened: a section in the Navigator, an element in its tab, a ma
     CHECK(window.tabs->count() == 0);
 
     window.navigator.onRequestOpenLink(novel.chapterId);
-    CHECK(tree->currentItem() == navigatorItem(tree, novel.chapterId));
+    CHECK(tree->currentItem() == test::navigatorItem(tree, novel.chapterId));
     REQUIRE(window.tabs->count() == 1);
     CHECK(window.tabs->currentWidget()->property("elementId").toString() == novel.chapterId);
 
