@@ -61,13 +61,16 @@ using gui::stats_painter::number;
 
 namespace {
 
-/// Thursday, 12 November 2026, half past nine in the evening
-const QDateTime NOW(QDate(2026, 11, 12), QTime(21, 30));
+/// The time of the tests: Thursday, 12 November 2026, half past nine in the evening
+QDateTime testNow()
+{
+    return {QDate(2026, 11, 12), QTime(21, 30)};
+}
 
 /// The words of the book in the tests
 constexpr int BOOK_WORDS = 53600;
 
-/// A model at NOW with an empty journal, and a book of BOOK_WORDS words when it is opened
+/// A model at testNow() with an empty journal, and a book of BOOK_WORDS words when it is opened
 struct Goals {
     QTemporaryDir dir;
     WritingStatsModel model;
@@ -76,7 +79,7 @@ struct Goals {
     Goals()
     {
         REQUIRE(dir.isValid());
-        model.setClock([]() { return NOW; });
+        model.setClock(testNow);
         REQUIRE(model.openJournal(dir.filePath(QStringLiteral("journal.db"))));
         model.setBookWordsSource([]() { return BOOK_WORDS; });
     }
@@ -260,7 +263,7 @@ TEST_CASE("Writing goals: the length and the deadline of the book, and what they
     CHECK(child<QCheckBox>(tab, "bookHasDeadline")->isChecked());
     CHECK(goals.model.goals().deadline == QDate(2027, 1, 31));
     const core::WritingRules& rules = goals.model.rules();
-    const int days = core::writingDaysBetween(rules, NOW.date(), QDate(2027, 1, 31));
+    const int days = core::writingDaysBetween(rules, testNow().date(), QDate(2027, 1, 31));
     const int needed = core::wordsPerWritingDay(90000 - BOOK_WORDS, days);
     CHECK(calculation->text().startsWith(
         QStringLiteral("The book has %1 words, %2 words are left and %3 writing days to the "
@@ -294,7 +297,7 @@ TEST_CASE("Writing goals: the daily goal from the deadline counts from the book 
     Goals goals;
     REQUIRE(goals.database.open(goals.dir.path()));
     core::WritingActivity morning;
-    morning.date = NOW.date();
+    morning.date = testNow().date();
     morning.slot = core::activitySlotOf(QTime(10, 0));
     morning.bookId = QStringLiteral("book");
     morning.elementId = QStringLiteral("ch-1");
@@ -311,7 +314,7 @@ TEST_CASE("Writing goals: the daily goal from the deadline counts from the book 
     book.deadline = QDate(2027, 1, 31);
     book.dailyGoalFromDeadline = true;
     REQUIRE(goals.model.setGoals(book));
-    const int days = core::writingDaysBetween(goals.model.rules(), NOW.date(), book.deadline);
+    const int days = core::writingDaysBetween(goals.model.rules(), testNow().date(), book.deadline);
     const int needed = core::wordsPerWritingDay(90000 - (BOOK_WORDS - 300), days);
     auto& settings = core::SettingsManager::getInstance();
     for (const char* counting : {"written", "net"}) {
@@ -322,13 +325,13 @@ TEST_CASE("Writing goals: the daily goal from the deadline counts from the book 
     }
 
     // Without a length, or with the deadline passed: the writer's own daily goal
-    const int own = goals.model.rules().dailyGoalOn(NOW.date());
+    const int own = goals.model.rules().dailyGoalOn(testNow().date());
     REQUIRE(own > 0);
     book.targetWords = 0;
     REQUIRE(goals.model.setGoals(book));
     CHECK(goals.model.dailyGoalToday() == own);
     book.targetWords = 90000;
-    book.deadline = NOW.date().addDays(-1);
+    book.deadline = testNow().date().addDays(-1);
     REQUIRE(goals.model.setGoals(book));
     CHECK(goals.model.dailyGoalToday() == own);
 }
@@ -373,7 +376,7 @@ TEST_CASE("Writing goals: the view Book draws the length, the deadline and the f
     QList<core::WritingActivity> week;
     for (int daysAgo = 1; daysAgo <= 7; ++daysAgo) {
         core::WritingActivity activity;
-        activity.date = NOW.date().addDays(-daysAgo);
+        activity.date = testNow().date().addDays(-daysAgo);
         activity.slot = core::activitySlotOf(QTime(10, 0));
         activity.bookId = QStringLiteral("book");
         activity.elementId = QStringLiteral("ch-1");
@@ -384,7 +387,7 @@ TEST_CASE("Writing goals: the view Book draws the length, the deadline and the f
     goals.model.setBook(&goals.database, QStringLiteral("book"));
     core::BookGoals book;
     book.targetWords = 90000;
-    book.deadline = NOW.date().addDays(10);
+    book.deadline = testNow().date().addDays(10);
     REQUIRE(goals.model.setGoals(book));
 
     gui::WritingStatsPanel panel;
@@ -561,7 +564,7 @@ TEST_CASE("Writing goals: a volume of a series, its goals, its words and the who
     Goals goals;
     REQUIRE(goals.database.open(goals.dir.path()));
     core::WritingActivity sand;
-    sand.date = NOW.date();
+    sand.date = testNow().date();
     sand.slot = core::activitySlotOf(QTime(10, 0));
     sand.bookId = QStringLiteral("book");
     sand.elementId = QStringLiteral("ch-1");
@@ -574,7 +577,7 @@ TEST_CASE("Writing goals: a volume of a series, its goals, its words and the who
     goals.model.setBook(&goals.database, QStringLiteral("book"));
     WritingStatsModel& model = goals.model;
     CHECK(model.seriesWords() == -1);
-    CHECK(model.volumeStatistics().day(NOW.date()).written == 420);
+    CHECK(model.volumeStatistics().day(testNow().date()).written == 420);
     core::BookGoals first;
     first.targetWords = 90000;
     REQUIRE(model.setGoals(first));
@@ -588,8 +591,8 @@ TEST_CASE("Writing goals: a volume of a series, its goals, its words and the who
     model.setVolume(dunesKey, {QStringLiteral("dune-1")});
     CHECK(changed == 1);
     CHECK(model.goals().targetWords == 0);
-    CHECK(model.volumeStatistics().day(NOW.date()).written == 120);
-    CHECK(model.bookStatistics().day(NOW.date()).written == 420);
+    CHECK(model.volumeStatistics().day(testNow().date()).written == 120);
+    CHECK(model.bookStatistics().day(testNow().date()).written == 420);
     CHECK(model.bookWordsAtStartOfToday() == BOOK_WORDS - 120);
     core::BookGoals second;
     second.targetWords = 40000;
@@ -620,7 +623,7 @@ TEST_CASE("Writing goals: a volume of a series, its goals, its words and the who
     // Back to one book: its goals as before, all its texts
     model.setVolume(QString(), {});
     CHECK(model.goals().targetWords == 90000);
-    CHECK(model.volumeStatistics().day(NOW.date()).written == 420);
+    CHECK(model.volumeStatistics().day(testNow().date()).written == 420);
 }
 
 TEST_CASE("Writing goals: the current volume of a series chooses the goals and the words",

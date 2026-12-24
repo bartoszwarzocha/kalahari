@@ -12,6 +12,7 @@
 
 #include <kalahari/editor/paragraph_styles.h>
 
+#include <QLatin1String>
 #include <QLocale>
 #include <QRegularExpression>
 
@@ -41,8 +42,8 @@ constexpr QChar SPACE = u' ';
 constexpr QChar TYPOGRAPHIC_APOSTROPHE = u'’';  // ’
 
 /// @brief The scene break and the horizontal line typed in a paragraph of their own
-const QString SCENE_BREAK_SHORTCUT = QStringLiteral("***");
-const QString HORIZONTAL_RULE_SHORTCUT = QStringLiteral("---");
+constexpr QLatin1String SCENE_BREAK_SHORTCUT("***");
+constexpr QLatin1String HORIZONTAL_RULE_SHORTCUT("---");
 
 /// @brief One character in the place of the last one of @p before
 AutoCorrection lastCharacterTo(const QString& before, QChar replacement) {

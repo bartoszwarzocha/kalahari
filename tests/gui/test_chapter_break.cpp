@@ -114,18 +114,18 @@ int paragraphOf(const BookEditor& text, const QString& paragraph) {
 }
 
 /// A chapter with an annotation, a heading and a note after its first two paragraphs
-const QString STORM_TEXT = QStringLiteral(
+constexpr QLatin1String STORM_TEXT(
     "<kml><annotations><annotation id=\"a1\" kind=\"comment\">Too slow?</annotation>"
     "</annotations><p>The storm came.</p><p>It rained <b>all</b> night.</p>"
     "<h1>The Morning</h1><p>The sun<footnote id=\"f1\">At six.</footnote> rose "
     "<anchor ref=\"a1\">slowly</anchor>.</p></kml>");
 
 /// Its first two paragraphs, which stay
-const QString STORM_BEFORE =
-    QStringLiteral("<kml><p>The storm came.</p><p>It rained <b>all</b> night.</p></kml>");
+constexpr QLatin1String STORM_BEFORE(
+    "<kml><p>The storm came.</p><p>It rained <b>all</b> night.</p></kml>");
 
 /// The rest, which goes to the new text
-const QString STORM_AFTER = QStringLiteral(
+constexpr QLatin1String STORM_AFTER(
     "<kml><annotations><annotation id=\"a1\" kind=\"comment\">Too slow?</annotation>"
     "</annotations><h1>The Morning</h1><p>The sun<footnote id=\"f1\">At six.</footnote> rose "
     "<anchor ref=\"a1\">slowly</anchor>.</p></kml>");

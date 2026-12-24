@@ -34,9 +34,6 @@ constexpr double MIDDLE_OF_YEAR = 182.0;
 /// The named parts of the day: from dawn to night
 constexpr std::size_t NAMED_PARTS = 6;
 
-/// The dash between the ends of days in a row
-const QString DASH = QStringLiteral("–");
-
 constexpr std::array<const char*, MONTHS_PER_YEAR> ENGLISH_MONTHS{
     "January", "February", "March",     "April",   "May",      "June",
     "July",    "August",   "September", "October", "November", "December"};
@@ -169,17 +166,17 @@ QString daysInRow(const CalendarDay& from, const CalendarDay& to, const StoryTim
         if (from.month == to.month) {
             return QStringLiteral("%1%2%3 %4 %5")
                 .arg(from.day)
-                .arg(DASH)
+                .arg(core::EN_DASH)
                 .arg(to.day)
                 .arg(monthOfDay(to.month, style.language), year);
         }
         return QStringLiteral("%1 %2 %3 %4 %5 %6")
             .arg(from.day)
-            .arg(monthOfDay(from.month, style.language), DASH)
+            .arg(monthOfDay(from.month, style.language), core::EN_DASH)
             .arg(to.day)
             .arg(monthOfDay(to.month, style.language), year);
     }
-    return QStringLiteral("%1 %2 %3").arg(oneDay(from, style), DASH, oneDay(to, style));
+    return QStringLiteral("%1 %2 %3").arg(oneDay(from, style), core::EN_DASH, oneDay(to, style));
 }
 
 /// The Polish form of a count: 1 "rok", 2-4 (not 12-14) "lata", else "lat"
@@ -256,13 +253,13 @@ QString monthsText(const CalendarDay& from, const CalendarDay& to, TimeLanguage 
     }
     if (from.year == to.year) {
         return QStringLiteral("%1 %2 %3 %4")
-            .arg(StoryTime::monthName(from.month, language), DASH,
+            .arg(StoryTime::monthName(from.month, language), core::EN_DASH,
                  StoryTime::monthName(to.month, language),
                  StoryTime::yearText(to.year, language));
     }
     return QStringLiteral("%1 %2 %3 %4 %5")
         .arg(StoryTime::monthName(from.month, language),
-             StoryTime::yearText(from.year, language), DASH,
+             StoryTime::yearText(from.year, language), core::EN_DASH,
              StoryTime::monthName(to.month, language), StoryTime::yearText(to.year, language));
 }
 
@@ -502,7 +499,7 @@ QString StoryTime::dayText(qint64 dayOne, const StoryTimeStyle& style) const {
     if (isSpan()) {
         text = QStringLiteral("%1 %2%3%4")
                    .arg(polish ? QStringLiteral("Dni") : QStringLiteral("Days"),
-                        dayNumberText(dayNumber(first, dayOne)), DASH,
+                        dayNumberText(dayNumber(first, dayOne)), core::EN_DASH,
                         dayNumberText(dayNumber(last, dayOne)));
     } else {
         text = QStringLiteral("%1 %2").arg(polish ? QStringLiteral("Dzień") : QStringLiteral("Day"),

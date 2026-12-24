@@ -25,12 +25,15 @@ using Catch::Matchers::WithinAbs;
 
 namespace {
 
-const qint64 DAY_ONE = CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+/// Day one of the story in the tests: 14 April 1931
+qint64 dayOne() {
+    return CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+}
 
 /// A timeline of three events: two with a time in the wrong order of the story, one without
 Timeline expedition() {
     Timeline timeline;
-    timeline.setDayOne(DAY_ONE);
+    timeline.setDayOne(dayOne());
     const QString journey = timeline.addThread(QStringLiteral("Wyprawa"), QStringLiteral("amber"));
     TimelineEvent storm;
     storm.title = QStringLiteral("Burza piaskowa");
@@ -110,7 +113,7 @@ TEST_CASE("A timeline has threads and events in the order of the story", "[timel
         CHECK(event.timeText == QStringLiteral("rok później"));
         CHECK(timeline.setTimeOf(event, QStringLiteral("Dzień 1")));
         CHECK(event.timeText.isEmpty());
-        CHECK(event.time->first == DAY_ONE);
+        CHECK(event.time->first == dayOne());
     }
 }
 

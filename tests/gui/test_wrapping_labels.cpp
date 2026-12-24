@@ -24,16 +24,18 @@ namespace kalahari::gui {
 
 namespace {
 
-const QString LONG_TEXT =
-    QStringLiteral("Open the last project on startup, with the chapters that were open");
+constexpr QLatin1String LONG_TEXT(
+    "Open the last project on startup, with the chapters that were open");
 
 /// A button's text with its access key
-const QString BUTTON_TEXT = QStringLiteral("&Replace All the Matches in All the Texts");
+constexpr QLatin1String BUTTON_TEXT("&Replace All the Matches in All the Texts");
 
 /// A folder named with a long number, which has no place to end a line in it
-const QString LONG_NAME = QStringLiteral("6e1ac65f-8806-5aba-876d-5f142cdd2d6b");
-const QString PATH_WITH_LONG_NAME =
-    QStringLiteral("/home/writer/%1/Example Novel.klh").arg(LONG_NAME);
+constexpr QLatin1String LONG_NAME("6e1ac65f-8806-5aba-876d-5f142cdd2d6b");
+/// A path with that folder in it
+QString pathWithLongName() {
+    return QStringLiteral("/home/writer/%1/Example Novel.klh").arg(LONG_NAME);
+}
 
 /// The lines of a label @p height high
 int linesOf(const QLabel& label, int height) {
@@ -66,18 +68,18 @@ TEST_CASE("WrappingLabel: one line where it has room, more where it has less",
 }
 
 TEST_CASE("PathLabel: a long name in the path wraps too", "[gui][layout]") {
-    const PathLabel label(PATH_WITH_LONG_NAME);
+    const PathLabel label(pathWithLongName());
     const int nameWidth = label.fontMetrics().horizontalAdvance(LONG_NAME);
 
     // The system's separators, after each a place to end a line
     const QChar zeroWidthSpace(0x200B);
-    QString shown = QDir::toNativeSeparators(PATH_WITH_LONG_NAME);
+    QString shown = QDir::toNativeSeparators(pathWithLongName());
     shown.replace(QDir::separator(), QString(QDir::separator()) + zeroWidthSpace);
     CHECK(label.text() == shown);
 
     // In one line where it has room
     const QSize hint = label.sizeHint();
-    CHECK(hint.width() >= label.fontMetrics().horizontalAdvance(PATH_WITH_LONG_NAME));
+    CHECK(hint.width() >= label.fontMetrics().horizontalAdvance(pathWithLongName()));
     CHECK(linesOf(label, hint.height()) == 1);
     CHECK(linesOf(label, label.heightForWidth(hint.width())) == 1);
 

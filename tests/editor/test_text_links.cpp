@@ -39,7 +39,7 @@ using test::resizeWidget;
 
 namespace {
 
-const QString PAGE = QStringLiteral("https://example.com");
+constexpr QLatin1String PAGE("https://example.com");
 
 /// KML with the paragraphs given
 QString kml(const char* paragraphs) {

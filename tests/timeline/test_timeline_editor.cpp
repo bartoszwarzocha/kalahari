@@ -64,7 +64,10 @@ namespace kalahari::timeline {
 
 namespace {
 
-const qint64 APRIL_14 = CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+/// 14 April 1931, day one of the timeline of the tests
+qint64 april14() {
+    return CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+}
 
 /// A key press sent to a widget
 void press(QWidget* widget, int key, Qt::KeyboardModifiers modifiers = Qt::NoModifier,
@@ -136,7 +139,7 @@ struct OpenTimeline {
 
     OpenTimeline() {
         Timeline timeline;
-        timeline.setDayOne(APRIL_14);
+        timeline.setDayOne(april14());
         journey = timeline.addThread(QStringLiteral("Wyprawa"), QStringLiteral("1"));
         well = timeline.addThread(QStringLiteral("Studnia"), QStringLiteral("2"));
         timeline.save(document.path());
@@ -220,7 +223,7 @@ TEST_CASE("Timeline document: each change is a step of Undo, saved to the file a
 
     int changes = 0;
     QObject::connect(&document, &TimelineDocument::changed, [&changes]() { ++changes; });
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
     REQUIRE_FALSE(compass.isEmpty());
     CHECK(changes == 1);
     CHECK(document.undoText() == QStringLiteral("adding"));
@@ -256,8 +259,8 @@ TEST_CASE("Timeline document: each change is a step of Undo, saved to the file a
 TEST_CASE("Timeline scene: a lane for each thread, rows that do not overlap, the tray",
           "[timeline][scene]") {
     OpenTimeline open;
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14);
-    const QString storm = open.add(QStringLiteral("Burza"), open.journey, APRIL_14);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14());
+    const QString storm = open.add(QStringLiteral("Burza"), open.journey, april14());
     open.add(QStringLiteral("Selim rysuje mapę"), open.journey, std::nullopt);
     const TimelineIndex index;
     const TimelineLook look = TimelineLook::current();
@@ -285,7 +288,7 @@ TEST_CASE("Timeline scene: a lane for each thread, rows that do not overlap, the
     CHECK(scene.onAxis().size() == 2);
 
     // An event without a thread brings its lane
-    open.add(QStringLiteral("Ktoś zasypuje źródło"), QString(), APRIL_14 + 5);
+    open.add(QStringLiteral("Ktoś zasypuje źródło"), QString(), april14() + 5);
     TimelineScene again(open.document.timeline(), index, look, QApplication::font());
     again.layout(900.0);
     REQUIRE(again.lanes().size() == 3);
@@ -297,7 +300,7 @@ TEST_CASE("Timeline edits: add after an event, move it in time and between lanes
     OpenTimeline open;
     TimelineDocument& document = open.document;
     const TimelineLook look = TimelineLook::current();
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
     QString message;
 
     // A new event: the day after, in the lane of the event before
@@ -306,16 +309,16 @@ TEST_CASE("Timeline edits: add after an event, move it in time and between lanes
     CHECK(document.selected() == added);
     CHECK(open.event(added).thread == open.journey);
     REQUIRE(open.event(added).time.has_value());
-    CHECK(open.event(added).time->first == APRIL_14 + 3);
+    CHECK(open.event(added).time->first == april14() + 3);
     CHECK_FALSE(message.isEmpty());
 
     // At 30 pixels a day a step is a day; at 1 pixel a day it is a year
     REQUIRE(TimelineEdits::shift(document, compass, 1, 30.0, look, &message));
-    CHECK(open.event(compass).time->first == APRIL_14 + 3);
+    CHECK(open.event(compass).time->first == april14() + 3);
     REQUIRE(TimelineEdits::shift(document, compass, -1, 1.0, look, &message));
     CHECK(CalendarDay::of(open.event(compass).time->first).year == 1930);
     document.undo();
-    CHECK(open.event(compass).time->first == APRIL_14 + 3);
+    CHECK(open.event(compass).time->first == april14() + 3);
 
     // Without a time it cannot move, and it says why
     const QString drawing = open.add(QStringLiteral("Selim rysuje mapę"), QString(), std::nullopt);
@@ -355,8 +358,8 @@ TEST_CASE("Timeline axis: drawn with a long gap short, the lanes of characters a
           "[timeline][axis][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString start = open.add(QStringLiteral("Wyjazd z Kairu"), open.journey, APRIL_14);
-    open.add(QStringLiteral("Powrót"), open.journey, APRIL_14 + 3650);
+    const QString start = open.add(QStringLiteral("Wyjazd z Kairu"), open.journey, april14());
+    open.add(QStringLiteral("Powrót"), open.journey, april14() + 3650);
     open.add(QStringLiteral("Selim rysuje mapę"), open.journey, std::nullopt);
     document.changeEvent(start, QStringLiteral("who and where"), [](TimelineEvent& event) {
         event.characters = {QStringLiteral("selim"), QStringLiteral("Ahmed")};
@@ -414,7 +417,7 @@ TEST_CASE("Timeline axis: the keys add, rename, move and delete events",
           "[timeline][axis][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
     TimelineAxisView axis(document);
     axis.resize(1000, 500);
     axis.show();
@@ -440,7 +443,7 @@ TEST_CASE("Timeline axis: the keys add, rename, move and delete events",
     press(editor, Qt::Key_Return);
     CHECK_FALSE(axis.isEditing());
     CHECK(open.event(added).title == QStringLiteral("Burza piaskowa"));
-    CHECK(open.event(added).time->first == APRIL_14 + 3);
+    CHECK(open.event(added).time->first == april14() + 3);
 
     // A new event left without a title goes away
     press(&axis, Qt::Key_Insert);
@@ -452,10 +455,10 @@ TEST_CASE("Timeline axis: the keys add, rename, move and delete events",
     // Ctrl+Right: a day later; Ctrl+Z undoes it
     document.select(compass, open.journey);
     press(&axis, Qt::Key_Right, Qt::ControlModifier);
-    CHECK(open.event(compass).time->first == APRIL_14 + 3);
+    CHECK(open.event(compass).time->first == april14() + 3);
     CHECK(told.contains(QStringLiteral("Kompas")));
     press(&axis, Qt::Key_Z, Qt::ControlModifier);
-    CHECK(open.event(compass).time->first == APRIL_14 + 2);
+    CHECK(open.event(compass).time->first == april14() + 2);
 
     // Ctrl+Down: to the next thread
     press(&axis, Qt::Key_Down, Qt::ControlModifier);
@@ -491,9 +494,9 @@ TEST_CASE("Timeline axis: the keys zoom, go to the first, the last and the next 
           "[timeline][axis][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
-    const QString storm = open.add(QStringLiteral("Burza"), open.journey, APRIL_14 + 9);
-    const QString spring = open.add(QStringLiteral("Źródło"), open.well, APRIL_14 + 3);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
+    const QString storm = open.add(QStringLiteral("Burza"), open.journey, april14() + 9);
+    const QString spring = open.add(QStringLiteral("Źródło"), open.well, april14() + 3);
     TimelineAxisView axis(document);
     axis.resize(1000, 500);
     axis.show();
@@ -545,8 +548,8 @@ TEST_CASE("Timeline list: a row for a long time without events, the keys open, d
           "[timeline][list][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
-    open.add(QStringLiteral("Powrót"), open.journey, APRIL_14 + 3650);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
+    open.add(QStringLiteral("Powrót"), open.journey, april14() + 3650);
     open.add(QStringLiteral("Selim rysuje mapę"), open.journey, std::nullopt);
     TimelineList list(document);
     list.resize(900, 400);
@@ -594,7 +597,7 @@ TEST_CASE("Timeline list: a time it does not read stays as typed, the event wait
           "[timeline][list][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
+    const QString compass = open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
     TimelineIndex index;
     index.characters.append(
         TimelineIndex::Entry{.id = QStringLiteral("card-amara"),
@@ -605,7 +608,7 @@ TEST_CASE("Timeline list: a time it does not read stays as typed, the event wait
 
     list.applyEdit(compass, TimelineList::When, QStringLiteral("16 kwietnia 1931, wieczorem"));
     REQUIRE(open.event(compass).time.has_value());
-    CHECK(open.event(compass).time->first == APRIL_14 + 2);
+    CHECK(open.event(compass).time->first == april14() + 2);
     CHECK(open.event(compass).time->part == StoryTime::Part::Evening);
 
     QString told;
@@ -635,11 +638,11 @@ TEST_CASE("Timeline book view: a chapter that goes back in time shows a flashbac
           "[timeline][book][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString start = open.add(QStringLiteral("Wyjazd z Kairu"), open.journey, APRIL_14);
-    const QString oasis = open.add(QStringLiteral("Oaza"), open.journey, APRIL_14 + 30);
+    const QString start = open.add(QStringLiteral("Wyjazd z Kairu"), open.journey, april14());
+    const QString oasis = open.add(QStringLiteral("Oaza"), open.journey, april14() + 30);
     const QString child =
-        open.add(QStringLiteral("Dzieciństwo Selima"), open.well, APRIL_14 - 3650);
-    open.add(QStringLiteral("Ktoś zasypuje źródło"), open.well, APRIL_14 + 10);
+        open.add(QStringLiteral("Dzieciństwo Selima"), open.well, april14() - 3650);
+    open.add(QStringLiteral("Ktoś zasypuje źródło"), open.well, april14() + 10);
     const auto tell = [&document](const QString& id, const QString& chapter) {
         document.changeEvent(id, QStringLiteral("chapters"),
                              [&chapter](TimelineEvent& event) { event.chapters = {chapter}; });
@@ -675,10 +678,10 @@ TEST_CASE("Timeline book view: the keys select the marks, add, delete, open and 
           "[timeline][book][gui]") {
     OpenTimeline open;
     TimelineDocument& document = open.document;
-    const QString start = open.add(QStringLiteral("Wyjazd z Kairu"), open.journey, APRIL_14);
-    const QString oasis = open.add(QStringLiteral("Oaza"), open.journey, APRIL_14 + 30);
+    const QString start = open.add(QStringLiteral("Wyjazd z Kairu"), open.journey, april14());
+    const QString oasis = open.add(QStringLiteral("Oaza"), open.journey, april14() + 30);
     const QString child =
-        open.add(QStringLiteral("Dzieciństwo Selima"), open.well, APRIL_14 - 3650);
+        open.add(QStringLiteral("Dzieciństwo Selima"), open.well, april14() - 3650);
     const auto tell = [&document](const QString& id, const QString& chapter) {
         document.changeEvent(id, QStringLiteral("chapters"),
                              [&chapter](TimelineEvent& event) { event.chapters = {chapter}; });
@@ -762,7 +765,7 @@ TEST_CASE("Timeline in Polish: the list, its dates and Settings > Timelines",
     const Polish polish;
     REQUIRE(polish.loaded());
     OpenTimeline open;
-    open.add(QStringLiteral("Kompas"), open.journey, APRIL_14 + 2);
+    open.add(QStringLiteral("Kompas"), open.journey, april14() + 2);
     TimelineList list(open.document);
     list.setLook(TimelineLook::current());
     REQUIRE(list.rowCount() == 1);
@@ -841,14 +844,14 @@ TEST_CASE("Timeline module: the program finds its editor, its new files and its 
         const QString journey = document.timeline().threads().constFirst().id;
         QString well;
         document.change(QStringLiteral("shot"), [&](Timeline& changed) {
-            changed.setDayOne(APRIL_14);
+            changed.setDayOne(april14());
             well = changed.addThread(QStringLiteral("Studnia"), QStringLiteral("2"));
-            changed.addEvent(eventOf(QStringLiteral("Amara znajduje mapę"), journey, APRIL_14));
-            changed.addEvent(eventOf(QStringLiteral("Wyjazd z Kairu"), journey, APRIL_14 + 2));
-            changed.addEvent(eventOf(QStringLiteral("Burza piaskowa"), journey, APRIL_14 + 5));
-            changed.addEvent(eventOf(QStringLiteral("Kompas przy studni"), well, APRIL_14 + 3));
+            changed.addEvent(eventOf(QStringLiteral("Amara znajduje mapę"), journey, april14()));
+            changed.addEvent(eventOf(QStringLiteral("Wyjazd z Kairu"), journey, april14() + 2));
+            changed.addEvent(eventOf(QStringLiteral("Burza piaskowa"), journey, april14() + 5));
+            changed.addEvent(eventOf(QStringLiteral("Kompas przy studni"), well, april14() + 3));
             changed.addEvent(
-                eventOf(QStringLiteral("Ktoś zasypuje źródło"), well, APRIL_14 + 300));
+                eventOf(QStringLiteral("Ktoś zasypuje źródło"), well, april14() + 300));
             changed.addEvent(eventOf(QStringLiteral("Selim rysuje mapę"), QString(), {}));
             return true;
         });
@@ -934,16 +937,16 @@ TEST_CASE("Timeline editor: the commands of its bar add, move, delete and undo e
 
     // Later: a step later on the axis; Undo and Redo
     document.changeEvent(storm, QStringLiteral("time"),
-                         [](TimelineEvent& event) { event.time = StoryTime::day(APRIL_14); });
+                         [](TimelineEvent& event) { event.time = StoryTime::day(april14()); });
     document.select(storm);
     REQUIRE(command(Command::Later)->isEnabled());
     command(Command::Later)->trigger();
-    CHECK(document.timeline().event(storm)->time->first == APRIL_14 + 1);
+    CHECK(document.timeline().event(storm)->time->first == april14() + 1);
     command(Command::Undo)->trigger();
-    CHECK(document.timeline().event(storm)->time->first == APRIL_14);
+    CHECK(document.timeline().event(storm)->time->first == april14());
     CHECK(command(Command::Redo)->isEnabled());
     command(Command::Redo)->trigger();
-    CHECK(document.timeline().event(storm)->time->first == APRIL_14 + 1);
+    CHECK(document.timeline().event(storm)->time->first == april14() + 1);
     CHECK(command(Command::LaneUp)->isEnabled());
 
     // Delete the Event, and Undo brings it back

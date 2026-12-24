@@ -54,8 +54,11 @@ core::WritingActivity entry(const QDate& date, int hour, int minute, int written
     return activity;
 }
 
-/// Thursday, 12 November 2026, half past nine in the evening
-const QDateTime NOW(QDate(2026, 11, 12), QTime(21, 30));
+/// The time of the tests: Thursday, 12 November 2026, half past nine in the evening
+QDateTime testNow()
+{
+    return {QDate(2026, 11, 12), QTime(21, 30)};
+}
 
 /// A journal with three days of writing, the last of them today: 480 words today
 void fillJournal(const QString& path)
@@ -69,10 +72,10 @@ void fillJournal(const QString& path)
     journal.close();
 }
 
-/// A model of the journal at @p path, at NOW
+/// A model of the journal at @p path, at testNow()
 void openModel(WritingStatsModel& model, const QString& path)
 {
-    model.setClock([]() { return NOW; });
+    model.setClock(testNow);
     REQUIRE(model.openJournal(path));
 }
 

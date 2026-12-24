@@ -99,7 +99,7 @@ std::pair<qreal, qreal> lineOf(const KalahariTextDocumentLayout& layout, const Q
 }
 
 /// A paragraph of a few lines of prose
-const QString PROSE = QStringLiteral(
+constexpr QLatin1String PROSE(
     "The mist came down over the river before dawn and stopped at the height of the railing, as "
     "if it could not decide whether to cross to the other bank. Anna stood in the middle of the "
     "bridge with her hands in the pockets of her coat and counted the lights of the town.");
@@ -924,7 +924,7 @@ QStringList editorNotesOf(const QString& kml) {
 }
 
 /// What LibreOffice writes of a text with notes (Writer 7, HTML (StarWriter))
-const QString LIBREOFFICE_HTML = QStringLiteral(
+constexpr QLatin1String LIBREOFFICE_HTML(
     "<html><head><meta charset=\"utf-8\"/></head><body lang=\"en-US\" dir=\"ltr\">"
     "<p style=\"line-height: 100%; margin-bottom: 0in\">\n"
     "Rain fell.<a class=\"sdfootnoteanc\" name=\"sdfootnote1anc\" href=\"#sdfootnote1sym\">"
@@ -942,7 +942,7 @@ const QString LIBREOFFICE_HTML = QStringLiteral(
     "</body></html>");
 
 /// What Word writes of a text with a footnote and an endnote (its HTML on the clipboard)
-const QString WORD_HTML = QStringLiteral(
+constexpr QLatin1String WORD_HTML(
     "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><body lang=EN-US>"
     "<!--StartFragment--><p class=MsoNormal>Rain fell.<a style='mso-footnote-id:ftn1' "
     "href=\"#_ftn1\" name=\"_ftnref1\" title=\"\"><span class=MsoFootnoteReference><span "

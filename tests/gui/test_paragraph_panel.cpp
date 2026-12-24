@@ -44,7 +44,7 @@ core::PackageParagraphStyle packageStyle(const QString& id, const QString& name,
 }
 
 /// The KML of the tests: a heading, two paragraphs and a horizontal line
-const QString KML = QStringLiteral("<kml><h1>Title</h1><p>Text</p><p>More</p><hr/></kml>");
+constexpr QLatin1String KML("<kml><h1>Title</h1><p>Text</p><p>More</p><hr/></kml>");
 
 /// An editor and the panel that follows it, side by side in a window
 struct Window {

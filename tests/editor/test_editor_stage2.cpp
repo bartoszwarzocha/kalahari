@@ -508,7 +508,7 @@ std::unique_ptr<QMimeData> plainText(const QString& text) {
     return mimeData;
 }
 
-const QString kSource = QStringLiteral(
+constexpr QLatin1String kSource(
     "<kml><p>Plain <b>bold</b> text.</p><p align=\"right\"><i>Right</i> side</p>"
     "<p>Last</p></kml>");
 

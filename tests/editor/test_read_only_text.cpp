@@ -26,7 +26,7 @@ namespace kalahari::editor {
 namespace {
 
 /// A chapter with a comment on "quick"
-const QString kChapter = QStringLiteral(
+constexpr QLatin1String kChapter(
     "<kml><annotations><annotation id=\"a\" kind=\"comment\">Why?</annotation></annotations>"
     "<p>The <anchor ref=\"a\">quick</anchor> fox.</p><p>The last word.</p></kml>");
 

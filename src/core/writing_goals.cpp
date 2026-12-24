@@ -24,8 +24,6 @@ namespace kalahari::core {
 
 namespace {
 
-const QString DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
-
 /// @brief The furthest day a forecast gives: a hundred of the longest years from today; a
 /// later one is no date
 constexpr double LONGEST_FORECAST_DAYS = 100 * 366.0;
@@ -98,7 +96,7 @@ QString BookGoals::toJson() const
         object.insert(QStringLiteral("targetWords"), targetWords);
     }
     if (deadline.isValid()) {
-        object.insert(QStringLiteral("deadline"), deadline.toString(DAY_FORMAT));
+        object.insert(QStringLiteral("deadline"), deadline.toString(WRITING_DAY_FORMAT));
     }
     if (dailyGoalFromDeadline) {
         object.insert(QStringLiteral("dailyGoalFromDeadline"), true);
@@ -110,7 +108,7 @@ QString BookGoals::toJson() const
         QJsonObject entry;
         entry.insert(QStringLiteral("name"), item.name);
         if (item.date.isValid()) {
-            entry.insert(QStringLiteral("date"), item.date.toString(DAY_FORMAT));
+            entry.insert(QStringLiteral("date"), item.date.toString(WRITING_DAY_FORMAT));
         }
         if (!item.elementId.isEmpty()) {
             entry.insert(QStringLiteral("elementId"), item.elementId);
@@ -139,7 +137,8 @@ BookGoals BookGoals::fromJson(const QString& text)
     BookGoals goals;
     const QJsonObject object = QJsonDocument::fromJson(text.toUtf8()).object();
     goals.targetWords = std::max(0, object.value(QStringLiteral("targetWords")).toInt());
-    goals.deadline = QDate::fromString(object.value(QStringLiteral("deadline")).toString(), DAY_FORMAT);
+    goals.deadline = QDate::fromString(object.value(QStringLiteral("deadline")).toString(),
+                                       WRITING_DAY_FORMAT);
     goals.dailyGoalFromDeadline = object.value(QStringLiteral("dailyGoalFromDeadline")).toBool();
     goals.dailyGoalFromPlan = !goals.dailyGoalFromDeadline
                               && object.value(QStringLiteral("dailyGoalFromPlan")).toBool();
@@ -148,7 +147,8 @@ BookGoals BookGoals::fromJson(const QString& text)
         const QJsonObject entry = list.at(i).toObject();
         WritingDeadline item;
         item.name = entry.value(QStringLiteral("name")).toString();
-        item.date = QDate::fromString(entry.value(QStringLiteral("date")).toString(), DAY_FORMAT);
+        item.date = QDate::fromString(entry.value(QStringLiteral("date")).toString(),
+                                      WRITING_DAY_FORMAT);
         item.elementId = entry.value(QStringLiteral("elementId")).toString();
         item.targetWords = std::max(0, entry.value(QStringLiteral("targetWords")).toInt());
         goals.deadlines.append(item);

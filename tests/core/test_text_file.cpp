@@ -41,7 +41,9 @@ QByteArray roundTrip(const QTemporaryDir& dir, const QByteArray& data, TextFileC
     return bytesOf(dir.filePath("out.txt"));
 }
 
-const QString POLISH = QStringLiteral("Za\u017C\u00F3\u0142\u0107 g\u0119\u015Bl\u0105 ja\u017A\u0144");
+QString polishText() {
+    return QStringLiteral("Za\u017C\u00F3\u0142\u0107 g\u0119\u015Bl\u0105 ja\u017A\u0144");
+}
 
 }  // namespace
 
@@ -51,9 +53,9 @@ TEST_CASE("A UTF-8 text file is written back as it was", "[core][text_file]") {
     TextFileContent content;
 
     SECTION("Windows line ends") {
-        const QByteArray data = "One\r\n" + POLISH.toUtf8() + "\r\n";
+        const QByteArray data = "One\r\n" + polishText().toUtf8() + "\r\n";
         CHECK(roundTrip(dir, data, content) == data);
-        CHECK(content.text == "One\n" + POLISH);
+        CHECK(content.text == "One\n" + polishText());
         CHECK(content.format.encoding == QStringConverter::Utf8);
         CHECK_FALSE(content.format.byteOrderMark);
         CHECK(content.format.crlf);
@@ -61,17 +63,17 @@ TEST_CASE("A UTF-8 text file is written back as it was", "[core][text_file]") {
     }
 
     SECTION("Unix line ends, no line end at the end") {
-        const QByteArray data = "One\n" + POLISH.toUtf8();
+        const QByteArray data = "One\n" + polishText().toUtf8();
         CHECK(roundTrip(dir, data, content) == data);
-        CHECK(content.text == "One\n" + POLISH);
+        CHECK(content.text == "One\n" + polishText());
         CHECK_FALSE(content.format.crlf);
         CHECK_FALSE(content.format.finalLineEnd);
     }
 
     SECTION("Byte order mark") {
-        const QByteArray data = "\xEF\xBB\xBF" + POLISH.toUtf8() + "\n";
+        const QByteArray data = "\xEF\xBB\xBF" + polishText().toUtf8() + "\n";
         CHECK(roundTrip(dir, data, content) == data);
-        CHECK(content.text == POLISH);  // without the mark and the last line end
+        CHECK(content.text == polishText());  // without the mark and the last line end
         CHECK(content.format.byteOrderMark);
     }
 
@@ -117,9 +119,9 @@ TEST_CASE("A byte order mark gives the encoding of a text file", "[core][text_fi
     TextFileContent content;
 
     QStringEncoder encoder(QStringConverter::Utf16LE, QStringConverter::Flag::WriteBom);
-    const QByteArray data = encoder(POLISH + "\r\nTwo");
+    const QByteArray data = encoder(polishText() + "\r\nTwo");
     CHECK(roundTrip(dir, data, content) == data);
-    CHECK(content.text == POLISH + "\nTwo");
+    CHECK(content.text == polishText() + "\nTwo");
     CHECK(content.format.encoding == QStringConverter::Utf16LE);
     CHECK(content.format.byteOrderMark);
     CHECK(content.format.crlf);

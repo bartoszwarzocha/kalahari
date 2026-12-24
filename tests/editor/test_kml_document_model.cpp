@@ -34,38 +34,38 @@ namespace kalahari::editor {
 
 namespace {
 
-const QString simpleKml = R"(<kml><p>Hello world</p></kml>)";
+constexpr QLatin1String simpleKml(R"(<kml><p>Hello world</p></kml>)");
 
-const QString formattedKml = R"(<kml>
+constexpr QLatin1String formattedKml(R"(<kml>
 <p>Normal <bold>bold</bold> and <italic>italic</italic> text.</p>
-</kml>)";
+</kml>)");
 
-const QString multiParagraphKml = R"(<kml>
+constexpr QLatin1String multiParagraphKml(R"(<kml>
 <p>First paragraph.</p>
 <p>Second paragraph.</p>
 <p>Third paragraph.</p>
-</kml>)";
+</kml>)");
 
-const QString metadataKml = R"(<kml>
+constexpr QLatin1String metadataKml(R"(<kml>
 <annotations><annotation id="c1" kind="comment">Why?</annotation></annotations>
 <p>Text with <anchor ref="c1">commented</anchor> word.</p>
-</kml>)";
+</kml>)");
 
-const QString nestedFormattingKml = R"(<kml>
+constexpr QLatin1String nestedFormattingKml(R"(<kml>
 <p>Normal <bold>bold and <italic>bold-italic</italic> back to bold</bold> normal.</p>
-</kml>)";
+</kml>)");
 
-const QString todoKml = R"(<kml>
+constexpr QLatin1String todoKml(R"(<kml>
 <annotations><annotation id="t1" kind="todo">Check</annotation></annotations>
 <p>Text with todo item<anchor ref="t1"/> here.</p>
-</kml>)";
+</kml>)");
 
-const QString complexKml = R"(<kml>
+constexpr QLatin1String complexKml(R"(<kml>
 <p>This is <bold>bold</bold>, <italic>italic</italic>, and <underline>underlined</underline>.</p>
 <p>Multiple <bold><italic>nested</italic></bold> formats.</p>
 <annotations><annotation id="note1" kind="note">Mine</annotation></annotations>
 <p>With <anchor ref="note1">annotated</anchor> text.</p>
-</kml>)";
+</kml>)");
 
 /// @brief Generate KML document with N paragraphs
 QString generateLargeKml(size_t paragraphCount) {

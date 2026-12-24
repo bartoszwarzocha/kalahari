@@ -39,8 +39,8 @@ QByteArray adoptiumAnswer(const QString& link, const QString& name, const QStrin
         .toUtf8();
 }
 
-const QString CHECKSUM =
-    QStringLiteral("0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789abcdef");
+constexpr QLatin1String CHECKSUM(
+    "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789abcdef");
 
 }  // namespace
 
@@ -98,7 +98,7 @@ TEST_CASE("Grammar components: the Java Adoptium tells for this system", "[gui][
             GrammarComponents::javaDownloadFrom(adoptiumAnswer(link, name, CHECKSUM));
         CHECK(java.url == QUrl(link));
         CHECK(java.fileName == name);
-        CHECK(java.sha256 == CHECKSUM.toLower().toLatin1());
+        CHECK(java.sha256 == CHECKSUM.toString().toLower().toLatin1());
         CHECK(java.size == 48123456);
     }
 

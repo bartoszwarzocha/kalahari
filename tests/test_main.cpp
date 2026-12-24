@@ -47,8 +47,7 @@
 // Test Environment Setup
 // =============================================================================
 
-/// @brief Sets up test environment before any tests run
-/// This struct's constructor runs before main() due to global initialization
+/// @brief Sets up test environment before any tests run: main() makes it first
 ///
 /// Each test process gets its own temporary directory: TMPDIR (POSIX) and
 /// TMP/TEMP (Windows) are redirected to it, so every temp_directory_path()
@@ -97,9 +96,6 @@ struct TestEnvironmentSetup {
 #endif
     }
 };
-
-// Global instance - constructor runs before main()
-static TestEnvironmentSetup g_testSetup;
 
 /// @brief Test event listener to reset ALL process-global singletons before each test
 ///
@@ -199,6 +195,10 @@ void startOnChosenPlatform() {
 
 /// @brief Custom main for test initialization
 int main(int argc, char* argv[]) {
+    // Static, so that it is removed after the singletons that the tests create: they keep
+    // their files in its folder
+    static const TestEnvironmentSetup environment;
+
 #if defined(_MSC_VER) && defined(_DEBUG)
     // Report MSVC debug assertions and abort() on stderr instead of a modal
     // "Debug Assertion Failed" dialog that would hang unattended runs (CI, ctest)

@@ -34,7 +34,7 @@ QWidget* box(QWidget* parent, int width, int height = 20) {
 }
 
 /// A sentence that takes more lines in a narrow widget
-const QString LONG_MESSAGE = QStringLiteral(
+constexpr QLatin1String LONG_MESSAGE(
     "The screen is small, so the panels on the right are hidden. View > Panels shows them "
     "again.");
 

@@ -148,17 +148,20 @@ void writeZip(const QString& path, const std::vector<std::pair<QString, QByteArr
     REQUIRE(zip_close(archive) == 0);
 }
 
-const QByteArray W_NS = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
-                        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
-                        "xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" "
-                        "xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" "
-                        "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
-                        "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
-                        "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
+/// The namespaces of the parts of a Word document
+QByteArray wordNamespaces() {
+    return "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" "
+           "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" "
+           "xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" "
+           "xmlns:w15=\"http://schemas.microsoft.com/office/word/2012/wordml\" "
+           "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" "
+           "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+           "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
+}
 
 QByteArray part(const char* root, const QByteArray& content) {
-    return QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:") + root + ' ' + W_NS + '>' +
-           content + "</w:" + root + '>';
+    return QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:") + root +
+           ' ' + wordNamespaces() + '>' + content + "</w:" + root + '>';
 }
 
 /// A red PNG of 10 pixels

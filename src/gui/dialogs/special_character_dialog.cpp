@@ -25,6 +25,7 @@
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLatin1String>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
@@ -56,9 +57,10 @@ constexpr int MINIMUM_GROUPS_WIDTH = 12;  ///< The groups, in widths of the lett
 
 constexpr int CODE_ROLE = Qt::UserRole;  ///< The code of the character of a line of the list
 
-const QString FAVORITES = QStringLiteral("favorites");
-const QString RECENT = QStringLiteral("recent");
-const QString ALL = QStringLiteral("all");
+/// The groups the dialog adds to the groups of the characters
+constexpr QLatin1String FAVORITES("favorites");
+constexpr QLatin1String RECENT("recent");
+constexpr QLatin1String ALL("all");
 
 /// The width @p button needs for the widest of @p texts, which it shows in turn
 int widestWith(QPushButton* button, const QStringList& texts)
@@ -78,8 +80,8 @@ enum ListColumn { GLYPH_COLUMN, NAME_COLUMN, CODE_COLUMN, KEYS_COLUMN, FAVORITE_
                   COLUMN_COUNT };
 
 /// The star of a favorite in the list, and of a character that is not one
-const QString FAVORITE_STAR = QStringLiteral("★");
-const QString NO_STAR = QStringLiteral("☆");
+constexpr QChar FAVORITE_STAR = u'★';
+constexpr QChar NO_STAR = u'☆';
 
 /// @brief The list of the characters, as high as LIST_ROWS rows at first
 class CharacterList : public QTreeWidget {

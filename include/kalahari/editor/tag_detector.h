@@ -19,7 +19,6 @@
 #include <QColor>
 #include <QList>
 #include <QObject>
-#include <QRegularExpression>
 #include <QString>
 
 // Forward declarations
@@ -237,12 +236,6 @@ private:
 
     BookEditor* m_editor{nullptr};
     QList<DetectedTag> m_tags;
-
-    /// @brief Regex pattern for matching tags
-    ///
-    /// Matches: TODO:, FIX:, CHECK:, NOTE:, WARNING: (case insensitive)
-    /// Captures: (keyword) and (content after)
-    static const QRegularExpression s_tagPattern;
 };
 
 }  // namespace kalahari::editor

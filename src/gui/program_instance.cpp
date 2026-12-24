@@ -10,6 +10,7 @@
 
 #include "kalahari/core/logger.h"
 
+#include <QByteArrayView>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDeadlineTimer>
@@ -18,6 +19,7 @@
 #include <QFileOpenEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLatin1String>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QLockFile>
@@ -42,10 +44,10 @@ constexpr int STEP_MS = 200;                ///< One try to reach the program th
 constexpr qint64 MAX_REQUEST = 64 * 1024;   ///< The longest request read
 constexpr qsizetype KEY_HASH_DIGITS = 16;   ///< The hexadecimal digits of the hash in the key
 
-const QString REQUEST_KEY = QStringLiteral("request");  ///< What is to be done
-const QString PATH_KEY = QStringLiteral("path");        ///< The book or the file to open
-const QString SHOW_REQUEST = QStringLiteral("show");    ///< Show the window, open the path
-const QByteArray TAKEN = QByteArrayLiteral("ok\n");     ///< The answer to a request taken
+constexpr QLatin1String REQUEST_KEY("request");  ///< What is to be done
+constexpr QLatin1String PATH_KEY("path");        ///< The book or the file to open
+constexpr QLatin1String SHOW_REQUEST("show");    ///< Show the window, open the path
+constexpr QByteArrayView TAKEN("ok\n");          ///< The answer to a request taken
 
 /// The lock of the channel @p key
 QString lockPath(const QString& key)
@@ -262,7 +264,7 @@ void ProgramInstance::readRequest(QLocalSocket* socket)
     // The window comes to the front while the later start still runs, as Windows lets it only
     // then; what the window opens comes later, in its turn. Then the answer.
     emit requested(request.value(PATH_KEY).toString());
-    socket->write(TAKEN);
+    socket->write(TAKEN.data(), TAKEN.size());
     socket->disconnectFromServer();
 }
 

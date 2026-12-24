@@ -68,7 +68,7 @@ QString contentOf(const BookEditor& editor, const QString& id) {
 
 /// A text with notes: "burza" in its text, in a footnote twice and in the second paragraph of
 /// an endnote
-const QString STORM = QStringLiteral(
+constexpr QLatin1String STORM(
     "<kml><p>Burza nad miastem<footnote id=\"f1\"><b>Burza</b> z roku 1931. Wielka burza."
     "</footnote> i burza.</p><p>Koniec<endnote id=\"e1\"><p>Pierwszy</p><p>Burza</p>"
     "</endnote></p></kml>");
@@ -288,7 +288,7 @@ namespace {
 
 /// A text with misspelled words in the texts of its notes: "wrnog" and "teh" in a footnote,
 /// "Secnod" in the second paragraph of an endnote
-const QString TYPOS = QStringLiteral(
+constexpr QLatin1String TYPOS(
     "<kml><p>The storm<footnote id=\"f1\">A wrnog word in <b>teh</b> note.</footnote> came."
     "</p><p>End<endnote id=\"e1\"><p>First</p><p>Secnod line</p></endnote> here.</p></kml>");
 

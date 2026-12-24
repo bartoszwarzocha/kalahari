@@ -83,7 +83,7 @@ QStringList paragraphsOf(const QTextDocument& document) {
     return texts;
 }
 
-const QString TABLE_KML = QStringLiteral(
+constexpr QLatin1String TABLE_KML(
     "<kml><p>Before</p>"
     "<table><col width=\"40%\"/><col width=\"60%\"/>"
     "<tr><th><p>Who</p></th><th><p>Role</p></th></tr>"
@@ -127,7 +127,7 @@ TEST_CASE("Tables: a table of KML in the editor's document, and written back", "
     REQUIRE(table != nullptr);
     CHECK(table->format().headerRowCount() == 1);
     CHECK(table->cellAt(2, 0).columnSpan() == 2);
-    CHECK(editor->toKml().toStdString() == TABLE_KML.toStdString());
+    CHECK(editor->toKml().toStdString() == TABLE_KML.toString().toStdString());
 }
 
 TEST_CASE("Tables: cells spanning rows, short rows, empty cells", "[editor][tables][kml]") {
@@ -380,7 +380,7 @@ struct TableDocument {
     [[nodiscard]] QTextBlock block(int number) const { return doc->findBlockByNumber(number); }
 };
 
-const QString LONG_TEXT = QStringLiteral(
+constexpr QLatin1String LONG_TEXT(
     "A cell with enough words to wrap onto several lines in half of the width of the text.");
 
 }  // anonymous namespace
@@ -996,7 +996,8 @@ std::string textOf(const BookEditor& editor) {
     return paragraphsOf(*editor.textDocument()).join(QLatin1Char('|')).toStdString();
 }
 
-const std::string TABLE_TEXT = "Before|0,0:Who|0,1:Role|1,0:Anna|1,1:Narrator|1,1:Second|2,0:Both|After";
+constexpr std::string_view TABLE_TEXT =
+    "Before|0,0:Who|0,1:Role|1,0:Anna|1,1:Narrator|1,1:Second|2,0:Both|After";
 
 }  // anonymous namespace
 
@@ -1033,7 +1034,8 @@ TEST_CASE("Tables: Tab in the last cell adds a row, one undo step", "[editor][ta
     editor->setCursorPosition({.paragraph = 6, .offset = 4});
     press(*editor, Qt::Key_Tab);
     CHECK(table->rows() == 4);
-    CHECK(textOf(*editor) == TABLE_TEXT.substr(0, TABLE_TEXT.size() - 6) + "|3,0:|3,1:|After");
+    CHECK(textOf(*editor) ==
+          "Before|0,0:Who|0,1:Role|1,0:Anna|1,1:Narrator|1,1:Second|2,0:Both|3,0:|3,1:|After");
     CHECK(editor->cursorPosition() == CursorPosition{7, 0});
     type(*editor, QStringLiteral("x"));
     CHECK(textOf(*editor).find("3,0:x|3,1:|After") != std::string::npos);
@@ -1041,7 +1043,7 @@ TEST_CASE("Tables: Tab in the last cell adds a row, one undo step", "[editor][ta
     editor->undo();  // the typing
     editor->undo();  // the row
     CHECK(table->rows() == 3);
-    CHECK(editor->toKml().toStdString() == TABLE_KML.toStdString());
+    CHECK(editor->toKml().toStdString() == TABLE_KML.toString().toStdString());
 
     SECTION("not in a read-only text") {
         editor->setReadOnly(true);
@@ -1180,7 +1182,7 @@ TEST_CASE("Tables: a selection going into or out of a table", "[editor][tables][
         CHECK(textOf(*editor) == "Be|0,0:|0,1:|1,0:na|1,1:Narrator|1,1:Second|2,0:Both|After");
         CHECK(editor->cursorPosition() == CursorPosition{0, 2});
         editor->undo();
-        CHECK(editor->toKml().toStdString() == TABLE_KML.toStdString());
+        CHECK(editor->toKml().toStdString() == TABLE_KML.toString().toStdString());
     }
 
     SECTION("into the text after it") {
@@ -1196,7 +1198,7 @@ TEST_CASE("Tables: a selection going into or out of a table", "[editor][tables][
         CHECK(textOf(*editor) == "Before|0,0:Who|0,1:Role|1,0:|1,1:|2,0:Both|After");
         CHECK(editor->cursorPosition() == CursorPosition{3, 0});
         editor->undo();
-        CHECK(editor->toKml().toStdString() == TABLE_KML.toStdString());
+        CHECK(editor->toKml().toStdString() == TABLE_KML.toString().toStdString());
     }
 
     SECTION("text typed in its place goes at its start") {
@@ -1371,7 +1373,8 @@ TEST_CASE("Tables: other programs get a table of HTML and its text with tabs",
               "<tr><td colspan=\"2\" valign=\"top\"><p>Both</p></td></tr></table>"
               "<p>After</p>")).toStdString());
     // Pasted back from the HTML alone, as from another program: the same table
-    CHECK(ClipboardHandler::htmlToKml(data->html()).toStdString() == TABLE_KML.toStdString());
+    CHECK(ClipboardHandler::htmlToKml(data->html()).toStdString() ==
+          TABLE_KML.toString().toStdString());
 
     // A row under a cell spanning rows keeps its columns: a tab for the cell above
     CHECK(ClipboardHandler::kmlToText(QStringLiteral(
@@ -1421,7 +1424,8 @@ TEST_CASE("Tables: a table pasted in the text, and in a cell as its text",
         editor->clearSelection();
         editor->setCursorPosition({.paragraph = 7, .offset = 5});
         editor->insertFromMimeData(copied.get());
-        CHECK(textOf(*editor) == TABLE_TEXT + "|0,0:Anna|0,1:Narrator|0,1:Second|1,0:Both|");
+        CHECK(textOf(*editor) ==
+              std::string(TABLE_TEXT) + "|0,0:Anna|0,1:Narrator|0,1:Second|1,0:Both|");
     }
 
     SECTION("in a cell: a table is its rows of text, a line an empty paragraph") {

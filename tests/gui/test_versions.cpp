@@ -77,9 +77,9 @@ using test::Window;
 
 namespace {
 
-const QString READ_ONLY = QStringLiteral("The book is open read-only");
-const QString VERSIONS_OFF =
-    QStringLiteral("Creating versions is turned off (Settings > Editor > Versions)");
+constexpr QLatin1String READ_ONLY("The book is open read-only");
+constexpr QLatin1String VERSIONS_OFF(
+    "Creating versions is turned off (Settings > Editor > Versions)");
 
 /// KML of @p text, one paragraph a line
 QString kmlOf(const QString& text) {

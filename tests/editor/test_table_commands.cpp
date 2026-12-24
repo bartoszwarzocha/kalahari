@@ -102,23 +102,27 @@ QString kml(const QString& body) {
 }
 
 /// A table of 3 by 3 cells between two paragraphs: block 1 is a1, 5 is b2, 9 is c3
-const QString GRID_KML = kml(QStringLiteral(
-    "<p>Before</p><table>"
-    "<tr><td><p>a1</p></td><td><p>b1</p></td><td><p>c1</p></td></tr>"
-    "<tr><td><p>a2</p></td><td><p>b2</p></td><td><p>c2</p></td></tr>"
-    "<tr><td><p>a3</p></td><td><p>b3</p></td><td><p>c3</p></td></tr>"
-    "</table><p>After</p>"));
-const std::string GRID_TEXT =
+QString gridKml() {
+    return kml(QStringLiteral(
+        "<p>Before</p><table>"
+        "<tr><td><p>a1</p></td><td><p>b1</p></td><td><p>c1</p></td></tr>"
+        "<tr><td><p>a2</p></td><td><p>b2</p></td><td><p>c2</p></td></tr>"
+        "<tr><td><p>a3</p></td><td><p>b3</p></td><td><p>c3</p></td></tr>"
+        "</table><p>After</p>"));
+}
+constexpr std::string_view GRID_TEXT =
     "Before|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|2,2:c3|After";
 
 /// A table with a header row: block 3 is Lucyna, 5 Adam, 7 Łabędź
-const QString PEOPLE_KML = kml(QStringLiteral(
-    "<p>Before</p><table>"
-    "<tr><th><p>Name</p></th><th><p>Age</p></th></tr>"
-    "<tr><td><p>Lucyna</p></td><td><p>10</p></td></tr>"
-    "<tr><td><p>Adam</p></td><td><p>2</p></td></tr>"
-    "<tr><td><p>Łabędź</p></td><td><p>33</p></td></tr>"
-    "</table><p>After</p>"));
+QString peopleKml() {
+    return kml(QStringLiteral(
+        "<p>Before</p><table>"
+        "<tr><th><p>Name</p></th><th><p>Age</p></th></tr>"
+        "<tr><td><p>Lucyna</p></td><td><p>10</p></td></tr>"
+        "<tr><td><p>Adam</p></td><td><p>2</p></td></tr>"
+        "<tr><td><p>Łabędź</p></td><td><p>33</p></td></tr>"
+        "</table><p>After</p>"));
+}
 
 }  // anonymous namespace
 
@@ -193,7 +197,7 @@ TEST_CASE("Table commands: the properties of a table, its rows and cells in KML"
 
 TEST_CASE("Table commands: a selection from cell to cell selects the cells between",
           "[editor][tables][selection]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
 
     SECTION("a rectangle of whole cells, shown by its text with tabs") {
         select(*editor, {.paragraph = 2, .offset = 1}, {.paragraph = 4, .offset = 1});  // b1 to a2
@@ -242,7 +246,7 @@ TEST_CASE("Table commands: a selection from cell to cell selects the cells betwe
 
 TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
           "[editor][tables][commands]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
     editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
 
     SECTION("a row below") {
@@ -251,7 +255,7 @@ TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
                                  "2,0:|2,1:|2,2:|3,0:a3|3,1:b3|3,2:c3|After");
         CHECK(editor->cursorPosition() == CursorPosition{5, 1});
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
         CHECK(editor->cursorPosition() == CursorPosition{5, 1});
     }
 
@@ -270,7 +274,7 @@ TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
         REQUIRE(widths.size() == 4);
         CHECK(widths[0] + widths[1] + widths[2] + widths[3] == Approx(100.0));
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("a column to the left") {
@@ -281,14 +285,14 @@ TEST_CASE("Table commands: rows and columns inserted, each one step of Undo",
 }
 
 TEST_CASE("Table commands: rows, columns and the table deleted", "[editor][tables][commands]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
     editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
 
     SECTION("the cursor's row") {
         editor->deleteTableRows();
         CHECK(textOf(*editor) == "Before|0,0:a1|0,1:b1|0,2:c1|1,0:a3|1,1:b3|1,2:c3|After");
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("the cursor's column") {
@@ -301,7 +305,7 @@ TEST_CASE("Table commands: rows, columns and the table deleted", "[editor][table
         CHECK(textOf(*editor) == "Before|After");
         CHECK(editor->cursorPosition().paragraph == 1);
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("all of its rows: the table") {
@@ -365,7 +369,7 @@ TEST_CASE("Table commands: the paragraphs next to a table removed stay apart in 
 }
 
 TEST_CASE("Table commands: Select > Cell, Row, Column, Table", "[editor][tables][commands]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
     editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
     using Part = BookEditor::TablePart;
 
@@ -405,7 +409,7 @@ TEST_CASE("Table commands: Select > Cell, Row, Column, Table", "[editor][tables]
 // =============================================================================
 
 TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
 
     SECTION("merged: one cell with the paragraphs of all") {
         select(*editor, {.paragraph = 1, .offset = 0}, {.paragraph = 5, .offset = 1});  // a1 to b2
@@ -416,7 +420,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
         CHECK(textOf(*editor).find("0,0:a1") != std::string::npos);
         CHECK(textOf(*editor).find("b2") != std::string::npos);
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("split into two columns: the other cells of its column span them") {
@@ -430,7 +434,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
         CHECK(table->cellAt(1, 1).columnSpan() == 1);
         CHECK(textOf(*editor).find("1,1:b2|1,2:|1,3:c2") != std::string::npos);
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("split into two rows: the other cells of its row span them") {
@@ -443,7 +447,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
         CHECK(table->cellAt(1, 1).rowSpan() == 1);
         CHECK(table->cellAt(2, 1).rowSpan() == 1);
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("a cell of the header split into two rows: the header has both") {
@@ -477,7 +481,7 @@ TEST_CASE("Table commands: cells merged and split", "[editor][tables][commands]"
     SECTION("split into one cell: nothing changes") {
         editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
         editor->splitTableCells(1, 1, false, false);
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("merged first and split again, the paragraphs one to a cell") {
@@ -514,7 +518,7 @@ TEST_CASE("Table commands: rows and columns evenly", "[editor][tables][commands]
 }
 
 TEST_CASE("Table commands: Repeat Header Rows", "[editor][tables][commands]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
     const QTextTable* table = firstTable(*editor);
     editor->setCursorPosition({.paragraph = 7, .offset = 0});  // a3: no header above it
     CHECK_FALSE(editor->canChangeTableHeader());
@@ -599,7 +603,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
     }
 
     SECTION("rows inserted: in a header row, of a header") {
-        auto editor = editorWith(PEOPLE_KML);  // its cells in Normal
+        auto editor = editorWith(peopleKml());  // its cells in Normal
         editor->setParagraphStyles(stylesWithTables());
         editor->setCursorPosition({.paragraph = 3, .offset = 0});  // Lucyna
         editor->insertTableRows(true);
@@ -612,7 +616,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
     }
 
     SECTION("a column inserted: its cells of their rows") {
-        auto editor = editorWith(PEOPLE_KML);
+        auto editor = editorWith(peopleKml());
         editor->setParagraphStyles(stylesWithTables());
         editor->setCursorPosition({.paragraph = 3, .offset = 0});  // Lucyna
         editor->insertTableColumns(true);
@@ -655,7 +659,7 @@ TEST_CASE("Table commands: new cells in the styles of tables, when the book has 
 }
 
 TEST_CASE("Table commands: nothing changes in a read-only text", "[editor][tables][commands]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
     editor->setReadOnly(true);
     editor->setCursorPosition({.paragraph = 5, .offset = 1});
     editor->insertTableRows(true);
@@ -706,7 +710,7 @@ TEST_CASE("Table commands: the order of rows", "[editor][tables][sort]") {
 
 TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tables][sort]") {
     SECTION("the rows under the header, in the order of the book's language") {
-        auto editor = editorWith(PEOPLE_KML);
+        auto editor = editorWith(peopleKml());
         editor->setCursorPosition({.paragraph = 5, .offset = 0});  // Adam
         const std::optional<BookEditor::SortSubject> subject = editor->sortSubject();
         REQUIRE(subject.has_value());
@@ -728,11 +732,11 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
                                  "3,0:Adam|3,1:2|After");
         editor->undo();
         editor->undo();
-        CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
+        CHECK(kmlOf(*editor) == peopleKml().toStdString());
     }
 
     SECTION("the language of the text when the options have none") {
-        auto editor = editorWith(PEOPLE_KML);
+        auto editor = editorWith(peopleKml());
         editor->setTextLanguage([]() { return QStringLiteral("pl_PL"); });
         editor->setCursorPosition({.paragraph = 5, .offset = 0});
         SortOptions options;
@@ -778,7 +782,7 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
     }
 
     SECTION("the selected rows of a table, the cells staying selected") {
-        auto editor = editorWith(PEOPLE_KML);
+        auto editor = editorWith(peopleKml());
         // From Lucyna to 2
         select(*editor, {.paragraph = 3, .offset = 0}, {.paragraph = 6, .offset = 1});
         SortOptions options;
@@ -794,17 +798,17 @@ TEST_CASE("Table commands: Sort... in a table and of paragraphs", "[editor][tabl
         // Sorted already: nothing changes, no step to undo
         editor->sortSelection(options);
         editor->undo();
-        CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
+        CHECK(kmlOf(*editor) == peopleKml().toStdString());
     }
 
     SECTION("nothing changes in a read-only text") {
-        auto editor = editorWith(PEOPLE_KML);
+        auto editor = editorWith(peopleKml());
         editor->setReadOnly(true);
         editor->setCursorPosition({.paragraph = 5, .offset = 0});
         SortOptions options;
         options.keys = {{.column = 0, .type = SortType::Text, .descending = false}};
         editor->sortSelection(options);
-        CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
+        CHECK(kmlOf(*editor) == peopleKml().toStdString());
     }
 
     SECTION("nothing to sort, and why") {
@@ -848,7 +852,7 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
     // Control+Shift+the arrows on macOS (Qt::MetaModifier there), as in Word for macOS
     const Qt::KeyboardModifiers MOVE = (isMacOS() ? Qt::MetaModifier : Qt::AltModifier) | Qt::ShiftModifier;
     SECTION("a row of a table, with the cursor") {
-        auto editor = editorWith(GRID_KML);
+        auto editor = editorWith(gridKml());
         editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
         press(*editor, Qt::Key_Up, MOVE);
         CHECK(textOf(*editor) == "Before|0,0:a2|0,1:b2|0,2:c2|1,0:a1|1,1:b1|1,2:c1|"
@@ -862,14 +866,14 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
         editor->undo();
         editor->undo();
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("not past the header") {
-        auto editor = editorWith(PEOPLE_KML);
+        auto editor = editorWith(peopleKml());
         editor->setCursorPosition({.paragraph = 3, .offset = 0});  // Lucyna, under the header
         CHECK_FALSE(editor->moveParagraphsOrRows(false));
-        CHECK(kmlOf(*editor) == PEOPLE_KML.toStdString());
+        CHECK(kmlOf(*editor) == peopleKml().toStdString());
     }
 
     SECTION("paragraphs, and past a table") {
@@ -880,14 +884,14 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
         CHECK(editor->cursorPosition() == CursorPosition{2, 1});
         CHECK_FALSE(editor->moveParagraphsOrRows(true));  // the last
 
-        auto table = editorWith(GRID_KML);
+        auto table = editorWith(gridKml());
         table->setCursorPosition({.paragraph = 0, .offset = 0});
         CHECK(table->moveParagraphsOrRows(true));
         // The empty paragraph at the start is the one Qt keeps before a table
         CHECK(textOf(*table) == "|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|2,2:c3|"
                                 "Before|After");
         table->undo();
-        CHECK(kmlOf(*table) == GRID_KML.toStdString());
+        CHECK(kmlOf(*table) == gridKml().toStdString());
     }
 
     SECTION("paragraphs up, past a paragraph and past a table") {
@@ -898,7 +902,7 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
         CHECK(editor->cursorPosition() == CursorPosition{.paragraph = 1, .offset = 1});
 
         // The last paragraph, up past the table: Qt keeps an empty paragraph after a table
-        auto table = editorWith(GRID_KML);
+        auto table = editorWith(gridKml());
         table->setCursorPosition({.paragraph = 10, .offset = 0});  // After
         CHECK(table->moveParagraphsOrRows(false));
         CHECK(textOf(*table) == "Before|After|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|"
@@ -917,7 +921,8 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
     }
 
     SECTION("a paragraph after another, down past a table") {
-        auto editor = editorWith(QStringLiteral("<kml><p>Start</p>") + GRID_KML.mid(5));  // <kml> off
+        // A paragraph before the table: gridKml() without its opening <kml>
+        auto editor = editorWith(QStringLiteral("<kml><p>Start</p>") + gridKml().mid(5));
         editor->setCursorPosition({.paragraph = 1, .offset = 0});  // Before
         CHECK(editor->moveParagraphsOrRows(true));
         CHECK(textOf(*editor) == "Start|0,0:a1|0,1:b1|0,2:c1|1,0:a2|1,1:b2|1,2:c2|2,0:a3|2,1:b3|"
@@ -939,7 +944,7 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
     }
 
     SECTION("not with a selection going into or out of a table") {
-        auto editor = editorWith(GRID_KML);
+        auto editor = editorWith(gridKml());
         select(*editor, {.paragraph = 0, .offset = 2},
                {.paragraph = 5, .offset = 1});  // from Before to b2
         CHECK_FALSE(editor->moveParagraphsOrRows(true));
@@ -948,7 +953,7 @@ TEST_CASE("Table commands: Alt+Shift+Up and Down move rows and paragraphs",
                {.paragraph = 10, .offset = 2});  // from b2 to After
         CHECK_FALSE(editor->moveParagraphsOrRows(true));
         CHECK_FALSE(editor->moveParagraphsOrRows(false));
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 }
 
@@ -1015,7 +1020,7 @@ TEST_CASE("Table commands: text to a table and back", "[editor][tables][convert]
 
 TEST_CASE("Table commands: Table Properties... give the table, rows, columns and cells theirs",
           "[editor][tables][properties]") {
-    auto editor = editorWith(GRID_KML);
+    auto editor = editorWith(gridKml());
     editor->setCursorPosition({.paragraph = 5, .offset = 1});  // b2
     const std::optional<TablePropertiesData> before = editor->tablePropertiesData();
     REQUIRE(before.has_value());
@@ -1057,7 +1062,7 @@ TEST_CASE("Table commands: Table Properties... give the table, rows, columns and
         CHECK_FALSE(cellPropertiesOf(table->cellAt(0, 0)).background.isValid());
         CHECK(editor->cursorPosition() == CursorPosition{5, 1});
         editor->undo();
-        CHECK(kmlOf(*editor) == GRID_KML.toStdString());
+        CHECK(kmlOf(*editor) == gridKml().toStdString());
     }
 
     SECTION("the cells of a selection") {

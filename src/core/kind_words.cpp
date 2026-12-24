@@ -9,15 +9,17 @@
 
 #include <kalahari/core/ascii_characters.h>
 
+#include <QLatin1String>
+
 #include <optional>
 
 namespace kalahari::core {
 
 namespace {
 
-const QString SINGULAR = QStringLiteral("singular");
-const QString PLURAL = QStringLiteral("plural");
-const QString PLURAL_SUFFIX = QStringLiteral("Plural");
+constexpr QLatin1String SINGULAR("singular");
+constexpr QLatin1String PLURAL("plural");
+constexpr QLatin1String PLURAL_SUFFIX("Plural");
 
 /// A marker: the noun, with a capital letter or not, and what comes after the colon
 struct Marker {

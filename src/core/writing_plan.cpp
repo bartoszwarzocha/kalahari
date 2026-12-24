@@ -13,7 +13,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QLatin1String>
 
 #include <algorithm>
 #include <limits>
@@ -23,8 +22,6 @@
 namespace kalahari::core {
 
 namespace {
-
-constexpr QLatin1String DAY_FORMAT("yyyy-MM-dd");
 
 QDate earlier(const QDate& a, const QDate& b)
 {
@@ -51,13 +48,13 @@ QDate later(const QDate& a, const QDate& b)
 void insertDay(QJsonObject& object, const QString& name, const QDate& day)
 {
     if (day.isValid()) {
-        object.insert(name, day.toString(DAY_FORMAT));
+        object.insert(name, day.toString(WRITING_DAY_FORMAT));
     }
 }
 
 QDate dayOf(const QJsonObject& object, const QString& name)
 {
-    return QDate::fromString(object.value(name).toString(), DAY_FORMAT);
+    return QDate::fromString(object.value(name).toString(), WRITING_DAY_FORMAT);
 }
 
 /// @brief The days of a plan are spread over at most this many days (ten years)

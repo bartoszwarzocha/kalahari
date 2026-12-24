@@ -31,7 +31,9 @@ qint64 dayOf(int year, int month, int day) {
 }
 
 /// Day one of the story in the tests: 14 April 1931
-const qint64 DAY_ONE = CalendarDay{.year = 1931, .month = 4, .day = 14}.julianDay().value_or(0);
+qint64 dayOne() {
+    return dayOf(1931, 4, 14);
+}
 
 const StoryTimeStyle POLISH{.language = TimeLanguage::Polish,
                             .dates = DateStyle::Words,
@@ -41,7 +43,7 @@ const StoryTimeStyle ENGLISH{.language = TimeLanguage::English,
                              .parts = PartStyle::Words};
 
 StoryTime parsed(const QString& text) {
-    const std::optional<StoryTime> time = StoryTime::parse(text, DAY_ONE);
+    const std::optional<StoryTime> time = StoryTime::parse(text, dayOne());
     INFO(text.toStdString());
     REQUIRE(time.has_value());
     return *time;
@@ -65,7 +67,7 @@ TEST_CASE("A calendar day has astronomical years", "[story_time]") {
 TEST_CASE("The writer types dates, months and years", "[story_time]") {
     SECTION("A day") {
         const StoryTime time = parsed(QStringLiteral("14 kwietnia 1931"));
-        CHECK(time.first == DAY_ONE);
+        CHECK(time.first == dayOne());
         CHECK_FALSE(time.isSpan());
         CHECK(time.precision == StoryTime::Precision::Day);
         CHECK(time.part == StoryTime::Part::None);
@@ -93,14 +95,14 @@ TEST_CASE("The writer types dates, months and years", "[story_time]") {
               parsed(QStringLiteral("Dzień 3, wieczór")));
     }
     SECTION("A day that the month does not have is no time") {
-        CHECK_FALSE(StoryTime::parse(QStringLiteral("30 lutego 1931"), DAY_ONE).has_value());
-        CHECK_FALSE(StoryTime::parse(QStringLiteral("31.04.1931"), DAY_ONE).has_value());
+        CHECK_FALSE(StoryTime::parse(QStringLiteral("30 lutego 1931"), dayOne()).has_value());
+        CHECK_FALSE(StoryTime::parse(QStringLiteral("31.04.1931"), dayOne()).has_value());
     }
     SECTION("Words that say no time") {
         for (const char* text : {"", "rok później", "przed wyprawą", "12", "1 stycznia 50",
                                  "Dzień 0", "Dni 7–5", "marzec 1931, rano"}) {
             INFO(text);
-            CHECK_FALSE(StoryTime::parse(QString::fromUtf8(text), DAY_ONE).has_value());
+            CHECK_FALSE(StoryTime::parse(QString::fromUtf8(text), dayOne()).has_value());
         }
     }
 }
@@ -124,14 +126,14 @@ TEST_CASE("The writer types days in a row", "[story_time]") {
 }
 
 TEST_CASE("The writer types days of the story", "[story_time]") {
-    CHECK(parsed(QStringLiteral("Dzień 1")).first == DAY_ONE);
-    CHECK(parsed(QStringLiteral("Dzień 3")).first == DAY_ONE + 2);
+    CHECK(parsed(QStringLiteral("Dzień 1")).first == dayOne());
+    CHECK(parsed(QStringLiteral("Dzień 3")).first == dayOne() + 2);
     // There is no day 0: the day before day one is day -1
-    CHECK(parsed(QStringLiteral("Dzień −2")).first == DAY_ONE - 2);
-    CHECK(parsed(QStringLiteral("Day -1")).first == DAY_ONE - 1);
+    CHECK(parsed(QStringLiteral("Dzień −2")).first == dayOne() - 2);
+    CHECK(parsed(QStringLiteral("Day -1")).first == dayOne() - 1);
     const StoryTime days = parsed(QStringLiteral("Dni 5–7"));
-    CHECK(days.first == DAY_ONE + 4);
-    CHECK(days.last == DAY_ONE + 6);
+    CHECK(days.first == dayOne() + 4);
+    CHECK(days.last == dayOne() + 6);
     CHECK(parsed(QStringLiteral("Days 5-7")) == days);
 }
 
@@ -162,7 +164,7 @@ TEST_CASE("The writer types seasons, halves of a year and years in words", "[sto
         CHECK(parsed(QStringLiteral("winter 1931")) == winter);
         CHECK(parsed(QStringLiteral("zima 1930/31")) == winter);
         CHECK(parsed(QStringLiteral("zima 1930/1931")) == winter);
-        CHECK_FALSE(StoryTime::parse(QStringLiteral("zima 1930/33"), DAY_ONE).has_value());
+        CHECK_FALSE(StoryTime::parse(QStringLiteral("zima 1930/33"), dayOne()).has_value());
         // So it comes before spring of the same year
         CHECK(winter.start() < parsed(QStringLiteral("wiosna 1931")).start());
     }
@@ -187,7 +189,7 @@ TEST_CASE("The writer types seasons, halves of a year and years in words", "[sto
         CHECK(parsed(QStringLiteral("w roku 1931")) == year);
         CHECK(parsed(QStringLiteral("the year 1931")) == year);
         CHECK(parsed(QStringLiteral("rok 44 p.n.e.")) == parsed(QStringLiteral("44 p.n.e.")));
-        CHECK_FALSE(StoryTime::parse(QStringLiteral("rok"), DAY_ONE).has_value());
+        CHECK_FALSE(StoryTime::parse(QStringLiteral("rok"), dayOne()).has_value());
     }
     SECTION("Without its year: the first that does not end before day one") {
         // Day one is 14 April 1931: spring 1931 has it, winter comes after it
@@ -225,24 +227,24 @@ TEST_CASE("The writer types seasons, halves of a year and years in words", "[sto
 }
 
 TEST_CASE("The writer types days of the story in words", "[story_time]") {
-    CHECK(parsed(QStringLiteral("Dzień pierwszy")).first == DAY_ONE);
-    CHECK(parsed(QStringLiteral("dzień drugi")).first == DAY_ONE + 1);
-    CHECK(parsed(QStringLiteral("Drugiego dnia")).first == DAY_ONE + 1);
-    CHECK(parsed(QStringLiteral("dnia trzeciego")).first == DAY_ONE + 2);
-    CHECK(parsed(QStringLiteral("trzeci dzień")).first == DAY_ONE + 2);
-    CHECK(parsed(QStringLiteral("w piątym dniu")).first == DAY_ONE + 4);
-    CHECK(parsed(QStringLiteral("dzień dwunasty")).first == DAY_ONE + 11);
-    CHECK(parsed(QStringLiteral("dzień dwudziesty pierwszy")).first == DAY_ONE + 20);
+    CHECK(parsed(QStringLiteral("Dzień pierwszy")).first == dayOne());
+    CHECK(parsed(QStringLiteral("dzień drugi")).first == dayOne() + 1);
+    CHECK(parsed(QStringLiteral("Drugiego dnia")).first == dayOne() + 1);
+    CHECK(parsed(QStringLiteral("dnia trzeciego")).first == dayOne() + 2);
+    CHECK(parsed(QStringLiteral("trzeci dzień")).first == dayOne() + 2);
+    CHECK(parsed(QStringLiteral("w piątym dniu")).first == dayOne() + 4);
+    CHECK(parsed(QStringLiteral("dzień dwunasty")).first == dayOne() + 11);
+    CHECK(parsed(QStringLiteral("dzień dwudziesty pierwszy")).first == dayOne() + 20);
     CHECK(parsed(QStringLiteral("Dzień drugi, wieczorem")) ==
           parsed(QStringLiteral("Dzień 2, wieczorem")));
-    CHECK(parsed(QStringLiteral("day one")).first == DAY_ONE);
-    CHECK(parsed(QStringLiteral("Day twenty-one")).first == DAY_ONE + 20);
-    CHECK(parsed(QStringLiteral("the second day")).first == DAY_ONE + 1);
+    CHECK(parsed(QStringLiteral("day one")).first == dayOne());
+    CHECK(parsed(QStringLiteral("Day twenty-one")).first == dayOne() + 20);
+    CHECK(parsed(QStringLiteral("the second day")).first == dayOne() + 1);
     CHECK(parsed(QStringLiteral("on the third day, at night")) ==
           parsed(QStringLiteral("Day 3, at night")));
     for (const char* text : {"dzień", "dzień zerowy", "the day", "dzień sto pierwszy"}) {
         INFO(text);
-        CHECK_FALSE(StoryTime::parse(QString::fromUtf8(text), DAY_ONE).has_value());
+        CHECK_FALSE(StoryTime::parse(QString::fromUtf8(text), dayOne()).has_value());
     }
 }
 
@@ -258,7 +260,7 @@ TEST_CASE("The writer types a part of the day", "[story_time]") {
     CHECK(clock.part == StoryTime::Part::Clock);
     CHECK(clock.minutes == (19 * 60) + 30);
     CHECK(parsed(QStringLiteral("14.04.1931 o 19.30")) == clock);
-    CHECK_FALSE(StoryTime::parse(QStringLiteral("Dzień 3, 25:00"), DAY_ONE).has_value());
+    CHECK_FALSE(StoryTime::parse(QStringLiteral("Dzień 3, 25:00"), dayOne()).has_value());
 }
 
 TEST_CASE("The writer types about when and years before the Common Era", "[story_time]") {
@@ -314,32 +316,32 @@ TEST_CASE("What the program writes reads back as the same time", "[story_time]")
         INFO(text);
         const StoryTime time = parsed(QString::fromUtf8(text));
         for (const StoryTimeStyle& style : {POLISH, ENGLISH, numbers}) {
-            CHECK(StoryTime::parse(time.dateText(style), DAY_ONE) == time);
+            CHECK(StoryTime::parse(time.dateText(style), dayOne()) == time);
         }
         if (time.precision == StoryTime::Precision::Day) {
-            CHECK(StoryTime::parse(time.dayText(DAY_ONE, POLISH), DAY_ONE) == time);
-            CHECK(StoryTime::parse(time.dayText(DAY_ONE, ENGLISH), DAY_ONE) == time);
+            CHECK(StoryTime::parse(time.dayText(dayOne(), POLISH), dayOne()) == time);
+            CHECK(StoryTime::parse(time.dayText(dayOne(), ENGLISH), dayOne()) == time);
         }
     }
 }
 
 TEST_CASE("The program writes a time in days of the story", "[story_time]") {
-    CHECK(parsed(QStringLiteral("16 kwietnia 1931, wieczorem")).dayText(DAY_ONE, POLISH) ==
+    CHECK(parsed(QStringLiteral("16 kwietnia 1931, wieczorem")).dayText(dayOne(), POLISH) ==
           QStringLiteral("Dzień 3, wieczorem"));
-    CHECK(parsed(QStringLiteral("18–20 kwietnia 1931")).dayText(DAY_ONE, POLISH) ==
+    CHECK(parsed(QStringLiteral("18–20 kwietnia 1931")).dayText(dayOne(), POLISH) ==
           QStringLiteral("Dni 5–7"));
-    CHECK(parsed(QStringLiteral("12 kwietnia 1931")).dayText(DAY_ONE, ENGLISH) ==
+    CHECK(parsed(QStringLiteral("12 kwietnia 1931")).dayText(dayOne(), ENGLISH) ==
           QStringLiteral("Day −2"));
     // A month is about its middle
-    CHECK(parsed(QStringLiteral("kwiecień 1931")).dayText(DAY_ONE, POLISH) ==
+    CHECK(parsed(QStringLiteral("kwiecień 1931")).dayText(dayOne(), POLISH) ==
           QStringLiteral("ok. Dzień 2"));
-    CHECK(StoryTime::dayNumber(DAY_ONE, DAY_ONE) == 1);
-    CHECK(StoryTime::dayNumber(DAY_ONE - 1, DAY_ONE) == -1);
-    CHECK(StoryTime::dayOfNumber(-1, DAY_ONE) == DAY_ONE - 1);
+    CHECK(StoryTime::dayNumber(dayOne(), dayOne()) == 1);
+    CHECK(StoryTime::dayNumber(dayOne() - 1, dayOne()) == -1);
+    CHECK(StoryTime::dayOfNumber(-1, dayOne()) == dayOne() - 1);
 }
 
 TEST_CASE("A time has its place on a time axis", "[story_time]") {
-    const auto day = static_cast<double>(DAY_ONE);
+    const auto day = static_cast<double>(dayOne());
     CHECK_THAT(parsed(QStringLiteral("Dzień 1")).start(), WithinAbs(day + 0.5, 1e-9));
     CHECK_THAT(parsed(QStringLiteral("Dzień 1, rano")).start(), WithinAbs(day + 0.3, 1e-9));
     CHECK_THAT(parsed(QStringLiteral("Dzień 1, 18:00")).start(), WithinAbs(day + 0.75, 1e-9));

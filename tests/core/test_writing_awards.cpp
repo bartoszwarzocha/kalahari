@@ -22,8 +22,11 @@ namespace kalahari::core {
 
 namespace {
 
-/// Thursday, 12 November 2026
-const QDate TODAY(2026, 11, 12);
+/// The day of the tests: Thursday, 12 November 2026
+QDate testToday()
+{
+    return {2026, 11, 12};
+}
 
 WritingActivity entry(int dayOfMonth, int hour, int written)
 {
@@ -50,7 +53,7 @@ QList<WritingActivity> record()
 AwardsInput input()
 {
     AwardsInput input;
-    input.today = TODAY;
+    input.today = testToday();
     input.journal.setActivity(record());
     input.goals.setActivity(record());
     input.book.setActivity(record());
@@ -108,7 +111,7 @@ TEST_CASE("Writing awards: the writer's own badges from the record", "[core][sta
     CHECK(of(all, BadgeKind::WritingDays).value == 9);
     // From Thursday the 5th to today: Saturday counts, Sunday neither breaks nor adds
     CHECK(of(all, BadgeKind::Streak).value == 7);
-    CHECK(longestStreak(data.journal, QDate(2026, 11, 2), TODAY) == 7);
+    CHECK(longestStreak(data.journal, QDate(2026, 11, 2), testToday()) == 7);
     CHECK(of(all, BadgeKind::DailyGoals).value == 5);
     CHECK(of(all, BadgeKind::WeeklyGoals).value == 0);
     // Only the week over: more words at night than in the morning
@@ -165,10 +168,10 @@ TEST_CASE("Writing awards: the badges of the month", "[core][statistics][awards]
                        QDate(2026, 11, 23)});
     CHECK(weeksOfMonth(QDate(2026, 12, 1)).size() == 5);
     CHECK(weeksOfMonth(QDate(2026, 12, 1)).last() == QDate(2026, 12, 28));
-    CHECK(monthScope(TODAY) == QStringLiteral("2026-11"));
+    CHECK(monthScope(testToday()) == QStringLiteral("2026-11"));
 
     const AwardsInput data = input();
-    QList<BadgeProgress> month = monthBadgeProgress(data, TODAY, TODAY);
+    QList<BadgeProgress> month = monthBadgeProgress(data, testToday(), testToday());
     REQUIRE(month.size() == 3);
     // The writing days so far, today not before its goal: 5 of 8
     CHECK(of(month, BadgeKind::MonthGoalDays).done == 5);
@@ -181,7 +184,7 @@ TEST_CASE("Writing awards: the badges of the month", "[core][statistics][awards]
     CHECK(of(month, BadgeKind::MonthWeeks).value == 0);
 
     // The month over: all its writing days count
-    month = monthBadgeProgress(data, TODAY, QDate(2026, 12, 1));
+    month = monthBadgeProgress(data, testToday(), QDate(2026, 12, 1));
     CHECK(of(month, BadgeKind::MonthGoalDays).total == 21);
 }
 
@@ -196,7 +199,7 @@ TEST_CASE("Writing awards: how far a challenge is", "[core][statistics][awards]"
                                  .start = QDate(2026, 11, 9),
                                  .end = QDate(2026, 11, 15),
                                  .done = {}};
-    ChallengeProgress progress = challengeProgress(words, goals, TODAY);
+    ChallengeProgress progress = challengeProgress(words, goals, testToday());
     CHECK(progress.value == 3800);
     CHECK_FALSE(progress.done);
     CHECK_FALSE(progress.over);
@@ -209,7 +212,7 @@ TEST_CASE("Writing awards: how far a challenge is", "[core][statistics][awards]"
                                  .end = QDate(2026, 12, 8),
                                  .done = {}};
     // The run of seven days began before the challenge: only its days since then count
-    CHECK(challengeProgress(inRow, goals, TODAY).value == 4);
+    CHECK(challengeProgress(inRow, goals, testToday()).value == 4);
 
     const WritingChallenge days{.id = 3,
                                 .kind = ChallengeKind::WritingDays,
@@ -217,7 +220,7 @@ TEST_CASE("Writing awards: how far a challenge is", "[core][statistics][awards]"
                                 .start = QDate(2026, 11, 2),
                                 .end = QDate(2026, 11, 8),
                                 .done = {}};
-    progress = challengeProgress(days, goals, TODAY);
+    progress = challengeProgress(days, goals, testToday());
     CHECK(progress.value == 5);
     CHECK(progress.done);
     CHECK(progress.daysLeft == 0);
@@ -228,7 +231,7 @@ TEST_CASE("Writing awards: how far a challenge is", "[core][statistics][awards]"
                                   .start = QDate(2026, 11, 2),
                                   .end = QDate(2026, 11, 8),
                                   .done = {}};
-    progress = challengeProgress(missed, goals, TODAY);
+    progress = challengeProgress(missed, goals, testToday());
     CHECK(progress.over);
     CHECK(progress.daysLeft == 0);
 

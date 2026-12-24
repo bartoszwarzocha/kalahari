@@ -28,7 +28,7 @@ namespace kalahari::core {
 namespace {
 
 /// The chapter file whose versions the tests keep
-const QString CHAPTER = QStringLiteral("book/chapter_002.kchapter");
+constexpr QLatin1String CHAPTER("book/chapter_002.kchapter");
 
 /// A moment of the day of the tests, in UTC
 QDateTime at(int hour, int minute, int second = 0, int msec = 0) {

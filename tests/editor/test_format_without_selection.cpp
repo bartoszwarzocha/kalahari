@@ -46,28 +46,28 @@ struct Command {
     const char* tag;
 };
 
-const Command BOLD{.name = "bold",
+constexpr Command BOLD{.name = "bold",
                    .give = &BookEditor::toggleBold,
                    .isOn = &BookEditor::isBold,
                    .has = [](const QTextCharFormat& f) { return f.fontWeight() >= QFont::Bold; },
                    .tag = "b"};
-const Command ITALIC{.name = "italic",
+constexpr Command ITALIC{.name = "italic",
                      .give = &BookEditor::toggleItalic,
                      .isOn = &BookEditor::isItalic,
                      .has = [](const QTextCharFormat& f) { return f.fontItalic(); },
                      .tag = "i"};
-const Command UNDERLINE{.name = "underline",
+constexpr Command UNDERLINE{.name = "underline",
                         .give = &BookEditor::toggleUnderline,
                         .isOn = &BookEditor::isUnderline,
                         .has = [](const QTextCharFormat& f) { return f.fontUnderline(); },
                         .tag = "u"};
-const Command STRIKETHROUGH{.name = "strikethrough",
+constexpr Command STRIKETHROUGH{.name = "strikethrough",
                             .give = &BookEditor::toggleStrikethrough,
                             .isOn = &BookEditor::isStrikethrough,
                             .has = [](const QTextCharFormat& f) { return f.fontStrikeOut(); },
                             .tag = "s"};
 
-const QString FAMILY = QStringLiteral("Kalahari Test Mono");
+constexpr QLatin1String FAMILY("Kalahari Test Mono");
 constexpr int SIZE = 21;
 
 /// Editor holding one paragraph for each string (KML inside a paragraph)

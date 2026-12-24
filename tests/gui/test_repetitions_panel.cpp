@@ -185,8 +185,10 @@ QStringList cardWords(const RepetitionsPanel& panel) {
 
 /// A text with two words that come back: "rain" three times, "night" twice; "the" is too
 /// common to count
-const QStringList RAIN = {QStringLiteral("Rain fell on the town. The rain came back at night."),
-                          QStringLiteral("In the morning the rain stopped at night.")};
+QStringList rain() {
+    return {QStringLiteral("Rain fell on the town. The rain came back at night."),
+            QStringLiteral("In the morning the rain stopped at night.")};
+}
 
 /// The window of the coordinator's tests, with its parts as MainWindow has them: the documents
 /// in the middle; on the right the Annotations panel and the Repetitions panel, closed, in a
@@ -523,7 +525,7 @@ TEST_CASE("Repetitions: the words of the text in front, marked in it, framed whi
                                                   "the words that come back too close."));
 
     // A text: its words that come back, in the order of the text
-    editor::BookEditor* editor = desk.open(RAIN);
+    editor::BookEditor* editor = desk.open(rain());
     REQUIRE(desk.lists({QStringLiteral("rain"), QStringLiteral("night")}));
     CHECK(desk.panel->message().isEmpty());
     const RepetitionCard rain = desk.panel->cards().at(0);
@@ -622,7 +624,7 @@ TEST_CASE("Repetitions: marked in the text in front with the panel closed",
     CHECK(marked(*editor).contains(QStringLiteral("Las 0:0")));
 
     // Another text in front: its own marks
-    editor::BookEditor* other = desk.open(RAIN, QStringLiteral("Other"));
+    editor::BookEditor* other = desk.open(rain(), QStringLiteral("Other"));
     CHECK(waitUntil([other]() { return other->repetitionMarks().size() == 5; }));
     CHECK(editor->repetitionMarks().empty());
 
@@ -646,7 +648,7 @@ TEST_CASE("Repetitions: Go To and Skip This Word on a card", "[gui][repetitions]
     REQUIRE(test::book().closeProject(false));
     const Commands commands;
     Desk desk;
-    editor::BookEditor* editor = desk.open(RAIN);
+    editor::BookEditor* editor = desk.open(rain());
     desk.coordinator->showPanel();
     REQUIRE(desk.lists({QStringLiteral("rain"), QStringLiteral("night")}));
 
@@ -701,7 +703,7 @@ TEST_CASE("Repetitions: Next Repetition selects the next word that comes back to
     REQUIRE(next != nullptr);
     CHECK_FALSE(next->isEnabled());
 
-    editor::BookEditor* editor = desk.open(RAIN);
+    editor::BookEditor* editor = desk.open(rain());
     QApplication::processEvents();
     CHECK(next->isEnabled());
     editor->setCursorPosition({.paragraph = 0, .offset = 0});

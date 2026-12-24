@@ -10,6 +10,7 @@
 #include "kalahari_tests/benchmarks/test_document_generator.h"
 
 #include <QFile>
+#include <QStringList>
 #include <QTextStream>
 
 #include <algorithm>
@@ -21,84 +22,101 @@ namespace kalahari::benchmarks {
 // Static Word List (~500 common English words)
 // =============================================================================
 
-const QStringList TestDocumentGenerator::s_wordList = {
-    // Common words
-    "the", "be", "to", "of", "and", "a", "in", "that", "have", "I",
-    "it", "for", "not", "on", "with", "he", "as", "you", "do", "at",
-    "this", "but", "his", "by", "from", "they", "we", "say", "her", "she",
-    "or", "an", "will", "my", "one", "all", "would", "there", "their", "what",
-    "so", "up", "out", "if", "about", "who", "get", "which", "go", "me",
+namespace {
 
-    // Verbs
-    "make", "can", "like", "time", "no", "just", "him", "know", "take", "people",
-    "into", "year", "your", "good", "some", "could", "them", "see", "other", "than",
-    "then", "now", "look", "only", "come", "its", "over", "think", "also", "back",
-    "after", "use", "two", "how", "our", "work", "first", "well", "way", "even",
-    "new", "want", "because", "any", "these", "give", "day", "most", "us", "feel",
+/// The words of the generated text
+const QStringList& wordList()
+{
+    static const QStringList words = {
+        // Common words
+        "the", "be", "to", "of", "and", "a", "in", "that", "have", "I", "it", "for", "not", "on",
+        "with", "he", "as", "you", "do", "at", "this", "but", "his", "by", "from", "they", "we",
+        "say", "her", "she", "or", "an", "will", "my", "one", "all", "would", "there", "their",
+        "what", "so", "up", "out", "if", "about", "who", "get", "which", "go", "me",
 
-    // Nouns
-    "world", "life", "hand", "part", "child", "eye", "woman", "place", "case", "week",
-    "company", "system", "program", "question", "government", "number", "night", "point", "home", "water",
-    "room", "mother", "area", "money", "story", "fact", "month", "lot", "right", "study",
-    "book", "word", "business", "issue", "side", "kind", "head", "house", "service", "friend",
-    "father", "power", "hour", "game", "line", "end", "member", "law", "car", "city",
+        // Verbs
+        "make", "can", "like", "time", "no", "just", "him", "know", "take", "people", "into",
+        "year", "your", "good", "some", "could", "them", "see", "other", "than", "then", "now",
+        "look", "only", "come", "its", "over", "think", "also", "back", "after", "use", "two",
+        "how", "our", "work", "first", "well", "way", "even", "new", "want", "because", "any",
+        "these", "give", "day", "most", "us", "feel",
 
-    // Adjectives
-    "old", "great", "high", "small", "large", "next", "young", "important", "few", "public",
-    "same", "able", "every", "last", "long", "own", "big", "little", "different", "political",
-    "possible", "free", "human", "national", "best", "sure", "real", "certain", "early", "major",
-    "local", "social", "white", "special", "open", "whole", "full", "clear", "true", "past",
-    "hard", "late", "general", "strong", "private", "simple", "personal", "main", "recent", "single",
+        // Nouns
+        "world", "life", "hand", "part", "child", "eye", "woman", "place", "case", "week",
+        "company", "system", "program", "question", "government", "number", "night", "point",
+        "home", "water", "room", "mother", "area", "money", "story", "fact", "month", "lot",
+        "right", "study", "book", "word", "business", "issue", "side", "kind", "head", "house",
+        "service", "friend", "father", "power", "hour", "game", "line", "end", "member", "law",
+        "car", "city",
 
-    // More common words
-    "still", "find", "being", "here", "many", "through", "long", "very", "must", "might",
-    "such", "since", "against", "right", "three", "before", "down", "should", "need", "both",
-    "between", "each", "always", "under", "while", "another", "those", "never", "around", "during",
-    "off", "without", "place", "once", "often", "though", "until", "left", "already", "done",
-    "however", "almost", "where", "group", "seem", "away", "something", "problem", "perhaps", "moment",
+        // Adjectives
+        "old", "great", "high", "small", "large", "next", "young", "important", "few", "public",
+        "same", "able", "every", "last", "long", "own", "big", "little", "different", "political",
+        "possible", "free", "human", "national", "best", "sure", "real", "certain", "early",
+        "major", "local", "social", "white", "special", "open", "whole", "full", "clear", "true",
+        "past", "hard", "late", "general", "strong", "private", "simple", "personal", "main",
+        "recent", "single",
 
-    // Literary words for variety
-    "darkness", "silence", "shadow", "whisper", "wonder", "dream", "memory", "heart", "soul", "spirit",
-    "thought", "voice", "light", "truth", "hope", "fear", "love", "pain", "joy", "peace",
-    "journey", "destiny", "courage", "wisdom", "beauty", "strength", "mystery", "adventure", "legend", "fate",
-    "chapter", "story", "tale", "narrative", "character", "scene", "dialogue", "plot", "theme", "setting",
-    "conflict", "resolution", "climax", "beginning", "ending", "passage", "paragraph", "sentence", "word", "page",
+        // More common words
+        "still", "find", "being", "here", "many", "through", "long", "very", "must", "might",
+        "such", "since", "against", "right", "three", "before", "down", "should", "need", "both",
+        "between", "each", "always", "under", "while", "another", "those", "never", "around",
+        "during", "off", "without", "place", "once", "often", "though", "until", "left", "already",
+        "done", "however", "almost", "where", "group", "seem", "away", "something", "problem",
+        "perhaps", "moment",
 
-    // Action verbs
-    "walk", "run", "jump", "speak", "listen", "watch", "read", "write", "sing", "dance",
-    "laugh", "cry", "smile", "frown", "nod", "shake", "turn", "move", "stop", "start",
-    "open", "close", "push", "pull", "hold", "drop", "catch", "throw", "break", "build",
-    "create", "destroy", "change", "stay", "leave", "return", "begin", "finish", "continue", "wait",
-    "search", "discover", "reveal", "hide", "show", "tell", "ask", "answer", "decide", "choose",
+        // Literary words for variety
+        "darkness", "silence", "shadow", "whisper", "wonder", "dream", "memory", "heart", "soul",
+        "spirit", "thought", "voice", "light", "truth", "hope", "fear", "love", "pain", "joy",
+        "peace", "journey", "destiny", "courage", "wisdom", "beauty", "strength", "mystery",
+        "adventure", "legend", "fate", "chapter", "story", "tale", "narrative", "character",
+        "scene", "dialogue", "plot", "theme", "setting", "conflict", "resolution", "climax",
+        "beginning", "ending", "passage", "paragraph", "sentence", "word", "page",
 
-    // Descriptive words
-    "beautiful", "wonderful", "amazing", "incredible", "fantastic", "terrible", "horrible", "excellent", "perfect", "strange",
-    "quiet", "loud", "soft", "hard", "warm", "cold", "hot", "cool", "bright", "dark",
-    "fast", "slow", "quick", "careful", "gentle", "rough", "smooth", "sharp", "dull", "deep",
-    "shallow", "wide", "narrow", "thick", "thin", "heavy", "empty", "solid", "liquid", "ancient",
-    "modern", "traditional", "contemporary", "classic", "unique", "common", "rare", "familiar", "unknown", "mysterious",
+        // Action verbs
+        "walk", "run", "jump", "speak", "listen", "watch", "read", "write", "sing", "dance",
+        "laugh", "cry", "smile", "frown", "nod", "shake", "turn", "move", "stop", "start", "open",
+        "close", "push", "pull", "hold", "drop", "catch", "throw", "break", "build", "create",
+        "destroy", "change", "stay", "leave", "return", "begin", "finish", "continue", "wait",
+        "search", "discover", "reveal", "hide", "show", "tell", "ask", "answer", "decide", "choose",
 
-    // Time words
-    "today", "tomorrow", "yesterday", "morning", "evening", "afternoon", "midnight", "dawn", "dusk", "forever",
-    "always", "never", "sometimes", "often", "rarely", "usually", "frequently", "occasionally", "suddenly", "gradually",
-    "immediately", "eventually", "finally", "meanwhile", "afterwards", "previously", "currently", "recently", "soon", "later",
+        // Descriptive words
+        "beautiful", "wonderful", "amazing", "incredible", "fantastic", "terrible", "horrible",
+        "excellent", "perfect", "strange", "quiet", "loud", "soft", "hard", "warm", "cold", "hot",
+        "cool", "bright", "dark", "fast", "slow", "quick", "careful", "gentle", "rough", "smooth",
+        "sharp", "dull", "deep", "shallow", "wide", "narrow", "thick", "thin", "heavy", "empty",
+        "solid", "liquid", "ancient", "modern", "traditional", "contemporary", "classic", "unique",
+        "common", "rare", "familiar", "unknown", "mysterious",
 
-    // Place words
-    "here", "there", "everywhere", "nowhere", "somewhere", "inside", "outside", "above", "below", "beside",
-    "between", "behind", "ahead", "across", "through", "around", "along", "toward", "away", "near",
-    "far", "close", "distant", "nearby", "remote", "central", "northern", "southern", "eastern", "western",
+        // Time words
+        "today", "tomorrow", "yesterday", "morning", "evening", "afternoon", "midnight", "dawn",
+        "dusk", "forever", "always", "never", "sometimes", "often", "rarely", "usually",
+        "frequently", "occasionally", "suddenly", "gradually", "immediately", "eventually",
+        "finally", "meanwhile", "afterwards", "previously", "currently", "recently", "soon",
+        "later",
 
-    // Connecting words
-    "and", "but", "or", "yet", "so", "because", "although", "however", "therefore", "moreover",
-    "furthermore", "meanwhile", "otherwise", "nevertheless", "consequently", "accordingly", "similarly", "likewise", "instead", "indeed",
+        // Place words
+        "here", "there", "everywhere", "nowhere", "somewhere", "inside", "outside", "above",
+        "below", "beside", "between", "behind", "ahead", "across", "through", "around", "along",
+        "toward", "away", "near", "far", "close", "distant", "nearby", "remote", "central",
+        "northern", "southern", "eastern", "western",
 
-    // More variety
-    "forest", "mountain", "river", "ocean", "sky", "cloud", "star", "moon", "sun", "wind",
-    "rain", "snow", "storm", "thunder", "lightning", "fire", "earth", "stone", "tree", "flower",
-    "bird", "animal", "creature", "beast", "monster", "dragon", "knight", "princess", "king", "queen",
-    "castle", "tower", "bridge", "road", "path", "gate", "door", "window", "wall", "floor",
-    "ceiling", "stairs", "garden", "field", "village", "town", "kingdom", "realm", "empire", "world"
-};
+        // Connecting words
+        "and", "but", "or", "yet", "so", "because", "although", "however", "therefore", "moreover",
+        "furthermore", "meanwhile", "otherwise", "nevertheless", "consequently", "accordingly",
+        "similarly", "likewise", "instead", "indeed",
+
+        // More variety
+        "forest", "mountain", "river", "ocean", "sky", "cloud", "star", "moon", "sun", "wind",
+        "rain", "snow", "storm", "thunder", "lightning", "fire", "earth", "stone", "tree", "flower",
+        "bird", "animal", "creature", "beast", "monster", "dragon", "knight", "princess", "king",
+        "queen", "castle", "tower", "bridge", "road", "path", "gate", "door", "window", "wall",
+        "floor", "ceiling", "stairs", "garden", "field", "village", "town", "kingdom", "realm",
+        "empire", "world"};
+    return words;
+}
+
+}  // namespace
 
 // =============================================================================
 // Constructor
@@ -380,8 +398,9 @@ QString TestDocumentGenerator::generateFormattedParagraph(int wordCount)
 
 QString TestDocumentGenerator::getRandomWord()
 {
-    std::uniform_int_distribution<int> dist(0, s_wordList.size() - 1);
-    return s_wordList[dist(m_rng)];
+    const QStringList& words = wordList();
+    std::uniform_int_distribution<int> dist(0, words.size() - 1);
+    return words[dist(m_rng)];
 }
 
 int TestDocumentGenerator::getRandomParagraphLength(bool isShort)

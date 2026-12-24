@@ -87,7 +87,8 @@ std::string describe(const QList<ProjectElement>& elements) {
 }
 
 /// The .klh file of the example book of Kalahari 0.3, in the first format
-const QByteArray EXAMPLE_NOVEL = R"({
+QByteArray exampleNovel() {
+    return R"({
     "document": {
         "author": "Test Author",
         "created": "2026-02-16T05:57:37+00:00",
@@ -123,6 +124,7 @@ const QByteArray EXAMPLE_NOVEL = R"({
         ]
     }
 })";
+}
 
 }  // namespace
 
@@ -140,7 +142,7 @@ TEST_CASE("A book of the first format becomes a novel that loses nothing",
                  QString());
 
     const OldBookConversion conversion =
-        OldBookConversion::convert(jsonOf(EXAMPLE_NOVEL), dir.path(), registry);
+        OldBookConversion::convert(jsonOf(exampleNovel()), dir.path(), registry);
     INFO(joined(conversion.problems));
     REQUIRE(conversion.project);
     CHECK(conversion.problems.isEmpty());
@@ -184,7 +186,7 @@ TEST_CASE("A book of the first format becomes a novel that loses nothing",
     CHECK(book.files.isEmpty());
 
     // The sections of the old file that the conversion does not use stay as they were
-    const QJsonObject old = jsonOf(EXAMPLE_NOVEL);
+    const QJsonObject old = jsonOf(exampleNovel());
     CHECK(project.extra == QJsonObject{{QStringLiteral("kalahari"), old.value("kalahari")},
                                        {QStringLiteral("settings"), old.value("settings")},
                                        {QStringLiteral("statistics"), old.value("statistics")}});

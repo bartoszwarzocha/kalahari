@@ -97,7 +97,7 @@ QStringList placesOf(const std::vector<SearchMatch>& matches) {
 
 /// A text with notes, an image, a table and a line: everything that makes the paragraphs of
 /// the editor's document differ from those of the KML
-const QString NOTED_TEXT = QStringLiteral(
+constexpr QLatin1String NOTED_TEXT(
     "<kml><p>Burza nad miastem<footnote id=\"f1\"><b>Burza</b> z roku 1931. Wielka burza."
     "</footnote> i burza.</p><p>Koniec<endnote id=\"e1\"><p>Pierwszy</p><p>Burza</p>"
     "</endnote> burzy <img src=\"images/a.png\"/> burza.</p><hr/>"
@@ -140,13 +140,13 @@ struct SearchedBook {
     QString calm;
     QString notes;
 
-    static inline const QString FOREWORD_TEXT = QStringLiteral("<kml><p>A storm is coming.</p></kml>");
-    static inline const QString STORM_TEXT = QStringLiteral(
+    static constexpr QLatin1String FOREWORD_TEXT{"<kml><p>A storm is coming.</p></kml>"};
+    static constexpr QLatin1String STORM_TEXT{
         "<kml><p>The storm came at night.</p><p>No Storm<footnote id=\"f1\">The <b>storm</b> "
-        "of 1931.</footnote> then.</p></kml>");
-    static inline const QString CALM_TEXT = QStringLiteral("<kml><p>Calm after the storm.</p></kml>");
-    static inline const QString NOTES_SAVED = QStringLiteral("<kml><p>Nothing.</p></kml>");
-    static inline const QString NOTES_TEXT = QStringLiteral("<kml><p>Stormy notes.</p></kml>");
+        "of 1931.</footnote> then.</p></kml>"};
+    static constexpr QLatin1String CALM_TEXT{"<kml><p>Calm after the storm.</p></kml>"};
+    static constexpr QLatin1String NOTES_SAVED{"<kml><p>Nothing.</p></kml>"};
+    static constexpr QLatin1String NOTES_TEXT{"<kml><p>Stormy notes.</p></kml>"};
 
     SearchedBook() {
         foreword = book.pm.addElement(book.pm.chapterKindFor(core::BookPlace::Front),

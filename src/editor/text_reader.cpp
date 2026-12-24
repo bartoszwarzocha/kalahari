@@ -129,29 +129,38 @@ QString withLineFeeds(QString text) {
 // =============================================================================
 
 /// The words of the Polish ordinal numbers, their stems (pierwszy, pierwsza: "pierwsz")
-const QString POLISH_ORDINALS = QStringLiteral(
-    "(?:pierwsz|drug|trzec|czwart|piąt|szóst|siódm|ósm|dziewiąt|dziesiąt|jedenast|dwunast|"
-    "trzynast|czternast|piętnast|szesnast|siedemnast|osiemnast|dziewiętnast|dwudziest|"
-    "trzydziest|czterdziest|pięćdziesiąt)\\w*");
+QString polishOrdinals() {
+    return QStringLiteral(
+        "(?:pierwsz|drug|trzec|czwart|piąt|szóst|siódm|ósm|dziewiąt|dziesiąt|jedenast|dwunast|"
+        "trzynast|czternast|piętnast|szesnast|siedemnast|osiemnast|dziewiętnast|dwudziest|"
+        "trzydziest|czterdziest|pięćdziesiąt)\\w*");
+}
 
 /// The English numbers in words, up to ninety-nine
-const QString ENGLISH_NUMBERS = QStringLiteral(
-    "(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](?:one|two|three|four|"
-    "five|six|seven|eight|nine))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
-    "twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)");
+QString englishNumbers() {
+    return QStringLiteral(
+        "(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](?:one|two|three|"
+        "four|five|six|seven|eight|nine))?|one|two|three|four|five|six|seven|eight|nine|ten|"
+        "eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)");
+}
 
 /// A Roman number (I to MMMCMXCIX)
-const QString ROMAN = QStringLiteral(
-    "(?=[mdclxvi])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})");
+QString romanNumber() {
+    return QStringLiteral(
+        "(?=[mdclxvi])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})");
+}
 
 /// What may come after the number of a title: its end, or the title after a space or a
 /// punctuation mark
-const QString TITLE_END = QStringLiteral("(?=$|[\\s.:,;–—-])");
+QString titleEnd() {
+    return QStringLiteral("(?=$|[\\s.:,;–—-])");
+}
 
 /// A title that starts with @p word and a number
 QRegularExpression titleOf(const QString& word, const QString& numbers) {
-    return QRegularExpression(QStringLiteral("^") + word + QStringLiteral("\\s+(?:\\d+|") + ROMAN +
-                                  QLatin1Char('|') + numbers + QLatin1Char(')') + TITLE_END,
+    return QRegularExpression(QStringLiteral("^") + word + QStringLiteral("\\s+(?:\\d+|") +
+                                  romanNumber() + QLatin1Char('|') + numbers + QLatin1Char(')') +
+                                  titleEnd(),
                               QRegularExpression::CaseInsensitiveOption |
                                   QRegularExpression::UseUnicodePropertiesOption);
 }
@@ -200,11 +209,13 @@ QString decodeUtf16(const QByteArray& data) {
 
 bool isTextTitle(const QString& line, const TextReadOptions& options) {
     static const QRegularExpression polish =
-        titleOf(QStringLiteral("rozdział"), POLISH_ORDINALS + QStringLiteral("(?:\\s+") + POLISH_ORDINALS +
-                                                QLatin1Char(')') + QLatin1Char('?'));
-    static const QRegularExpression english = titleOf(QStringLiteral("chapter"), ENGLISH_NUMBERS);
-    static const QRegularExpression number(QStringLiteral("^(?:\\d{1,4}|") + ROMAN + QStringLiteral(")\\.?$"),
-                                           QRegularExpression::CaseInsensitiveOption);
+        titleOf(QStringLiteral("rozdział"), polishOrdinals() + QStringLiteral("(?:\\s+") +
+                                                polishOrdinals() + QLatin1Char(')') +
+                                                QLatin1Char('?'));
+    static const QRegularExpression english = titleOf(QStringLiteral("chapter"), englishNumbers());
+    static const QRegularExpression number(
+        QStringLiteral("^(?:\\d{1,4}|") + romanNumber() + QStringLiteral(")\\.?$"),
+        QRegularExpression::CaseInsensitiveOption);
     if (line.size() > MAX_TITLE_LENGTH) {
         return false;
     }
@@ -232,8 +243,10 @@ bool isTextTitle(const QString& line, const TextReadOptions& options) {
 }
 
 bool isPartTitle(const QString& line, PartPattern pattern) {
-    static const QRegularExpression polish = titleOf(QStringLiteral("(?:część|księga|tom)"), POLISH_ORDINALS);
-    static const QRegularExpression english = titleOf(QStringLiteral("(?:part|book|volume)"), ENGLISH_NUMBERS);
+    static const QRegularExpression polish =
+        titleOf(QStringLiteral("(?:część|księga|tom)"), polishOrdinals());
+    static const QRegularExpression english =
+        titleOf(QStringLiteral("(?:part|book|volume)"), englishNumbers());
     if (line.size() > MAX_TITLE_LENGTH) {
         return false;
     }

@@ -67,7 +67,7 @@ using Catch::Approx;
 
 namespace {
 
-const QString kSource = QStringLiteral(
+constexpr QLatin1String kSource(
     "<kml><p>Plain <b>bold</b> text.</p><p align=\"right\"><i>Right</i> side</p>"
     "<p>Last</p></kml>");
 
@@ -413,7 +413,7 @@ TEST_CASE("Stage3 hit test: an exact hit is on the text of a line", "[editor][st
 
 namespace {
 
-const QString kWords = QStringLiteral(
+constexpr QLatin1String kWords(
     "<kml><p>One word, then another word.</p><p>No match here.</p><p>The last word.</p></kml>");
 
 FindReplaceBar* findBar(BookEditor& editor) {

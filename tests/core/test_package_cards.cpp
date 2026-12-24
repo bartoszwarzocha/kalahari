@@ -41,7 +41,9 @@ namespace kalahari::core {
 
 namespace {
 
-const QString BUILT_IN = QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
+QString builtInDirectory() {
+    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
+}
 
 /// Files of folder @p path and of the folders in it, relative to it, sorted
 QStringList filesOf(const QString& path) {
@@ -137,12 +139,12 @@ struct Installed {
 
     Installed() {
         REQUIRE(dir.isValid());
-        copyFolder(BUILT_IN, folder());
+        copyFolder(builtInDirectory(), folder());
         load();
         // The icons of the program, which the cards take along
         kalahari::gui::registerAllIcons();
     }
-    ~Installed() { ProjectManager::loadBookTypes({BUILT_IN}); }
+    ~Installed() { ProjectManager::loadBookTypes({builtInDirectory()}); }
     Installed(const Installed&) = delete;
     Installed& operator=(const Installed&) = delete;
     Installed(Installed&&) = delete;
@@ -169,7 +171,7 @@ struct Installed {
     void restore(const QStringList& ids) const {
         for (const QString& id : ids) {
             REQUIRE(QDir(package(id)).removeRecursively());
-            copyFolder(QDir(BUILT_IN).filePath(id), package(id));
+            copyFolder(QDir(builtInDirectory()).filePath(id), package(id));
         }
         load();
     }

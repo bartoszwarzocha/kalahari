@@ -48,10 +48,13 @@ core::WritingActivity entry(const QDate& date, int hour, int minute, int written
     return activity;
 }
 
-/// Thursday, 12 November 2026, half past nine in the evening
-const QDateTime NOW(QDate(2026, 11, 12), QTime(21, 30));
+/// The time of the tests: Thursday, 12 November 2026, half past nine in the evening
+QDateTime testNow()
+{
+    return {QDate(2026, 11, 12), QTime(21, 30)};
+}
 
-/// The writer's journal of the tests and a model of it at NOW: 150 words on Tuesday, 500 on
+/// The writer's journal of the tests and a model of it at testNow(): 150 words on Tuesday, 500 on
 /// Wednesday and 480 today, in two sessions; and 100 words pasted today at 21:00
 struct Journal {
     QTemporaryDir dir;
@@ -73,7 +76,7 @@ struct Journal {
                                  entry(QDate(2026, 11, 12), 21, 0, 300), pasted}));
             journal.close();
         }
-        model.setClock([]() { return NOW; });
+        model.setClock(testNow);
         REQUIRE(model.openJournal(path));
     }
 };

@@ -23,8 +23,6 @@ namespace kalahari::core {
 
 namespace {
 
-const QString DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
-
 // The values of the badges of each kind, rising
 /// All the words written
 constexpr std::array<int, BADGE_LEVELS> WORDS_BADGES{10000, 50000, 100000, 500000};
@@ -187,7 +185,8 @@ QJsonArray badgesToJson(const QList<EarnedBadge>& badges)
     for (const EarnedBadge& badge : badges) {
         array.append(QJsonObject{{QStringLiteral("badge"), badgeIdOf(badge.kind)},
                                  {QStringLiteral("level"), badge.level},
-                                 {QStringLiteral("date"), badge.date.toString(DAY_FORMAT)}});
+                                 {QStringLiteral("date"),
+                                  badge.date.toString(WRITING_DAY_FORMAT)}});
     }
     return array;
 }
@@ -205,7 +204,8 @@ QList<EarnedBadge> badgesFromJson(const QJsonArray& array)
         badges.append(
             {.kind = *kind,
              .level = level,
-             .date = QDate::fromString(object.value(QStringLiteral("date")).toString(), DAY_FORMAT),
+             .date = QDate::fromString(object.value(QStringLiteral("date")).toString(),
+                                       WRITING_DAY_FORMAT),
              .scope = QString()});
     }
     return badges;
@@ -529,7 +529,7 @@ QString BookBadges::toJson() const
 {
     QJsonObject object;
     if (since.isValid()) {
-        object.insert(QStringLiteral("since"), since.toString(DAY_FORMAT));
+        object.insert(QStringLiteral("since"), since.toString(WRITING_DAY_FORMAT));
     }
     object.insert(QStringLiteral("earned"), badgesToJson(earned));
     if (!history.isEmpty()) {
@@ -545,7 +545,8 @@ BookBadges BookBadges::fromJson(const QString& text)
 {
     BookBadges badges;
     const QJsonObject object = QJsonDocument::fromJson(text.toUtf8()).object();
-    badges.since = QDate::fromString(object.value(QStringLiteral("since")).toString(), DAY_FORMAT);
+    badges.since = QDate::fromString(object.value(QStringLiteral("since")).toString(),
+                                     WRITING_DAY_FORMAT);
     badges.earned = badgesFromJson(object.value(QStringLiteral("earned")).toArray());
     badges.history = badgesFromJson(object.value(QStringLiteral("history")).toArray());
     const QJsonArray kept = object.value(QStringLiteral("kept")).toArray();

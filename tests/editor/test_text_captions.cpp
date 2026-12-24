@@ -101,7 +101,7 @@ int firstImage(const QTextDocument& document) {
 }
 
 /// An image with a numbered caption under it, and one with a map above it
-const QString TWO_IMAGES = QStringLiteral(
+constexpr QLatin1String TWO_IMAGES(
     "<kml><p>See <cross-reference to=\"f1\"/> and <cross-reference to=\"m1\" show=\"label\"/>.</p>"
     "<p align=\"center\"><img src=\"images/a.png\"/></p>"
     "<p style=\"caption\" align=\"center\">Figure <caption-number label=\"Figure\" id=\"f1\"/>. "

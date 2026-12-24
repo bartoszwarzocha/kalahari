@@ -49,7 +49,9 @@ namespace fs = std::filesystem;
 namespace {
 
 /// "ś Ж 日本": Polish, Cyrillic and Japanese
-const std::u8string UNUSUAL = u8"ś Ж 日本";
+std::u8string unusualLetters() {
+    return u8"ś Ж 日本";
+}
 
 /// @p text in a std::string, as pathText() gives it
 std::string utf8(const std::u8string& text) {
@@ -134,7 +136,7 @@ private:
 
 TEST_CASE("Paths: their text is UTF-8, whatever the code page of the system",
           "[core][paths]") {
-    const std::u8string text = u8"Księga " + UNUSUAL + u8"/rozdział.txt";
+    const std::u8string text = u8"Księga " + unusualLetters() + u8"/rozdział.txt";
     const fs::path path(text);
     CHECK(pathText(path) == utf8(text));
     CHECK(pathOfText(utf8(text)) == path);
@@ -145,10 +147,10 @@ TEST_CASE("Paths: an archive in a folder whose name is outside the code page ope
           "[core][paths]") {
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const fs::path folder = pathOf(dir) / UNUSUAL;
+    const fs::path folder = pathOf(dir) / unusualLetters();
     REQUIRE(fs::create_directories(folder));
-    const fs::path path = folder / (UNUSUAL + u8".zip");
-    const std::u8string dataFile = u8"dane/słownik " + UNUSUAL + u8".txt";
+    const fs::path path = folder / (unusualLetters() + u8".zip");
+    const std::u8string dataFile = u8"dane/słownik " + unusualLetters() + u8".txt";
     writePlugin(path, dataFile);
     REQUIRE(fs::is_regular_file(path));
 
@@ -169,12 +171,12 @@ TEST_CASE("Paths: a plugin in a folder whose name is outside the code page is un
           "[core][paths][plugin]") {
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const std::u8string dataFile = u8"dane/słownik " + UNUSUAL + u8".txt";
+    const std::u8string dataFile = u8"dane/słownik " + unusualLetters() + u8".txt";
     const fs::path plain = pathOf(dir) / "plain.kplugin";
     writePlugin(plain, dataFile);
-    const fs::path folder = pathOf(dir) / (u8"Wtyczki " + UNUSUAL);
+    const fs::path folder = pathOf(dir) / (u8"Wtyczki " + unusualLetters());
     REQUIRE(fs::create_directories(folder));
-    const fs::path path = folder / (u8"próba " + UNUSUAL + u8".kplugin");
+    const fs::path path = folder / (u8"próba " + unusualLetters() + u8".kplugin");
     REQUIRE(fs::copy_file(plain, path));
 
     // Unpacked, with the names of its files and of the archive
@@ -186,7 +188,7 @@ TEST_CASE("Paths: a plugin in a folder whose name is outside the code page is un
         CHECK(fs::is_regular_file(unpacked));
         CHECK(textOf(unpacked) == "abc");
         const std::string name = pathText(archive.getExtractedPath().filename());
-        CHECK(name.ends_with(utf8(u8"próba " + UNUSUAL)));
+        CHECK(name.ends_with(utf8(u8"próba " + unusualLetters())));
     }
 
     // The hash of its contents, as of the same archive elsewhere
@@ -207,7 +209,7 @@ TEST_CASE("Paths: the settings in a folder whose name is outside the code page",
     auto& settings = SettingsManager::getInstance();
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const fs::path file = pathOf(dir) / (u8"Ustawienia " + UNUSUAL) / "settings.json";
+    const fs::path file = pathOf(dir) / (u8"Ustawienia " + unusualLetters()) / "settings.json";
     const fs::path before = settings.setSettingsFilePathForTests(file);
 
     // No file yet: the defaults; then the file is written and read again
@@ -237,7 +239,7 @@ TEST_CASE("Paths: the log in a temp directory whose name is outside the code pag
           "[core][paths][logger]") {
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
-    const fs::path temp = pathOf(dir) / (u8"Temp " + UNUSUAL);
+    const fs::path temp = pathOf(dir) / (u8"Temp " + unusualLetters());
     REQUIRE(fs::create_directories(temp));
 
     // The log file asked for cannot be written: its folder is a file

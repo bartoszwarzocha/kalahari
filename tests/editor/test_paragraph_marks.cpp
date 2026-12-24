@@ -39,10 +39,12 @@ using test::runPopupMenu;
 
 namespace {
 
-const QStringList TEXT{QStringLiteral("The storm came from the west."),
-                       QStringLiteral("- We turn back - said Tau."),
-                       QStringLiteral("- And the water? - asked Nadia."),
-                       QStringLiteral("Tau was silent for a long time.")};
+QStringList storyText() {
+    return {QStringLiteral("The storm came from the west."),
+            QStringLiteral("- We turn back - said Tau."),
+            QStringLiteral("- And the water? - asked Nadia."),
+            QStringLiteral("Tau was silent for a long time.")};
+}
 
 /// Editor holding @p paragraphs, sized like a small window
 std::unique_ptr<BookEditor> editorWith(const QStringList& paragraphs) {
@@ -196,8 +198,8 @@ private:
 
 TEST_CASE("Paragraph marks: a paperclip in the left margin, in the color of the text",
           "[editor][marks]") {
-    auto marked = editorWith(TEXT);
-    auto plain = editorWith(TEXT);
+    auto marked = editorWith(storyText());
+    auto plain = editorWith(storyText());
     marked->setParagraphMarks({markOf(1, {QStringLiteral("m1")}, {QStringLiteral("Map")}),
                                markOf(9, {QStringLiteral("m9")}, {QStringLiteral("Far")})},
                               redIcon());
@@ -265,7 +267,7 @@ TEST_CASE("Paragraph marks: a paperclip in the left margin, in the color of the 
 
 TEST_CASE("Paragraph marks: a mark stays with its paragraph as the text is edited",
           "[editor][marks]") {
-    auto editor = editorWith(TEXT);
+    auto editor = editorWith(storyText());
     editor->setParagraphMarks({markOf(1, {QStringLiteral("m1")}, {QStringLiteral("Map")}),
                                markOf(2, {QStringLiteral("m2")}, {QStringLiteral("Photo")})},
                               redIcon());
@@ -304,14 +306,14 @@ TEST_CASE("Paragraph marks: a mark stays with its paragraph as the text is edite
     CHECK(markedParagraphs(*editor) == QList<int>{2});
 
     // A text loaded has none
-    editor->fromKml(kmlOf(TEXT));
+    editor->fromKml(kmlOf(storyText()));
     CHECK(editor->paragraphMarks().isEmpty());
 }
 
 TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; the context "
           "menu of the paragraph has them too",
           "[editor][marks]") {
-    auto editor = editorWith(TEXT);
+    auto editor = editorWith(storyText());
     editor->setParagraphMarks({markOf(1, {QStringLiteral("m1"), QStringLiteral("m2")},
                                       {QStringLiteral("Map"), QStringLiteral("Salt & Water")})},
                               redIcon());
@@ -360,8 +362,8 @@ TEST_CASE("Paragraph marks: a mark of several materials chooses one in a menu; t
 TEST_CASE("Paragraph marks: the scissors of the clippings, left of the paperclip, each kind "
           "set on its own",
           "[editor][marks][clippings]") {
-    auto both = editorWith(TEXT);
-    auto clipped = editorWith(TEXT);
+    auto both = editorWith(storyText());
+    auto clipped = editorWith(storyText());
     const ParagraphMark paperclip =
         markOf(1, {QStringLiteral("m1")}, {QStringLiteral("Map")});
     const QString rained = QStringLiteral("\"Rained\" (3 words, today, 7:42)");
@@ -442,7 +444,7 @@ TEST_CASE("Paragraph marks: the scissors of the clippings, left of the paperclip
 TEST_CASE("Paragraph marks: the scissors show the clipping or restore it there, from a click "
           "or the context menu",
           "[editor][marks][clippings]") {
-    auto editor = editorWith(TEXT);
+    auto editor = editorWith(storyText());
     editor->setParagraphMarks({scissorsOf(1, {QStringLiteral("c1")}, {QStringLiteral("Rained")})},
                               blueIcon(), ParagraphMarkKind::Clippings);
     QStringList shown;
@@ -504,7 +506,7 @@ TEST_CASE("Paragraph marks: the scissors show the clipping or restore it there, 
 
 TEST_CASE("Paragraph marks: the signs of the kinds of the cards beside the paperclip",
           "[editor][marks][cards]") {
-    auto editor = editorWith(TEXT);
+    auto editor = editorWith(storyText());
     const auto cardMark = [](const char* id, const char* title, const char* icon) {
         ParagraphMark mark{.paragraph = 1,
                            .ids = {QString::fromLatin1(id)},

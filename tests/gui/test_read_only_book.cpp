@@ -56,8 +56,10 @@ using test::Window;
 
 namespace {
 
-const QString BUILT_IN = QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
-const QString READ_ONLY = QStringLiteral("The book is open read-only");
+QString builtInDirectory() {
+    return QStringLiteral(KALAHARI_SOURCE_DIR "/resources/booktypes");
+}
+constexpr QLatin1String READ_ONLY("The book is open read-only");
 
 /// Copy folder @p from, with the folders in it, to @p to
 void copyFolder(const QString& from, const QString& to) {
@@ -112,7 +114,7 @@ struct ReadOnlyNovel {
         REQUIRE(booksDir.isValid());
         REQUIRE(typesDir.isValid());
         gui::registerAllIcons();  // the cards take the icons of the program along
-        core::ProjectManager::loadBookTypes({BUILT_IN});
+        core::ProjectManager::loadBookTypes({builtInDirectory()});
         REQUIRE(pm.createProject({.parentDir = booksDir.path(), .title = QStringLiteral("Rain"),
                                   .author = QStringLiteral("Author"),
                                   .language = QStringLiteral("en"), .createSubfolder = false,
@@ -132,7 +134,7 @@ struct ReadOnlyNovel {
 
         // Another computer
         const QString types = typesDir.filePath(QStringLiteral("booktypes"));
-        copyFolder(BUILT_IN, types);
+        copyFolder(builtInDirectory(), types);
         if (missing == Missing::Type) {
             for (const char* id : {"kalahari.novel", "kalahari.short_stories"}) {
                 REQUIRE(QDir(QDir(types).filePath(QLatin1String(id))).removeRecursively());
@@ -150,7 +152,7 @@ struct ReadOnlyNovel {
             if (pm.isProjectOpen()) {
                 pm.closeProject(false);
             }
-            core::ProjectManager::loadBookTypes({BUILT_IN});
+            core::ProjectManager::loadBookTypes({builtInDirectory()});
         } catch (...) {
             // A destructor may not throw: the later tests then find this book or its types
             std::fputs("ReadOnlyNovel: the book or the book types of the test stay\n", stderr);

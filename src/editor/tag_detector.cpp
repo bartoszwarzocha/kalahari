@@ -10,18 +10,26 @@
 #include "kalahari/core/logger.h"
 #include "kalahari/editor/book_editor.h"
 
+#include <QRegularExpression>
+
 #include <cstddef>
 
 namespace kalahari::editor {
 
-// Static regex pattern for tag detection
-// Matches: TODO, FIX, CHECK, NOTE, WARNING followed by optional colon and content
-// Pattern: word boundary + keyword + optional whitespace + optional colon + rest of line
-// (up to a line break in the paragraph, U+2028)
-const QRegularExpression TagDetector::s_tagPattern(
-    QStringLiteral("\\b(TODO|FIX|CHECK|NOTE|WARNING)\\s*:?\\s*([^\\n\\x{2028}]*)"),
-    QRegularExpression::CaseInsensitiveOption
-);
+namespace {
+
+/// The tags: TODO, FIX, CHECK, NOTE or WARNING (in any case), an optional colon and the rest
+/// of the line (up to a line break in the paragraph, U+2028); captures the keyword and the
+/// rest
+const QRegularExpression& tagPattern()
+{
+    static const QRegularExpression pattern(
+        QStringLiteral("\\b(TODO|FIX|CHECK|NOTE|WARNING)\\s*:?\\s*([^\\n\\x{2028}]*)"),
+        QRegularExpression::CaseInsensitiveOption);
+    return pattern;
+}
+
+}  // namespace
 
 TagDetector::TagDetector(QObject* parent)
     : QObject(parent)
@@ -198,7 +206,7 @@ void TagDetector::detectTagsInText(const QString& text, int paragraphIndex)
 {
     auto& logger = core::Logger::getInstance();
 
-    QRegularExpressionMatchIterator it = s_tagPattern.globalMatch(text);
+    QRegularExpressionMatchIterator it = tagPattern().globalMatch(text);
 
     while (it.hasNext()) {
         const QRegularExpressionMatch match = it.next();

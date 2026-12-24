@@ -27,12 +27,6 @@ namespace kalahari::core {
 
 namespace writing_activity_store {
 
-namespace {
-
-const QString DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
-
-}  // namespace
-
 bool createTable(QSqlDatabase& db)
 {
     QSqlQuery query(db);
@@ -84,7 +78,7 @@ bool add(QSqlDatabase& db, const QList<WritingActivity>& activity)
         if (entry.isEmpty() || !entry.date.isValid()) {
             continue;
         }
-        query.addBindValue(entry.date.toString(DAY_FORMAT));
+        query.addBindValue(entry.date.toString(WRITING_DAY_FORMAT));
         query.addBindValue(entry.slot);
         query.addBindValue(entry.bookId);
         query.addBindValue(entry.elementId);
@@ -117,8 +111,8 @@ QList<WritingActivity> read(const QSqlDatabase& db, const QDate& from, const QDa
     }
     sql += QStringLiteral(" ORDER BY day, slot");
     query.prepare(sql);
-    query.addBindValue(from.toString(DAY_FORMAT));
-    query.addBindValue(to.toString(DAY_FORMAT));
+    query.addBindValue(from.toString(WRITING_DAY_FORMAT));
+    query.addBindValue(to.toString(WRITING_DAY_FORMAT));
     if (!bookId.isEmpty()) {
         query.addBindValue(bookId);
     }
@@ -129,7 +123,8 @@ QList<WritingActivity> read(const QSqlDatabase& db, const QDate& from, const QDa
     }
     while (query.next()) {
         WritingActivity entry;
-        entry.date = QDate::fromString(query.value(QStringLiteral("day")).toString(), DAY_FORMAT);
+        entry.date = QDate::fromString(query.value(QStringLiteral("day")).toString(),
+                                       WRITING_DAY_FORMAT);
         entry.slot = query.value(QStringLiteral("slot")).toInt();
         entry.bookId = query.value(QStringLiteral("book_id")).toString();
         entry.elementId = query.value(QStringLiteral("element_id")).toString();
@@ -162,8 +157,6 @@ QString WritingJournal::defaultPath()
 }
 
 namespace {
-
-const QString JOURNAL_DAY_FORMAT = QStringLiteral("yyyy-MM-dd");
 
 /// The tables of the journal beside the record: the badges, the goals of the days, the books
 /// finished and the challenges
@@ -206,7 +199,7 @@ QMap<QDate, int> dayGoals(const QSqlDatabase& db, const QString& column)
     }
     while (query.next()) {
         const QDate day =
-            QDate::fromString(query.value(QStringLiteral("day")).toString(), JOURNAL_DAY_FORMAT);
+            QDate::fromString(query.value(QStringLiteral("day")).toString(), WRITING_DAY_FORMAT);
         if (day.isValid()) {
             goals.insert(day, query.value(column).toInt());
         }
@@ -295,7 +288,7 @@ QList<EarnedBadge> WritingJournal::badges() const
         const QString earned = query.value(QStringLiteral("earned")).toString();
         badges.append({.kind = *kind,
                        .level = level,
-                       .date = QDate::fromString(earned, JOURNAL_DAY_FORMAT),
+                       .date = QDate::fromString(earned, WRITING_DAY_FORMAT),
                        .scope = query.value(QStringLiteral("scope")).toString()});
     }
     return badges;
@@ -315,7 +308,7 @@ bool WritingJournal::addBadges(const QList<EarnedBadge>& badges)
         query.addBindValue(badge.scope.isNull() ? QStringLiteral("") : badge.scope);
         query.addBindValue(badgeIdOf(badge.kind));
         query.addBindValue(badge.level);
-        query.addBindValue(badge.date.toString(JOURNAL_DAY_FORMAT));
+        query.addBindValue(badge.date.toString(WRITING_DAY_FORMAT));
         if (!query.exec()) {
             m_lastError = query.lastError().text();
             if (ownTransaction) {
@@ -346,7 +339,7 @@ bool WritingJournal::setDayGoals(const QDate& day, int dailyGoal, int weeklyGoal
     query.prepare(QStringLiteral("INSERT INTO writing_day_goals (day, daily, weekly) VALUES (?, ?, ?)"
                                  " ON CONFLICT (day) DO UPDATE SET daily = excluded.daily,"
                                  " weekly = excluded.weekly"));
-    query.addBindValue(day.toString(JOURNAL_DAY_FORMAT));
+    query.addBindValue(day.toString(WRITING_DAY_FORMAT));
     query.addBindValue(dailyGoal);
     query.addBindValue(weeklyGoal);
     if (!query.exec()) {
@@ -380,7 +373,7 @@ bool WritingJournal::addFinishedBook(const QString& bookId, const QDate& day)
     query.prepare(QStringLiteral(
         "INSERT OR IGNORE INTO writing_finished_books (book_id, finished) VALUES (?, ?)"));
     query.addBindValue(bookId);
-    query.addBindValue(day.toString(JOURNAL_DAY_FORMAT));
+    query.addBindValue(day.toString(WRITING_DAY_FORMAT));
     if (!query.exec()) {
         m_lastError = query.lastError().text();
         return false;
@@ -403,7 +396,7 @@ QList<WritingChallenge> WritingJournal::challenges() const
         WritingChallenge challenge;
         // The days of the challenge, by the names of their columns
         const auto day = [&query](const QString& column) {
-            return QDate::fromString(query.value(column).toString(), JOURNAL_DAY_FORMAT);
+            return QDate::fromString(query.value(column).toString(), WRITING_DAY_FORMAT);
         };
         challenge.id = query.value(QStringLiteral("id")).toInt();
         challenge.kind = challengeKindOf(query.value(QStringLiteral("kind")).toString());
@@ -429,9 +422,9 @@ int WritingJournal::addChallenge(const WritingChallenge& challenge)
         " VALUES (?, ?, ?, ?, ?)"));
     query.addBindValue(challengeIdOf(challenge.kind));
     query.addBindValue(challenge.target);
-    query.addBindValue(challenge.start.toString(JOURNAL_DAY_FORMAT));
-    query.addBindValue(challenge.end.toString(JOURNAL_DAY_FORMAT));
-    query.addBindValue(challenge.done.isValid() ? challenge.done.toString(JOURNAL_DAY_FORMAT)
+    query.addBindValue(challenge.start.toString(WRITING_DAY_FORMAT));
+    query.addBindValue(challenge.end.toString(WRITING_DAY_FORMAT));
+    query.addBindValue(challenge.done.isValid() ? challenge.done.toString(WRITING_DAY_FORMAT)
                                                 : QStringLiteral(""));
     if (!query.exec()) {
         m_lastError = query.lastError().text();
@@ -447,7 +440,7 @@ bool WritingJournal::setChallengeDone(int id, const QDate& day)
     }
     QSqlQuery query(m_db);
     query.prepare(QStringLiteral("UPDATE writing_challenges SET done = ? WHERE id = ?"));
-    query.addBindValue(day.toString(JOURNAL_DAY_FORMAT));
+    query.addBindValue(day.toString(WRITING_DAY_FORMAT));
     query.addBindValue(id);
     if (!query.exec()) {
         m_lastError = query.lastError().text();

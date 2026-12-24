@@ -67,14 +67,16 @@ namespace {
 /// @brief The windows of Qt that the program does not show: it has its own in their place
 /// (MessageDialog, TextInputDialog, ColorDialog, ProgressDialog). The windows that choose a
 /// file or a folder (QFileDialog) stay the system's.
-const QStringList SYSTEM_WINDOWS = {
-    QStringLiteral("QMessageBox"),       QStringLiteral("QInputDialog"),
-    QStringLiteral("QColorDialog"),      QStringLiteral("QFontDialog"),
-    QStringLiteral("QProgressDialog"),   QStringLiteral("QErrorMessage"),
-    QStringLiteral("QWizard"),           QStringLiteral("QWizardPage"),
-    QStringLiteral("QPrintDialog"),      QStringLiteral("QAbstractPrintDialog"),
-    QStringLiteral("QPageSetupDialog"),  QStringLiteral("QPrintPreviewDialog"),
-};
+QStringList systemWindows() {
+    return {
+        QStringLiteral("QMessageBox"),      QStringLiteral("QInputDialog"),
+        QStringLiteral("QColorDialog"),     QStringLiteral("QFontDialog"),
+        QStringLiteral("QProgressDialog"),  QStringLiteral("QErrorMessage"),
+        QStringLiteral("QWizard"),          QStringLiteral("QWizardPage"),
+        QStringLiteral("QPrintDialog"),     QStringLiteral("QAbstractPrintDialog"),
+        QStringLiteral("QPageSetupDialog"), QStringLiteral("QPrintPreviewDialog"),
+    };
+}
 
 /// @brief Whether a label of @p dialog shows @p text
 bool showsText(const QDialog& dialog, const QString& text) {
@@ -114,7 +116,7 @@ TEST_CASE("Own windows: no window of the system but those that choose a file or 
           "[gui][dialogs]") {
     REQUIRE_FALSE(programFiles().isEmpty());
     const QRegularExpression systemWindow(
-        QStringLiteral("\\b(%1)\\b").arg(SYSTEM_WINDOWS.join(QLatin1Char('|'))));
+        QStringLiteral("\\b(%1)\\b").arg(systemWindows().join(QLatin1Char('|'))));
     const QStringList places = placesOf(systemWindow);
     INFO("Use the program's own windows (MessageDialog, TextInputDialog, ColorDialog, "
          "ProgressDialog) in place of:\n"

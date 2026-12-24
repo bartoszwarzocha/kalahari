@@ -12,6 +12,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonParseError>
+#include <QLatin1String>
 #include <QSaveFile>
 
 #include <algorithm>
@@ -25,30 +26,30 @@ namespace kalahari::timeline {
 namespace {
 
 // Keys of the file
-const QString ID = QStringLiteral("id");
-const QString NAME = QStringLiteral("name");
-const QString COLOR = QStringLiteral("color");
-const QString TITLE = QStringLiteral("title");
-const QString TIME = QStringLiteral("time");
-const QString TIME_TEXT = QStringLiteral("timeText");
-const QString ORDER_TEXT = QStringLiteral("orderText");
-const QString ORDER = QStringLiteral("order");
-const QString THREAD = QStringLiteral("thread");
-const QString CHARACTERS = QStringLiteral("characters");
-const QString PLACE = QStringLiteral("place");
-const QString CHAPTERS = QStringLiteral("chapters");
-const QString DESCRIPTION = QStringLiteral("description");
-const QString FORMAT_KEY = QStringLiteral("format");
-const QString DAY_ONE = QStringLiteral("dayOne");
-const QString THREADS = QStringLiteral("threads");
-const QString EVENTS = QStringLiteral("events");
-const QString VIEW = QStringLiteral("view");
-const QString SCALE = QStringLiteral("scale");
-const QString LANES = QStringLiteral("lanes");
-const QString LOOK = QStringLiteral("look");
-const QString MODE = QStringLiteral("mode");
-const QString COMPRESS = QStringLiteral("compress");
-const QString ZOOM = QStringLiteral("zoom");
+constexpr QLatin1String ID("id");
+constexpr QLatin1String NAME("name");
+constexpr QLatin1String COLOR("color");
+constexpr QLatin1String TITLE("title");
+constexpr QLatin1String TIME("time");
+constexpr QLatin1String TIME_TEXT("timeText");
+constexpr QLatin1String ORDER_TEXT("orderText");
+constexpr QLatin1String ORDER("order");
+constexpr QLatin1String THREAD("thread");
+constexpr QLatin1String CHARACTERS("characters");
+constexpr QLatin1String PLACE("place");
+constexpr QLatin1String CHAPTERS("chapters");
+constexpr QLatin1String DESCRIPTION("description");
+constexpr QLatin1String FORMAT_KEY("format");
+constexpr QLatin1String DAY_ONE("dayOne");
+constexpr QLatin1String THREADS("threads");
+constexpr QLatin1String EVENTS("events");
+constexpr QLatin1String VIEW("view");
+constexpr QLatin1String SCALE("scale");
+constexpr QLatin1String LANES("lanes");
+constexpr QLatin1String LOOK("look");
+constexpr QLatin1String MODE("mode");
+constexpr QLatin1String COMPRESS("compress");
+constexpr QLatin1String ZOOM("zoom");
 
 constexpr int MAX_ZOOM = 6;
 
@@ -74,21 +75,21 @@ constexpr std::array<const char*, 2> LOOK_NAMES{"cards", "labels"};
 constexpr std::array<const char*, 3> MODE_NAMES{"axis", "list", "book"};
 
 /// The fields of @p json that the object of this version has not
-QJsonObject unknownOf(QJsonObject json, std::initializer_list<QString> known) {
-    for (const QString& key : known) {
+QJsonObject unknownOf(QJsonObject json, std::initializer_list<QLatin1String> known) {
+    for (const QLatin1String key : known) {
         json.remove(key);
     }
     return json;
 }
 
 /// Put @p value in @p json as @p key unless it is empty
-void putText(QJsonObject& json, const QString& key, const QString& value) {
+void putText(QJsonObject& json, QLatin1String key, const QString& value) {
     if (!value.isEmpty()) {
         json.insert(key, value);
     }
 }
 
-void putList(QJsonObject& json, const QString& key, const QStringList& values) {
+void putList(QJsonObject& json, QLatin1String key, const QStringList& values) {
     if (!values.isEmpty()) {
         json.insert(key, QJsonArray::fromStringList(values));
     }

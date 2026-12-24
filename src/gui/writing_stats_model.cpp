@@ -26,9 +26,19 @@ namespace kalahari::gui {
 
 namespace {
 
-/// @brief The days the record is read from and to: all of it
-const QDate FIRST_DAY(2000, 1, 1);
-const QDate LAST_DAY(2999, 12, 31);
+/// @brief The day the record is read from: all of it is later
+const QDate& firstDay()
+{
+    static const QDate first(2000, 1, 1);
+    return first;
+}
+
+/// @brief The day the record is read to: all of it is earlier
+const QDate& lastDay()
+{
+    static const QDate last(2999, 12, 31);
+    return last;
+}
 
 }  // namespace
 
@@ -70,7 +80,7 @@ bool WritingStatsModel::openJournal(const QString& path)
                                          m_journal.lastError().toStdString());
         return false;
     }
-    m_journalRecord.setActivity(m_journal.activity(FIRST_DAY, LAST_DAY));
+    m_journalRecord.setActivity(m_journal.activity(firstDay(), lastDay()));
     if (m_collector != nullptr) {
         m_collector->setJournal(&m_journal);
     }
@@ -136,7 +146,7 @@ void WritingStatsModel::readBook()
 {
     m_bookRecord.setActivity({});
     if (m_database != nullptr && m_database->isOpen()) {
-        m_bookRecord.setActivity(m_database->writingActivity(FIRST_DAY, LAST_DAY));
+        m_bookRecord.setActivity(m_database->writingActivity(firstDay(), lastDay()));
     }
     readGoals();
 }

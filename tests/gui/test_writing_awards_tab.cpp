@@ -76,9 +76,17 @@ using gui::stats_painter::number;
 
 namespace {
 
-/// Thursday, 12 November 2026, half past nine in the evening
-const QDateTime NOW(QDate(2026, 11, 12), QTime(21, 30));
-const QDate TODAY = NOW.date();
+/// The time of the tests: Thursday, 12 November 2026, half past nine in the evening
+QDateTime testNow()
+{
+    return {QDate(2026, 11, 12), QTime(21, 30)};
+}
+
+/// The day of the tests: the day of testNow()
+QDate testToday()
+{
+    return testNow().date();
+}
 
 /// The settings the tests count on, as they are by default; put back when the test ends
 struct DefaultSettings {
@@ -128,7 +136,7 @@ core::WritingActivity entry(const QDate& date, int hour, int written)
     return activity;
 }
 
-/// The writer's journal of the tests and a model of it at NOW: 1,200 words in the morning of
+/// The writer's journal of the tests and a model of it at testNow(): 1,200 words in the morning of
 /// each writing day from Monday 2 November to Wednesday 11, and 1,200 today, at nine in the
 /// evening: 10,800 words on nine writing days in a row
 struct Journal {
@@ -148,12 +156,12 @@ struct Journal {
                 record.append(entry(QDate(2026, 11, day), 9, 1200));
             }
             if (todayWords > 0) {
-                record.append(entry(TODAY, 21, todayWords));
+                record.append(entry(testToday(), 21, todayWords));
             }
             REQUIRE(journal.add(record));
             journal.close();
         }
-        model.setClock([]() { return NOW; });
+        model.setClock(testNow);
         REQUIRE(model.openJournal(path));
     }
 };
@@ -252,14 +260,14 @@ TEST_CASE("Writing awards: the badges won are kept once and said once",
     // The month's share of days with the goal comes when the month is over
     CHECK_FALSE(hasBadge(won, BadgeKind::MonthGoalDays, 0));
     for (const EarnedBadge& badge : won) {
-        CHECK(badge.date == TODAY);
+        CHECK(badge.date == testToday());
     }
 
     CHECK(tracker.earned(BadgeKind::Streak, 0).has_value());
     CHECK_FALSE(tracker.earned(BadgeKind::Streak, 1).has_value());
     CHECK(tracker.shownBadges().size() == won.size());
     REQUIRE(tracker.lastBadge().has_value());
-    CHECK(tracker.lastBadge()->date == TODAY);
+    CHECK(tracker.lastBadge()->date == testToday());
     // Kept in the journal: the writer's and the month's
     CHECK(journal.model.journal().badges().size() == won.size());
 
@@ -314,7 +322,7 @@ TEST_CASE("Writing awards: the challenges are kept, done once and removed",
     CHECK(done.first().first.id == id);
     CHECK(done.first().second == 4800);
     REQUIRE(tracker.challenges().size() == 1);
-    CHECK(tracker.challenges().first().done == TODAY);
+    CHECK(tracker.challenges().first().done == testToday());
     CHECK(tracker.challengeProgress(tracker.challenges().first()).done);
     // Done once
     tracker.evaluate();
@@ -402,8 +410,8 @@ TEST_CASE("Writing awards: the texts of the badges", "[gui][statistics][awards]"
     const WritingChallenge challenge{.id = 1,
                                      .kind = ChallengeKind::DaysInRow,
                                      .target = 30,
-                                     .start = TODAY,
-                                     .end = TODAY.addDays(26),
+                                     .start = testToday(),
+                                     .end = testToday().addDays(26),
                                      .done = {}};
     CHECK(look::challengeTitle(challenge) == QStringLiteral("30 days in a row"));
     CHECK(look::challengeValue(challenge, 4) == QStringLiteral("4 of 30 days"));
@@ -537,7 +545,7 @@ TEST_CASE("Writing awards: the badges of the book and Start Over", "[gui][statis
     // the book has them now
     whenShown([](QDialog& dialog) { pressAccept(dialog); });
     startOver->click();
-    CHECK(tracker.bookBadges().since == TODAY);
+    CHECK(tracker.bookBadges().since == testToday());
     CHECK(tracker.bookBadges().history.size() == 3);
     CHECK_FALSE(child<QLabel>(tab, "bookBadgesNote")->isHidden());
     journal.model.setBook(nullptr, QString());
@@ -549,7 +557,7 @@ TEST_CASE("Writing awards: the badges of the book and Start Over", "[gui][statis
 
 TEST_CASE("Writing awards: the window of Add Challenge", "[gui][statistics][awards]")
 {
-    const gui::dialogs::ChallengeDialog dialog(TODAY);
+    const gui::dialogs::ChallengeDialog dialog(testToday());
     auto* kind = child<QComboBox>(dialog, "challengeKind");
     auto* target = child<QSpinBox>(dialog, "challengeTarget");
     auto* end = child<QComboBox>(dialog, "challengeEnd");
@@ -560,7 +568,7 @@ TEST_CASE("Writing awards: the window of Add Challenge", "[gui][statistics][awar
     WritingChallenge challenge = dialog.challenge();
     CHECK(challenge.kind == ChallengeKind::Words);
     CHECK(challenge.target == 5000);
-    CHECK(challenge.start == TODAY);
+    CHECK(challenge.start == testToday());
     CHECK(challenge.end == QDate(2026, 11, 30));
     // The field shows the last day of the choice, closed
     CHECK(day->date() == QDate(2026, 11, 30));
@@ -752,14 +760,14 @@ TEST_CASE("Writing awards: the commands, the tab and the messages at the bottom"
 
     // A new badge, and the settings that silence the goals
     const QList<EarnedBadge> badges{
-        {.kind = BadgeKind::Streak, .level = 0, .date = TODAY, .scope = QString()}};
+        {.kind = BadgeKind::Streak, .level = 0, .date = testToday(), .scope = QString()}};
     emit coordinator.tracker()->badgesWon(badges);
     QCoreApplication::processEvents();
     CHECK(bar->message() == QStringLiteral("New badge: Streak: 7 days in a row (bronze)."));
     core::SettingsManager::getInstance().set<bool>("stats.notify.weeklyGoal", false);
     emit coordinator.tracker()->weeklyGoalReached(5000, 5000);
-    emit coordinator.tracker()->deadlineComing(QStringLiteral("For the editor"), TODAY.addDays(1),
-                                               1, 3000, 4000);
+    emit coordinator.tracker()->deadlineComing(QStringLiteral("For the editor"),
+                                               testToday().addDays(1), 1, 3000, 4000);
     QCoreApplication::processEvents();
     CHECK(bar->message() == QStringLiteral("The deadline “For the editor” is tomorrow (13 November). "
                                            "There are %1 of %2 words.")
@@ -814,7 +822,7 @@ TEST_CASE("Writing awards: the summary of the session", "[gui][statistics][award
     const Journal journal;
     using gui::dialogs::SessionSummary;
     const SessionSummary summary =
-        SessionSummary::of(journal.model, NOW.addSecs(-3 * 3600), QStringLiteral("Caravan"));
+        SessionSummary::of(journal.model, testNow().addSecs(-3 * 3600), QStringLiteral("Caravan"));
     CHECK(summary.writtenSince);
     CHECK(summary.words == 1200);
     CHECK(summary.sessions == 1);
@@ -829,7 +837,7 @@ TEST_CASE("Writing awards: the summary of the session", "[gui][statistics][award
     CHECK_FALSE(summary.pieces.isEmpty());
 
     // Nothing written since the session started: no summary
-    CHECK_FALSE(SessionSummary::of(journal.model, NOW.addSecs(-60), QString()).writtenSince);
+    CHECK_FALSE(SessionSummary::of(journal.model, testNow().addSecs(-60), QString()).writtenSince);
 
     const gui::dialogs::SessionSummaryDialog dialog(summary);
     child<QPushButton>(dialog, "summaryCopy")->click();

@@ -13,7 +13,6 @@
 #define KALAHARI_TESTS_BENCHMARKS_TEST_DOCUMENT_GENERATOR_H
 
 #include <QString>
-#include <QStringList>
 
 #include <random>
 
@@ -98,9 +97,6 @@ private:
     Config m_config;               ///< Generator configuration
     std::mt19937 m_rng;            ///< Random number generator
     int m_lastWordCount = 0;       ///< Word count of last generated document
-
-    /// @brief Static word list for lorem ipsum-style text generation
-    static const QStringList s_wordList;
 };
 
 } // namespace kalahari::benchmarks

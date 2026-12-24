@@ -18,6 +18,7 @@
 #include <QDateTime>
 #include <QList>
 #include <QString>
+#include <QStringView>
 #include <QTime>
 
 namespace kalahari::core {
@@ -50,6 +51,9 @@ inline constexpr int ACTIVITY_SLOT_MINUTES = 5;
 
 /// @brief The slots of a day: 0 starts at 0:00, 1 at 0:05, ..., 287 at 23:55
 inline constexpr int ACTIVITY_SLOTS_PER_DAY = MINUTES_PER_DAY / ACTIVITY_SLOT_MINUTES;
+
+/// @brief How a day of the record is written in the files and the journal (2026-12-24)
+inline constexpr QStringView WRITING_DAY_FORMAT = u"yyyy-MM-dd";
 
 /// @brief What was written in one text of one book in one slot of a day
 struct WritingActivity {

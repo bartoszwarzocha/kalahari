@@ -91,7 +91,9 @@ std::string withPath(const QString& text, const fs::path& path) {
     return text.arg(QString::fromStdString(pathText(path))).toStdString();
 }
 
-const std::string MANIFEST = R"({"id": "org.kalahari.test.archive"})";
+std::string manifest() {
+    return R"({"id": "org.kalahari.test.archive"})";
+}
 
 /// The message for file @p name of plugin.kplugin, which would be written outside its folder
 std::string outsideMessage(const std::string& name) {
@@ -149,7 +151,7 @@ TEST_CASE("Plugin archive: a file named to go outside the plugin's folder stops 
     for (const Case& c : cases) {
         DYNAMIC_SECTION(c.label) {
             // Files before and after it: none of them is written either
-            writeArchive(archivePath, {{"manifest.json", MANIFEST},
+            writeArchive(archivePath, {{"manifest.json", manifest()},
                                        {"dane/rozdzial.txt", "abc"},
                                        {c.name, "escaped"},
                                        {"z.txt", "z"}});
@@ -175,7 +177,7 @@ TEST_CASE("Plugin archive: the message names the file in Polish too", "[core][pl
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     const std::string name = "../escaped-" + unique() + ".txt";
-    writeArchive(archivePath, {{"manifest.json", MANIFEST}, {name, "escaped"}});
+    writeArchive(archivePath, {{"manifest.json", manifest()}, {name, "escaped"}});
 
     QTranslator polish;
     REQUIRE(polish.load(QStringLiteral(":/i18n/kalahari_pl.qm")));
@@ -195,7 +197,7 @@ TEST_CASE("Plugin archive: a file without a name stops the unpacking", "[core][p
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
-    writeArchive(archivePath, {{"manifest.json", MANIFEST}, {"", "no name"}, {"z.txt", "z"}});
+    writeArchive(archivePath, {{"manifest.json", manifest()}, {"", "no name"}, {"z.txt", "z"}});
 
     const PluginArchive archive(archivePath);
     CHECK_FALSE(archive.isValid());
@@ -209,7 +211,7 @@ TEST_CASE("Plugin archive: names with dots that stay in the plugin's folder are 
     const QTemporaryDir dir;
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
-    writeArchive(archivePath, {{"manifest.json", MANIFEST},
+    writeArchive(archivePath, {{"manifest.json", manifest()},
                                {"dane/", ""},
                                {"dane/notes..txt", "notes"},
                                {"dane/..config", "config"},
@@ -246,7 +248,7 @@ TEST_CASE("Plugin archive: a damaged file of the archive stops the unpacking, wi
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     const std::string contents = "the contents of the chapter, " + unique();
-    writeArchive(archivePath, {{"manifest.json", MANIFEST}, {"dane/rozdzial.txt", contents}},
+    writeArchive(archivePath, {{"manifest.json", manifest()}, {"dane/rozdzial.txt", contents}},
                  true);
 
     // One character of the stored contents changed: its checksum no longer agrees
@@ -269,7 +271,7 @@ TEST_CASE("Plugin archive: a folder that cannot be made stops the unpacking, wit
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     // "dane" is a file, so the folder "dane" of the next file cannot be made
-    writeArchive(archivePath, {{"manifest.json", MANIFEST},
+    writeArchive(archivePath, {{"manifest.json", manifest()},
                                {"dane", "a file"},
                                {"dane/rozdzial.txt", "abc"}});
 
@@ -287,7 +289,7 @@ TEST_CASE("Plugin archive: a file that cannot be written stops the unpacking, wi
     REQUIRE(dir.isValid());
     const fs::path archivePath = pathOf(dir) / "plugin.kplugin";
     // "dane" is a folder, so the file "dane" cannot be written
-    writeArchive(archivePath, {{"manifest.json", MANIFEST},
+    writeArchive(archivePath, {{"manifest.json", manifest()},
                                {"dane/rozdzial.txt", "abc"},
                                {"dane", "a file"}});
 

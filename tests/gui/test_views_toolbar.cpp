@@ -69,8 +69,8 @@ QToolBar* toolbarOf(const QMainWindow& window, const QString& id) {
     return window.findChild<QToolBar*>(id);
 }
 
-const QColor PRIMARY(QStringLiteral("#333333"));
-const QColor SECONDARY(QStringLiteral("#999999"));
+constexpr QColor PRIMARY(0x33, 0x33, 0x33);
+constexpr QColor SECONDARY(0x99, 0x99, 0x99);
 
 /// The icon @p name of the icon theme @p theme drawn at its size, in the colors above
 QImage renderIcon(const char* theme, const char* name) {

@@ -18,6 +18,7 @@
 #include "kalahari/gui/dialogs/kalahari_dialog.h"
 
 #include <QComboBox>
+#include <QLatin1String>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMap>
@@ -36,7 +37,7 @@ namespace dialogs {
 /// @brief Constants for toolbar management
 namespace ToolbarConstants {
     /// @brief Prefix for plugin-created toolbars
-    static const QString PLUGIN_TOOLBAR_PREFIX = "plugin_";
+    inline constexpr QLatin1String PLUGIN_TOOLBAR_PREFIX("plugin_");
 } // namespace ToolbarConstants
 
 /// @brief Visual Studio-style dialog for managing toolbar customization

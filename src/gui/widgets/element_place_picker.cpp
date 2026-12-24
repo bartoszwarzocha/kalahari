@@ -23,6 +23,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLatin1String>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSignalBlocker>
@@ -47,7 +48,7 @@ constexpr int ROW_TEXT_ROOM = 6;          ///< Over and under the text of a row 
 constexpr int MOVED_ELEMENTS_ALPHA = 48;  ///< The elements the place takes inside it, marked
 
 /// Id of the element in the copy of the book that warnings() makes; no element of a book has it
-const QString PLACED_ID = QStringLiteral("<placed>");
+constexpr QLatin1String PLACED_ID("<placed>");
 
 /// The list of the book, as high as its rows (LIST_ROWS by default) when there is room for them
 class PlaceList : public QTreeWidget {

@@ -54,7 +54,7 @@ using gui::MaterialListPanel;
 namespace {
 
 /// The list of the cover: "kalahari.base:cover"
-const QString COVER_LIST = QStringLiteral("kalahari.base:cover");
+constexpr QLatin1String COVER_LIST("kalahari.base:cover");
 
 /// A material of the cover of the open book: @p part at @p place, with @p text
 QString addCover(const QString& title, const char* part, const char* place,
