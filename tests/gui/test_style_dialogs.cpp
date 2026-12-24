@@ -419,15 +419,15 @@ TEST_CASE("Style window: a style of the type keeps its name and base", "[gui][st
     const test::ChangedSetting<std::string> variant(VARIANT_SETTING, "tabs");
     StyleDialog quote(StyleDraft::existing(bookStyles(), typeStyles(), QStringLiteral("quote")),
                       QStringLiteral("Novel"), false);
-    for (const Variant variant : {Variant::Tabs, Variant::Short}) {
-        CHECK_FALSE(quote.nameField(variant)->isEnabled());
-        CHECK_FALSE(quote.baseBox(variant)->isEnabled());
-        CHECK(quote.baseBox(variant)->currentText() == QStringLiteral("Normal"));
-        CHECK(quote.resetButton(variant)->text() == QStringLiteral("&Reset to the Type's Style"));
-        CHECK_FALSE(quote.resetButton(variant)->isEnabled());
+    for (const Variant way : {Variant::Tabs, Variant::Short}) {
+        CHECK_FALSE(quote.nameField(way)->isEnabled());
+        CHECK_FALSE(quote.baseBox(way)->isEnabled());
+        CHECK(quote.baseBox(way)->currentText() == QStringLiteral("Normal"));
+        CHECK(quote.resetButton(way)->text() == QStringLiteral("&Reset to the Type's Style"));
+        CHECK_FALSE(quote.resetButton(way)->isEnabled());
         // Enter goes on in it, or in another style
-        CHECK(quote.nextBox(variant)->itemText(0) == QStringLiteral("(the same style)"));
-        CHECK(quote.nextBox(variant)->findData(QStringLiteral("quote")) == -1);
+        CHECK(quote.nextBox(way)->itemText(0) == QStringLiteral("(the same style)"));
+        CHECK(quote.nextBox(way)->findData(QStringLiteral("quote")) == -1);
     }
     CHECK(quote.screenNote()->isHidden());
 
