@@ -90,7 +90,8 @@ public:
         try {
             core::SettingsManager::getInstance().set<std::string>(VARIANT_SETTING, m_saved);
         } catch (...) {
-            std::fputs("The way of the window of a style could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The way of the window of a style could not be given back\n", stderr));
         }
     }
     KeptVariant(const KeptVariant&) = delete;

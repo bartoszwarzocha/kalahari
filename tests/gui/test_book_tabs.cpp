@@ -590,7 +590,8 @@ public:
         try {
             set(m_saved);
         } catch (...) {
-            std::fputs("The rule of the dialogue dashes could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The rule of the dialogue dashes could not be given back\n", stderr));
         }
     }
     DashRule(const DashRule&) = delete;

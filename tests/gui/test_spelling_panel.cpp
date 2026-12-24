@@ -122,7 +122,8 @@ public:
             }
         } catch (...) {
             // Left as the test made them; the next tests set what they need
-            std::fputs("The settings of the spelling panel could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The settings of the spelling panel could not be given back\n", stderr));
         }
     }
     KeptSettings(const KeptSettings&) = delete;

@@ -357,7 +357,7 @@ TEST_CASE("LanguageTool server: started by the program the test below kills",
     INFO(account(server));
     REQUIRE(running);
     std::printf("%s%d\n", PORT_SAID, server.port());
-    std::fflush(stdout);
+    REQUIRE(std::fflush(stdout) == 0);
     runEventLoop(KILLED_WAIT_MS);
 }
 

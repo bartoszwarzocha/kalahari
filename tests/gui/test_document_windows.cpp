@@ -71,7 +71,7 @@ public:
             settings().set<std::string>(m_key, m_saved);
         } catch (...) {
             // A destructor may not throw: the later tests then find the setting of this one
-            std::fputs("WindowSetting: the setting of the test stays\n", stderr);
+            static_cast<void>(std::fputs("WindowSetting: the setting of the test stays\n", stderr));
         }
     }
     WindowSetting(const WindowSetting&) = delete;

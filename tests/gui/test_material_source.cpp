@@ -97,7 +97,8 @@ public:
                 gui::MaterialDownloader::SETTING, m_saved);
         } catch (...) {
             // A destructor may not throw: the later tests then find the setting of this one
-            std::fputs("DownloadsSetting: the setting of the test stays\n", stderr);
+            static_cast<void>(
+                std::fputs("DownloadsSetting: the setting of the test stays\n", stderr));
         }
     }
     DownloadsSetting(const DownloadsSetting&) = delete;

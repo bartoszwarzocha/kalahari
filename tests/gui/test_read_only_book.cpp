@@ -155,7 +155,8 @@ struct ReadOnlyNovel {
             core::ProjectManager::loadBookTypes({builtInDirectory()});
         } catch (...) {
             // A destructor may not throw: the later tests then find this book or its types
-            std::fputs("ReadOnlyNovel: the book or the book types of the test stay\n", stderr);
+            static_cast<void>(
+                std::fputs("ReadOnlyNovel: the book or the book types of the test stay\n", stderr));
         }
     }
     ReadOnlyNovel(const ReadOnlyNovel&) = delete;

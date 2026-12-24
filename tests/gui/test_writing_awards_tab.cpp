@@ -97,7 +97,7 @@ struct DefaultSettings {
             apply();
         } catch (...) {
             // Left as the test made them; the next tests set what they need
-            std::fputs("The statistics settings could not be put back\n", stderr);
+            static_cast<void>(std::fputs("The statistics settings could not be put back\n", stderr));
         }
     }
     DefaultSettings(const DefaultSettings&) = delete;

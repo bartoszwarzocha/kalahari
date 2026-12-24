@@ -85,7 +85,7 @@ public:
             settings().set<bool>(SpellingCoordinator::MARK_RULES_KEY, m_rulesMarked);
         } catch (...) {
             // Left as the test made them; the next tests set what they need
-            std::fputs("The spelling settings could not be given back\n", stderr);
+            static_cast<void>(std::fputs("The spelling settings could not be given back\n", stderr));
         }
     }
     KeptSpellingSettings(const KeptSpellingSettings&) = delete;

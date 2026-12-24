@@ -3028,7 +3028,8 @@ struct KeptMaterialSettings {
             }
         } catch (...) {
             // A destructor may not throw: the later tests then find the settings of this one
-            std::fputs("KeptMaterialSettings: the settings of the test stay\n", stderr);
+            static_cast<void>(
+                std::fputs("KeptMaterialSettings: the settings of the test stay\n", stderr));
         }
     }
     KeptMaterialSettings(const KeptMaterialSettings&) = delete;

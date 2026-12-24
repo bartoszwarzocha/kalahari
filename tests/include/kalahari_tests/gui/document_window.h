@@ -203,7 +203,8 @@ public:
             }
         } catch (...) {
             // A destructor may not throw: the later tests then find the books of this one
-            std::fputs("RecentBooks: the recent books of the test run are lost\n", stderr);
+            static_cast<void>(
+                std::fputs("RecentBooks: the recent books of the test run are lost\n", stderr));
         }
     }
     RecentBooks(const RecentBooks&) = delete;
@@ -240,7 +241,7 @@ struct OpenNovel {
             pm.closeProject(false);
         } catch (...) {
             // A destructor may not throw: the later tests then find this book open
-            std::fputs("OpenNovel: the book of the test is still open\n", stderr);
+            static_cast<void>(std::fputs("OpenNovel: the book of the test is still open\n", stderr));
         }
     }
     OpenNovel(const OpenNovel&) = delete;

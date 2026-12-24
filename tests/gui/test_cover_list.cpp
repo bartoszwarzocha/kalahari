@@ -91,7 +91,7 @@ public:
                 settings().set<nlohmann::json>(KEYS.at(i), m_values.at(i));
             }
         } catch (...) {
-            std::fputs("KeptSettings: the settings of the test stay\n", stderr);
+            static_cast<void>(std::fputs("KeptSettings: the settings of the test stay\n", stderr));
         }
     }
     KeptSettings(const KeptSettings&) = delete;

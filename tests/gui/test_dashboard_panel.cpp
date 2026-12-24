@@ -747,8 +747,8 @@ public:
             core::ThemeManager::getInstance().reloadTheme(m_theme);
         } catch (...) {
             // A destructor may not throw: the later tests set the colors they need
-            std::fputs("ThemeColorsGuard: the colors of the test run could not be given back\n",
-                       stderr);
+            static_cast<void>(std::fputs(
+                "ThemeColorsGuard: the colors of the test run could not be given back\n", stderr));
         }
     }
     ThemeColorsGuard(const ThemeColorsGuard&) = delete;

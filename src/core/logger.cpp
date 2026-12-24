@@ -113,7 +113,9 @@ void Logger::initWithoutFile() {
     // before singletons that were constructed earlier. Handlers registered
     // now run before those statics go away, so destructors that run later
     // (PluginManager, PythonInterpreter) log nothing instead of crashing.
-    std::atexit([] { Logger::getInstance().shutdown(); });
+    if (std::atexit([] { Logger::getInstance().shutdown(); }) != 0) {
+        m_logger->warn("Cannot arrange the logger's shutdown at exit - logging at exit may fail");
+    }
 }
 
 void Logger::openFile(const std::string& logFilePath) {

@@ -97,7 +97,7 @@ public:
             core::SettingsManager::getInstance().set<T>(m_key, m_saved);
         } catch (...) {
             // A destructor may not throw: the later tests then find the setting of this one
-            std::fputs("Setting: the setting of the test stays\n", stderr);
+            static_cast<void>(std::fputs("Setting: the setting of the test stays\n", stderr));
         }
     }
     Setting(const Setting&) = delete;

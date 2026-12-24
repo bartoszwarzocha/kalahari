@@ -54,7 +54,7 @@ public:
             SettingsManager::getInstance().set<T>(m_key, m_before);
         } catch (...) {
             // A destructor may not throw: the later tests then find the setting of this one
-            std::fputs("ChangedSetting: the setting of the test stays\n", stderr);
+            static_cast<void>(std::fputs("ChangedSetting: the setting of the test stays\n", stderr));
         }
     }
 

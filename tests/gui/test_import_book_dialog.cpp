@@ -138,7 +138,7 @@ class SettingsKept {
                 settings.set<int>(key, value);
             }
         } catch (...) {
-            std::fputs("SettingsKept: the settings of the test stay\n", stderr);
+            static_cast<void>(std::fputs("SettingsKept: the settings of the test stay\n", stderr));
         }
     }
     SettingsKept(const SettingsKept&) = delete;
@@ -169,7 +169,7 @@ class Novel {
         try {
             test::book().closeProject(false);
         } catch (...) {
-            std::fputs("Novel: the book of the test is still open\n", stderr);
+            static_cast<void>(std::fputs("Novel: the book of the test is still open\n", stderr));
         }
     }
     Novel(const Novel&) = delete;

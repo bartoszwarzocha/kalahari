@@ -285,7 +285,7 @@ public:
             }
         } catch (...) {
             // Left as the test made them; the next tests set what they need
-            std::fputs("The grammar settings could not be given back\n", stderr);
+            static_cast<void>(std::fputs("The grammar settings could not be given back\n", stderr));
         }
     }
     KeptGrammarSettings(const KeptGrammarSettings&) = delete;

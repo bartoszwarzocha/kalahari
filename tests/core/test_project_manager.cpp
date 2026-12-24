@@ -240,7 +240,8 @@ public:
             set(QString());
         } catch (...) {
             // A destructor may not throw: the later tests then find the folder in the settings
-            std::fputs("BackupFolder: the common folder of the backups is still set\n", stderr);
+            static_cast<void>(
+                std::fputs("BackupFolder: the common folder of the backups is still set\n", stderr));
         }
     }
     BackupFolder(const BackupFolder&) = delete;
@@ -3450,7 +3451,8 @@ public:
         try {
             set(m_saved);
         } catch (...) {
-            std::fputs("The rule of the dialogue dashes could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The rule of the dialogue dashes could not be given back\n", stderr));
         }
     }
     DashRule(const DashRule&) = delete;

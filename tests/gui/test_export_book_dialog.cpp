@@ -121,7 +121,7 @@ public:
                 settings.set<double>(key, value);
             }
         } catch (...) {
-            std::fputs("SettingsKept: the settings of the test stay\n", stderr);
+            static_cast<void>(std::fputs("SettingsKept: the settings of the test stay\n", stderr));
         }
     }
     SettingsKept(const SettingsKept&) = delete;

@@ -66,7 +66,8 @@ public:
                 settings.set<json>(KEYS.at(i), m_kept.at(i));
             }
         } catch (...) {
-            std::fputs("The settings of quick insert could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The settings of quick insert could not be given back\n", stderr));
         }
     }
     QuickInsertSettings(const QuickInsertSettings&) = delete;

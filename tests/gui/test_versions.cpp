@@ -110,7 +110,8 @@ public:
             settings.set<bool>(core::ChapterVersions::ON_SAVE_SETTING, m_onSave);
         } catch (...) {
             // Left as the test made them; the next tests set what they need
-            std::fputs("The settings of the versions could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The settings of the versions could not be given back\n", stderr));
         }
     }
     KeptVersionSettings(const KeptVersionSettings&) = delete;

@@ -237,7 +237,8 @@ public:
                 gui::NavigatorPanel::OPEN_MATERIALS_SETTING, m_saved);
         } catch (...) {
             // A destructor may not throw: the later tests then find the setting of this one
-            std::fputs("OpenMaterialsSetting: the setting of the test stays\n", stderr);
+            static_cast<void>(
+                std::fputs("OpenMaterialsSetting: the setting of the test stays\n", stderr));
         }
     }
     OpenMaterialsSetting(const OpenMaterialsSetting&) = delete;
@@ -262,7 +263,8 @@ public:
             set(m_saved);
         } catch (...) {
             // A destructor may not throw: the later tests then find the setting of this one
-            std::fputs("ParagraphsSetting: the setting of the test stays\n", stderr);
+            static_cast<void>(
+                std::fputs("ParagraphsSetting: the setting of the test stays\n", stderr));
         }
     }
     ParagraphsSetting(const ParagraphsSetting&) = delete;

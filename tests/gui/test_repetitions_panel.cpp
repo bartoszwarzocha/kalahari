@@ -91,7 +91,8 @@ public:
             }
         } catch (...) {
             // Left as the test made them; the next tests set what they need
-            std::fputs("The settings of the repetitions could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The settings of the repetitions could not be given back\n", stderr));
         }
     }
     KeptSettings(const KeptSettings&) = delete;
@@ -311,7 +312,8 @@ struct Novel {
         try {
             pm.closeProject(false);
         } catch (...) {
-            std::fputs("The novel of the repetitions could not be closed\n", stderr);
+            static_cast<void>(
+                std::fputs("The novel of the repetitions could not be closed\n", stderr));
         }
     }
     Novel(const Novel&) = delete;

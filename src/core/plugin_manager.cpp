@@ -226,7 +226,7 @@ PluginManager::~PluginManager() {
         }
     } catch (...) {
         // Logger may already be destroyed at process exit
-        std::fputs("PluginManager: failed to release plugins at exit\n", stderr);
+        static_cast<void>(std::fputs("PluginManager: failed to release plugins at exit\n", stderr));
     }
 
     // The interpreter is already finalized: dropping a reference now would

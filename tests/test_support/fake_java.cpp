@@ -21,6 +21,7 @@
 #include <QFile>
 #include <QHostAddress>
 #include <QObject>
+#include <QString>
 #include <QStringList>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -76,10 +77,10 @@ bool receive(QTcpSocket* socket, QByteArray& request) {
     return true;
 }
 
-/// Say something as Java does, at once
+/// Say the line @p text as Java does, at once; nobody is told when its output is gone
 void say(const char* text) {
     std::puts(text);
-    std::fflush(stdout);
+    static_cast<void>(std::fflush(stdout));
 }
 
 }  // namespace
@@ -101,15 +102,15 @@ int main(int argc, char* argv[]) {
     if (configAt >= 0 && configAt + 1 < arguments.size()) {
         QFile config(arguments.at(configAt + 1));
         if (!config.open(QIODevice::ReadOnly)) {
-            std::printf("Exception in thread \"main\" java.lang.RuntimeException: Could not load "
-                        "properties from '%s'\n",
-                        qPrintable(config.fileName()));
-            std::fflush(stdout);
+            say(qPrintable(
+                QStringLiteral("Exception in thread \"main\" java.lang.RuntimeException: "
+                               "Could not load properties from '%1'")
+                    .arg(config.fileName())));
             return FAILURE_EXIT_CODE;
         }
         for (const QByteArray& line : config.readAll().split('\n')) {
             if (!line.trimmed().isEmpty()) {
-                std::printf("Setting: %s\n", line.trimmed().constData());
+                say(("Setting: " + line.trimmed()).constData());
             }
         }
     }
@@ -150,7 +151,7 @@ int main(int argc, char* argv[]) {
             QObject::connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
         }
     });
-    std::printf("Starting LanguageTool 6.6 server on http://localhost:%d\n", port);
-    std::fflush(stdout);
+    say(qPrintable(
+        QStringLiteral("Starting LanguageTool 6.6 server on http://localhost:%1").arg(port)));
     return QCoreApplication::exec();
 }

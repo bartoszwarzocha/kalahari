@@ -58,7 +58,8 @@ public:
             }
         } catch (...) {
             // A destructor may not throw: the later tests then find the books of this one
-            std::fputs("RecentBooks: the recent books of the test run are lost\n", stderr);
+            static_cast<void>(
+                std::fputs("RecentBooks: the recent books of the test run are lost\n", stderr));
         }
     }
     RecentBooks(const RecentBooks&) = delete;

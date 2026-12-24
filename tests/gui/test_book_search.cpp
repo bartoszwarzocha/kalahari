@@ -123,7 +123,8 @@ struct VersionSettings {
             settings.set<bool>(core::ChapterVersions::ENABLED_SETTING, enabled);
             settings.set<bool>(core::ChapterVersions::BEFORE_REPLACE_ALL_SETTING, beforeReplace);
         } catch (...) {
-            std::fputs("VersionSettings: the settings of the versions stay\n", stderr);
+            static_cast<void>(
+                std::fputs("VersionSettings: the settings of the versions stay\n", stderr));
         }
     }
     VersionSettings(const VersionSettings&) = delete;

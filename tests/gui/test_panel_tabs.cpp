@@ -119,7 +119,8 @@ public:
                 core::SettingsManager::getInstance().set<std::string>(key, value);
             }
         } catch (...) {
-            std::fputs("The settings of the panel tabs could not be given back\n", stderr);
+            static_cast<void>(
+                std::fputs("The settings of the panel tabs could not be given back\n", stderr));
         }
     }
     TabSettings(const TabSettings&) = delete;
