@@ -703,19 +703,19 @@ std::map<std::string, json> editorViewDefaults() {
         // Editor: page margins in millimetres. Mirror margins: the inner one at the binding,
         // the outer one at the edge; the first page of a text is a left or a right one as the
         // book puts it (core/page_start.h, editor.page.textsStart)
-        {"editor.margins.pageTop", 25.4},
-        {"editor.margins.pageBottom", 25.4},
-        {"editor.margins.pageLeft", 25.4},
-        {"editor.margins.pageRight", 25.4},
+        {"editor.margins.pageTop", editor::PageMarginsConfig::DEFAULT_MARGIN},
+        {"editor.margins.pageBottom", editor::PageMarginsConfig::DEFAULT_MARGIN},
+        {"editor.margins.pageLeft", editor::PageMarginsConfig::DEFAULT_MARGIN},
+        {"editor.margins.pageRight", editor::PageMarginsConfig::DEFAULT_MARGIN},
         {"editor.margins.mirrorEnabled", false},
-        {"editor.margins.pageInner", 30.0},
-        {"editor.margins.pageOuter", 20.0},
+        {"editor.margins.pageInner", editor::PageMarginsConfig::DEFAULT_INNER},
+        {"editor.margins.pageOuter", editor::PageMarginsConfig::DEFAULT_OUTER},
 
         // Editor: page view
         {"editor.page.size", "A4"},
-        {"editor.page.customWidth", 210.0},
-        {"editor.page.customHeight", 297.0},
-        {"editor.page.gap", 20},
+        {"editor.page.customWidth", editor::PageLayout::A4_MM.width()},
+        {"editor.page.customHeight", editor::PageLayout::A4_MM.height()},
+        {"editor.page.gap", editor::PageLayout::DEFAULT_PAGE_GAP},
         {"editor.page.showNumbers", true},
         // The page numbers of the page view: those of the whole book, as a PDF of it has them
         // ("book"), or from 1 in each text ("text")

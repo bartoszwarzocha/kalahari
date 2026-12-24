@@ -394,13 +394,17 @@ struct PageLayout {
         Trade6x9  ///< 6 x 9 inch, a common book format
     };
 
-    PageSize pageSize{PageSize::A4};  ///< The format of the page
-    qreal customWidth{210.0};         ///< Custom width in mm
-    qreal customHeight{297.0};        ///< Custom height in mm
+    /// @brief A4 in millimetres, as Qt gives it (QPageSize): also a custom page by default
+    static constexpr QSizeF A4_MM{210.0, 297.0};
+    static constexpr int DEFAULT_PAGE_GAP = 20;  ///< pageGap by default
+
+    PageSize pageSize{PageSize::A4};       ///< The format of the page
+    qreal customWidth{A4_MM.width()};      ///< Custom width in mm
+    qreal customHeight{A4_MM.height()};    ///< Custom height in mm
 
     // Display
     qreal zoomLevel{1.0};                      ///< Zoom of a newly opened document (1.0 = 100%)
-    qreal pageGap{20.0};                       ///< Gap between pages in pixels
+    qreal pageGap{DEFAULT_PAGE_GAP};           ///< Gap between pages in pixels
     bool showPageNumbers{true};                ///< Page numbers at the bottom of the pages
     bool fillsView{false};                     ///< A text field: in the continuous view the
                                                ///< page fills the view, without the desk and
@@ -518,14 +522,18 @@ struct CursorSettings {
 /// left), unless the chapter starts on a left page. The continuous views show the margins of
 /// the chapter's first page.
 struct PageMarginsConfig {
-    double top = 25.4;           ///< Top margin in mm (default 1 inch)
-    double bottom = 25.4;        ///< Bottom margin in mm
-    double left = 25.4;          ///< Left margin in mm (without mirror margins)
-    double right = 25.4;         ///< Right margin in mm (without mirror margins)
-    bool mirrored = false;       ///< Mirror margins: inner and outer instead of left and right
-    double inner = 30.0;         ///< Inner margin in mm (at the binding)
-    double outer = 20.0;         ///< Outer margin in mm (at the edge)
-    bool firstPageLeft = false;  ///< The chapter starts on a left page (set by the chapter)
+    static constexpr double DEFAULT_MARGIN = 25.4;  ///< Each side by default: an inch
+    static constexpr double DEFAULT_INNER = 30.0;   ///< inner by default
+    static constexpr double DEFAULT_OUTER = 20.0;   ///< outer by default
+
+    double top = DEFAULT_MARGIN;     ///< Top margin in mm
+    double bottom = DEFAULT_MARGIN;  ///< Bottom margin in mm
+    double left = DEFAULT_MARGIN;    ///< Left margin in mm (without mirror margins)
+    double right = DEFAULT_MARGIN;   ///< Right margin in mm (without mirror margins)
+    bool mirrored = false;           ///< Mirror margins: inner and outer instead of left and right
+    double inner = DEFAULT_INNER;    ///< Inner margin in mm (at the binding)
+    double outer = DEFAULT_OUTER;    ///< Outer margin in mm (at the edge)
+    bool firstPageLeft = false;      ///< The chapter starts on a left page (set by the chapter)
 };
 
 // =============================================================================

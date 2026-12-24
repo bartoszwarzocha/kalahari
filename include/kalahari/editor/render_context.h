@@ -35,6 +35,9 @@ constexpr double POINTS_PER_INCH = 72.0;
 /// @brief Millimetres per inch (page margins are given in millimetres)
 constexpr double MM_PER_INCH = 25.4;
 
+/// @brief A4 in points, as Qt gives it (QPageSize: whole points)
+constexpr QSizeF A4_POINTS{595.0, 842.0};
+
 /// @brief Centimetres per inch
 constexpr double CENTIMETRES_PER_INCH = 2.54;
 
@@ -148,9 +151,12 @@ struct CursorConfig {
 /// @brief The page: its size, margins and gap in every view (the continuous views are an
 ///        endless page as wide as the page), and what the page view draws on it
 struct PageModeConfig {
-    QSizeF pageSize{595.0, 842.0};            ///< Page size (A4 default, in points)
-    QMarginsF marginsMm{25.4, 25.4, 25.4, 25.4};  ///< Page margins (millimetres)
-    double pageSpacing = 20.0;                 ///< Gap between and around pages (pixels at 100%)
+    QSizeF pageSize{A4_POINTS};                ///< Page size (in points)
+    /// Page margins (millimetres)
+    QMarginsF marginsMm{PageMarginsConfig::DEFAULT_MARGIN, PageMarginsConfig::DEFAULT_MARGIN,
+                        PageMarginsConfig::DEFAULT_MARGIN, PageMarginsConfig::DEFAULT_MARGIN};
+    /// Gap between and around pages (pixels at 100%)
+    double pageSpacing = PageLayout::DEFAULT_PAGE_GAP;
     QColor pageShadow{0, 0, 0, 50};           ///< Page shadow color
     bool showPageBreaks = true;                ///< Draw page shadows
     bool showPageNumbers = true;               ///< Page numbers at the bottom centre (page view)

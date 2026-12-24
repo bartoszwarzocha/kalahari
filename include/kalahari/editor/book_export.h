@@ -87,18 +87,19 @@ struct EpubOptions {
     QDateTime modified;      ///< When the book was changed last; invalid: now
 };
 
-/// @brief The page of a Word document, as Settings > Editor > Pages and Margins give it
+/// @brief The page of a Word document, as Settings > Editor > Pages and Margins give it (by
+///        default those of the settings: A4, PageMarginsConfig)
 struct ExportPage {
-    double width = 210.0;     ///< Millimetres
-    double height = 297.0;    ///< Millimetres
-    double top = 25.4;        ///< Margins in millimetres
-    double bottom = 25.4;     ///< Millimetres
-    double left = 25.4;       ///< Without mirror margins
-    double right = 25.4;      ///< Millimetres
-    bool mirrored = false;    ///< Mirror margins: inner and outer instead of left and right
-    double inner = 30.0;      ///< At the binding
-    double outer = 20.0;      ///< At the edge
-    bool pageNumbers = true;  ///< Numbers at the bottom of the pages
+    double width = PageLayout::A4_MM.width();             ///< Millimetres
+    double height = PageLayout::A4_MM.height();           ///< Millimetres
+    double top = PageMarginsConfig::DEFAULT_MARGIN;       ///< Margins in millimetres
+    double bottom = PageMarginsConfig::DEFAULT_MARGIN;    ///< Millimetres
+    double left = PageMarginsConfig::DEFAULT_MARGIN;      ///< Without mirror margins
+    double right = PageMarginsConfig::DEFAULT_MARGIN;     ///< Millimetres
+    bool mirrored = false;  ///< Mirror margins: inner and outer instead of left and right
+    double inner = PageMarginsConfig::DEFAULT_INNER;      ///< At the binding
+    double outer = PageMarginsConfig::DEFAULT_OUTER;      ///< At the edge
+    bool pageNumbers = true;                              ///< Numbers at the bottom of the pages
 
     /// @brief The width of the text between the margins, in points
     [[nodiscard]] double textWidthPoints() const;
