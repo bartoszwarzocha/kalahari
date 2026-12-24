@@ -99,12 +99,11 @@ private:
     ///        checked or partly checked, the highlight with a check mark or a dash
     static void drawCheckBox(const QStyleOption* option, QPainter* painter);
 
-private slots:
-    /// @brief Slot called when ArtProvider resources change
+    /// @brief Called when ArtProvider resources change
     ///
     /// Forces all widgets to re-query style metrics by unpolish/polish cycle.
     /// This triggers repaint with new icon sizes for menus, buttons, etc.
-    void onResourcesChanged();
+    static void onResourcesChanged();
 };
 
 } // namespace kalahari::gui

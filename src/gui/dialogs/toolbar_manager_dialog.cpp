@@ -926,7 +926,7 @@ void ToolbarManagerDialog::updateButtonStates() {
 // Helper Methods
 // ============================================================================
 
-QString ToolbarManagerDialog::sanitizeToolbarName(const QString& name) const {
+QString ToolbarManagerDialog::sanitizeToolbarName(const QString& name) {
     QString sanitized = name.toLower().trimmed();
     sanitized.replace(QRegularExpression("[^a-z0-9_]"), "_");
     sanitized.replace(QRegularExpression("_+"), "_");
@@ -937,7 +937,7 @@ bool ToolbarManagerDialog::isBuiltInToolbar(const QString& toolbarId) const {
     return m_builtInToolbarIds.contains(toolbarId);
 }
 
-bool ToolbarManagerDialog::isPluginToolbar(const QString& toolbarId) const {
+bool ToolbarManagerDialog::isPluginToolbar(const QString& toolbarId) {
     return toolbarId.startsWith(ToolbarConstants::PLUGIN_TOOLBAR_PREFIX);
 }
 

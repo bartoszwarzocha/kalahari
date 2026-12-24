@@ -319,7 +319,7 @@ void TagsPanel::updateGroupCounts()
     }
 }
 
-QString TagsPanel::formatTagDisplay(const editor::DetectedTag& tag) const
+QString TagsPanel::formatTagDisplay(const editor::DetectedTag& tag)
 {
     QString content = tag.content;
 

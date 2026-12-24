@@ -3585,13 +3585,14 @@ private:
 
     /// @brief A new empty caption's block next to an image's (before it when @p above), aligned
     ///        as the image, the cursor in it
-    QTextBlock newCaptionBlock(QTextCursor& cursor, const QTextBlock& imageBlock, bool above);
+    static QTextBlock newCaptionBlock(QTextCursor& cursor, const QTextBlock& imageBlock,
+                                      bool above);
 
     /// @brief A new caption's block next to an image's (before it when @p above), the
     ///        cursor in it
-    QTextBlock insertCaptionBlock(QTextCursor& cursor, const QTextBlock& imageBlock,
-                                  const QTextBlockFormat& format, const QTextCharFormat& charFormat,
-                                  bool above);
+    static QTextBlock insertCaptionBlock(QTextCursor& cursor, const QTextBlock& imageBlock,
+                                         const QTextBlockFormat& format,
+                                         const QTextCharFormat& charFormat, bool above);
 
     /// @brief The caption of a caption's block, as the windows show it (shown false for an
     ///        invalid block)

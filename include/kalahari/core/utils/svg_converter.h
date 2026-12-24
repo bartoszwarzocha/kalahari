@@ -16,9 +16,8 @@
 ///
 /// Example usage:
 /// @code
-/// SvgConverter converter;
 /// QString materialSvg = downloadedSvg;
-/// auto result = converter.convertToTemplate(materialSvg);
+/// auto result = SvgConverter::convertToTemplate(materialSvg);
 /// if (result.success) {
 ///     qDebug() << "Converted SVG:" << result.svg;
 /// } else {
@@ -49,17 +48,8 @@ struct SvgConversionResult {
 /// color placeholders ({COLOR_PRIMARY}, {COLOR_SECONDARY}).
 class SvgConverter {
 public:
-    /// @brief Default constructor
-    SvgConverter() = default;
-
-    /// @brief Destructor
-    ~SvgConverter() = default;
-
-    // Disable copy and move (stateless class)
-    SvgConverter(const SvgConverter&) = delete;
-    SvgConverter& operator=(const SvgConverter&) = delete;
-    SvgConverter(SvgConverter&&) = delete;
-    SvgConverter& operator=(SvgConverter&&) = delete;
+    /// @brief Not created: the conversion keeps nothing between calls
+    SvgConverter() = delete;
 
     /// @brief Convert Material Design SVG to Kalahari template format
     ///
@@ -74,7 +64,7 @@ public:
     ///
     /// @param svgData Raw Material Design SVG string
     /// @return Conversion result with success status, converted SVG, or error message
-    SvgConversionResult convertToTemplate(const QString& svgData);
+    static SvgConversionResult convertToTemplate(const QString& svgData);
 
     /// @brief Validate SVG structure
     ///
@@ -85,7 +75,7 @@ public:
     ///
     /// @param svgData SVG string to validate
     /// @return Validation result with success status and error message
-    SvgConversionResult validate(const QString& svgData);
+    static SvgConversionResult validate(const QString& svgData);
 
 private:
     /// @brief Replace color attributes with placeholders
@@ -96,7 +86,7 @@ private:
     ///
     /// @param svgXml Parsed SVG DOM document
     /// @return Modified SVG as QString
-    QString replaceColorPlaceholders(const QString& svgXml);
+    static QString replaceColorPlaceholders(const QString& svgXml);
 
     /// @brief Minify SVG (remove comments, metadata, unnecessary attributes)
     ///
@@ -112,7 +102,7 @@ private:
     ///
     /// @param svgXml SVG string to minify
     /// @return Minified SVG
-    QString minifySvg(const QString& svgXml);
+    static QString minifySvg(const QString& svgXml);
 
     /// @brief Get effective opacity for element
     ///
@@ -121,7 +111,7 @@ private:
     ///
     /// @param elementAttributes Attributes string (e.g., 'fill="currentColor" opacity="0.3"')
     /// @return Opacity value (0.0 - 1.0)
-    [[nodiscard]] double getOpacityFromAttributes(const QString& elementAttributes) const;
+    [[nodiscard]] static double getOpacityFromAttributes(const QString& elementAttributes);
 };
 
 } // namespace kalahari::core

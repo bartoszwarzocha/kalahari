@@ -217,7 +217,7 @@ void GrammarCoordinator::connectCommands() {
     if (Command* command = registry.getCommand(COMMAND_ID)) {
         command->execute = [this]() { toggle(); };
         // Checked while the grammar is checked: on, and something to check it on
-        command->isChecked = [this]() { return isChecking(); };
+        command->isChecked = &GrammarCoordinator::isChecking;
         registry.updateActionState(COMMAND_ID);
     }
 }
@@ -226,7 +226,7 @@ void GrammarCoordinator::connectCommands() {
 // What the settings give
 // =============================================================================
 
-GrammarCoordinator::Readiness GrammarCoordinator::readiness() const {
+GrammarCoordinator::Readiness GrammarCoordinator::readiness() {
     auto& settings = core::SettingsManager::getInstance();
     return readinessOf(settings.get<std::string>(MODE_KEY, LOCAL_MODE) == REMOTE_MODE,
                        settings.get<bool>(EXTERNAL_KEY, false), textSetting(JAVA_KEY),
@@ -251,7 +251,7 @@ GrammarCoordinator::Readiness GrammarCoordinator::readinessOf(bool remote, bool 
     return found ? Readiness::Ready : Readiness::Missing;
 }
 
-bool GrammarCoordinator::isChecking() const {
+bool GrammarCoordinator::isChecking() {
     const Readiness ready = readiness();
     return core::SettingsManager::getInstance().get<bool>(ENABLED_KEY, false) &&
            (ready == Readiness::Ready || ready == Readiness::Remote);

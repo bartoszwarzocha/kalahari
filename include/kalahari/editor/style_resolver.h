@@ -178,11 +178,11 @@ public:
 
     /// @brief Get the default paragraph style
     /// @return Default style with sensible defaults
-    ResolvedParagraphStyle defaultParagraphStyle() const;
+    static ResolvedParagraphStyle defaultParagraphStyle();
 
     /// @brief Get the default character style
     /// @return Default style with sensible defaults
-    ResolvedCharacterStyle defaultCharacterStyle() const;
+    static ResolvedCharacterStyle defaultCharacterStyle();
 
     // =========================================================================
     // Cache Management
@@ -219,32 +219,30 @@ private:
     /// @brief Merge child style properties onto base style
     /// @param base Base style to modify (resolved parent)
     /// @param child Child style with overriding properties
-    void mergeStyles(ResolvedParagraphStyle& base,
-                     const core::ParagraphStyle& child) const;
+    static void mergeStyles(ResolvedParagraphStyle& base,
+                            const core::ParagraphStyle& child);
 
     /// @brief Merge child character style properties onto base style
     /// @param base Base style to modify (resolved parent)
     /// @param child Child style with overriding properties
-    void mergeCharStyles(ResolvedCharacterStyle& base,
-                         const core::CharacterStyle& child) const;
+    static void mergeCharStyles(ResolvedCharacterStyle& base,
+                                const core::CharacterStyle& child);
 
     /// @brief Extract font properties from style's properties map
     /// @param properties QVariantMap of style properties
     /// @param style Style to populate with font properties
-    void extractFontProperties(const QVariantMap& properties,
-                               ResolvedParagraphStyle& style) const;
+    static void extractFontProperties(const QVariantMap& properties, ResolvedParagraphStyle& style);
 
     /// @brief Extract paragraph properties from style's properties map
     /// @param properties QVariantMap of style properties
     /// @param style Style to populate with paragraph properties
-    void extractParagraphProperties(const QVariantMap& properties,
-                                    ResolvedParagraphStyle& style) const;
+    static void extractParagraphProperties(const QVariantMap& properties,
+                                           ResolvedParagraphStyle& style);
 
     /// @brief Extract character style properties from properties map
     /// @param properties QVariantMap of style properties
     /// @param style Style to populate with character properties
-    void extractCharProperties(const QVariantMap& properties,
-                               ResolvedCharacterStyle& style) const;
+    static void extractCharProperties(const QVariantMap& properties, ResolvedCharacterStyle& style);
 
     /// @brief Find a paragraph style by ID in the loaded styles
     /// @param styleId Style ID to find

@@ -331,7 +331,7 @@ void RepetitionsCoordinator::onSettingsChanged() {
     const auto& themes = core::ThemeManager::getInstance();
     m_panel->setMarkColor(shownColor(
         themes.editorColor(editor::REPETITION_COLOR_KEY, editor::RenderColors().repetition),
-        m_panel->palette().color(QPalette::Base), themes.optimizesEditorColors()));
+        m_panel->palette().color(QPalette::Base), core::ThemeManager::optimizesEditorColors()));
 
     // What is counted may be other
     m_baseForms.clear();

@@ -819,7 +819,7 @@ TEST_CASE("Dashboard: its icons keep no color of another theme after the colors 
     dialog.applyChanges();
 
     // The Dark theme's own icon colors, in the toolbars and on the Dashboard
-    const core::Theme dark = themes.loadTheme(QStringLiteral("Dark"));
+    const core::Theme dark = core::ThemeManager::loadTheme(QStringLiteral("Dark"));
     REQUIRE(themes.getCurrentTheme().name == "Dark");
     CHECK(core::ArtProvider::getInstance().getPrimaryColor() == dark.colors.primary);
     CHECK(core::ArtProvider::getInstance().getSecondaryColor() == dark.colors.secondary);

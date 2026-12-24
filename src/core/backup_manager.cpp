@@ -125,7 +125,7 @@ bool BackupManager::ensureBackupDirExists()
     return true;
 }
 
-QString BackupManager::generateBackupName() const
+QString BackupManager::generateBackupName()
 {
     const QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss");
     return QString("project_%1.db").arg(timestamp);

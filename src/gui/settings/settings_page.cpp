@@ -649,7 +649,7 @@ ColorConfigWidget* SettingsPage::addThemeColor(QFormLayout* form, const QString&
     // Another theme in use: its colors, once Apply has stored the changed ones
     connect(&core::ThemeManager::getInstance(), &core::ThemeManager::themeChanged, this,
             [this, &bound, shown]() {
-                QTimer::singleShot(0, this, [this, &bound, shown]() {
+                QTimer::singleShot(0, this, [&bound, shown]() {
                     if (core::ThemeManager::getInstance().getCurrentTheme().name != shown->name) {
                         reload(bound);
                     }

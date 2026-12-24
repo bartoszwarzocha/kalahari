@@ -82,7 +82,7 @@ public:
     static constexpr const char* OPEN_BOOKS_KEY = "startup.openBooks";
 
     /// @brief Keep @p manifests as the books open when the program ends (OPEN_BOOKS_KEY)
-    void setOpenBooks(const QStringList& manifests);
+    static void setOpenBooks(const QStringList& manifests);
 
     /// @brief The books to open at startup, as STARTUP_BOOKS_KEY says: those of the last work
     /// that are still there, in their order, or without them (or with "last") the book opened

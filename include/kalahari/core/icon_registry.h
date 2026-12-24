@@ -276,7 +276,7 @@ private:
     /// @brief Load SVG file content from disk
     /// @param filePath Absolute or relative SVG file path
     /// @return SVG content as QString, or empty string if error
-    [[nodiscard]] QString loadSVGFromFile(const QString& filePath) const;
+    [[nodiscard]] static QString loadSVGFromFile(const QString& filePath);
 
     /// @brief Absolute path of an SVG file: a relative "resources/icons/<theme>/<name>.svg" in
     /// the resources folder, else in the program's folder
@@ -290,15 +290,15 @@ private:
     /// @param primary PRIMARY color (QColor::name() hex string)
     /// @param secondary SECONDARY color (QColor::name() hex string)
     /// @return Modified SVG content with colors applied
-    [[nodiscard]] QString replaceColorPlaceholders(const QString& svgContent,
-                                                   const QColor& primary,
-                                                   const QColor& secondary) const;
+    [[nodiscard]] static QString replaceColorPlaceholders(const QString& svgContent,
+                                                          const QColor& primary,
+                                                          const QColor& secondary);
 
     /// @brief Render SVG to QPixmap
     /// @param svgContent SVG content (with colors already replaced)
     /// @param size Pixel size (width = height)
     /// @return Rendered QPixmap, or empty QPixmap if error
-    [[nodiscard]] QPixmap renderSVGToPixmap(const QString& svgContent, int size) const;
+    [[nodiscard]] static QPixmap renderSVGToPixmap(const QString& svgContent, int size);
 
     /// @brief Get effective PRIMARY color for icon (per-icon override or theme)
     [[nodiscard]] QColor getEffectivePrimaryColor(const QString& actionId) const;
@@ -312,15 +312,13 @@ private:
     /// @param primary PRIMARY color
     /// @param secondary SECONDARY color
     /// @return Cache key (e.g., "file.save_twotone_#424242_#757575")
-    [[nodiscard]] QString constructCacheKey(const QString& actionId,
-                                            const QString& theme,
-                                            const QColor& primary,
-                                            const QColor& secondary) const;
+    [[nodiscard]] static QString constructCacheKey(const QString& actionId, const QString& theme,
+                                                   const QColor& primary, const QColor& secondary);
 
     /// @brief Create QIcon from SVG content with multiple pre-rendered sizes
     /// @param svgContent SVG content (with colors already replaced)
     /// @return QIcon with pixmaps at common sizes (16, 24, 32, 48, 64, 128)
-    [[nodiscard]] QIcon createIconFromSVG(const QString& svgContent) const;
+    [[nodiscard]] static QIcon createIconFromSVG(const QString& svgContent);
 
     /// @brief Clear cache entries matching pattern (e.g., "file.save_*")
     void clearCachePattern(const QString& pattern);

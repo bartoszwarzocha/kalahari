@@ -76,7 +76,7 @@ private:
 
     /// @brief Shift+F10: the context menu of the widget with the keys, as the Menu key opens
     ///        it; on Windows the key does not reach the widgets either
-    bool openContextMenu(QWidget* widget, QKeyEvent* event);
+    static bool openContextMenu(QWidget* widget, QKeyEvent* event);
 
     /// @brief Enter on a button: on to the window as on Windows, through the button's
     ///        filters

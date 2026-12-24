@@ -240,7 +240,7 @@ void AnnotationsCoordinator::colorFrame() {
     if (!kind.isValid()) {
         const auto& themes = core::ThemeManager::getInstance();
         kind = shownColor(themes.editorColor(editor::annotationColorKey(m_writing->kind), text),
-                          paper, themes.optimizesEditorColors());
+                          paper, core::ThemeManager::optimizesEditorColors());
     }
     m_frame->setColors(annotationCardColors(kind, paper, text));
 }

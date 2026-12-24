@@ -359,7 +359,7 @@ private:
     /// @brief Rename... of material @p id from the keys of @p view: a list of cards edits the
     /// cell of a field, a name is renamed; nothing in a book open read-only
     void renameFromKeys(QAbstractItemView* view, const QString& id);
-    [[nodiscard]] QString idAt(const QModelIndex& index) const;
+    [[nodiscard]] static QString idAt(const QModelIndex& index);
     [[nodiscard]] int columnOf(const QString& columnId) const;
     /// @brief The plan of the cover from the rows shown
     void updatePlan();

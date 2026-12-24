@@ -455,7 +455,7 @@ TEST_CASE("Book windows: File > Exit closes every window with one question",
     }
 
     SECTION("Don't Save: one question names both books, every window closes") {
-        core::RecentBooksManager::getInstance().setOpenBooks({});
+        core::RecentBooksManager::setOpenBooks({});
         CHECK(test::answering([&]() { CHECK(MainWindow::closeAllWindows(second)); },
                               MessageDialog::Answer::Alternative, said) == 1);
         REQUIRE(said.size() == 1);
@@ -480,7 +480,7 @@ TEST_CASE("Book windows: the last window closed keeps its book for the next star
     const QString island = novel(dir, QStringLiteral("Island"));
     const QString desert = novel(dir, QStringLiteral("Desert"));
     const Setting<std::string> where(gui::DocumentCoordinator::OTHER_BOOK_KEY, "new");
-    core::RecentBooksManager::getInstance().setOpenBooks({island, desert});
+    core::RecentBooksManager::setOpenBooks({island, desert});
 
     const Windows windows;
     MainWindow* first = windows.first();
@@ -516,7 +516,7 @@ TEST_CASE("Book windows: the books of the last work open at startup, each in its
     recentBooks.addRecentFile(desert);
     core::SettingsManager::getInstance().set<std::string>("startup.lastBook",
                                                           desert.toStdString());
-    recentBooks.setOpenBooks({island, desert});
+    core::RecentBooksManager::setOpenBooks({island, desert});
     const Setting<bool> autoLoad("startup.autoLoadLastProject", true);
 
     SECTION("All, each in its own window") {
@@ -548,9 +548,10 @@ TEST_CASE("Book windows: the books of the last work open at startup, each in its
 
     SECTION("A book of the last work gone since is left out") {
         const Setting<std::string> books(core::RecentBooksManager::STARTUP_BOOKS_KEY, "all");
-        recentBooks.setOpenBooks({dir.filePath(QStringLiteral("Gone/Gone.klh")), desert});
+        core::RecentBooksManager::setOpenBooks(
+            {dir.filePath(QStringLiteral("Gone/Gone.klh")), desert});
         CHECK(recentBooks.booksToOpenAtStart() == QStringList{desert});
-        recentBooks.setOpenBooks({});
+        core::RecentBooksManager::setOpenBooks({});
         CHECK(recentBooks.booksToOpenAtStart() == QStringList{desert});
     }
 }

@@ -197,30 +197,32 @@ private:
     /// @brief Read and parse manifest.json from .kplugin archive
     /// @param kpluginPath Path to .kplugin file
     /// @return PluginManifest if successful, std::nullopt otherwise
-    std::optional<PluginManifest> readManifestFromArchive(const std::filesystem::path& kpluginPath);
+    static std::optional<PluginManifest> readManifestFromArchive(
+        const std::filesystem::path& kpluginPath);
 
     /// @brief Parse entry_point string (module:class format)
     /// @param entry_point Entry point string from manifest
     /// @return Pair of (module_name, class_name)
-    std::pair<std::string, std::string> parseEntryPoint(const std::string& entry_point);
+    static std::pair<std::string, std::string> parseEntryPoint(const std::string& entry_point);
 
     /// @brief Find plugins directory (fallback chain for production robustness)
     /// @return Path to plugins directory if found, empty path otherwise
-    std::filesystem::path getPluginsDirectory() const;
+    static std::filesystem::path getPluginsDirectory();
 
     /// @brief Discover the plugins of one folder; one already found is not replaced
     size_t discoverIn(const std::filesystem::path& folder);
 
     /// @brief Read and check one plugin file
     /// @param error Why it is not a plugin to load
-    std::optional<PluginMetadata> examine(const std::filesystem::path& file, std::string* error);
+    static std::optional<PluginMetadata> examine(const std::filesystem::path& file,
+                                                 std::string* error);
 
     /// @brief Put @p file and its signature in place of the installed @p target and its
     ///        signature, checked before; the installed pair stays when a step fails
     /// @return Why it was not replaced; empty when it was
-    std::string replaceInstalled(const std::filesystem::path& file,
-                                 const std::filesystem::path& target,
-                                 const std::string& pluginId);
+    static std::string replaceInstalled(const std::filesystem::path& file,
+                                        const std::filesystem::path& target,
+                                        const std::string& pluginId);
 
     /// @brief Import the entry module of an extracted plugin under a name of its own
     static py::object importEntryModule(const std::filesystem::path& folder,

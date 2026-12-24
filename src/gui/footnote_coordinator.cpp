@@ -553,9 +553,8 @@ void FootnoteCoordinator::colorFrame() {
     const editor::EditorColorMode mode = appearance.colorMode;
     const QColor paper = appearance.colors.background(mode);
     const QColor text = appearance.colors.textColor(mode);
-    const auto& themes = core::ThemeManager::getInstance();
-    const QColor frameColor =
-        shownColor(appearance.colors.noteFrameColor(mode), paper, themes.optimizesEditorColors());
+    const QColor frameColor = shownColor(appearance.colors.noteFrameColor(mode), paper,
+                                         core::ThemeManager::optimizesEditorColors());
     m_frame->setColors(annotationCardColors(frameColor, paper, text));
     m_frame->setLinkColor(appearance.colors.linkColor(mode));
 }

@@ -463,7 +463,7 @@ bool SettingsManager::isTestMode() {
 #endif
 }
 
-std::filesystem::path SettingsManager::getSettingsDirectoryPath() const {
+std::filesystem::path SettingsManager::getSettingsDirectoryPath() {
     // TEST MODE: Use temp directory instead of user directory
     // This prevents tests from polluting real user settings
     if (isTestMode()) {
@@ -534,7 +534,7 @@ void SettingsManager::createDefaults() {
     Logger::getInstance().info("Default settings created");
 }
 
-std::string SettingsManager::keyToJsonPointer(const std::string& key) const {
+std::string SettingsManager::keyToJsonPointer(const std::string& key) {
     // Convert "window.width" to "/window/width"
     std::string pointer = "/" + key;
     for (char& c : pointer) {
@@ -630,7 +630,7 @@ void SettingsManager::requestSave() {
     QMetaObject::invokeMethod(&m_saveTimer, "start", Qt::QueuedConnection);
 }
 
-void SettingsManager::warnMissingDefault(const std::string& key) const {
+void SettingsManager::warnMissingDefault(const std::string& key) {
     Logger::getInstance().warn("SettingsManager: '{}' has no default in settings_schema", key);
 }
 

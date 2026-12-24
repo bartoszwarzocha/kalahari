@@ -140,7 +140,7 @@ private:
     [[nodiscard]] QMenu* pluginMenu(const std::string& pluginId, const QString& pluginName) const;
 
     /// Read a panel's page from its plugin
-    void readPage(Panel& panel);
+    static void readPage(Panel& panel);
 
     /// A link clicked on a panel's page: web links to the browser, the others to the plugin
     void openLink(const std::string& pluginId, const std::string& panelId, const QUrl& link);

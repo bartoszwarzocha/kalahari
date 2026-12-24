@@ -210,7 +210,7 @@ private:
     /// @brief Get sanitized toolbar ID from display name
     /// @param name User-entered toolbar name
     /// @return Sanitized ID suitable for use as key
-    [[nodiscard]] QString sanitizeToolbarName(const QString& name) const;
+    [[nodiscard]] static QString sanitizeToolbarName(const QString& name);
 
     /// @brief Check if toolbar is a built-in toolbar
     /// @param toolbarId Toolbar ID to check
@@ -220,7 +220,7 @@ private:
     /// @brief Check if toolbar is a plugin toolbar
     /// @param toolbarId Toolbar ID to check
     /// @return true if plugin toolbar, false otherwise
-    [[nodiscard]] bool isPluginToolbar(const QString& toolbarId) const;
+    [[nodiscard]] static bool isPluginToolbar(const QString& toolbarId);
 
     /// @brief Mark dialog as modified
     void setModified(bool modified);

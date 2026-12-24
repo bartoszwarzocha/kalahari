@@ -267,7 +267,7 @@ TEST_CASE("Both themes give the colors of both papers as the editor had them",
         {CURRENT_SEARCH_MATCH_COLOR_KEY, underTextColor(own.currentSearchMatch, 255)},
     });
     for (const char* name : {"Light", "Dark"}) {
-        const Theme theme = ThemeManager::getInstance().loadTheme(QString::fromLatin1(name));
+        const Theme theme = ThemeManager::loadTheme(QString::fromLatin1(name));
         for (const auto& [key, color] : colors) {
             INFO(name << " " << key);
             REQUIRE(theme.editor.count(key) == 1);
@@ -287,14 +287,15 @@ TEST_CASE("Both themes give the colors of both papers as the editor had them",
 TEST_CASE("The light theme gives the icons grey and light grey by default",
           "[core][theme][colors]") {
     // The colors the writer chose in the test of 23.11: Main and Secondary of the icons
-    const Theme light = ThemeManager::getInstance().loadTheme(QStringLiteral("Light"));
+    const Theme light = ThemeManager::loadTheme(QStringLiteral("Light"));
     CHECK(light.colors.primary == QColor("#8f8f8f"));
     CHECK(light.colors.secondary == QColor("#ebebeb"));
 }
 
 TEST_CASE("The colors of the papers kept outside the themes move into each theme",
           "[core][theme][colors]") {
-    auto& themeManager = ThemeManager::getInstance();
+    // The theme manager is there, as in the program: it follows the changed settings
+    ThemeManager::getInstance();
     auto& settings = kalahari::core::SettingsManager::getInstance();
     const auto setting = [](const char* theme, const char* key) {
         return ThemeManager::editorColorSetting(theme, key);
@@ -322,7 +323,7 @@ TEST_CASE("The colors of the papers kept outside the themes move into each theme
     settings.set<std::string>("editor.colors.formattingMarksLight", "not a color");
     settings.set<std::string>(keptInDark, "#101010");
 
-    themeManager.moveFormerPaperColors();
+    ThemeManager::moveFormerPaperColors();
     for (const char* former : {"editor.colors.backgroundLight", "editor.colors.textDark",
                                "editor.colors.formattingMarksLight"}) {
         INFO(former);
@@ -337,7 +338,7 @@ TEST_CASE("The colors of the papers kept outside the themes move into each theme
 
     // Once moved, nothing more to move
     settings.removeKey(added[0]);
-    themeManager.moveFormerPaperColors();
+    ThemeManager::moveFormerPaperColors();
     CHECK_FALSE(settings.hasKey(added[0]));
 
     clear();
@@ -351,7 +352,7 @@ TEST_CASE("Optimize colors in themes is on by default and its change reaches the
     const std::string optimize = ThemeManager::OPTIMIZE_COLORS_SETTING;
     settings.removeKey(optimize);
     QCoreApplication::processEvents();
-    CHECK(themeManager.optimizesEditorColors());
+    CHECK(ThemeManager::optimizesEditorColors());
 
     int colorsChangedCount = 0;
     int themeChangedCount = 0;
@@ -363,7 +364,7 @@ TEST_CASE("Optimize colors in themes is on by default and its change reaches the
 
     // The editors and the panels show the colors anew, not the rest of the window
     settings.set<bool>(optimize, false);
-    CHECK_FALSE(themeManager.optimizesEditorColors());
+    CHECK_FALSE(ThemeManager::optimizesEditorColors());
     QCoreApplication::processEvents();
     CHECK(colorsChangedCount == 1);
     CHECK(themeChangedCount == 0);
@@ -375,7 +376,7 @@ TEST_CASE("Optimize colors in themes is on by default and its change reaches the
 
     settings.removeKey(optimize);
     QCoreApplication::processEvents();
-    CHECK(themeManager.optimizesEditorColors());
+    CHECK(ThemeManager::optimizesEditorColors());
     CHECK(colorsChangedCount == 2);
     CHECK(themeChangedCount == 0);
 }
@@ -461,7 +462,7 @@ public:
 private:
     static void clear() {
         auto& settings = kalahari::core::SettingsManager::getInstance();
-        for (const QString& theme : ThemeManager::getInstance().getAvailableThemes()) {
+        for (const QString& theme : ThemeManager::getAvailableThemes()) {
             settings.clearCustomIconColorsForTheme(theme.toStdString());
             settings.clearCustomPaletteColorsForTheme(theme.toStdString());
         }
@@ -544,10 +545,9 @@ TEST_CASE("The selection and the links are in the theme's color, unless the them
     }
 
     SECTION("the program's themes leave them to their color") {
-        auto& themes = ThemeManager::getInstance();
-        for (const QString& name : themes.getAvailableThemes()) {
+        for (const QString& name : ThemeManager::getAvailableThemes()) {
             INFO(name.toStdString());
-            const Theme theme = themes.loadTheme(name);
+            const Theme theme = ThemeManager::loadTheme(name);
             CHECK(theme.themeColorPalette.size() == 4);
             CHECK(theme.palette.highlight == theme.colors.primary);
         }
@@ -572,7 +572,7 @@ TEST_CASE("The selection and the links follow the writer's color of the icons, u
               theme.palette.highlightedText);
         CHECK(kalahari::core::contrastRatio(theme.palette.link, theme.palette.base) >= 4.5);
         // As the Settings dialog shows another theme, without switching to it
-        CHECK(themes.storedTheme(QString::fromStdString(name)).palette.highlight == green);
+        CHECK(ThemeManager::storedTheme(QString::fromStdString(name)).palette.highlight == green);
     }
 
     SECTION("a selection of the writer's own stays; its text follows it") {

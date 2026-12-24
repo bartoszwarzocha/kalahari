@@ -539,7 +539,7 @@ QString IconRegistry::resolveSVGPath(const QString& filePath) {
     return resolvedPath;
 }
 
-QString IconRegistry::loadSVGFromFile(const QString& filePath) const {
+QString IconRegistry::loadSVGFromFile(const QString& filePath) {
     const QString resolvedPath = resolveSVGPath(filePath);
 
     QFile file(resolvedPath);
@@ -563,7 +563,7 @@ QString IconRegistry::loadSVGFromFile(const QString& filePath) const {
 
 QString IconRegistry::replaceColorPlaceholders(const QString& svgContent,
                                                 const QColor& primary,
-                                                const QColor& secondary) const {
+                                                const QColor& secondary) {
     QString result = svgContent;
 
     // Count placeholders before replacement for diagnostic
@@ -586,7 +586,7 @@ QString IconRegistry::replaceColorPlaceholders(const QString& svgContent,
     return result;
 }
 
-QPixmap IconRegistry::renderSVGToPixmap(const QString& svgContent, int size) const {
+QPixmap IconRegistry::renderSVGToPixmap(const QString& svgContent, int size) {
     QSvgRenderer renderer(svgContent.toUtf8());
 
     if (!renderer.isValid()) {
@@ -603,7 +603,7 @@ QPixmap IconRegistry::renderSVGToPixmap(const QString& svgContent, int size) con
     return pixmap;
 }
 
-QIcon IconRegistry::createIconFromSVG(const QString& svgContent) const {
+QIcon IconRegistry::createIconFromSVG(const QString& svgContent) {
     // Create QIcon by pre-rendering SVG at multiple common sizes
     // This provides crisp icons at any size Qt might request
     // Common icon sizes: 16 (menu/tree), 20 (button/panel), 24 (toolbar), 32 (dialog), 48/64/128 (hi-dpi)
@@ -667,7 +667,7 @@ QColor IconRegistry::getEffectiveSecondaryColor(const QString& actionId) const {
 QString IconRegistry::constructCacheKey(const QString& actionId,
                                         const QString& theme,
                                         const QColor& primary,
-                                        const QColor& secondary) const {
+                                        const QColor& secondary) {
     // Cache key without size - QIcon is resolution-independent and works at any size
     return QString("%1_%2_%3_%4")
         .arg(actionId)

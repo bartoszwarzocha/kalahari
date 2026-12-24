@@ -227,9 +227,9 @@ private:
     /// @brief Let a document's editor take annotations as its file does: a plain text file
     /// (.txt) keeps none
     /// @return Whether that changed
-    bool followFileType(EditorPanel* panel);
+    static bool followFileType(EditorPanel* panel);
 
-    QString elementIdOf(const EditorPanel* panel) const;
+    static QString elementIdOf(const EditorPanel* panel);
 
     /// @brief The panel of a chapter's open tab (empty id: the document in front)
     [[nodiscard]] EditorPanel* openPanel(const QString& elementId) const;

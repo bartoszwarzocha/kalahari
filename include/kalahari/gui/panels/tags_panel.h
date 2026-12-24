@@ -130,7 +130,7 @@ private:
     /// @brief Add a tag to the tree
     /// @param tag The tag to add
     /// @param parentItem Parent tree item (type group)
-    void addTagToTree(const editor::DetectedTag& tag, QTreeWidgetItem* parentItem);
+    static void addTagToTree(const editor::DetectedTag& tag, QTreeWidgetItem* parentItem);
 
     /// @brief Get or create a type group item
     /// @param type The tag type
@@ -143,7 +143,7 @@ private:
     /// @brief Get display text for a tag
     /// @param tag The tag
     /// @return Formatted display string
-    [[nodiscard]] QString formatTagDisplay(const editor::DetectedTag& tag) const;
+    [[nodiscard]] static QString formatTagDisplay(const editor::DetectedTag& tag);
 
     /// @brief Check if a tag type passes the current filter
     /// @param type The tag type to check

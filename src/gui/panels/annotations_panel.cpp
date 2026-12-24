@@ -535,7 +535,7 @@ void AnnotationsPanel::applyTheme(const core::Theme& theme) {
     m_highlightedText = themeColor(theme.palette.highlightedText, current, QPalette::HighlightedText);
 
     // The kinds' colors as "Optimize colors in themes" shows them on the panel
-    const bool optimize = core::ThemeManager::getInstance().optimizesEditorColors();
+    const bool optimize = core::ThemeManager::optimizesEditorColors();
     for (std::size_t i = 0; i < KINDS.size(); ++i) {
         const auto color = theme.editor.find(editor::annotationColorKey(KINDS.at(i)));
         const QColor kind =

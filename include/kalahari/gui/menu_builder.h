@@ -173,7 +173,7 @@ private:
 
     /// @brief Add @p commands of a top-level menu to it in their menuOrder, in the submenus of
     ///        their menu paths, with the separators they ask for
-    void fillMenu(QMenu* topMenu, std::vector<Command> commands, CommandRegistry& registry);
+    static void fillMenu(QMenu* topMenu, std::vector<Command> commands, CommandRegistry& registry);
 
     /// @brief Get or create submenu at path
     ///
@@ -184,16 +184,14 @@ private:
     /// @param parent Parent menu
     /// @param technicalName Submenu name, a part of Command::menuPath
     /// @return Existing or new submenu
-    QMenu* getOrCreateSubmenu(QMenu* parent, const std::string& technicalName);
+    static QMenu* getOrCreateSubmenu(QMenu* parent, const std::string& technicalName);
 
     /// @brief Create menu action from Command
     ///
     /// @param menu Target menu
     /// @param command Command descriptor
     /// @param registry CommandRegistry reference
-    void createMenuAction(QMenu* menu,
-                          const Command& command,
-                          CommandRegistry& registry);
+    static void createMenuAction(QMenu* menu, const Command& command, CommandRegistry& registry);
 
     // Dynamic submenu providers
     std::map<std::string, DynamicMenuProvider> m_dynamicProviders;

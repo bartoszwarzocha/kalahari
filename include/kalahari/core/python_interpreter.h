@@ -71,7 +71,7 @@ public:
 
     /// @brief Get PYTHONHOME path
     /// @return Path to bundled Python runtime
-    std::filesystem::path getPythonHome() const;
+    static std::filesystem::path getPythonHome();
 
     /// @brief The folder of the compiled modules of Python (sys.pycache_prefix)
     /// @return kalahari/python in the cache folder of the user, or an empty path when the
@@ -93,19 +93,15 @@ private:
     /// @brief Destructor (calls finalize if needed)
     ~PythonInterpreter();
 
-    /// @brief Get platform-specific Python home directory
-    /// @return Path to Python installation
-    std::filesystem::path getPlatformPythonHome() const;
-
     /// @brief Auto-detect Python home based on executable location
     /// Works in both development (vcpkg) and production (bundled) modes
     /// @return Path to Python home directory
-    std::filesystem::path detectPythonHome() const;
+    static std::filesystem::path detectPythonHome();
 
     /// @brief Detect Python standard library path (platform-specific)
     /// @param pythonHome Python home directory
     /// @return Path to Python stdlib (lib/python3.X on Unix, Lib on Windows)
-    std::filesystem::path detectPythonStdlib(const std::filesystem::path& pythonHome) const;
+    static std::filesystem::path detectPythonStdlib(const std::filesystem::path& pythonHome);
 
     /// Initialization state
     bool m_initialized = false;

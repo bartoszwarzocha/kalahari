@@ -137,7 +137,7 @@ private:
     void copyFailure();
 
     /// @brief An icon for a line of the window (ArtProvider id; empty: room for one)
-    void setIcon(QLabel* label, const QString& iconId) const;
+    static void setIcon(QLabel* label, const QString& iconId);
 
     GrammarSetup* m_setup;
     Page m_page{Page::Plan};

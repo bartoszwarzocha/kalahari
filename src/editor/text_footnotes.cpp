@@ -456,9 +456,8 @@ QString noteContentOf(const QTextDocument& document) {
         }
     }
     QStringList paragraphs;
-    const KmlSerializer serializer;
     for (QTextBlock block = kept.begin(); block.isValid(); block = block.next()) {
-        paragraphs << serializer.blockToKml(block);
+        paragraphs << KmlSerializer::blockToKml(block);
     }
     while (paragraphs.size() > 1 && paragraphs.last().isEmpty()) {
         paragraphs.removeLast();

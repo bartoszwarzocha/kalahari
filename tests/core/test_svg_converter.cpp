@@ -21,15 +21,13 @@ namespace kalahari::core {
 // =============================================================================
 
 TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][converter]") {
-    SvgConverter converter;
-
     SECTION("Converts simple path with high opacity to {COLOR_PRIMARY}") {
         const QString inputSvg =
             R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" opacity="0.87"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
@@ -42,7 +40,7 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" opacity="0.3"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_SECONDARY}"));
@@ -56,7 +54,7 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
   <path d="M5v-8h3L12 3" opacity="0.3"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
@@ -69,7 +67,7 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("fill=\"{COLOR_PRIMARY}\""));
@@ -81,7 +79,7 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
   <circle cx="12" cy="12" r="10" opacity="0.87"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
@@ -93,7 +91,7 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
   <rect x="0" y="0" width="24" height="24" opacity="0.3"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_SECONDARY}"));
@@ -101,12 +99,10 @@ TEST_CASE("SvgConverter converts Material Design SVG to template", "[svg][conver
 }
 
 TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
-    SvgConverter converter;
-
     SECTION("Rejects empty SVG") {
         const QString emptySvg = "";
 
-        auto result = converter.validate(emptySvg);
+        auto result = SvgConverter::validate(emptySvg);
 
         REQUIRE_FALSE(result.success);
         REQUIRE_FALSE(result.errorMessage.isEmpty());
@@ -117,13 +113,13 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
   <path d="M10 20v-6h4v6" <!-- Missing closing tag -->
 </svg>)";
 
-        auto result = converter.validate(malformedSvg);
+        auto result = SvgConverter::validate(malformedSvg);
 
         REQUIRE_FALSE(result.success);
     }
 
     SECTION("Names the root element of a file that is not an SVG image") {
-        auto result = converter.validate(QStringLiteral("<html><body/></html>"));
+        auto result = SvgConverter::validate(QStringLiteral("<html><body/></html>"));
 
         REQUIRE_FALSE(result.success);
         REQUIRE(result.errorMessage == QStringLiteral(
@@ -131,7 +127,7 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
     }
 
     SECTION("Rejects an SVG image without viewBox") {
-        auto result = converter.validate(
+        auto result = SvgConverter::validate(
             QStringLiteral(R"(<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0h4"/></svg>)"));
 
         REQUIRE_FALSE(result.success);
@@ -144,7 +140,7 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
   <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
 </svg>)";
 
-        auto result = converter.validate(validSvg);
+        auto result = SvgConverter::validate(validSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.errorMessage.isEmpty());
@@ -152,14 +148,12 @@ TEST_CASE("SvgConverter validates SVG syntax", "[svg][validation]") {
 }
 
 TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
-    SvgConverter converter;
-
     SECTION("Handles SVG with no paths") {
         const QString emptyContentSvg =
             R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
 </svg>)";
 
-        auto result = converter.convertToTemplate(emptyContentSvg);
+        auto result = SvgConverter::convertToTemplate(emptyContentSvg);
 
         REQUIRE(result.success);  // Valid SVG, just no content to convert
     }
@@ -170,7 +164,7 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
   <path d="M10 20v-6" fill="red" opacity="0.87"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(svgWithFill);
+        auto result = SvgConverter::convertToTemplate(svgWithFill);
 
         REQUIRE(result.success);
         // Should replace fill with color placeholder
@@ -185,7 +179,7 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
   <path d="M6 20h12V10H6v10z"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(svgWithNoneGroup);
+        auto result = SvgConverter::convertToTemplate(svgWithNoneGroup);
 
         REQUIRE(result.success);
         // Only the lock's body gets a color, not the squares
@@ -199,7 +193,7 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
   <path d="M10 20v-6h4v6" opacity="0.87"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(svgWithNamespace);
+        auto result = SvgConverter::convertToTemplate(svgWithNamespace);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
@@ -207,15 +201,13 @@ TEST_CASE("SvgConverter handles edge cases", "[svg][edge-cases]") {
 }
 
 TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
-    SvgConverter converter;
-
     SECTION("Opacity 0.5 exactly maps to {COLOR_SECONDARY}") {
         const QString inputSvg =
             R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
   <path d="M10 20v-6h4v6" opacity="0.5"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_SECONDARY}"));
@@ -227,7 +219,7 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
   <path d="M10 20v-6h4v6" opacity="0.51"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));
@@ -239,7 +231,7 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
   <path d="M10 20v-6h4v6" opacity="0.0"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_SECONDARY}"));
@@ -251,7 +243,7 @@ TEST_CASE("SvgConverter opacity threshold logic", "[svg][opacity]") {
   <path d="M10 20v-6h4v6" opacity="1.0"/>
 </svg>)";
 
-        auto result = converter.convertToTemplate(inputSvg);
+        auto result = SvgConverter::convertToTemplate(inputSvg);
 
         REQUIRE(result.success);
         REQUIRE(result.svg.contains("{COLOR_PRIMARY}"));

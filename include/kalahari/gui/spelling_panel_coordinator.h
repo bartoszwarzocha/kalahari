@@ -158,7 +158,7 @@ private:
     bool isDone(editor::TextIssueKind kind, int checked, int paragraphs);
 
     /// @brief The place of the editor's cursor in its whole text
-    [[nodiscard]] int cursorPlace(const editor::BookEditor& editor) const;
+    [[nodiscard]] static int cursorPlace(const editor::BookEditor& editor);
 
     // What the writer does in the panel
     void selectInEditor(const SpellingPanelIssue& issue);

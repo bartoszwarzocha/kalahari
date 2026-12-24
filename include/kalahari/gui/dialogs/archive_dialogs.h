@@ -148,7 +148,7 @@ protected:
 
     /// @brief Add a line under the last row of @p group, under its field; hidden until
     /// showNote() gives it a sentence
-    FieldNote addNote(QGridLayout* group);
+    static FieldNote addNote(QGridLayout* group);
 
     /// @brief Show or hide the row of @p field: the field and its label
     void setRowVisible(QWidget* field, bool visible);

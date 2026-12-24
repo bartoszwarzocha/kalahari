@@ -273,7 +273,7 @@ void QuickInsertList::move(int steps) {
     setCurrent(index);
 }
 
-int QuickInsertList::pageSize() const {
+int QuickInsertList::pageSize() {
     return VISIBLE_ROWS - 1;
 }
 
@@ -524,7 +524,7 @@ bool QuickInsertController::takesKey(int key) const {
 }
 
 bool QuickInsertController::handleKey(int key) {
-    if (const int steps = stepsOf(key, m_list->pageSize()); steps != 0) {
+    if (const int steps = stepsOf(key, QuickInsertList::pageSize()); steps != 0) {
         m_list->move(steps);
         return true;
     }

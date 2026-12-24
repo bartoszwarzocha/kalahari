@@ -48,14 +48,14 @@ public:
     /// @param themeName Theme name (without .json extension)
     /// @return Loaded Theme object
     /// @throws std::runtime_error if theme file not found or malformed
-    Theme loadTheme(const QString& themeName);
+    static Theme loadTheme(const QString& themeName);
 
     /// @brief A theme as the program shows it: its file with the user's stored colors, and the
     ///        selection and the links made from the user's color of the icons
     ///        (Theme::followThemeColor())
     /// @param themeName Theme name (without .json extension)
     /// @throws std::runtime_error if theme file not found or malformed
-    Theme storedTheme(const QString& themeName);
+    static Theme storedTheme(const QString& themeName);
 
     /// @brief Get currently active theme
     /// @return Current theme (or default Light theme if none loaded)
@@ -88,7 +88,7 @@ public:
     ///
     /// The setting OPTIMIZE_COLORS_SETTING; a change of it emits editorColorsChanged(), as a
     /// changed color does.
-    [[nodiscard]] bool optimizesEditorColors() const;
+    [[nodiscard]] static bool optimizesEditorColors();
 
     /// @brief Move the colors of the papers the settings kept outside the themes
     ///        (editor.colors.<name>) into the themes, and drop the former settings
@@ -96,11 +96,11 @@ public:
     /// Those colors were the same in every theme: a color the user chose goes to each theme
     /// that has neither a value of its own for it nor this color in its file. Runs at startup,
     /// before the stored colors are applied; without the former settings it does nothing.
-    void moveFormerPaperColors();
+    static void moveFormerPaperColors();
 
     /// @brief Get list of available themes in resources/themes/
     /// @return List of theme names (without .json extension)
-    [[nodiscard]] QStringList getAvailableThemes() const;
+    [[nodiscard]] static QStringList getAvailableThemes();
 
     /// @brief Switch to theme by name
     /// @param themeName Theme name to load and apply
@@ -190,7 +190,7 @@ private:
     /// @brief Load theme JSON file from resources/themes/
     /// @param themeName Theme name
     /// @return JSON content
-    std::optional<nlohmann::json> loadThemeFile(const QString& themeName);
+    static std::optional<nlohmann::json> loadThemeFile(const QString& themeName);
 };
 
 } // namespace kalahari::core

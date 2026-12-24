@@ -35,7 +35,7 @@ inline QColor issueColor(editor::TextIssueKind kind) {
 ///        themes" shows it (shownColor())
 inline QColor issueColorOn(editor::TextIssueKind kind, const QColor& background) {
     return shownColor(issueColor(kind), background,
-                      core::ThemeManager::getInstance().optimizesEditorColors());
+                      core::ThemeManager::optimizesEditorColors());
 }
 
 }  // namespace kalahari::gui

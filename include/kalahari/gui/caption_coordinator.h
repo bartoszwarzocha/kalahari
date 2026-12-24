@@ -184,8 +184,9 @@ private:
     void readCaptions(BookText& text, const editor::BookEditor* editor) const;
 
     /// @brief The context of the text at @p index of @p texts, the texts of @p volume
-    [[nodiscard]] editor::CaptionContext contextAt(const std::vector<BookText>& texts, int index,
-                                                   const core::ProjectBook* volume) const;
+    [[nodiscard]] static editor::CaptionContext contextAt(const std::vector<BookText>& texts,
+                                                          int index,
+                                                          const core::ProjectBook* volume);
 
     /// @brief The labels and the numbering of the captions of @p volume (its own, else the
     ///        Settings')

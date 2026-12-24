@@ -133,7 +133,7 @@ public:
     [[nodiscard]] GrammarSetup* setup() const { return m_setup; }
 
     /// @brief What grammar as you type can do now
-    [[nodiscard]] Readiness readiness() const;
+    [[nodiscard]] static Readiness readiness();
 
     /// @brief What grammar as you type can do with the values given (those of the settings,
     ///        or those a page of the Settings dialog shows)
@@ -146,7 +146,7 @@ public:
 
     /// @brief Whether the grammar is checked now: on, and ready or on a server in the
     ///        internet
-    [[nodiscard]] bool isChecking() const;
+    [[nodiscard]] static bool isChecking();
 
     /// @brief Why the grammar is not checked although it is on, as the status bar says it
     ///        (the Spelling and Grammar panel shows it too): LanguageTool not prepared or not

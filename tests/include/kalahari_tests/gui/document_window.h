@@ -308,6 +308,14 @@ struct Window {
         return editor;
     }
 
+    /// Open the text @p id in a tab as the Navigator opens its element @p title; its editor
+    editor::BookEditor& openText(const QString& id, const QString& title = QString()) {
+        navigator.onElementSelected(id, title);
+        editor::BookEditor* text = editor(tabs->currentIndex())->getBookEditor();
+        REQUIRE(text != nullptr);
+        return *text;
+    }
+
     /// Open @p chapterId in a tab and write @p text in it
     void writeChapter(const QString& chapterId, const QString& text) {
         navigator.onElementSelected(chapterId, QStringLiteral("The Storm"));

@@ -71,7 +71,7 @@ public:
 private:
     static void clear() {
         auto& settings = SettingsManager::getInstance();
-        for (const QString& theme : ThemeManager::getInstance().getAvailableThemes()) {
+        for (const QString& theme : ThemeManager::getAvailableThemes()) {
             for (const auto& [key, color] : ThemeManager::getInstance().getCurrentTheme().editor) {
                 settings.removeKey(ThemeManager::editorColorSetting(theme.toStdString(), key));
             }
@@ -498,7 +498,7 @@ TEST_CASE("Settings: Optimize colors in themes, one setting on three pages",
     CHECK(written.contains(QString::fromStdString(optimize)));
     CHECK(settings.hasKey(optimize));
     CHECK_FALSE(settings.get<bool>(optimize, true));
-    CHECK_FALSE(themes.optimizesEditorColors());
+    CHECK_FALSE(ThemeManager::optimizesEditorColors());
     QCoreApplication::processEvents();
     CHECK(colorChanges == 1);
     CHECK(themeChanges == 0);
@@ -563,8 +563,8 @@ TEST_CASE("Settings: the selection and the links follow the Primary icon color",
     auto& themes = ThemeManager::getInstance();
     const QString theme = QString::fromStdString(themes.getCurrentTheme().name);
     const std::string prefix = "themes." + theme.toStdString() + ".palette.";
-    const auto clear = [&settings, &themes]() {
-        for (const QString& name : themes.getAvailableThemes()) {
+    const auto clear = [&settings]() {
+        for (const QString& name : ThemeManager::getAvailableThemes()) {
             settings.clearCustomIconColorsForTheme(name.toStdString());
             settings.clearCustomPaletteColorsForTheme(name.toStdString());
         }
@@ -572,8 +572,8 @@ TEST_CASE("Settings: the selection and the links follow the Primary icon color",
     clear();
     REQUIRE(themes.reloadTheme(theme));
     // The colors the theme makes of a color of the icons
-    const auto followed = [&themes, &theme](const QColor& primary) {
-        kalahari::core::Theme made = themes.loadTheme(theme);
+    const auto followed = [&theme](const QColor& primary) {
+        kalahari::core::Theme made = ThemeManager::loadTheme(theme);
         made.colors.primary = primary;
         made.followThemeColor();
         return made.palette;
@@ -626,7 +626,7 @@ TEST_CASE("Settings: the selection and the links follow the Primary icon color",
                 dialog.applyChanges();
                 CHECK_FALSE(settings.hasKey(prefix + "highlight"));
                 CHECK(themes.getCurrentTheme().palette.highlight ==
-                      themes.loadTheme(theme).colors.primary);
+                      ThemeManager::loadTheme(theme).colors.primary);
             }
         }
     }
@@ -640,15 +640,15 @@ TEST_CASE("Settings: Reset to Theme Defaults removes a stored selection the same
     auto& themes = ThemeManager::getInstance();
     const QString theme = QString::fromStdString(themes.getCurrentTheme().name);
     const std::string key = "themes." + theme.toStdString() + ".palette.highlight";
-    const auto clear = [&settings, &themes]() {
-        for (const QString& name : themes.getAvailableThemes()) {
+    const auto clear = [&settings]() {
+        for (const QString& name : ThemeManager::getAvailableThemes()) {
             settings.clearCustomIconColorsForTheme(name.toStdString());
             settings.clearCustomPaletteColorsForTheme(name.toStdString());
         }
     };
     clear();
     // A selection of the writer's own in the color the theme gives it (picked and picked back)
-    const QColor primary = themes.loadTheme(theme).colors.primary;
+    const QColor primary = ThemeManager::loadTheme(theme).colors.primary;
     settings.set<nlohmann::json>(key, primary.name().toStdString());
     REQUIRE(themes.reloadTheme(theme));
 

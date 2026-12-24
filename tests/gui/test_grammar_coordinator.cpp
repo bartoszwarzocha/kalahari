@@ -279,16 +279,16 @@ TEST_CASE("Grammar coordinator: what grammar as you type can do, from the settin
     setLocal();
     const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
                                          nullptr, nullptr);
-    CHECK(coordinator.readiness() == Readiness::NotPrepared);
-    CHECK_FALSE(coordinator.isChecking());
+    CHECK(GrammarCoordinator::readiness() == Readiness::NotPrepared);
+    CHECK_FALSE(GrammarCoordinator::isChecking());
     settings().set<std::string>(GrammarCoordinator::JAVA_KEY, java.toStdString());
     settings().set<std::string>(GrammarCoordinator::FOLDER_KEY, folder.toStdString());
-    CHECK(coordinator.readiness() == Readiness::Ready);
-    CHECK(coordinator.isChecking());
+    CHECK(GrammarCoordinator::readiness() == Readiness::Ready);
+    CHECK(GrammarCoordinator::isChecking());
     settings().set<bool>(GrammarCoordinator::ENABLED_KEY, false);
-    CHECK_FALSE(coordinator.isChecking());
+    CHECK_FALSE(GrammarCoordinator::isChecking());
     settings().set<std::string>(GrammarCoordinator::MODE_KEY, GrammarCoordinator::REMOTE_MODE);
-    CHECK(coordinator.readiness() == Readiness::Remote);
+    CHECK(GrammarCoordinator::readiness() == Readiness::Remote);
 }
 
 TEST_CASE("Grammar coordinator: on a server in the internet, with the account and in the "
@@ -306,8 +306,8 @@ TEST_CASE("Grammar coordinator: on a server in the internet, with the account an
     const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(),
                                          nullptr, nullptr);
     editor::GrammarCheckService* service = coordinator.service();
-    CHECK(coordinator.readiness() == Readiness::Remote);
-    CHECK(coordinator.isChecking());
+    CHECK(GrammarCoordinator::readiness() == Readiness::Remote);
+    CHECK(GrammarCoordinator::isChecking());
     CHECK(service->isActive());
     CHECK(service->endpoint() == languageTool.url() + QStringLiteral("/v2/check"));
     CHECK(service->language() == QStringLiteral("en-US"));
@@ -329,7 +329,7 @@ TEST_CASE("Grammar coordinator: on a server in the internet, with the account an
     // Turned off and on again
     settings().set<bool>(GrammarCoordinator::ENABLED_KEY, false);
     CHECK(waitUntil([service]() { return !service->isEnabled(); }));
-    CHECK_FALSE(coordinator.isChecking());
+    CHECK_FALSE(GrammarCoordinator::isChecking());
     settings().set<bool>(GrammarCoordinator::ENABLED_KEY, true);
     CHECK(waitUntil([service]() { return service->isActive(); }));
 
@@ -355,8 +355,8 @@ TEST_CASE("Grammar coordinator: on this computer nothing is checked or started b
     const GrammarCoordinator coordinator(kalahari::test::book(), kalahari::test::commands(), &tabs,
                                          nullptr);
     CHECK(panel->getBookEditor()->grammarCheckService() == coordinator.service());
-    CHECK(coordinator.readiness() == Readiness::NotPrepared);
-    CHECK_FALSE(coordinator.isChecking());
+    CHECK(GrammarCoordinator::readiness() == Readiness::NotPrepared);
+    CHECK_FALSE(GrammarCoordinator::isChecking());
     CHECK_FALSE(coordinator.service()->isEnabled());
     CHECK_FALSE(coordinator.service()->isConfigured());
     runEventLoop(100);
@@ -368,8 +368,8 @@ TEST_CASE("Grammar coordinator: on this computer nothing is checked or started b
     settings().set<std::string>(GrammarCoordinator::FOLDER_KEY,
                                 installed.languageTool().toStdString());
     runEventLoop(100);
-    CHECK(coordinator.readiness() == Readiness::Missing);
-    CHECK_FALSE(coordinator.isChecking());
+    CHECK(GrammarCoordinator::readiness() == Readiness::Missing);
+    CHECK_FALSE(GrammarCoordinator::isChecking());
     CHECK_FALSE(coordinator.service()->isEnabled());
     CHECK(coordinator.server()->state() == ServerState::Stopped);
 }
@@ -390,7 +390,7 @@ TEST_CASE("Grammar coordinator: the editors of the documents check on LanguageTo
                                          &statusBar);
     const editor::GrammarCheckService* service = coordinator.service();
     const LanguageToolServer* server = coordinator.server();
-    CHECK(coordinator.isChecking());
+    CHECK(GrammarCoordinator::isChecking());
 
     // No document: nothing is started yet
     runEventLoop(100);
@@ -743,8 +743,8 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
     CHECK(textSetting(GrammarCoordinator::FOLDER_KEY) ==
           GrammarComponents::languageToolFolder().toStdString());
     CHECK(settings().get<bool>(GrammarCoordinator::ENABLED_KEY, false));
-    CHECK(coordinator.readiness() == Readiness::Ready);
-    CHECK(coordinator.isChecking());
+    CHECK(GrammarCoordinator::readiness() == Readiness::Ready);
+    CHECK(GrammarCoordinator::isChecking());
     // A notification, not the status bar, says it is ready
     QCoreApplication::processEvents();
     CHECK(notified == QStringList{QStringLiteral("Grammar: Grammar checking is ready")});
@@ -774,7 +774,7 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
         CHECK(cancel.shown());
     }
     CHECK(GrammarComponents::languageToolDownloaded());
-    CHECK(coordinator.readiness() == Readiness::Ready);
+    CHECK(GrammarCoordinator::readiness() == Readiness::Ready);
 
     QString question;
     {
@@ -791,7 +791,7 @@ TEST_CASE("Grammar coordinator: the preparation in the background, the settings 
     CHECK(textSetting(GrammarCoordinator::JAVA_KEY).empty());
     CHECK(textSetting(GrammarCoordinator::FOLDER_KEY).empty());
     CHECK_FALSE(settings().get<bool>(GrammarCoordinator::ENABLED_KEY, true));
-    CHECK(coordinator.readiness() == Readiness::NotPrepared);
+    CHECK(GrammarCoordinator::readiness() == Readiness::NotPrepared);
 
     // The page shows it at once
     CHECK(page.card() == EditorGrammarPage::Card::NotPrepared);
@@ -820,7 +820,7 @@ TEST_CASE("Grammar coordinator: a preparation that failed in the background is t
     setup->start();
     REQUIRE(waitUntil([setup]() { return !setup->isRunning(); }, PREPARE_MS));
     CHECK(setup->state() == GrammarSetup::State::Failed);
-    CHECK(coordinator.readiness() == Readiness::NotPrepared);
+    CHECK(GrammarCoordinator::readiness() == Readiness::NotPrepared);
 
     auto* button = statusBar.findChild<QToolButton*>(QStringLiteral("grammarSetupButton"));
     REQUIRE(button != nullptr);
@@ -927,7 +927,7 @@ TEST_CASE("Grammar settings: the card says what grammar as you type can do",
     // Applied: the coordinator follows
     page.apply();
     CHECK(textSetting(GrammarCoordinator::MODE_KEY) == GrammarCoordinator::REMOTE_MODE);
-    CHECK(coordinator.readiness() == Readiness::Remote);
+    CHECK(GrammarCoordinator::readiness() == Readiness::Remote);
     CHECK_FALSE(page.isChanged());
 }
 

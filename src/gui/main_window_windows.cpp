@@ -197,7 +197,7 @@ bool MainWindow::closeAllWindows(MainWindow* asking) {
             books << window->book().getManifestPath();
         }
     }
-    core::RecentBooksManager::getInstance().setOpenBooks(books);
+    core::RecentBooksManager::setOpenBooks(books);
     logger.info("Closing every window of the program: {} books open", books.size());
 
     // The window that asked closes last, so its layout is the one kept
@@ -277,7 +277,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     // The last window ends the work: its book is the book of the last work, opened at the
     // next start (File > Exit keeps the books of every window)
     if (!closingAllWindows() && bookWindowList() == QList<MainWindow*>{this}) {
-        core::RecentBooksManager::getInstance().setOpenBooks(
+        core::RecentBooksManager::setOpenBooks(
             pm.isProjectOpen() ? QStringList{pm.getManifestPath()} : QStringList());
     }
 

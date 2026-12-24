@@ -1368,7 +1368,7 @@ void DashboardPanel::updateColumnVisibility()
 }
 
 
-QPixmap DashboardPanel::loadThemedIcon(const QString& actionId) const
+QPixmap DashboardPanel::loadThemedIcon(const QString& actionId)
 {
     // Load icon using getThemedIcon API with default theme colors
     const QIcon icon = core::ArtProvider::getInstance().getThemedIcon(actionId);
@@ -1376,13 +1376,13 @@ QPixmap DashboardPanel::loadThemedIcon(const QString& actionId) const
     return icon.pixmap(iconSize, iconSize);
 }
 
-int DashboardPanel::getMaxItems() const
+int DashboardPanel::getMaxItems()
 {
     const int maxItems = core::SettingsManager::getInstance().get<int>("dashboard.maxItems");
     return std::clamp(maxItems, MIN_ITEMS, MAX_ITEMS);
 }
 
-int DashboardPanel::getIconSize() const
+int DashboardPanel::getIconSize()
 {
     const int iconSize = core::SettingsManager::getInstance().get<int>("dashboard.iconSize");
     return std::clamp(iconSize, MIN_ICON_SIZE, MAX_ICON_SIZE);

@@ -514,7 +514,7 @@ editor::EditorColors EditorPanel::themeColors() {
     // The annotations' marks, the waves under the misspelled
     // words and the grammar issues, and the marks of the repeated words: the theme's colors,
     // on each paper as "Optimize colors in themes" shows them
-    const bool optimize = themes.optimizesEditorColors();
+    const bool optimize = core::ThemeManager::optimizesEditorColors();
     const auto onPaper = [&themes, optimize](const std::string& key, const QColor& paper) {
         return shownColor(themes.editorColor(key, QColor()), paper, optimize);
     };

@@ -524,7 +524,7 @@ public:
     [[nodiscard]] QSize minimumSizeHint() const override { return {MIN_KEY_WIDTH, rowHeight()}; }
 
     /// @brief The names, as the screen readers say them
-    [[nodiscard]] QStringList names() const
+    [[nodiscard]] static QStringList names()
     {
         QStringList names;
         for (int level = 0; level < core::BADGE_LEVELS; ++level) {
@@ -810,7 +810,7 @@ void WritingAwardsTab::retranslate()
     //: In Polish: Np. przed nową wersją książki; zdobyte odznaki zostają w jej historii.
     m_startOver->setToolTip(tr("E.g. before a new version of the book; the badges won stay in "
                                "its history."));
-    m_key->setAccessibleName(m_key->names().join(QStringLiteral(", ")));
+    m_key->setAccessibleName(awards_tab::LevelKey::names().join(QStringLiteral(", ")));
     m_key->setMinimumHeight(0);
     m_key->update();
 }

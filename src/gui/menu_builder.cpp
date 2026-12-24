@@ -285,7 +285,7 @@ void MenuBuilder::fillMenu(QMenu* topMenu, std::vector<Command> commands,
 
     // The menu at the path of submenus under the top-level menu (translated, with access
     // keys), made where it is not there yet
-    const auto menuAt = [this, topMenu](const std::vector<std::string>& path, std::size_t depth) {
+    const auto menuAt = [topMenu](const std::vector<std::string>& path, std::size_t depth) {
         QMenu* menu = topMenu;
         for (std::size_t j = 0; j < depth && j < path.size(); ++j) {
             menu = getOrCreateSubmenu(menu, path[j]);

@@ -68,7 +68,6 @@ QString PastedKml::body() const
     if (m_items.empty()) {
         return {};
     }
-    const KmlSerializer serializer;
     QString kml;
     QTextBlock block = m_paragraphs.begin();
     KmlListElements lists;
@@ -84,10 +83,10 @@ QString PastedKml::body() const
         if (item.list) {
             lists.closeUntil(*item.list, kml);
             lists.startItem(*item.list, item.attributes, item.list->value, kml);
-            kml += serializer.blockToKml(block);
+            kml += KmlSerializer::blockToKml(block);
         } else {
             kml += QLatin1Char('<') + item.element + item.attributes + QLatin1Char('>') +
-                   serializer.blockToKml(block) + QStringLiteral("</") + item.element +
+                   KmlSerializer::blockToKml(block) + QStringLiteral("</") + item.element +
                    QLatin1Char('>');
         }
         block = block.next();

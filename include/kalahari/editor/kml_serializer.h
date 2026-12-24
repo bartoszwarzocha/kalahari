@@ -105,7 +105,7 @@ public:
     /// @param block The text block to serialize
     /// @return KML paragraph content (without <p> wrapper), with the anchors of its
     ///         annotations but not the annotations themselves
-    [[nodiscard]] QString blockToKml(const QTextBlock& block) const;
+    [[nodiscard]] static QString blockToKml(const QTextBlock& block);
 
     // =========================================================================
     // Options
@@ -128,7 +128,7 @@ private:
     ///        formatting (indents, spacing, line spacing, breaks)
     /// @param block The text block
     /// @return Attribute string (e.g., " align=\"center\"")
-    [[nodiscard]] QString serializeBlockAttributes(const QTextBlock& block) const;
+    [[nodiscard]] static QString serializeBlockAttributes(const QTextBlock& block);
 
     /// @brief Serialize the paragraphs from the one holding @p from to the one holding
     ///        @p to, each cut to the range [from, to), a table among them as a table
@@ -140,13 +140,13 @@ private:
 
     /// @brief Serialize the paragraphs of a cell of a table (a range inside one cell, the
     ///        content of a cell) as paragraphsToKml() does: a cell holds no tables
-    QString cellParagraphsToKml(const QTextDocument& document, int from, int to,
-                                bool indented, AnnotationList* annotations) const;
+    static QString cellParagraphsToKml(const QTextDocument& document, int from, int to,
+                                       bool indented, AnnotationList* annotations);
 
     struct ParagraphsKml;  ///< The KML the paragraphs are written in (kml_serializer.cpp)
-    void writeBlock(const QTextBlock& block, ParagraphsKml& out) const;
-    void writeListItem(const QTextBlock& block, const ListItem& item, ParagraphsKml& out) const;
-    void writeParagraph(const QTextBlock& block, ParagraphsKml& out) const;
+    static void writeBlock(const QTextBlock& block, ParagraphsKml& out);
+    static void writeListItem(const QTextBlock& block, const ListItem& item, ParagraphsKml& out);
+    static void writeParagraph(const QTextBlock& block, ParagraphsKml& out);
 
     /// @brief Serialize the rows of a table the range [from, to) touches: <table> with
     ///        the widths of its columns, and the cells of each row with their paragraphs
@@ -158,8 +158,8 @@ private:
     ///        tableToKml() does, the cells cut to the range [from, to)
     QString cellsToKml(const QTextTable& table, const TableCellRange& cells, int from, int to,
                        AnnotationList* annotations) const;
-    QString cellContentToKml(const QTextTable& table, const QTextTableCell& cell, int from,
-                             int to, AnnotationList* annotations) const;
+    static QString cellContentToKml(const QTextTable& table, const QTextTableCell& cell, int from,
+                                    int to, AnnotationList* annotations);
 
     /// @brief Serialize the part of a text block's inline content inside [from, to)
     /// @param block The text block to serialize
@@ -167,8 +167,8 @@ private:
     /// @param to Document position after the last one to include
     /// @param annotations Collects the annotations anchored in the content (may be null)
     /// @return KML markup for the block content
-    QString serializeBlockContent(const QTextBlock& block, int from, int to,
-                                  AnnotationList* annotations) const;
+    static QString serializeBlockContent(const QTextBlock& block, int from, int to,
+                                         AnnotationList* annotations);
 
     /// @brief Annotations on places inside a run: after how many characters of its text
     using RunPlaces = std::vector<std::pair<qsizetype, AnnotationList>>;
@@ -180,32 +180,32 @@ private:
     /// @param annotations Collects the annotations anchored in the run (may be null)
     /// @return KML markup for the run
     /// @note Uses KmlFormatRegistry for format serialization
-    QString serializeRun(const QString& text, const QTextCharFormat& format,
-                         const RunPlaces& places, AnnotationList* annotations) const;
-    [[nodiscard]] QString formattingToKml(const QTextCharFormat& format,
-                                          const QString& content) const;
+    static QString serializeRun(const QString& text, const QTextCharFormat& format,
+                                const RunPlaces& places, AnnotationList* annotations);
+    [[nodiscard]] static QString formattingToKml(const QTextCharFormat& format,
+                                                 const QString& content);
 
     /// @brief Build inline style attributes string from character format
     /// @param format The character format to extract style from
     /// @return Attribute string (e.g., " font=\"Arial\" size=\"14\"")
-    [[nodiscard]] QString buildInlineStyleAttributes(const QTextCharFormat& format) const;
+    [[nodiscard]] static QString buildInlineStyleAttributes(const QTextCharFormat& format);
 
     // Note: formatToOpenTags and formatToCloseTags are now provided by KmlFormatRegistry
 
     /// @brief Check if format has metadata properties
     /// @param format The character format to check
     /// @return true if format contains any metadata property
-    [[nodiscard]] bool hasMetadata(const QTextCharFormat& format) const;
+    [[nodiscard]] static bool hasMetadata(const QTextCharFormat& format);
 
     /// @brief Generate metadata opening tag with attributes
     /// @param format The character format containing metadata
     /// @return Opening metadata tag (e.g., "<comment id=\"c1\">")
-    [[nodiscard]] QString metadataToOpenTag(const QTextCharFormat& format) const;
+    [[nodiscard]] static QString metadataToOpenTag(const QTextCharFormat& format);
 
     /// @brief Generate metadata closing tag
     /// @param format The character format containing metadata
     /// @return Closing metadata tag (e.g., "</comment>")
-    [[nodiscard]] QString metadataToCloseTag(const QTextCharFormat& format) const;
+    [[nodiscard]] static QString metadataToCloseTag(const QTextCharFormat& format);
 
     // Note: escapeXml is now provided by KmlFormatRegistry::escapeXml()
 

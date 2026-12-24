@@ -589,7 +589,7 @@ bool SpellingPanelCoordinator::isDone(editor::TextIssueKind kind, int checked, i
     return done;
 }
 
-int SpellingPanelCoordinator::cursorPlace(const editor::BookEditor& editor) const {
+int SpellingPanelCoordinator::cursorPlace(const editor::BookEditor& editor) {
     const QTextDocument* document = editor.textDocument();
     const editor::CursorPosition cursor = editor.cursorPosition();
     const QTextBlock block =

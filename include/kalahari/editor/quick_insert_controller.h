@@ -64,7 +64,7 @@ public:
     void move(int steps);
 
     /// @brief How many items a page of the list shows (Page Up, Page Down)
-    [[nodiscard]] int pageSize() const;
+    [[nodiscard]] static int pageSize();
 
     /// @brief Whether an item shown has forms (Right shows those of the item chosen)
     [[nodiscard]] bool hasForms() const;

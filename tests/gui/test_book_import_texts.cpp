@@ -51,8 +51,6 @@ public:
     Novel(Novel&&) = delete;
     Novel& operator=(Novel&&) = delete;
 
-    core::ProjectManager& book() { return test::book(); }
-
     /// The kind of this id
     static core::KindRef kind(const char* id) {
         core::KindRef found;
@@ -91,8 +89,8 @@ ImportedText text(const core::KindRef& kind, const QString& title, const QString
 }  // namespace
 
 TEST_CASE("Import into a book: the names of the kinds of the titles", "[import][gui]") {
-    Novel novel;
-    const std::vector<editor::KindTitle> titles = importKindTitles(novel.book());
+    const Novel novel;
+    const std::vector<editor::KindTitle> titles = importKindTitles(test::book());
     const auto of = [&titles](const char* kind) -> QStringList {
         for (const editor::KindTitle& title : titles) {
             if (title.kind.endsWith(QLatin1Char(':') + QLatin1String(kind))) {
@@ -111,8 +109,8 @@ TEST_CASE("Import into a book: the names of the kinds of the titles", "[import][
 }
 
 TEST_CASE("Import into a book: the texts at the place and at their kinds' places, and Undo import", "[import][gui]") {
-    Novel novel;
-    core::ProjectManager& book = novel.book();
+    const Novel novel;
+    core::ProjectManager& book = test::book();
     const core::ProjectBook* before = book.book();
     REQUIRE(before != nullptr);
     const QStringList mainBefore = Novel::titles(before->mainElements);
@@ -165,8 +163,8 @@ TEST_CASE("Import into a book: the texts at the place and at their kinds' places
 }
 
 TEST_CASE("Import into a book: a kind the book cannot have stops the import", "[import][gui]") {
-    Novel novel;
-    core::ProjectManager& book = novel.book();
+    const Novel novel;
+    core::ProjectManager& book = test::book();
     std::vector<ImportedText> texts;
     texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział A"),
                          QStringLiteral("<kml><p>A.</p></kml>")));
@@ -184,8 +182,8 @@ TEST_CASE("Import into a book: a kind the book cannot have stops the import", "[
 }
 
 TEST_CASE("Import into a book: the texts as other files of the book", "[import][gui]") {
-    Novel novel;
-    core::ProjectManager& book = novel.book();
+    const Novel novel;
+    core::ProjectManager& book = test::book();
     ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
     part.texts.push_back(text(Novel::kind("chapter"), QStringLiteral("Rozdział 1"),
                               QStringLiteral("<kml><p>Raz.</p></kml>")));
@@ -207,8 +205,8 @@ TEST_CASE("Import into a book: the texts as other files of the book", "[import][
 }
 
 TEST_CASE("Import into a book: the images of the file, and the styles it added", "[import][gui]") {
-    Novel novel;
-    core::ProjectManager& book = novel.book();
+    const Novel novel;
+    core::ProjectManager& book = test::book();
     editor::ImportDocument document;
     editor::ImportImage first;
     first.data = QByteArray("not checked: the reader read it");
@@ -253,8 +251,8 @@ TEST_CASE("Import into a book: the images of the file, and the styles it added",
 }
 
 TEST_CASE("Import into a book: the statuses, the notes and the versions of the texts", "[import][gui]") {
-    Novel novel;
-    core::ProjectManager& book = novel.book();
+    const Novel novel;
+    core::ProjectManager& book = test::book();
 
     ImportedText part = text(Novel::kind("part"), QStringLiteral("Część pierwsza"));
     part.notes = QStringLiteral("Synopsis:\nWyjazd.");
@@ -304,8 +302,8 @@ TEST_CASE("Import into a book: the statuses, the notes and the versions of the t
 }
 
 TEST_CASE("Import into a book: the materials of the Workshop, of the kinds it has", "[import][gui]") {
-    Novel novel;
-    core::ProjectManager& book = novel.book();
+    const Novel novel;
+    core::ProjectManager& book = test::book();
     QTemporaryDir source;
     REQUIRE(source.isValid());
     const auto fileOf = [&source](const char* name) {

@@ -716,7 +716,7 @@ void GrammarSetupDialog::copyFailure() {
     QGuiApplication::clipboard()->setText(parts.join(QStringLiteral("\n\n")));
 }
 
-void GrammarSetupDialog::setIcon(QLabel* label, const QString& iconId) const {
+void GrammarSetupDialog::setIcon(QLabel* label, const QString& iconId) {
     if (iconId.isEmpty()) {
         label->clear();
         return;

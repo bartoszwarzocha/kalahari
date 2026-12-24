@@ -78,8 +78,7 @@ private:
 // =============================================================================
 
 TEST_CASE("StyleResolver default paragraph style", "[editor][style][resolver]") {
-    const StyleResolver resolver;
-    ResolvedParagraphStyle style = resolver.defaultParagraphStyle();
+    ResolvedParagraphStyle style = StyleResolver::defaultParagraphStyle();
 
     REQUIRE(style.fontFamily == QString("Segoe UI"));
     REQUIRE(style.fontSize == 12);
@@ -89,8 +88,7 @@ TEST_CASE("StyleResolver default paragraph style", "[editor][style][resolver]") 
 }
 
 TEST_CASE("StyleResolver default character style", "[editor][style][resolver]") {
-    const StyleResolver resolver;
-    ResolvedCharacterStyle style = resolver.defaultCharacterStyle();
+    ResolvedCharacterStyle style = StyleResolver::defaultCharacterStyle();
 
     REQUIRE(style.fontFamily == QString("Segoe UI"));
     REQUIRE(style.fontSize == 12);

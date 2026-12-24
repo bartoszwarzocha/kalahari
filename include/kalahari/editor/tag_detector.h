@@ -228,7 +228,7 @@ private:
     /// @brief Calculate line number for a paragraph
     /// @param paragraphIndex The paragraph index
     /// @return 1-based line number
-    [[nodiscard]] int calculateLineNumber(int paragraphIndex) const;
+    [[nodiscard]] static int calculateLineNumber(int paragraphIndex);
 
     // =========================================================================
     // Members

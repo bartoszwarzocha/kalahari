@@ -51,8 +51,6 @@ class Novel {
     Novel(Novel&&) = delete;
     Novel& operator=(Novel&&) = delete;
 
-    core::ProjectManager& book() { return test::book(); }
-
    private:
     QTemporaryDir m_folder;
 };
@@ -107,7 +105,7 @@ TEST_CASE("Import plan: the files in the order of their names, the numbers as nu
 
 TEST_CASE("Import plan: the texts of the files, their titles and kinds, and the kinds without room",
           "[import][gui]") {
-    Novel novel;
+    const Novel novel;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString first = writeFile(
@@ -119,7 +117,7 @@ TEST_CASE("Import plan: the texts of the files, their titles and kinds, and the 
     const std::vector<ImportFile> files = readMarkdown({first, second});
 
     // The book has its title page; one prologue, which it does not have yet
-    const ImportKinds kinds = importKindsOf(novel.book());
+    const ImportKinds kinds = importKindsOf(test::book());
     REQUIRE(kinds.main);
     CHECK(kinds.main.kind->id == QStringLiteral("chapter"));
     REQUIRE(kinds.part);
@@ -204,13 +202,13 @@ TEST_CASE("Import plan: the texts of the files, their titles and kinds, and the 
 }
 
 TEST_CASE("Import plan: a part with its texts, and a book without parts", "[import][gui]") {
-    Novel novel;
+    const Novel novel;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     const QString path = writeFile(folder, QStringLiteral("Szkło.md"),
                                    "# Część pierwsza\n\n## Huta\n\nPiec.\n\n## Wiatr\n\nPiasek.\n");
     const std::vector<ImportFile> files = readMarkdown({path});
-    const ImportKinds kinds = importKindsOf(novel.book());
+    const ImportKinds kinds = importKindsOf(test::book());
     std::vector<ImportRow> rows = importRows(files, atHeadings(2, 1), false, kinds);
     REQUIRE(rows.size() == 3);
     CHECK(rows[0].piece.part);
@@ -249,7 +247,7 @@ TEST_CASE("Import plan: a part with its texts, and a book without parts", "[impo
 }
 
 TEST_CASE("Import plan: the styles of the files and the new styles of the book", "[import][gui]") {
-    Novel novel;
+    const Novel novel;
     // Two files with the style "Tytuł rozdziału", in the second in other letters
     auto first = std::make_shared<editor::ImportDocument>();
     editor::ImportStyle heading;
@@ -288,7 +286,7 @@ TEST_CASE("Import plan: the styles of the files and the new styles of the book",
     CHECK(newStyleId(QStringLiteral("§§"), {}) == QStringLiteral("imported_style"));
 
     // A new style of the book for the style of the files, with its own formatting
-    const editor::ParagraphStyleSet book = bookParagraphStyles(novel.book());
+    const editor::ParagraphStyleSet book = bookParagraphStyles(test::book());
     QHash<QString, QString> mapping{
         {QStringLiteral("Tytuł rozdziału"),
          QLatin1String(NEW_STYLE_PREFIX) + QStringLiteral("Tytuł rozdziału")},
@@ -400,7 +398,7 @@ TEST_CASE("Import plan: the texts a plugin read, with their titles, as one docum
 
 TEST_CASE("Import plan: a project of Scrivener, its texts, what it says of them, its research",
           "[import][gui][scrivener]") {
-    Novel novel;
+    const Novel novel;
     const QTemporaryDir folder;
     REQUIRE(folder.isValid());
     ImportReading reading;
@@ -432,7 +430,7 @@ TEST_CASE("Import plan: a project of Scrivener, its texts, what it says of them,
     CHECK(project.research[2].title == QStringLiteral("Anna"));
 
     // Its rows: the texts and parts of its draft, whatever the division
-    const ImportKinds kinds = importKindsOf(novel.book());
+    const ImportKinds kinds = importKindsOf(test::book());
     const std::vector<ImportRow> rows = importRows(files, atHeadings(1), true, kinds);
     REQUIRE(rows.size() == 5);
     CHECK(rows[0].kind == kinds.part.reference());

@@ -641,7 +641,7 @@ void VersionHistoryDialog::showSelected() {
     const editor::ComparisonColors colors = comparisonColors();
     // The marks as they are on the window's background
     const QColor window = palette().color(QPalette::Window);
-    const bool optimize = core::ThemeManager::getInstance().optimizesEditorColors();
+    const bool optimize = core::ThemeManager::optimizesEditorColors();
     //: The legend of the changes: %1 is "struck out" in its look. In Polish: %1 – jest w tej
     //: wersji, nie ma w bieżącym tekście
     const QString deleted =
@@ -741,7 +741,7 @@ editor::ComparisonColors VersionHistoryDialog::comparisonColors() const {
     const editor::EditorAppearance& appearance = m_preview->appearance();
     const QColor paper = appearance.colors.background(appearance.colorMode);
     const auto& themes = core::ThemeManager::getInstance();
-    const bool optimize = themes.optimizesEditorColors();
+    const bool optimize = core::ThemeManager::optimizesEditorColors();
     return {.deleted = shownColor(themes.editorColor(editor::DELETED_COLOR_KEY,
                                                      QColor(0xc6, 0x28, 0x28)),
                                   paper, optimize),

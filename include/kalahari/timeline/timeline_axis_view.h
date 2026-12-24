@@ -145,7 +145,7 @@ private:
     // Coordinates
     [[nodiscard]] QPointF toLanes(const QPointF& point) const;
     [[nodiscard]] QPointF fromLanes(const QPointF& point) const;
-    [[nodiscard]] QPointF toTray(const QPointF& point) const;
+    [[nodiscard]] static QPointF toTray(const QPointF& point);
     [[nodiscard]] bool inLanes(const QPointF& point) const;
     [[nodiscard]] bool inTray(const QPointF& point) const;
     /// @brief The event at @p point of the viewport: its id and lane

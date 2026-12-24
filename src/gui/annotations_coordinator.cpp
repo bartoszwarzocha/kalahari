@@ -541,7 +541,7 @@ bool AnnotationsCoordinator::followFileType(EditorPanel* panel) {
     return true;
 }
 
-QString AnnotationsCoordinator::elementIdOf(const EditorPanel* panel) const {
+QString AnnotationsCoordinator::elementIdOf(const EditorPanel* panel) {
     return panel != nullptr ? panel->property("elementId").toString() : QString();
 }
 

@@ -78,7 +78,8 @@ void checkPython(InstallationCheck& check)
             return;
         }
     }
-    const QString home = QString::fromStdString(core::pathText(python.getPythonHome()));
+    const QString home = QString::fromStdString(
+        core::pathText(core::PythonInterpreter::getPythonHome()));
     addLine(check, true, QStringLiteral("Python"),
             QStringLiteral("%1 (%2)").arg(QString::fromStdString(python.getPythonVersion()),
                                           home));

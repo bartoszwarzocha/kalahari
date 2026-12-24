@@ -678,7 +678,7 @@ StatsColorsPage::StatsColorsPage(QWidget* parent)
     addIntro(tr("The colors of the graphs, of the bar of the daily goal and of the pace of "
                 "work. Each theme of the program has its own; the program uses those of the "
                 "theme in use."));
-    QStringList themes = core::ThemeManager::getInstance().getAvailableThemes();
+    QStringList themes = core::ThemeManager::getAvailableThemes();
     // The light theme first, as the Theme page lists them
     themes.sort();
     std::ranges::stable_sort(themes, [](const QString& a, const QString& b) {
@@ -694,7 +694,7 @@ void StatsColorsPage::addTheme(const QString& themeName)
 {
     core::Theme theme;
     try {
-        theme = core::ThemeManager::getInstance().loadTheme(themeName);
+        theme = core::ThemeManager::loadTheme(themeName);
     } catch (const std::exception&) {
         return;
     }

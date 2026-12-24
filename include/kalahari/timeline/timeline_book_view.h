@@ -106,7 +106,7 @@ private:
     double fitAxis(const QList<const TimelineEvent*>& linked);
     void layoutChips(double y);
     [[nodiscard]] QString idAt(const QPointF& point) const;
-    [[nodiscard]] QRectF markRect(const Mark& mark) const;
+    [[nodiscard]] static QRectF markRect(const Mark& mark);
     [[nodiscard]] QColor colorOf(const QString& id) const;
     /// @brief The rows of the chapters: their stripes and their names
     void paintRows(QPainter& painter, const QFontMetricsF& metrics) const;

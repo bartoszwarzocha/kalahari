@@ -378,7 +378,7 @@ QString KmlSerializer::paragraphsToKml(const QTextDocument& document, int from, 
 }
 
 QString KmlSerializer::cellParagraphsToKml(const QTextDocument& document, int from, int to,
-                                           bool indented, AnnotationList* annotations) const
+                                           bool indented, AnnotationList* annotations)
 {
     ParagraphsKml out(from, to, indented, annotations);
     const QTextBlock last = document.findBlock(to);
@@ -394,7 +394,7 @@ QString KmlSerializer::cellParagraphsToKml(const QTextDocument& document, int fr
 
 /// @brief Write a paragraph of a range: a horizontal line or a break, a list item or a
 ///        paragraph
-void KmlSerializer::writeBlock(const QTextBlock& block, ParagraphsKml& out) const
+void KmlSerializer::writeBlock(const QTextBlock& block, ParagraphsKml& out)
 {
     const TextObject object = blockObject(block);
     const std::optional<ListItem> item =
@@ -416,7 +416,7 @@ void KmlSerializer::writeBlock(const QTextBlock& block, ParagraphsKml& out) cons
 
 /// @brief Write an item of a list: the elements of its list down to its level are open
 void KmlSerializer::writeListItem(const QTextBlock& block, const ListItem& item,
-                                  ParagraphsKml& out) const
+                                  ParagraphsKml& out)
 {
     out.lists.closeUntil(item, out.kml);
     QString attributes =
@@ -436,7 +436,7 @@ void KmlSerializer::writeListItem(const QTextBlock& block, const ListItem& item,
 
 /// @brief Write a paragraph: a heading is an element of its level, any other style an
 ///        attribute
-void KmlSerializer::writeParagraph(const QTextBlock& block, ParagraphsKml& out) const
+void KmlSerializer::writeParagraph(const QTextBlock& block, ParagraphsKml& out)
 {
     const QString style = paragraphStyleOf(block.blockFormat());
     const int level = headingLevelOf(style);
@@ -562,7 +562,7 @@ QString KmlSerializer::cellsToKml(const QTextTable& table, const TableCellRange&
 /// @brief The paragraphs of a cell of a table in the range [from, to); an empty paragraph for
 ///        a cell without them
 QString KmlSerializer::cellContentToKml(const QTextTable& table, const QTextTableCell& cell,
-                                        int from, int to, AnnotationList* annotations) const
+                                        int from, int to, AnnotationList* annotations)
 {
     const int cellFrom = std::max(from, cell.firstPosition());
     const int cellTo = std::min(to, cell.lastPosition());
@@ -594,7 +594,7 @@ QString KmlSerializer::toKml(const TableCellRange& cells) const
     return result + table + QStringLiteral("</kml>");
 }
 
-QString KmlSerializer::blockToKml(const QTextBlock& block) const
+QString KmlSerializer::blockToKml(const QTextBlock& block)
 {
     if (!block.isValid()) {
         return {};
@@ -622,7 +622,7 @@ bool KmlSerializer::isIndented() const
 // Internal Serialization Methods
 // =============================================================================
 
-QString KmlSerializer::serializeBlockAttributes(const QTextBlock& block) const
+QString KmlSerializer::serializeBlockAttributes(const QTextBlock& block)
 {
     QString attrs;
 
@@ -650,7 +650,7 @@ QString KmlSerializer::serializeBlockAttributes(const QTextBlock& block) const
 }
 
 QString KmlSerializer::serializeBlockContent(const QTextBlock& block, int from, int to,
-                                            AnnotationList* annotations) const
+                                            AnnotationList* annotations)
 {
     QString result;
 
@@ -696,7 +696,7 @@ QString KmlSerializer::serializeBlockContent(const QTextBlock& block, int from, 
     return result;
 }
 
-QString KmlSerializer::buildInlineStyleAttributes(const QTextCharFormat& format) const
+QString KmlSerializer::buildInlineStyleAttributes(const QTextCharFormat& format)
 {
     QString attrs;
 
@@ -753,7 +753,7 @@ QString KmlSerializer::buildInlineStyleAttributes(const QTextCharFormat& format)
 }
 
 QString KmlSerializer::serializeRun(const QString& text, const QTextCharFormat& format,
-                                   const RunPlaces& places, AnnotationList* annotations) const
+                                   const RunPlaces& places, AnnotationList* annotations)
 {
     // Handle special case: paragraph separator (0x2029)
     // These are inserted by Qt between blocks - skip them
@@ -781,7 +781,7 @@ QString KmlSerializer::serializeRun(const QString& text, const QTextCharFormat& 
 /// @brief The KML of a run in its formatting: a link around the metadata, the metadata
 ///        around the formatting tags, the inline style attributes on the first of them (or a
 ///        span)
-QString KmlSerializer::formattingToKml(const QTextCharFormat& format, const QString& content) const
+QString KmlSerializer::formattingToKml(const QTextCharFormat& format, const QString& content)
 {
     QString openTags = KmlFormatRegistry::formatToOpenTags(format);
     QString closeTags = KmlFormatRegistry::formatToCloseTags(format);
@@ -810,7 +810,7 @@ QString KmlSerializer::formattingToKml(const QTextCharFormat& format, const QStr
 
 // Note: formatToOpenTags and formatToCloseTags are now provided by KmlFormatRegistry
 
-bool KmlSerializer::hasMetadata(const QTextCharFormat& format) const
+bool KmlSerializer::hasMetadata(const QTextCharFormat& format)
 {
     // Check if any metadata property is set
     const auto& defs = KmlFormatRegistry::metadataTagDefinitions();
@@ -819,7 +819,7 @@ bool KmlSerializer::hasMetadata(const QTextCharFormat& format) const
     });
 }
 
-QString KmlSerializer::metadataToOpenTag(const QTextCharFormat& format) const
+QString KmlSerializer::metadataToOpenTag(const QTextCharFormat& format)
 {
     // Every metadata property present opens its own tag - nested in definition order -
     // with all of its attributes (KmlFormatRegistry escapes the values)
@@ -835,7 +835,7 @@ QString KmlSerializer::metadataToOpenTag(const QTextCharFormat& format) const
     return tags;
 }
 
-QString KmlSerializer::metadataToCloseTag(const QTextCharFormat& format) const
+QString KmlSerializer::metadataToCloseTag(const QTextCharFormat& format)
 {
     // Close the tags opened by metadataToOpenTag(), innermost first
     QString tags;

@@ -343,7 +343,7 @@ private:
 
     /// @brief Get platform-specific settings directory path
     /// @return Path to settings directory (e.g., ~/.config/kalahari/)
-    std::filesystem::path getSettingsDirectoryPath() const;
+    static std::filesystem::path getSettingsDirectoryPath();
 
     /// @brief Create default settings (first run)
     void createDefaults();
@@ -351,14 +351,14 @@ private:
     /// @brief Convert dot-separated key to JSON pointer
     /// @param key Key like "window.width"
     /// @return JSON pointer like "/window/width"
-    std::string keyToJsonPointer(const std::string& key) const;
+    static std::string keyToJsonPointer(const std::string& key);
 
     /// @brief Convert a JSON value, or nullopt if it has another type
     template<typename T>
     static std::optional<T> convert(const nlohmann::json& value);
 
     /// @brief Report a get() of a key that has no default in settings_schema
-    void warnMissingDefault(const std::string& key) const;
+    static void warnMissingDefault(const std::string& key);
 
     /// @brief Call change listeners and schedule a save (must be called without m_mutex held)
     void notifyChanged(const std::string& key);

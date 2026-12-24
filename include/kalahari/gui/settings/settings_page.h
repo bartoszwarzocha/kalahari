@@ -126,7 +126,7 @@ protected:
     [[nodiscard]] Binding& lastBinding() { return m_bindings.back(); }
 
     /// @brief Fill one binding again (e.g. its key follows another control)
-    void reload(Binding& binding);
+    static void reload(Binding& binding);
 
     /// @brief Whether the control of a binding differs from the value it was filled with
     [[nodiscard]] static bool bindingChanged(const Binding& binding);
@@ -200,7 +200,7 @@ protected:
     QVBoxLayout* advancedLayout();
 
     /// @brief Grey out an option the program does not use yet
-    void markNotUsedYet(QWidget* field, QLabel* label = nullptr);
+    static void markNotUsedYet(QWidget* field, QLabel* label = nullptr);
 
     /// @brief Add an editor color of the theme (the underlines, the annotations), bound to its
     ///        setting

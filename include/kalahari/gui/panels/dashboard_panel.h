@@ -202,7 +202,7 @@ private:
     /// @brief Load icon with theme colors at consistent DASHBOARD_ICON_SIZE
     /// @param actionId Action ID registered in ArtProvider (e.g., "file.open")
     /// @return QPixmap at DASHBOARD_ICON_SIZE, or null if not found
-    [[nodiscard]] QPixmap loadThemedIcon(const QString& actionId) const;
+    [[nodiscard]] static QPixmap loadThemedIcon(const QString& actionId);
 
     /// @brief The icon @p actionId of a book card in the icon colors of the toolbars
     /// (ArtProvider), drawn sharp at any size
@@ -268,11 +268,11 @@ private:
 
     /// @brief Get max items to display from settings
     /// @return Number of items (3-9, default 5)
-    [[nodiscard]] int getMaxItems() const;
+    [[nodiscard]] static int getMaxItems();
 
     /// @brief Get icon size from settings
     /// @return Icon size in pixels (24-64, default 48)
-    [[nodiscard]] int getIconSize() const;
+    [[nodiscard]] static int getIconSize();
 
     static constexpr int SINGLE_COLUMN_THRESHOLD = 750;  ///< Width threshold for single column mode
     CommandRegistry& m_commands;  ///< The commands of its window

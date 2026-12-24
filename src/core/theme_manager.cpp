@@ -351,7 +351,7 @@ std::string ThemeManager::editorColorSetting(const std::string& themeName,
     return THEMES_PREFIX + themeName + EDITOR_PART + key;
 }
 
-bool ThemeManager::optimizesEditorColors() const {
+bool ThemeManager::optimizesEditorColors() {
     return SettingsManager::getInstance().get<bool>(OPTIMIZE_COLORS_SETTING, true);
 }
 
@@ -388,7 +388,7 @@ void ThemeManager::moveFormerPaperColors() {
                                moved);
 }
 
-QStringList ThemeManager::getAvailableThemes() const {
+QStringList ThemeManager::getAvailableThemes() {
     QStringList themes;
 
     // Use ResourcePaths for cross-platform resource resolution (OpenSpec #00029)

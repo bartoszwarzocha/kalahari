@@ -467,7 +467,7 @@ void SearchPanel::setMarkColor(const QColor& color) {
     m_tree->viewport()->update();
 }
 
-std::optional<SearchPanel::HitIndex> SearchPanel::hitOf(const QTreeWidgetItem* item) const {
+std::optional<SearchPanel::HitIndex> SearchPanel::hitOf(const QTreeWidgetItem* item) {
     if (item == nullptr || item->parent() == nullptr) {
         return std::nullopt;
     }

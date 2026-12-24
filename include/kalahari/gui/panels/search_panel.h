@@ -168,7 +168,7 @@ protected:
 
 private:
     /// @brief The match of an item of the tree; none for a text
-    [[nodiscard]] std::optional<HitIndex> hitOf(const QTreeWidgetItem* item) const;
+    [[nodiscard]] static std::optional<HitIndex> hitOf(const QTreeWidgetItem* item);
 
     /// @brief The item of a match (nullptr: not listed)
     [[nodiscard]] QTreeWidgetItem* itemOf(const HitIndex& hit) const;

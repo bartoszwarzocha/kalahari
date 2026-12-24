@@ -131,15 +131,6 @@ struct CaptionedBook {
                    QStringLiteral("<p>See <cross-reference to=\"b2\"/>.</p>")));
         save(book, notes, kmlOf(figure(QStringLiteral("d1"))));
     }
-
-    /// The editor of a text opened in the window
-    editor::BookEditor& open(Window& window, const QString& id, const QString& title) const
-    {
-        window.navigator.onElementSelected(id, title);
-        editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
-        REQUIRE(text != nullptr);
-        return *text;
-    }
 };
 
 /// The coordinator of the captions over the tabs of a window, as the main window has it
@@ -240,8 +231,8 @@ TEST_CASE("Caption coordinator: the chapters of the main part and the numbers of
     CHECK(context.counted.value(QStringLiteral("Map")) == 1);
 
     // The text opened: its fields show the numbers of the book
-    const editor::BookEditor& calmText = captioned.open(window, captioned.calm,
-                                                        QStringLiteral("The Calm"));
+    const editor::BookEditor& calmText =
+        window.openText(captioned.calm, QStringLiteral("The Calm"));
     captions.coordinator.refresh();
     CHECK(shownFields(calmText) == "4|3");
 
@@ -262,7 +253,7 @@ TEST_CASE("Caption coordinator: the chapters of the main part and the numbers of
     CHECK(numbersOf(context.after) == QStringList{QStringLiteral("d1=1")});
 
     // A change of the open text counts at once for the others
-    editor::BookEditor& stormText = captioned.open(window, captioned.storm, QStringLiteral("The Storm"));
+    editor::BookEditor& stormText = window.openText(captioned.storm, QStringLiteral("The Storm"));
     captions.coordinator.refresh();
     CHECK(shownFields(stormText) == "2.1|1|2.2");
     REQUIRE(stormText.setImageCaption(firstImage(stormText), editor::ImageCaption{}));
@@ -324,9 +315,8 @@ TEST_CASE("Caption coordinator: each volume of a series numbers its captions on 
     CHECK(numbersOf(context.after) == QStringList{QStringLiteral("d1=1")});
 
     // Both texts open: each numbered in its volume, the second one in the default way
-    editor::BookEditor& calmText =
-        captioned.open(window, captioned.calm, QStringLiteral("The Calm"));
-    editor::BookEditor& duneText = captioned.open(window, dune, QString());
+    editor::BookEditor& calmText = window.openText(captioned.calm, QStringLiteral("The Calm"));
+    editor::BookEditor& duneText = window.openText(dune);
     REQUIRE(&calmText != &duneText);
     captions.coordinator.refresh();
     CHECK(shownFields(calmText) == "3.1|2.2");
@@ -427,7 +417,7 @@ TEST_CASE("Caption coordinator: an image whose caption another text names asks f
     const CaptionedBook captioned;
     Window window;
     Captions captions(window);
-    editor::BookEditor& storm = captioned.open(window, captioned.storm, QStringLiteral("The Storm"));
+    editor::BookEditor& storm = window.openText(captioned.storm, QStringLiteral("The Storm"));
     captions.coordinator.refresh();
     const QString before = storm.toKml();
 

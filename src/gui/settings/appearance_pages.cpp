@@ -232,7 +232,7 @@ ColorConfigWidget* ThemePage::addColor(QLayout* section, const QString& label, c
         try {
             // As the program shows it: the selection and the links in the user's icon color
             const core::Theme theme =
-                core::ThemeManager::getInstance().storedTheme(QString::fromStdString(themeName()));
+                core::ThemeManager::storedTheme(QString::fromStdString(themeName()));
             return json(themeColor(theme).name().toStdString());
         } catch (const std::exception& e) {
             core::Logger::getInstance().warn("ThemePage: Cannot load theme '{}': {}", themeName(), e.what());
@@ -261,7 +261,7 @@ void ThemePage::onThemeChanged() {
 void ThemePage::startFollowing(bool reset) {
     core::Theme theme;
     try {
-        theme = core::ThemeManager::getInstance().loadTheme(QString::fromStdString(themeName()));
+        theme = core::ThemeManager::loadTheme(QString::fromStdString(themeName()));
     } catch (const std::exception& e) {
         core::Logger::getInstance().warn("ThemePage: Cannot load theme '{}': {}", themeName(),
                                          e.what());
@@ -276,7 +276,7 @@ void ThemePage::startFollowing(bool reset) {
 void ThemePage::followThemeColor() {
     core::Theme theme;
     try {
-        theme = core::ThemeManager::getInstance().loadTheme(QString::fromStdString(themeName()));
+        theme = core::ThemeManager::loadTheme(QString::fromStdString(themeName()));
     } catch (const std::exception& e) {
         core::Logger::getInstance().warn("ThemePage: Cannot load theme '{}': {}", themeName(),
                                          e.what());
@@ -312,7 +312,7 @@ void ThemePage::followThemeColor() {
 void ThemePage::resetToThemeDefaults() {
     core::Theme defaults;
     try {
-        defaults = core::ThemeManager::getInstance().loadTheme(m_themeCombo->currentData().toString());
+        defaults = core::ThemeManager::loadTheme(m_themeCombo->currentData().toString());
     } catch (const std::exception& e) {
         core::Logger::getInstance().warn("ThemePage: Cannot load theme '{}': {}", themeName(), e.what());
         return;

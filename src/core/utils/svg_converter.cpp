@@ -225,7 +225,7 @@ QString SvgConverter::minifySvg(const QString& svgXml) {
     return result;
 }
 
-double SvgConverter::getOpacityFromAttributes(const QString& elementAttributes) const {
+double SvgConverter::getOpacityFromAttributes(const QString& elementAttributes) {
     // Search for opacity="value" attribute
     const QString opacityPattern = "opacity\\s*=\\s*\"([0-9.]+)\"";
     const QRegularExpression opacityRegex(opacityPattern);

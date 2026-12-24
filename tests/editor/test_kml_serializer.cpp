@@ -870,15 +870,13 @@ TEST_CASE("KmlSerializer - Indentation option", "[editor][kml_serializer][option
 // =============================================================================
 
 TEST_CASE("KmlSerializer - blockToKml", "[editor][kml_serializer][block]") {
-    const KmlSerializer serializer;
-
     SECTION("Single block serialization without wrapper") {
         QTextDocument doc;
         QTextCursor cursor(&doc);
         cursor.insertText("Block content");
 
         const QTextBlock block = doc.begin();
-        QString blockKml = serializer.blockToKml(block);
+        QString blockKml = KmlSerializer::blockToKml(block);
 
         // blockToKml returns content without <p> wrapper
         REQUIRE(blockKml == "Block content");
@@ -894,14 +892,14 @@ TEST_CASE("KmlSerializer - blockToKml", "[editor][kml_serializer][block]") {
         cursor.insertText("bold", boldFmt);
 
         const QTextBlock block = doc.begin();
-        const QString blockKml = serializer.blockToKml(block);
+        const QString blockKml = KmlSerializer::blockToKml(block);
 
         REQUIRE(blockKml.contains("<b>bold</b>"));
     }
 
     SECTION("Invalid block returns empty string") {
         const QTextBlock invalidBlock;
-        const QString blockKml = serializer.blockToKml(invalidBlock);
+        const QString blockKml = KmlSerializer::blockToKml(invalidBlock);
 
         REQUIRE(blockKml.isEmpty());
     }

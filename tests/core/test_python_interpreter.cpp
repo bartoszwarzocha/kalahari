@@ -35,7 +35,7 @@ TEST_CASE("PythonInterpreter initialization", "[python]") {
     }
 
     SECTION("Python home path exists") {
-        const std::filesystem::path home = python.getPythonHome();
+        const std::filesystem::path home = PythonInterpreter::getPythonHome();
         REQUIRE(!home.empty());
         REQUIRE(std::filesystem::exists(home));
     }

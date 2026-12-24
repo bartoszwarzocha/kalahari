@@ -325,8 +325,8 @@ int downloadIcon(const CmdLineParser& cmdLine)
         return 1;
     }
 
-    kalahari::core::SvgConverter converter;
-    const kalahari::core::SvgConversionResult conversion = converter.convertToTemplate(*svg);
+    const kalahari::core::SvgConversionResult conversion =
+        kalahari::core::SvgConverter::convertToTemplate(*svg);
     if (!conversion.success) {
         logger.error("CLI: Conversion failed: {}", conversion.errorMessage.toStdString());
         printLine(stderr, QStringLiteral("Error: Conversion failed: ") + conversion.errorMessage);

@@ -212,12 +212,12 @@ private:
     /// @brief Whether the words are still where they were counted
     [[nodiscard]] bool wordsInPlace(const editor::BookEditor& editor,
                                     const QList<int>& words) const;
-    void scrollTo(editor::BookEditor& editor, const editor::TextWord& word);
+    static void scrollTo(editor::BookEditor& editor, const editor::TextWord& word);
     /// @brief Where the next word is looked for: the cursor, or the end of the selection
     [[nodiscard]] static editor::CursorPosition after(const editor::BookEditor& editor);
     /// @brief The tab of an editor to the front
     void bringToFront(const editor::BookEditor* editor);
-    void selectWord(editor::BookEditor& editor, const editor::TextWord& word);
+    static void selectWord(editor::BookEditor& editor, const editor::TextWord& word);
     void onCardSelected(int index);
     void onCardActivated(int index);
     void onSkipWord(int index);

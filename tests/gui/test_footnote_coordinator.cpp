@@ -345,14 +345,6 @@ struct NotedBook {
         save(book, afterword,
              kmlOf(QStringLiteral("<p>After<endnote id=\"be\">Back end</endnote>.</p>")));
     }
-
-    /// The editor of a text opened in the window
-    editor::BookEditor& open(Window& window, const QString& id) const {
-        window.navigator.onElementSelected(id, QString());
-        editor::BookEditor* text = window.editor(window.tabs->currentIndex())->getBookEditor();
-        REQUIRE(text != nullptr);
-        return *text;
-    }
 };
 
 /// The coordinator of the notes over the tabs of a window, as the main window has it
@@ -429,7 +421,7 @@ TEST_CASE("Notes in the book: anew in each chapter, through the book, at the end
 
     // The last chapter opened: its numbers go on, the book's endnotes after its last
     // paragraph, its own among them
-    editor::BookEditor& calmText = noted.open(window, noted.calm);
+    editor::BookEditor& calmText = window.openText(noted.calm);
     notes.coordinator.refresh();
     CHECK(calmText.noteNumber(QStringLiteral("c1")) == QStringLiteral("d"));
     CHECK(calmText.noteNumber(QStringLiteral("ce")) == QStringLiteral("III"));
@@ -549,8 +541,8 @@ TEST_CASE("Notes in a series: each volume numbers its notes on its own, in its o
                                           QStringLiteral("V=Back end")});
 
     // Both texts open: each numbered in its volume
-    editor::BookEditor& calmText = noted.open(window, noted.calm);
-    editor::BookEditor& duneText = noted.open(window, dune);
+    editor::BookEditor& calmText = window.openText(noted.calm);
+    editor::BookEditor& duneText = window.openText(dune);
     REQUIRE(&calmText != &duneText);
     notes.coordinator.refresh();
     CHECK(calmText.noteNumber(QStringLiteral("c1")) == QStringLiteral("d"));

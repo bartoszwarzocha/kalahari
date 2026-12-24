@@ -152,7 +152,7 @@ QPointF TimelineAxisView::fromLanes(const QPointF& point) const {
             point.y() + m_scene->lanesTop() - verticalScrollBar()->value()};
 }
 
-QPointF TimelineAxisView::toTray(const QPointF& point) const {
+QPointF TimelineAxisView::toTray(const QPointF& point) {
     return {point.x(), point.y() - TimelineScene::AXIS_HEIGHT};
 }
 

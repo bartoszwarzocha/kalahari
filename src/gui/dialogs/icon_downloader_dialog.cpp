@@ -51,15 +51,9 @@ IconDownloaderDialog::IconDownloaderDialog(QWidget* parent)
 {
     setupUi();
 
-    // Initialize downloader and converter
     m_downloader = new core::IconDownloader(this);
-    m_converter = new core::SvgConverter();
 
     core::Logger::getInstance().debug("IconDownloaderDialog initialized");
-}
-
-IconDownloaderDialog::~IconDownloaderDialog() {
-    delete m_converter;
 }
 
 void IconDownloaderDialog::setupUi() {
@@ -224,7 +218,7 @@ void IconDownloaderDialog::onDownloadComplete(const QString& theme, const QStrin
                                theme.toStdString());
 
     // Convert SVG to template format
-    auto conversionResult = m_converter->convertToTemplate(svgData);
+    auto conversionResult = core::SvgConverter::convertToTemplate(svgData);
     if (!conversionResult.success) {
         addError(tr("Conversion failed: %1").arg(conversionResult.errorMessage));
         m_failedDownloads++;

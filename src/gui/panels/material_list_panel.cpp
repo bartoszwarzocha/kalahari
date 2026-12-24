@@ -473,7 +473,7 @@ int MaterialListPanel::tableColumn() const {
     return column >= 0 && !m_header->isSectionHidden(column) ? column : 0;
 }
 
-QString MaterialListPanel::idAt(const QModelIndex& index) const {
+QString MaterialListPanel::idAt(const QModelIndex& index) {
     return index.isValid() ? index.data(ID_ROLE).toString() : QString();
 }
 

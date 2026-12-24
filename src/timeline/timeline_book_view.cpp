@@ -340,7 +340,7 @@ void TimelineBookView::layoutChips(double top) {
     m_contentHeight = m_legendRect.bottom() + PADDING;
 }
 
-QRectF TimelineBookView::markRect(const Mark& mark) const {
+QRectF TimelineBookView::markRect(const Mark& mark) {
     if (mark.to - mark.from > BAR_FROM) {
         return {mark.from, mark.y - (BAR / 2), mark.to - mark.from, BAR};
     }

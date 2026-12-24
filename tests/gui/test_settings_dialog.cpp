@@ -1249,7 +1249,7 @@ TEST_CASE("Settings dialog: theme colors come from the theme file", "[gui][setti
     const std::string theme = settings.getTheme();
     clearThemeColors(theme);
     const kalahari::core::Theme themeFile =
-        kalahari::core::ThemeManager::getInstance().loadTheme(QString::fromStdString(theme));
+        kalahari::core::ThemeManager::loadTheme(QString::fromStdString(theme));
 
     SettingsDialog dialog(kalahari::test::book(), kalahari::test::commands(), nullptr);
     openPage(dialog, QStringLiteral("Appearance"), QStringLiteral("Theme"));

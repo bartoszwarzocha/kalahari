@@ -246,7 +246,7 @@ int TagDetector::removeTagsForParagraph(int paragraphIndex)
     return removed;
 }
 
-int TagDetector::calculateLineNumber(int paragraphIndex) const
+int TagDetector::calculateLineNumber(int paragraphIndex)
 {
     // Simple: line number = paragraph index + 1 (1-based)
     // In a more complex implementation, this could count actual lines

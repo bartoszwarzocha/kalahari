@@ -24,7 +24,6 @@ class QSvgWidget;
 namespace kalahari {
 namespace core {
     class IconDownloader;
-    class SvgConverter;
 } // namespace core
 
 namespace gui {
@@ -39,12 +38,6 @@ class IconDownloaderDialog : public dialogs::KalahariDialog {
 public:
     /// @brief The window, nothing downloaded yet
     explicit IconDownloaderDialog(QWidget* parent = nullptr);
-    ~IconDownloaderDialog() override;
-
-    IconDownloaderDialog(const IconDownloaderDialog&) = delete;
-    IconDownloaderDialog& operator=(const IconDownloaderDialog&) = delete;
-    IconDownloaderDialog(IconDownloaderDialog&&) = delete;
-    IconDownloaderDialog& operator=(IconDownloaderDialog&&) = delete;
 
     /// @brief Download: start the download of the icon; the dialog stays open
     void accept() override;
@@ -99,7 +92,6 @@ private:
 
     // Core components
     core::IconDownloader* m_downloader = nullptr;
-    core::SvgConverter* m_converter = nullptr;
 
     // State
     QString m_currentIconName;

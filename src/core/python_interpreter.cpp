@@ -294,8 +294,8 @@ std::string PythonInterpreter::getPythonVersion() const {
     }
 }
 
-std::filesystem::path PythonInterpreter::getPythonHome() const {
-    return getPlatformPythonHome();
+std::filesystem::path PythonInterpreter::getPythonHome() {
+    return detectPythonHome();
 }
 
 std::filesystem::path PythonInterpreter::compiledModulesFolder() {
@@ -368,7 +368,7 @@ test_name = test_dict['name']
 // Private helpers
 // =============================================================================
 
-std::filesystem::path PythonInterpreter::detectPythonHome() const {
+std::filesystem::path PythonInterpreter::detectPythonHome() {
     // AUTO-DETECT Python location based on executable path
     // This MUST work in both development and production without user configuration
 
@@ -496,11 +496,8 @@ std::filesystem::path PythonInterpreter::detectPythonHome() const {
 #endif
 }
 
-std::filesystem::path PythonInterpreter::getPlatformPythonHome() const {
-    return detectPythonHome();
-}
-
-std::filesystem::path PythonInterpreter::detectPythonStdlib(const std::filesystem::path& pythonHome) const {
+std::filesystem::path PythonInterpreter::detectPythonStdlib(
+    const std::filesystem::path& pythonHome) {
     // Platform-specific Python standard library detection
     // This is critical - Python stdlib location varies by platform!
 

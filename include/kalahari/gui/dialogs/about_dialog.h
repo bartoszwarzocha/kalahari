@@ -117,12 +117,12 @@ private:
 
     /// @brief Creates "Third-Party Components" tab content
     /// @return Widget containing component attribution list
-    QWidget* createComponentsTab();
+    static QWidget* createComponentsTab();
 
     /// @brief Creates "License" tab content
     /// @return Widget with the notice of the GNU GPL version 3, the additional terms and the
     /// text of the licence
-    QWidget* createLicenseTab();
+    static QWidget* createLicenseTab();
 
     /// @brief The Build tab: what the program was built from, short, and Copy Build Information
     QWidget* createBuildTab();

@@ -93,7 +93,7 @@ private:
     [[nodiscard]] bool writeBookFile() const;
 
     /// @brief Generate backup filename with timestamp
-    [[nodiscard]] QString generateBackupName() const;
+    [[nodiscard]] static QString generateBackupName();
 
     /// @brief Get path to project database
     [[nodiscard]] QString databasePath() const;

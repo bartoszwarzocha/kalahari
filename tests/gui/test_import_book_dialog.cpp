@@ -177,8 +177,6 @@ class Novel {
     Novel(Novel&&) = delete;
     Novel& operator=(Novel&&) = delete;
 
-    core::ProjectManager& book() { return test::book(); }
-
     /// What the window says about the book
     static ImportBookDialog::Book dialogBook() {
         const BookImportCoordinator coordinator(test::book(), test::commands(), {}, nullptr);
@@ -186,9 +184,9 @@ class Novel {
     }
 
     /// The titles of the elements of the main text
-    QStringList mainTitles() {
+    static QStringList mainTitles() {
         QStringList titles;
-        for (const core::ProjectElement& element : book().book()->mainElements) {
+        for (const core::ProjectElement& element : test::book().book()->mainElements) {
             titles << element.title;
         }
         return titles;
@@ -778,7 +776,7 @@ TEST_CASE("Import Text: the files in the order of their names, moved, added, and
 TEST_CASE("Import Text: the kinds of the texts, and those the book has no room for",
           "[gui][dialogs][import]") {
     const SettingsKept kept;
-    Novel novel;
+    const Novel novel;
     const Files files;
     const QString path = files.write(
         QStringLiteral("Szkło.md"),
@@ -833,11 +831,11 @@ TEST_CASE("Import Text: the kinds of the texts, and those the book has no room f
     dialog.accept();
     REQUIRE(dialog.isDone());
     CHECK(dialog.resultText() == QStringLiteral("Added 4 texts to the book \"Szkło\" (4 words)."));
-    const QStringList main = novel.mainTitles();
+    const QStringList main = Novel::mainTitles();
     CHECK(main.front() == QStringLiteral("Prolog"));
     CHECK(main.contains(QStringLiteral("Drugi poranek")));
     QStringList back;
-    for (const core::ProjectElement& element : novel.book().book()->backElements) {
+    for (const core::ProjectElement& element : test::book().book()->backElements) {
         back << element.title;
     }
     CHECK(back.contains(QStringLiteral("Podziękowania")));
@@ -847,7 +845,7 @@ TEST_CASE("Import Text: the kinds of the texts, and those the book has no room f
     dialog.undoImport();
     CHECK(dialog.resultText() ==
           QStringLiteral("The import is undone: the book is as it was before it."));
-    CHECK_FALSE(novel.mainTitles().contains(QStringLiteral("Prolog")));
+    CHECK_FALSE(Novel::mainTitles().contains(QStringLiteral("Prolog")));
     CHECK_FALSE(dialog.undoLink()->isVisibleTo(&dialog));
 }
 
@@ -933,7 +931,7 @@ TEST_CASE("Import Text: plain text: its encoding, its titles, the empty lines be
 TEST_CASE("Import Text: the styles of a Word document, a new style of the book, the comments",
           "[gui][dialogs][import]") {
     const SettingsKept kept;
-    Novel novel;
+    const Novel novel;
     const Files files;
     const QString docx = files.writeDocx(QStringLiteral("Szklane miasto.docx"),
                                          {QStringLiteral("Huta"), QStringLiteral("Wiatr")});
@@ -977,9 +975,9 @@ TEST_CASE("Import Text: the styles of a Word document, a new style of the book, 
     CHECK(dialog.outcome().styles == 1);
     CHECK(dialog.resultText().endsWith(QStringLiteral("The book has new styles (1).")));
     const QString id = dialog.outcome().added.styles.value(0);
-    CHECK(gui::bookParagraphStyles(novel.book()).contains(id));
+    CHECK(gui::bookParagraphStyles(test::book()).contains(id));
     dialog.undoImport();
-    CHECK_FALSE(gui::bookParagraphStyles(novel.book()).contains(id));
+    CHECK_FALSE(gui::bookParagraphStyles(test::book()).contains(id));
 }
 
 TEST_CASE("Import Text: a new book, and the group Other Files", "[gui][dialogs][import]") {
@@ -1031,17 +1029,17 @@ TEST_CASE("Import Text: a new book, and the group Other Files", "[gui][dialogs][
     }
 
     SECTION("Into the group Other Files: no kinds") {
-        Novel novel;
+        const Novel novel;
         ImportBookDialog dialog(Novel::dialogBook(), core::ProjectManager::installedBookTypes(),
                                 ImportFormat::Markdown, {path}, intoBook());
         dialog.setTarget(ImportBookDialog::Target::OtherFiles);
         CHECK(dialog.textList()->isColumnHidden(1));
         CHECK_FALSE(dialog.kindBox()->isVisibleTo(&dialog));
-        const QStringList before = novel.mainTitles();
+        const QStringList before = Novel::mainTitles();
         dialog.accept();
         REQUIRE(dialog.isDone());
         CHECK(dialog.resultText() == QStringLiteral("Added 2 files to the group \"Other Files\"."));
-        CHECK(novel.mainTitles() == before);
+        CHECK(Novel::mainTitles() == before);
         CHECK(core::SettingsManager::getInstance().get<std::string>("import.target") ==
               "otherFiles");
         dialog.undoImport();
@@ -1120,7 +1118,7 @@ TEST_CASE("Import Text: the command opens the window of the import at once, Add.
 }
 
 TEST_CASE("Import Text: the commands of the menu and the window of the book", "[gui][import]") {
-    Novel novel;
+    const Novel novel;
     const ImportBookDialog::Book book = Novel::dialogBook();
     CHECK(book.title == QStringLiteral("Szkło"));
     CHECK(book.language == QStringLiteral("pl"));
@@ -1130,7 +1128,7 @@ TEST_CASE("Import Text: the commands of the menu and the window of the book", "[
     CHECK(book.styles.contains(QStringLiteral("normal")));
 
     // Without a book: nothing of a book
-    novel.book().closeProject(false);
+    test::book().closeProject(false);
     CHECK(Novel::dialogBook().title.isEmpty());
 }
 
@@ -1338,7 +1336,7 @@ TEST_CASE("Import Text: the images of Internet addresses, downloaded only on the
 TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
           "[gui][dialogs][import][plugins]") {
     const SettingsKept kept;
-    Novel novel;
+    const Novel novel;
     const Files files;
     const QString path = files.write(QStringLiteral("Szklane miasto.fountain"), "scenes");
     const QString broken = files.write(QStringLiteral("broken.fountain"), "scenes");
@@ -1435,12 +1433,12 @@ TEST_CASE("Import Text: a format of a plugin, its tab of options and its texts",
         "import.markdown.emptyParagraphs");
     dialog.accept();
     REQUIRE(dialog.isDone());
-    CHECK(novel.mainTitles().contains(QStringLiteral("INT. DOM – NOC")));
-    CHECK(novel.mainTitles().contains(QStringLiteral("EXT. PUSTYNIA – DZIEŃ")));
+    CHECK(Novel::mainTitles().contains(QStringLiteral("INT. DOM – NOC")));
+    CHECK(Novel::mainTitles().contains(QStringLiteral("EXT. PUSTYNIA – DZIEŃ")));
     CHECK(core::SettingsManager::getInstance().get<std::string>(
               "import.markdown.emptyParagraphs") == target);
     dialog.undoImport();
-    CHECK_FALSE(novel.mainTitles().contains(QStringLiteral("INT. DOM – NOC")));
+    CHECK_FALSE(Novel::mainTitles().contains(QStringLiteral("INT. DOM – NOC")));
 
     // A file the plugin cannot read: what it said under Details
     ImportBookDialog failed(Novel::dialogBook(), types, QStringLiteral("screenplay"), {broken},
@@ -1541,12 +1539,12 @@ TEST_CASE("Import Scrivener: the window of a project, its tabs, keys and a small
 TEST_CASE("Import Scrivener: the texts of a project, its notes, snapshots and research, Undo",
           "[gui][dialogs][import][scrivener]") {
     const SettingsKept kept;
-    Novel novel;
+    const Novel novel;
     const Files files;
     const QString project = QDir(test::makeScrivenerProject(files.path()))
                                 .filePath(QStringLiteral("Karawana.scrivx"));
-    core::ProjectManager& book = novel.book();
-    const QStringList mainBefore = novel.mainTitles();
+    core::ProjectManager& book = test::book();
+    const QStringList mainBefore = Novel::mainTitles();
     const qsizetype workshopBefore = book.project()->workshop.elements.size();
 
     ImportBookDialog dialog(Novel::dialogBook(), core::ProjectManager::installedBookTypes(),
@@ -1615,7 +1613,7 @@ TEST_CASE("Import Scrivener: the texts of a project, its notes, snapshots and re
 
     // Undo Import: the book as it was, the Workshop too
     dialog.undoImport();
-    CHECK(novel.mainTitles() == mainBefore);
+    CHECK(Novel::mainTitles() == mainBefore);
     CHECK(book.project()->workshop.elements.size() == workshopBefore);
 
     // The window starts with the choices of the last import of a project

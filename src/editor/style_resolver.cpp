@@ -172,7 +172,7 @@ ResolvedCharacterStyle StyleResolver::resolveCharacterStyle(const QString& style
 // Default Styles
 // =============================================================================
 
-ResolvedParagraphStyle StyleResolver::defaultParagraphStyle() const
+ResolvedParagraphStyle StyleResolver::defaultParagraphStyle()
 {
     ResolvedParagraphStyle style;
     style.id = "default";
@@ -198,7 +198,7 @@ ResolvedParagraphStyle StyleResolver::defaultParagraphStyle() const
     return style;
 }
 
-ResolvedCharacterStyle StyleResolver::defaultCharacterStyle() const
+ResolvedCharacterStyle StyleResolver::defaultCharacterStyle()
 {
     ResolvedCharacterStyle style;
     style.id = "default";
@@ -304,7 +304,7 @@ ResolvedCharacterStyle StyleResolver::resolveCharWithInheritance(const QString& 
 }
 
 void StyleResolver::mergeStyles(ResolvedParagraphStyle& base,
-                                const core::ParagraphStyle& child) const
+                                const core::ParagraphStyle& child)
 {
     // Update ID and name
     base.id = child.id;
@@ -316,7 +316,7 @@ void StyleResolver::mergeStyles(ResolvedParagraphStyle& base,
 }
 
 void StyleResolver::mergeCharStyles(ResolvedCharacterStyle& base,
-                                    const core::CharacterStyle& child) const
+                                    const core::CharacterStyle& child)
 {
     // Update ID and name
     base.id = child.id;
@@ -327,7 +327,7 @@ void StyleResolver::mergeCharStyles(ResolvedCharacterStyle& base,
 }
 
 void StyleResolver::extractFontProperties(const QVariantMap& properties,
-                                          ResolvedParagraphStyle& style) const
+                                          ResolvedParagraphStyle& style)
 {
     if (properties.contains("fontFamily")) {
         style.fontFamily = properties.value("fontFamily").toString();
@@ -358,7 +358,7 @@ void StyleResolver::extractFontProperties(const QVariantMap& properties,
 }
 
 void StyleResolver::extractParagraphProperties(const QVariantMap& properties,
-                                               ResolvedParagraphStyle& style) const
+                                               ResolvedParagraphStyle& style)
 {
     if (properties.contains("alignment")) {
         const QString alignStr = properties.value("alignment").toString().toLower();
@@ -399,7 +399,7 @@ void StyleResolver::extractParagraphProperties(const QVariantMap& properties,
 }
 
 void StyleResolver::extractCharProperties(const QVariantMap& properties,
-                                          ResolvedCharacterStyle& style) const
+                                          ResolvedCharacterStyle& style)
 {
     if (properties.contains("fontFamily")) {
         style.fontFamily = properties.value("fontFamily").toString();

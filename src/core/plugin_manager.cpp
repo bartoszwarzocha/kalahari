@@ -241,7 +241,7 @@ PluginManager::~PluginManager() {
     }
 }
 
-std::filesystem::path PluginManager::getPluginsDirectory() const {
+std::filesystem::path PluginManager::getPluginsDirectory() {
     // Fallback chain for robust plugin discovery
     // (handles development, tests, portable apps, system installations)
 

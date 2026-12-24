@@ -195,7 +195,7 @@ private:
     QString partOf(const ExportText& text, size_t index, const Piece& piece);
     /// partOf(): the reference to a note, its text among the definitions at the end
     QString noteReference(const ExportText& text, size_t index, int position);
-    QString noteContent(const Footnote& note) const;
+    static QString noteContent(const Footnote& note);
     /// @param newList An item that starts another list, though of the same list id (Markdown
     ///        numbers a list on from its first number only)
     void addBlock(BlockKind kind, const QString& text, int listId = 0, bool newList = false);
@@ -381,7 +381,7 @@ void MarkdownWriter::addBlock(BlockKind kind, const QString& text, int listId, b
     m_lastListId = listId;
 }
 
-QString MarkdownWriter::noteContent(const Footnote& note) const {
+QString MarkdownWriter::noteContent(const Footnote& note) {
     QStringList paragraphs;
     for (const NoteParagraph& paragraph : noteParagraphs(note.content)) {
         std::vector<FormatRun> runs = paragraph.formats;

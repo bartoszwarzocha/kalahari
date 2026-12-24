@@ -297,7 +297,7 @@ void CaptionCoordinator::readCaptions(BookText& text, const editor::BookEditor* 
 
 editor::CaptionContext CaptionCoordinator::contextAt(const std::vector<BookText>& texts,
                                                      int index,
-                                                     const core::ProjectBook* volume) const {
+                                                     const core::ProjectBook* volume) {
     editor::CaptionContext context;
     context.numbering = numberingsOf(captionsOf(volume));
     if (index >= 0 && index < static_cast<int>(texts.size())) {

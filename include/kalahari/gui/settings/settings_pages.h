@@ -459,7 +459,7 @@ private:
     /// @brief The fragments and characters as the list has them
     [[nodiscard]] QList<editor::QuickInsertItem> listedItems() const;
     void showItems(const QList<editor::QuickInsertItem>& items);
-    void setRow(QTreeWidgetItem* row, const editor::QuickInsertItem& item);
+    static void setRow(QTreeWidgetItem* row, const editor::QuickInsertItem& item);
 
     // The buttons of the list
     void addItem();
