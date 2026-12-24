@@ -465,6 +465,8 @@ bool BookProject::hasFile(const QString& file) const {
 
 QString BookProject::newElementId() const {
     QString newId;
+    // A new id at least once, again while it is taken
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-do-while)
     do {
         newId = QUuid::createUuid().toString(QUuid::WithoutBraces);
     } while (findElement(newId) != nullptr);

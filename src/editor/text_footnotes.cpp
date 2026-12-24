@@ -171,6 +171,8 @@ bool hasNotes(const QTextBlock& block) {
 
 QString newTextId(QChar letter, const QSet<QString>& taken) {
     QString id;
+    // A new id at least once, again while it is taken
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-do-while)
     do {
         const quint32 value = QRandomGenerator::global()->bounded(ID_RANGE);
         id = QString(letter) +

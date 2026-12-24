@@ -900,6 +900,8 @@ TEST_CASE("Stage5 Ctrl+End: a last page the text fills at its top ends as a long
         return layout->pageCount();
     };
     int paragraphs = 0;
+    // One paragraph at least, more until the text fills two pages
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-do-while)
     do {
         editor->fromKml(kmlOf(longParagraphs(++paragraphs)));
     } while (pageCount() < 2 && paragraphs < 100);

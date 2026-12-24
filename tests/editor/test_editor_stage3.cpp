@@ -1133,6 +1133,8 @@ TEST_CASE("Stage3 find: Tab goes from the search text to the replacement",
     // The widgets of the bar that Tab goes to, by their texts or tooltips
     QStringList order;
     QWidget* widget = search;
+    // From the search field once round the bar, back to it
+    // NOLINTNEXTLINE(cppcoreguidelines-avoid-do-while)
     do {
         if ((widget->focusPolicy() & Qt::TabFocus) != 0 && bar.isAncestorOf(widget)) {
             if (const auto* input = qobject_cast<QLineEdit*>(widget)) {
