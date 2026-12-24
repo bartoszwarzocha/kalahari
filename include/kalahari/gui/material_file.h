@@ -52,6 +52,10 @@ public:
     /// @brief Why the program does not show the picture, in a sentence; empty when it shows it
     /// or the file is no picture
     [[nodiscard]] QString problem() const;
+
+    /// @brief The size @p bytes of a file in a few characters, as summary() and the lists of
+    /// materials show it: "245 KB", "1.2 MB"
+    [[nodiscard]] static QString sizeText(qint64 bytes);
 };
 
 /// @brief Picture @p path turned by @p rotation degrees clockwise (0, 90, 180 or 270), at most

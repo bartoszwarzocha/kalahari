@@ -54,9 +54,6 @@ void setOrder(MaterialRow& row, const char* id, const QVariant& value) {
     row.order.insert(QString::fromLatin1(id), value);
 }
 
-/// Bytes in a megabyte, from which a size has one decimal place, as MaterialFile shows it
-constexpr qint64 MEGABYTE = qint64{1024} * 1024;
-
 /// What a list shows of a file: what MaterialFile reads of it, kept while the file is the same
 /// (its time and size), so that a list read again does not read its pictures again
 MaterialFile fileOf(const QString& path) {
@@ -99,12 +96,6 @@ QString siteOf(const QString& url) {
         host.remove(0, 4);
     }
     return host;
-}
-
-/// The size @p bytes of a file in a few characters: "245 KB", "1.2 MB"
-QString sizeText(qint64 bytes) {
-    return QLocale().formattedDataSize(bytes, bytes < MEGABYTE ? 0 : 1,
-                                       QLocale::DataSizeTraditionalFormat);
 }
 
 /// The details of a material of All Materials in a few words, by its kind: the words of a
@@ -296,7 +287,7 @@ void setFileTexts(MaterialRow& row, const QString& path, const QString& kindId) 
     setText(row, MaterialList::FILE, file.name);
     setText(row, MaterialList::FORMAT, file.format);
     if (file.exists) {
-        setText(row, MaterialList::SIZE, sizeText(file.bytes));
+        setText(row, MaterialList::SIZE, MaterialFile::sizeText(file.bytes));
         setOrder(row, MaterialList::SIZE, file.bytes);
     }
     if (file.readable) {

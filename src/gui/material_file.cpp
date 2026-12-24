@@ -91,10 +91,14 @@ QString MaterialFile::summary() const {
         parts << tr("%n page(s)", nullptr, pages);
     }
     if (exists) {
-        parts << QLocale().formattedDataSize(bytes, bytes < MEGABYTE ? 0 : 1,
-                                             QLocale::DataSizeTraditionalFormat);
+        parts << sizeText(bytes);
     }
     return parts.join(QStringLiteral(" · "));
+}
+
+QString MaterialFile::sizeText(qint64 bytes) {
+    return QLocale().formattedDataSize(bytes, bytes < MEGABYTE ? 0 : 1,
+                                       QLocale::DataSizeTraditionalFormat);
 }
 
 QString MaterialFile::problem() const {
