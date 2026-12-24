@@ -23,6 +23,7 @@
 #include "kalahari/gui/book_search_coordinator.h"
 #include "kalahari/gui/command_registry.h"
 #include "kalahari/gui/dialogs/message_dialog.h"
+#include "kalahari/gui/document_coordinator.h"
 #include "kalahari/gui/edit_coordinator.h"
 #include "kalahari/gui/panels/search_panel.h"
 #include "kalahari/gui/widgets/wrapping_button.h"
