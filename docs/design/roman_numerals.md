@@ -1,0 +1,105 @@
+# Roman numerals in one place
+
+**Status:** Draft
+**Author:** thread "Poprawić 12 160 uwag SonarQube" (step 2 of the plan of 2026-12-23), 2026-12-24
+**Mockup:** none
+**Review:** <filled in by the review: verdict, who reviewed, date, link>
+
+## 1. Goal
+
+The program writes numbers in Roman numerals in two places, each with its own table of the
+numerals and its own loop: the titles of the elements of a book ("Chapter XIV") and the numbers
+of lists, footnotes and fields ("xiv."). The lists also read them back. The user asked for
+consistent code without repetitions (2026-12-23); the coordinator chose to remove this
+repetition in step 2 (2026-12-24). The writer sees no change: every number is written and
+read as it is today.
+
+## 2. Place in the architecture
+
+Module `core`: the book types (`core/book_type_package.cpp`) need it, and `core` may include
+only `core`; `editor` (the lists) may include `core`. No data and no owner: pure functions of a
+number and of a text. Nothing is saved in the book's files or the settings.
+
+## 3. Reused parts
+
+- The two copies it replaces, checked in the code of 448fbadb:
+  - `toRoman(int)` in the anonymous namespace of `src/core/book_type_package.cpp:63`, a table
+    `std::pair<int, const char*>` of the 13 numerals in capitals, used by
+    `ElementKind::defaultTitle()` (`book_type_package.cpp:332`) for numbers 1 to 3999;
+  - the table `RomanNumeral`/`ROMAN_NUMERALS` of the same 13 numerals in small letters
+    (`src/editor/text_lists.cpp:36-55`), with the writing in `listNumberText()`
+    (`text_lists.cpp:325-339`, capitals by `toUpper()` for `UpperRoman`) and the reading
+    `romanNumberOf()` (`text_lists.cpp:365-383`, used by `listNumberFromText()`, numbers up to
+    `MAX_LIST_NUMBER`, only a text that is written back the same).
+  Both write the same numerals from the largest down; they differ only in the letter case.
+- Footnotes (`text_footnotes.cpp:56-59`) and fields (`text_fields.cpp:68`) already write their
+  Roman numbers through `listNumberText()`, so they need no change.
+- Left as they are, because they do not write or read numbers: the pattern of a Roman number in
+  the titles of the plot board (`plot_board_titles.cpp:37`, `[IVXLCDM]+`), the names of the
+  formats in DOCX, EPUB, RTF, Markdown and the clipboard.
+- The form of the existing helpers of `core/`, e.g. `core/access_keys.h`: free functions in
+  `kalahari::core`, a header and a source, a test of their own (`tests/core/test_access_keys.cpp`);
+  a named constant beside them, as in `core/typographic_characters.h`.
+
+## 4. New classes
+
+| Class | File | Single responsibility | Expected size (lines of code) |
+|---|---|---|---|
+| none: two free functions `core::romanNumeral(int)` and `core::romanNumberOf(QStringView, int largest)`, and the constant `core::LARGEST_ROMAN_NUMBER` (3999, the largest number written without a bar over the numerals) | `include/kalahari/core/roman_numerals.h`, `src/core/roman_numerals.cpp` | Numbers written in Roman numerals and read back | about 12 and 35 |
+
+`romanNumeral()` writes in capitals and gives an empty text for 0 and below.
+`romanNumberOf()` reads capitals or small letters from the largest numerals down, and gives
+none for a text that is not a number as `romanNumeral()` writes it, or that is above
+`largest` - the bound the lists already have, which also keeps a very long text from being
+written back. No new singleton; no dependencies.
+
+## 5. Changed files
+
+| File | What changes | Lines of code now -> after |
+|---|---|---|
+| `src/core/book_type_package.cpp` | `toRoman()` removed; `defaultTitle()` calls `romanNumeral()` and names its bound `LARGEST_ROMAN_NUMBER` | 390 -> about 379 |
+| `src/editor/text_lists.cpp` | `RomanNumeral`, `ROMAN_NUMERALS`, the loop of `listNumberText()` and `romanNumberOf()` removed; `listNumberText()` takes `romanNumeral()` (small letters by `toLower()`), `listNumberFromText()` takes `core::romanNumberOf(written, MAX_LIST_NUMBER)` | 632 -> about 590 |
+| `src/CMakeLists.txt`, `tests/CMakeLists.txt` | the new source (in `kalahari_core`, next to `book_type_package.cpp`) and its test | +1, +1 |
+| `docs/ARCHITECTURE.md` | a row "Roman numerals" in the table of ready parts | +1 |
+
+No file goes over the limits of `docs/QUALITY_GATE.md`; `MainWindow` does not change.
+
+## 6. Connections
+
+`ElementKind::defaultTitle()` calls `core::romanNumeral()`; `editor::listNumberText()` calls
+`core::romanNumeral()`, and `editor::listNumberFromText()` calls `core::romanNumberOf()`. The
+functions call nothing of the program. No signals.
+
+## 7. Settings, colours and the gear button
+
+None: no setting, no theme colour, no gear button.
+
+## 8. Keyboard
+
+None: nothing is done by the user.
+
+## 9. Tests
+
+`tests/core/test_roman_numerals.cpp`: writing (1, 4, 9, 14, 1990, 3999, 4000 as "MMMM", 0 and
+below empty), reading in both letter cases, a text that is not written back the same ("iiii",
+"vx"), an empty text, a number above `largest`, and a very long text of "M" - every line of the
+new source. The existing tests of the lists (`tests/editor/test_text_lists.cpp`, Roman numbers
+written and read) and of the titles of the book types keep checking both callers; the whole
+suite runs once, in step 3 of the plan.
+
+## 10. Rejected alternatives
+
+- A function in an existing header of `core/`: none is about numbers written in words or
+  numerals (`typographic_characters.h` holds characters, `localized_text.h` texts in several
+  languages), and `book_type_package.h` is the model of the book types, which the lists have no
+  reason to include.
+- Only the writing in `core`, the reading left in `text_lists.cpp`: the reading needs the table
+  of the numerals, which would then stay written twice.
+- One function with a parameter for the letter case: the capitals are the form of the numerals;
+  the lists' small letters are one `toLower()` where the lists choose their format.
+- Keeping the copies: the same table and loop written twice, which the user asked to remove.
+
+## Files
+
+- `include/kalahari/core/roman_numerals.h`
+- `src/core/roman_numerals.cpp`
