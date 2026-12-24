@@ -78,6 +78,18 @@ bool changesAnyColor(const SettingsManager& settings, const std::string& theme,
     });
 }
 
+/// The colors of the icons a theme has of its own: icons.themes.<theme>.<color>
+constexpr std::string_view ICON_PRIMARY = "colorPrimary";
+constexpr std::string_view ICON_SECONDARY = "colorSecondary";
+constexpr std::array<std::string_view, 2> ICON_COLORS{ICON_PRIMARY, ICON_SECONDARY};
+
+/// The key of icon color @p color of theme @p theme
+std::string iconColorKey(const std::string& theme, std::string_view color) {
+    std::string key = "icons.themes.";
+    key.append(theme).append(1, '.').append(color);
+    return key;
+}
+
 /// Remove the changes of @p colors of group @p group of theme @p theme from the settings
 void removeColorChanges(SettingsManager& settings, const std::string& theme,
                         std::string_view group, std::span<const std::string_view> colors) {
@@ -291,43 +303,36 @@ void SettingsManager::setTheme(const std::string& theme) {
 
 std::string SettingsManager::getIconColorPrimaryForTheme(const std::string& themeName,
                                                           const std::string& defaultColor) const {
-    const std::string key = "icons.themes." + themeName + ".colorPrimary";
-    return get<std::string>(key, defaultColor);
+    return get<std::string>(iconColorKey(themeName, ICON_PRIMARY), defaultColor);
 }
 
 void SettingsManager::setIconColorPrimaryForTheme(const std::string& themeName,
                                                    const std::string& color) {
-    const std::string key = "icons.themes." + themeName + ".colorPrimary";
-    set(key, color);
+    set(iconColorKey(themeName, ICON_PRIMARY), color);
 }
 
 std::string SettingsManager::getIconColorSecondaryForTheme(const std::string& themeName,
                                                             const std::string& defaultColor) const {
-    const std::string key = "icons.themes." + themeName + ".colorSecondary";
-    return get<std::string>(key, defaultColor);
+    return get<std::string>(iconColorKey(themeName, ICON_SECONDARY), defaultColor);
 }
 
 void SettingsManager::setIconColorSecondaryForTheme(const std::string& themeName,
                                                      const std::string& color) {
-    const std::string key = "icons.themes." + themeName + ".colorSecondary";
-    set(key, color);
+    set(iconColorKey(themeName, ICON_SECONDARY), color);
 }
 
 bool SettingsManager::hasCustomIconColorsForTheme(const std::string& themeName) const {
-    const std::string keyPrimary = "icons.themes." + themeName + ".colorPrimary";
-    const std::string keySecondary = "icons.themes." + themeName + ".colorSecondary";
-    return hasKey(keyPrimary) || hasKey(keySecondary);
+    return std::ranges::any_of(ICON_COLORS, [this, &themeName](std::string_view color) {
+        return hasKey(iconColorKey(themeName, color));
+    });
 }
 
 void SettingsManager::clearCustomIconColorsForTheme(const std::string& themeName) {
-    const std::string keyPrimary = "icons.themes." + themeName + ".colorPrimary";
-    const std::string keySecondary = "icons.themes." + themeName + ".colorSecondary";
-
-    if (hasKey(keyPrimary)) {
-        removeKey(keyPrimary);
-    }
-    if (hasKey(keySecondary)) {
-        removeKey(keySecondary);
+    for (const std::string_view color : ICON_COLORS) {
+        const std::string key = iconColorKey(themeName, color);
+        if (hasKey(key)) {
+            removeKey(key);
+        }
     }
 
     Logger::getInstance().info("Cleared custom icon colors for theme: {}", themeName);
