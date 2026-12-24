@@ -40,7 +40,7 @@ namespace {
 constexpr double LETTER_TOLERANCE = 16.0;
 
 /// The longest text of the file read (a title, a label), in bytes
-constexpr unsigned long MAX_TEXT_BYTES = 1UL << 20U;
+constexpr FPDF_DWORD MAX_TEXT_BYTES = 1UL << 20U;
 
 /// Pixels of a point when the places of a page are measured: PDFium gives whole pixels
 constexpr int MEASURE_SCALE = 64;
@@ -69,7 +69,7 @@ std::recursive_mutex& pdfiumMutex() {
 }
 
 /// FPDF_FILEACCESS::m_GetBlock: @p size bytes of the file (a QFile) from @p position
-int readBlock(void* param, unsigned long position, unsigned char* buffer, unsigned long size) {
+int readBlock(void* param, FPDF_DWORD position, unsigned char* buffer, FPDF_DWORD size) {
     auto* file = static_cast<QFile*>(param);
     const auto wanted = static_cast<qint64>(size);
     if (!file->seek(static_cast<qint64>(position))) {
@@ -98,13 +98,12 @@ PdfDocument::Error lastError() {
 /// and gives its bytes
 template <typename Read>
 QString utf16Text(const Read& read) {
-    const unsigned long bytes = read(nullptr, 0);
+    const FPDF_DWORD bytes = read(nullptr, 0);
     if (bytes <= sizeof(char16_t) || bytes > MAX_TEXT_BYTES) {
         return {};
     }
     std::vector<char16_t> buffer((bytes / sizeof(char16_t)) + 1, u'\0');
-    if (read(buffer.data(), static_cast<unsigned long>(buffer.size() * sizeof(char16_t))) !=
-        bytes) {
+    if (read(buffer.data(), static_cast<FPDF_DWORD>(buffer.size() * sizeof(char16_t))) != bytes) {
         return {};
     }
     const auto end = std::ranges::find(buffer, u'\0');
@@ -208,7 +207,7 @@ struct PdfDocument::Page {
         if (loaded == nullptr || count <= 0 || start < 0) {
             return {};
         }
-        std::vector<unsigned short> buffer(static_cast<std::size_t>(count) + 1, 0);
+        std::vector<FPDF_WCHAR> buffer(static_cast<std::size_t>(count) + 1, 0);
         // The characters written, with the terminator
         const int written = FPDFText_GetText(loaded, start, count, buffer.data());
         QString result;
@@ -312,12 +311,11 @@ PdfDocument::Error PdfDocument::load(const QString& path) {
     }
     const qint64 size = d->file.size();
     // PDFium reads files of at most ULONG_MAX bytes (4 GB on Windows)
-    if (size <= 0 ||
-        static_cast<quint64>(size) > std::numeric_limits<unsigned long>::max()) {
+    if (size <= 0 || static_cast<quint64>(size) > std::numeric_limits<FPDF_DWORD>::max()) {
         d->file.close();
         return size <= 0 ? Error::InvalidFileFormat : Error::Unknown;
     }
-    d->access.m_FileLen = static_cast<unsigned long>(size);
+    d->access.m_FileLen = static_cast<FPDF_DWORD>(size);
     d->access.m_GetBlock = &readBlock;
     d->access.m_Param = &d->file;
     d->document.reset(FPDF_LoadCustomDocument(&d->access, nullptr));
@@ -363,7 +361,7 @@ QString PdfDocument::pageLabel(int page) const {
         return {};
     }
     FPDF_DOCUMENT document = d->document.get();
-    return utf16Text([document, page](void* buffer, unsigned long length) {
+    return utf16Text([document, page](void* buffer, FPDF_DWORD length) {
         return FPDF_GetPageLabel(document, page, buffer, length);
     });
 }
@@ -375,7 +373,7 @@ QString PdfDocument::metaData(MetaDataField field) const {
     }
     FPDF_DOCUMENT document = d->document.get();
     const char* tag = metaDataTag(field);
-    return utf16Text([document, tag](void* buffer, unsigned long length) {
+    return utf16Text([document, tag](void* buffer, FPDF_DWORD length) {
         return FPDF_GetMetaText(document, tag, buffer, length);
     });
 }
@@ -403,7 +401,7 @@ std::vector<PdfContentsEntry> PdfDocument::contents() const {
         }
         PdfContentsEntry entry;
         FPDF_BOOKMARK bookmark = each.bookmark;
-        entry.title = utf16Text([bookmark](void* buffer, unsigned long length) {
+        entry.title = utf16Text([bookmark](void* buffer, FPDF_DWORD length) {
             return FPDFBookmark_GetTitle(bookmark, buffer, length);
         });
         entry.page = destinationPage(document, bookmark);

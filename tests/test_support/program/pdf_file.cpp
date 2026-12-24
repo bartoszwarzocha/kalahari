@@ -71,7 +71,7 @@ constexpr double PIXELS_PER_POINT = 4;
 constexpr int MOST_BOOKMARKS = 10000;
 
 /// The longest name of a font PDFium gives
-constexpr unsigned long FONT_NAME = 256;
+constexpr FPDF_DWORD FONT_NAME = 256;
 
 /// The name of the table "name" of a font that is its PostScript name, and the platforms
 /// whose names are in UTF-16 (Unicode, Windows); the names of the others are in Latin 1
@@ -89,13 +89,12 @@ void startPdfium() {
 
 /// A text that PDFium writes in UTF-16 with @p read, into a buffer of its size in bytes,
 /// and gives the size it needs, the end of the text too
-QString pdfText(const std::function<unsigned long(unsigned short* buffer, unsigned long size)>&
-                    read) {
-    const unsigned long size = read(nullptr, 0);
-    if (size <= sizeof(unsigned short)) {
+QString pdfText(const std::function<FPDF_DWORD(FPDF_WCHAR* buffer, FPDF_DWORD size)>& read) {
+    const FPDF_DWORD size = read(nullptr, 0);
+    if (size <= sizeof(FPDF_WCHAR)) {
         return {};
     }
-    std::vector<unsigned short> buffer(size / sizeof(unsigned short));
+    std::vector<FPDF_WCHAR> buffer(size / sizeof(FPDF_WCHAR));
     read(buffer.data(), size);
     QString text;
     for (std::size_t index = 0; index + 1 < buffer.size(); ++index) {
@@ -215,7 +214,7 @@ using Annotation =
 
 /// The text of the string @p key of @p annotation
 QString valueOf(FPDF_ANNOTATION annotation, const char* key) {
-    return pdfText([annotation, key](unsigned short* buffer, unsigned long size) {
+    return pdfText([annotation, key](FPDF_WCHAR* buffer, FPDF_DWORD size) {
         return FPDFAnnot_GetStringValue(annotation, key, buffer, size);
     });
 }
@@ -228,7 +227,7 @@ void readLink(FPDF_DOCUMENT document, FPDF_LINK link, PdfAnnotation& annotation)
                                FPDFAction_GetURIPath(document, action, nullptr, 0)),
                            '\0');
         FPDFAction_GetURIPath(document, action, address.data(),
-                              static_cast<unsigned long>(address.size()));
+                              static_cast<FPDF_DWORD>(address.size()));
         annotation.address = QString::fromLatin1(address.constData());
     }
     FPDF_DEST destination = FPDFLink_GetDest(document, link);
@@ -291,7 +290,7 @@ int PdfFile::pageCount() const {
 QString PdfFile::text(int page) const {
     const OpenPage open(m_pdf->document, page);
     const int count = FPDFText_CountChars(open.text());
-    std::vector<unsigned short> buffer(static_cast<std::size_t>(count) + 1);
+    std::vector<FPDF_WCHAR> buffer(static_cast<std::size_t>(count) + 1);
     FPDFText_GetText(open.text(), 0, count, buffer.data());
     QString text;
     for (int index = 0; index < count; ++index) {
@@ -394,11 +393,10 @@ QList<PdfBookmark> PdfFile::bookmarks() const {
     while (!next.empty() && bookmarks.size() < MOST_BOOKMARKS) {
         const auto [bookmark, level] = next.back();
         next.pop_back();
-        bookmarks.append(
-            {.title = pdfText([bookmark](unsigned short* buffer, unsigned long size) {
-                 return FPDFBookmark_GetTitle(bookmark, buffer, size);
-             }),
-             .level = level});
+        bookmarks.append({.title = pdfText([bookmark](FPDF_WCHAR* buffer, FPDF_DWORD size) {
+                              return FPDFBookmark_GetTitle(bookmark, buffer, size);
+                          }),
+                          .level = level});
         if (FPDF_BOOKMARK sibling = FPDFBookmark_GetNextSibling(m_pdf->document, bookmark)) {
             next.emplace_back(sibling, level);
         }
@@ -426,13 +424,13 @@ QList<PdfAnnotation> PdfFile::annotations() const {
 }
 
 QString PdfFile::property(const char* key) const {
-    return pdfText([this, key](unsigned short* buffer, unsigned long size) {
+    return pdfText([this, key](FPDF_WCHAR* buffer, FPDF_DWORD size) {
         return FPDF_GetMetaText(m_pdf->document, key, buffer, size);
     });
 }
 
 QString PdfFile::language() const {
-    return pdfText([this](unsigned short* buffer, unsigned long size) {
+    return pdfText([this](FPDF_WCHAR* buffer, FPDF_DWORD size) {
         return FPDFCatalog_GetLanguage(m_pdf->document, buffer, size);
     });
 }

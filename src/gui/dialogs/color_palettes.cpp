@@ -8,6 +8,7 @@
 #include "kalahari/gui/dialogs/color_palettes.h"
 
 #include <QCoreApplication>
+#include <QtGlobal>
 
 #include <array>
 #include <cstddef>
@@ -229,14 +230,14 @@ QString closestPaletteColorName(const QList<ColorPalette>& palettes, const QColo
     constexpr int GREEN_WEIGHT = 4;
     constexpr int BLUE_WEIGHT = 3;
     QString closest;
-    long long shortest = std::numeric_limits<long long>::max();
+    qint64 shortest = std::numeric_limits<qint64>::max();
     for (const ColorPalette& palette : palettes) {
         for (const NamedColor& named : palette.colors) {
-            const long long red = named.color.red() - color.red();
-            const long long green = named.color.green() - color.green();
-            const long long blue = named.color.blue() - color.blue();
-            const long long distance = (RED_WEIGHT * red * red) + (GREEN_WEIGHT * green * green) +
-                                       (BLUE_WEIGHT * blue * blue);
+            const qint64 red = named.color.red() - color.red();
+            const qint64 green = named.color.green() - color.green();
+            const qint64 blue = named.color.blue() - color.blue();
+            const qint64 distance = (RED_WEIGHT * red * red) + (GREEN_WEIGHT * green * green) +
+                                    (BLUE_WEIGHT * blue * blue);
             if (distance < shortest) {
                 shortest = distance;
                 closest = named.name;

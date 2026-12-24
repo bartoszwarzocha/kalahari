@@ -23,12 +23,10 @@
 #ifdef _WIN32
 #include <windows.h>  // SystemParametersInfoForDpi, GetSystemWindowsDirectoryW
 #include <crtdbg.h>   // _CrtSetReportMode
-#include <process.h>  // _getpid
 
 #include <cstdlib>    // std::abs
 #else
 #include <cstdlib>    // setenv
-#include <unistd.h>   // getpid
 #endif
 
 #include "kalahari_tests/program/own_process.h"
@@ -36,6 +34,7 @@
 
 #include <QApplication>
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QString>
 
@@ -58,7 +57,7 @@ struct TestEnvironmentSetup {
 
     TestEnvironmentSetup() {
         m_testTempDir = std::filesystem::temp_directory_path() /
-                        ("kalahari_tests_" + std::to_string(currentProcessId()));
+                        ("kalahari_tests_" + std::to_string(QCoreApplication::applicationPid()));
         std::filesystem::create_directories(m_testTempDir);
         const std::string dir = m_testTempDir.string();
 
@@ -87,14 +86,6 @@ struct TestEnvironmentSetup {
     TestEnvironmentSetup& operator=(const TestEnvironmentSetup&) = delete;
     TestEnvironmentSetup(TestEnvironmentSetup&&) = delete;
     TestEnvironmentSetup& operator=(TestEnvironmentSetup&&) = delete;
-
-    static long currentProcessId() {
-#ifdef _WIN32
-        return static_cast<long>(_getpid());
-#else
-        return static_cast<long>(getpid());
-#endif
-    }
 };
 
 /// @brief Test event listener to reset ALL process-global singletons before each test

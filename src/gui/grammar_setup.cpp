@@ -30,8 +30,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <memory>
+#include <thread>
 #include <utility>
 
 namespace kalahari::gui {
@@ -56,8 +58,8 @@ constexpr int TAR_START_TIMEOUT_MS = 10000;
 /// @brief How many times a folder unpacked is moved to its place (an antivirus may hold it)
 constexpr int MOVE_ATTEMPTS = 10;
 
-/// @brief How long between those (ms)
-constexpr unsigned long MOVE_RETRY_MS = 300;
+/// @brief How long between those
+constexpr std::chrono::milliseconds MOVE_RETRY{300};
 
 /// @brief The text checked at the first run
 constexpr const char* TRIAL_TEXT = "Test.";
@@ -294,7 +296,7 @@ UnpackResult unpackInto(const QString& archive, const QString& target,
     bool moved = false;
     for (int attempt = 0; attempt < MOVE_ATTEMPTS && !moved; ++attempt) {
         if (attempt > 0) {
-            QThread::msleep(MOVE_RETRY_MS);
+            std::this_thread::sleep_for(MOVE_RETRY);
         }
         moved = QDir().rename(unpacked, target);
     }
