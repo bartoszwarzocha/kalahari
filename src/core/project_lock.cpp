@@ -107,7 +107,7 @@ qint64 ProjectLock::readPidFromLock(const QString& path)
     const QString content = in.readLine().trimmed();
     file.close();
 
-    bool ok;
+    bool ok = false;
     const qint64 pid = content.toLongLong(&ok);
     return ok ? pid : 0;
 }

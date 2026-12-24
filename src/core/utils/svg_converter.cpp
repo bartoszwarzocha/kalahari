@@ -233,7 +233,7 @@ double SvgConverter::getOpacityFromAttributes(const QString& elementAttributes) 
 
     if (match.hasMatch()) {
         const QString opacityStr = match.captured(1);
-        bool ok;
+        bool ok = false;
         const double opacity = opacityStr.toDouble(&ok);
         if (ok) {
             return opacity;

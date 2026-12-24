@@ -273,14 +273,14 @@ bool SplitEditorPanel::restoreState(const QByteArray& state)
     QDataStream stream(state);
 
     // Check version
-    quint32 version;
+    quint32 version = 0;
     stream >> version;
     if (version != STATE_VERSION) {
         return false;
     }
 
     // Read orientation
-    qint32 orientationValue;
+    qint32 orientationValue = 0;
     stream >> orientationValue;
     auto orientation = static_cast<SplitOrientation>(orientationValue);
 
@@ -289,7 +289,7 @@ bool SplitEditorPanel::restoreState(const QByteArray& state)
     stream >> splitterState;
 
     // Read active editor index
-    qint32 activeIndex;
+    qint32 activeIndex = 0;
     stream >> activeIndex;
 
     // Apply state

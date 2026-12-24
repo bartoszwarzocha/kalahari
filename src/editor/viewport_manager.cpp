@@ -188,16 +188,8 @@ double ViewportManager::scrollToMakeParagraphVisible(size_t index) {
         return m_scrollY;
     }
 
-    // Need to scroll
-    double newScrollY;
-    if (paraY < m_scrollY) {
-        // Paragraph is above viewport - scroll up
-        newScrollY = paraY;
-    } else {
-        // Paragraph is below viewport - scroll down
-        newScrollY = paraY + paraHeight - viewHeight;
-    }
-
+    // Need to scroll: up to a paragraph above the viewport, down to one below it
+    const double newScrollY = paraY < m_scrollY ? paraY : paraY + paraHeight - viewHeight;
     setScrollPosition(newScrollY);
     return m_scrollY;
 }
