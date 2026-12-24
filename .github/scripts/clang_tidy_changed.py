@@ -35,7 +35,9 @@ every compiler error does (a unit that does not compile is not checked). clang-t
 shows a finding located in a library's header when one of its notes points into a changed
 line: the static analyzer's path through Qt's QWeakPointer (every QPointer) ends in a "use
 of memory after it is freed" inside qsharedpointer_impl.h, which the reference counting rules
-out, and NOLINT cannot reach a line in Qt's header. Such findings are listed as not counted.
+out, and NOLINT cannot reach a line in Qt's header. Such findings are listed as not counted,
+and so are the findings that scripts/clang_tidy_exceptions.py excuses (the same ones that the
+SonarQube analysis leaves out, docs/QUALITY_GATE.md).
 
 Exit status: 1 when a unit has a finding that counts in a changed line (.clang-tidy makes
 every warning an error) or clang-tidy fails on it; 0 otherwise.
@@ -54,10 +56,14 @@ import time
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from clang_tidy_exceptions import exception_of  # noqa: E402  (the path is set just above)
+
 SOURCE_SUFFIXES = (".cpp", ".cc", ".cxx", ".c")
 HEADER_SUFFIXES = (".h", ".hpp", ".hxx")
 SUMMARY = re.compile(r"^\d+ warnings? (and \d+ errors? )?generated\.$")
-DIAGNOSTIC = re.compile(r"^(?P<path>.+?):\d+:\d+: (?P<level>warning|error): .*?"
+DIAGNOSTIC = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): "
+                        r"(?P<level>warning|error): (?P<message>.*?)"
                         r"(?: \[(?P<checks>[^\]]+)\])?$")
 PROJECT_FOLDERS = ("src", "include", "tests")
 
@@ -170,27 +176,36 @@ def ignored(path: str, checks: str, root: Path, ignores: List[Tuple[str, str]]) 
                                    for glob, check in ignores) for name in names)
 
 
-def counted(output: str, root: Path,
-            ignores: Optional[List[Tuple[str, str]]] = None) -> Tuple[List[str], List[str]]:
-    """(the blocks of findings that count, the first lines of those that do not) of a unit's
-    clang-tidy output: a block is a finding with its notes and source lines."""
-    blocks: List[Tuple[bool, List[str]]] = []
+def reason_not_counted(finding: re.Match, root: Path,
+                       ignores: List[Tuple[str, str]]) -> Optional[str]:
+    """Why a finding (a match of DIAGNOSTIC) does not count, or None when it counts."""
+    path, checks = finding.group("path"), finding.group("checks") or ""
+    if not in_project(path, root) and "clang-diagnostic-error" not in checks:
+        return "outside the project's code"
+    if ignored(path, checks, root, ignores):
+        return "ignored in its files"
+    return exception_of(path, int(finding.group("line")), int(finding.group("column")),
+                        finding.group("message"), checks)
+
+
+def counted(output: str, root: Path, ignores: Optional[List[Tuple[str, str]]] = None
+            ) -> Tuple[List[str], List[Tuple[str, str]]]:
+    """(the blocks of findings that count, (the reason, the first line) of each one that does
+    not) of a unit's clang-tidy output: a block is a finding with its notes and source lines."""
+    blocks: List[Tuple[Optional[str], List[str]]] = []
     lead: List[str] = []
     for line in output.splitlines():
         if SUMMARY.match(line):
             continue
         match = DIAGNOSTIC.match(line)
         if match:
-            checks = match.group("checks") or ""
-            counts = in_project(match.group("path"), root) or "clang-diagnostic-error" in checks
-            counts = counts and not ignored(match.group("path"), checks, root, ignores or [])
-            blocks.append((counts, [line]))
+            blocks.append((reason_not_counted(match, root, ignores or []), [line]))
         elif blocks:
             blocks[-1][1].append(line)
         elif line.strip():
             lead.append(line)
-    kept = ["\n".join(lines) for counts, lines in blocks if counts]
-    dropped = [lines[0] for counts, lines in blocks if not counts]
+    kept = ["\n".join(lines) for reason, lines in blocks if reason is None]
+    dropped = [(reason, lines[0]) for reason, lines in blocks if reason is not None]
     if kept and lead:
         kept.insert(0, "\n".join(lead))
     return kept, dropped
@@ -310,9 +325,8 @@ class Checker:
     def judge(self, returncode: int, output: str) -> bool:
         """Prints what a unit's run reports; whether it fails the check."""
         kept, dropped = counted(output, self.root, self.ignores)
-        for line in dropped:
-            print("clang-tidy: not counted (outside the project's code, or ignored there): "
-                  f"{line}", flush=True)
+        for reason, line in dropped:
+            print(f"clang-tidy: not counted ({reason}): {line}", flush=True)
         if kept:
             print("\n".join(kept), flush=True)
         # 1 with findings: they are judged above; any other failure is clang-tidy's own

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Tests of scripts/quality_gate.py (the quality gate, docs/QUALITY_GATE.md) and of the part of
-.github/scripts/clang_tidy_changed.py that the gate adds (--ignore, --shard). Plain unittest, run by
-CTest (scripts.quality_gate) and by the quality job of the CI. The tests that measure code
-need lizard (pip install lizard==1.26.2) and are skipped without it; the ones that build a
-repository need git.
+Tests of scripts/quality_gate.py (the quality gate, docs/QUALITY_GATE.md), of the part of
+.github/scripts/clang_tidy_changed.py that the gate adds (--ignore, --shard) and of the findings
+of clang-tidy that the project does not count (scripts/clang_tidy_exceptions.py). Plain
+unittest, run by CTest (scripts.quality_gate) and by the quality job of the CI. The tests that
+measure code need lizard (pip install lizard==1.26.2) and are skipped without it; the ones that
+build a repository need git.
 """
 
 import contextlib
@@ -27,7 +28,9 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / ".github" / "scripts"))
 
 import clang_tidy_changed  # noqa: E402  (the paths are set just above)
+import clang_tidy_exceptions  # noqa: E402
 import quality_gate as gate  # noqa: E402
+import sonar_analysis  # noqa: E402
 
 needs_lizard = unittest.skipUnless(importlib.util.find_spec("lizard"), "lizard is not installed")
 needs_git = unittest.skipUnless(shutil.which("git"), "git is not installed")
@@ -407,6 +410,67 @@ class ClangTidyIgnoreTests(unittest.TestCase):
             with self.assertRaises(clang_tidy_changed.argparse.ArgumentTypeError, msg=wrong):
                 clang_tidy_changed.shard_argument(wrong)
 
+
+class ClangTidyExceptionTests(unittest.TestCase):
+    """prefer-member-initializer does not count a new object given in the constructor's body,
+    in the gate and in the SonarQube analysis alike; any other value counts."""
+
+    SOURCE = ("Panel::Panel(QWidget* parent) : QWidget(parent)\n"
+              "{\n"
+              "    m_label = new QLabel(this);\n"
+              "    m_count = 0;\n"
+              "    this->m_timer =\n"
+              "        new QTimer(this);\n"
+              "    m_editor = createEditor();\n"
+              "    m_news = newsOf(m_label);\n"
+              "}\n")
+    CHECK = "cppcoreguidelines-prefer-member-initializer,-warnings-as-errors"
+    MESSAGE = "'{}' should be initialized in a member initializer of the constructor"
+
+    def output(self, path: Path) -> str:
+        """clang-tidy's findings in SOURCE: the check on every field, another check on one."""
+        fields = {3: "m_label", 4: "m_count", 5: "m_timer", 7: "m_editor", 8: "m_news"}
+        findings = [(line, self.MESSAGE.format(field), self.CHECK)
+                    for line, field in fields.items()]
+        findings.append((3, "initializing non-owner with a newly created 'gsl::owner<>'",
+                         "cppcoreguidelines-owning-memory"))
+        return "".join(f"{path}:{line}:5: error: {message} [{check}]\n   {line} | ...\n"
+                       for line, message, check in findings)
+
+    def test_only_a_new_object_is_not_counted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / "src" / "gui" / "panel.cpp"
+            path.parent.mkdir(parents=True)
+            path.write_text(self.SOURCE, encoding="utf-8")
+            kept, dropped = clang_tidy_changed.counted(self.output(path), root)
+        lines = [re.search(r":(\d+):\d+: ", block).group(1) for block in kept]   # C:\ on Windows
+        self.assertEqual(lines, ["4", "7", "8", "3"])
+        self.assertEqual([reason for reason, _ in dropped],
+                         [clang_tidy_exceptions.NEW_OBJECT_REASON] * 2)
+
+    def test_the_analysis_leaves_out_the_same_findings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "panel.cpp"
+            path.write_text(self.SOURCE, encoding="utf-8")
+            findings = sonar_analysis.Findings()
+            findings.add(path, 0, self.output(path), "")
+        self.assertEqual(sorted(key[1] for key in findings.unique), [3, 4, 7, 8])
+        self.assertEqual(sorted(key[1] for key in findings.not_counted), [3, 5])
+        self.assertEqual(findings.checks["cppcoreguidelines-owning-memory"], 1)
+
+    def test_other_checks_and_missing_files_count(self):
+        exception_of = clang_tidy_exceptions.exception_of
+        message = self.MESSAGE.format("m_label")
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "panel.cpp")
+            Path(path).write_text(self.SOURCE, encoding="utf-8")
+            self.assertIsNotNone(exception_of(path, 3, 5, message, self.CHECK))
+            self.assertIsNone(exception_of(path, 3, 5, message, "readability-x"))
+            self.assertIsNone(exception_of(path, 3, 5, "another message", self.CHECK))
+            self.assertIsNone(exception_of(path, 4, 5, message, self.CHECK))
+            self.assertIsNone(exception_of(str(Path(folder) / "gone.cpp"), 3, 5, message,
+                                           self.CHECK))
 
 @needs_lizard
 @needs_git

@@ -13,6 +13,8 @@ Steps:
   2. run clang-tidy on every project translation unit (src/ and tests/) in
      parallel and write one report without duplicates:
      <build dir>/sonar/clang-tidy.txt (+ clang-tidy-summary.json with counts);
+     the findings that scripts/clang_tidy_exceptions.py excuses go to
+     clang-tidy-not-counted.txt instead, with their reasons (docs/QUALITY_GATE.md);
   3. take the line coverage of the analysed commit from its CI run (artifact
      "coverage-report" of .github/workflows/ci-linux.yml, downloaded with gh);
   4. run sonar-scanner in the repository root (what is analysed is defined in
@@ -83,6 +85,8 @@ import time
 from collections import Counter
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
+
+from clang_tidy_exceptions import exception_of
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PROJECT_KEY = "kalahari"
@@ -550,16 +554,24 @@ def unit_results(analyse: Callable[[Path], Tuple[Path, int, str, str]], units: L
 
 
 class Findings:
-    """The findings of clang-tidy in every unit, each one once, counted per check."""
+    """The findings of clang-tidy in every unit, each one once, counted per check; the ones
+    that the project does not count (scripts/clang_tidy_exceptions.py) apart."""
 
     def __init__(self):
         self.unique: Dict[tuple, str] = {}
+        self.not_counted: Dict[tuple, str] = {}
         self.checks = Counter()
         self.failed_units: List[str] = []
 
     def add(self, unit: Path, returncode: int, stdout: str, stderr: str) -> None:
         for key, text, check in diagnostic_blocks(stdout):
-            if key not in self.unique:
+            if key in self.unique or key in self.not_counted:
+                continue
+            file, line, column, _, message, _ = key
+            reason = exception_of(file, line, column, message, check or "")
+            if reason:
+                self.not_counted[key] = f"{text.splitlines()[0]}\n    not counted: {reason}"
+            else:
                 self.unique[key] = text
                 self.checks[check or "(no check name)"] += 1
         if returncode != 0:
@@ -571,11 +583,15 @@ class Findings:
         """Writes the report and its summary: what was analysed and what was found."""
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text("\n".join(self.unique.values()) + "\n", encoding="utf-8")
-        summary.update(findings=len(self.unique), units_with_errors=self.failed_units,
+        report.with_name("clang-tidy-not-counted.txt").write_text(
+            "".join(f"{text}\n" for text in self.not_counted.values()), encoding="utf-8")
+        summary.update(findings=len(self.unique), not_counted=len(self.not_counted),
+                       units_with_errors=self.failed_units,
                        findings_per_check=dict(self.checks.most_common()))
         report.with_name("clang-tidy-summary.json").write_text(
             json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"[OK] {len(self.unique)} findings from {len(self.checks)} checks -> {report}")
+        print(f"[OK] {len(self.unique)} findings from {len(self.checks)} checks -> {report}; "
+              f"{len(self.not_counted)} not counted (clang-tidy-not-counted.txt)")
         if self.failed_units:
             print(f"[WARNING] {len(self.failed_units)} files ended with an error "
                   "(see units_with_errors in clang-tidy-summary.json)")

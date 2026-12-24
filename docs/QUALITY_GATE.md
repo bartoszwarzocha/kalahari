@@ -114,6 +114,27 @@ The rules:
 `<detail>` is a part of the function's signature (or of the included header). An exception
 is added only with the user's consent, like accepting an issue in SonarQube.
 
+### Findings of clang-tidy that are not counted
+
+A finding of clang-tidy stays where the change that its check asks for would make the code
+worse or change what the program does. The user agreed (2026-12-24) that such findings be
+marked, so that they do not come back in later analyses: each place on its own, never a whole
+check or file.
+
+`scripts/clang_tidy_exceptions.py` excuses one form of code that a check reports wherever it
+occurs. The clang-tidy jobs of the CI (`.github/scripts/clang_tidy_changed.py`) and
+`scripts/sonar_analysis.py` both use it, so the two count the same findings; the analysis
+writes the excused ones to `clang-tidy-not-counted.txt` beside its report, each with its
+reason. Every other finding of the check counts (`ClangTidyExceptionTests` in
+`tests/scripts/test_quality_gate.py`). The list has one entry:
+
+- `cppcoreguidelines-prefer-member-initializer` when the constructor gives the field a new
+  object in its body (`m_label = new QLabel(this);`). A window or a panel builds its parts in
+  the order of its layout: Qt moves the focus with the Tab key in the order in which the
+  widgets were created, and a part often needs its parent or the parts made before it. On the
+  list of member initializers the objects would be created in the order of the class's
+  fields instead.
+
 ## Architecture
 
 - **Modules**: a file includes only the modules its row of
@@ -162,7 +183,9 @@ from GitHub and are checked after the import.
   issues, at least 90 % coverage and at most 1 % duplication on new code, every new security
   hotspot reviewed.
 - **clang-tidy is not imported**: SonarQube Cloud analyses C++ with its own rules; the
-  checks of the local profile run in the CI instead.
+  checks of the local profile run in the CI instead. Its findings are reviewed after its
+  first analysis: the findings that the local analysis keeps
+  ([above](#findings-of-clang-tidy-that-are-not-counted)) are not marked for its rules.
 
 One-time setup (the owner of the repository): sign in to SonarQube Cloud with GitHub, import
 the account as an organization (choosing the OSS plan where it is offered), import the
